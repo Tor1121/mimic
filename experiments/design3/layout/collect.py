@@ -62,7 +62,8 @@ def collect(folder):
                     "*-openroad-generatepdn/*-grid-errors.rpt", "*-checker-powergridviolations/*.log",
                     "*-magic-spiceextraction/*.log", "*-netgen-lvs/*.log", "*-netgen-lvs/reports/lvs.netgen.*",
                     "*-magic-drc/magic-drc.log", "*-magic-drc/reports/drc.magic.rpt",
-                    "*-magic-spiceextraction/feedback.txt", "*-project-holdreserve/*.log",
+                    "*-magic-spiceextraction/feedback.txt", "*-magic-spiceextraction/cif_scale.txt",
+                    "*-project-holdreserve/*.log",
                     "*-netgen-lvs/reports/lvs.rpt", "*-yosys-synthesis/reports/stat.rpt"):
         for path in run.glob(pattern):
             if path.is_file():

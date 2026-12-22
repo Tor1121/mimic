@@ -29,6 +29,36 @@ The clock and RTL are unchanged. The flow runs the following steps.
    [Read back the evidence](power.py) including hashes of the
    reports, supply inputs, step outputs, image and SRAM LEF.
 
+### What counts as a safe overlap?
+
+The dev4 build sets `ERROR_ON_ILLEGAL_OVERLAPS` to **false**. Magic
+sees the outline of the memory. A stripe can cross an obstruction
+in that outline even where the GDS has no metal. Keep every marker.
+The mandatory replacement is the original
+[`macro_supply.py overlaps`](../../../verif/layout/macro_supply.py)
+on the final DEF and the extraction step's own `feedback.txt`.
+That command must succeed. The raw count must agree in the
+extraction, checker and final metrics and with the number read.
+There is no exemption for a particular count or coordinate.
+
+Only the Metal4 obstruction message can pass. Each rectangle must
+be completely inside the SRAM and a supply stripe, and clear of all
+real Metal4. The [feedback reader](macro_feedback.py) repeats the
+contact test in integer nanometres, so touching a column at its
+edge also fails. It checks the original tool, map, LEF and GDS
+identities. A missing, malformed, truncated or unrelated report
+fails. Reopening the archive repeats the check, as does the
+physical suite. Its compressed DEF and feedback are checked again
+when certifying all the suites together. The original marker count
+stays visible in the final report.
+
+The step list, antenna checks and repair, grid checks, IR report,
+LVS and ten-part precheck are unchanged. To run the local controls
+without starting a layout, use
+`python3 -B -m pytest -q layout/check_feedback_gate.py` from
+`experiments/design3`. The old strict-zero reader remains for
+records created with the automatic stop enabled.
+
 The SHA-256 of the original SRAM LEF is
 `a3eb8384eb52222fddc36d042a2fef81deb6f048fd7b825ad91e3cae00179d0a`.
 It is the same file in the two process revisions. The image and

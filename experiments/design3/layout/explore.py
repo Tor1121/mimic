@@ -29,10 +29,11 @@ def inspect_reports(folder):
         import dev4
         version = load(folder/"toolchain.json")
         require(version == dev4.identify() and image == version["image"], "Unknown toolchain")
-        dev4.validate(load(folder/"config_merged.json"))
+        dev4.validate(load(folder/"config_merged.json"), classify=True)
         if (folder/"resolved.json").exists():
             resolved = load(folder/"resolved.json")
-            dev4.validate(resolved, resolved=True, resume=(folder/"selection.json").exists())
+            dev4.validate(resolved, resolved=True, resume=(folder/"selection.json").exists(),
+                          classify=True)
     else:
         require(image == IMAGE, "Unknown image")
     config = load(folder / "config_merged.json")
@@ -109,6 +110,19 @@ def inspect_reports(folder):
     require(reported["def_sha256"] == result["reported_views"]["def"]
             and old["nl_sha256"] == reported["nl_sha256"] == result["reported_views"]["nl"],
             "Unmatched layout or netlist digest")
+    if current and not result["reported_checks"].get("power", 1):
+        import macro_feedback
+        power = load(folder/"power.json")
+        review = power["overlap_review"]
+        extracted, = folder.glob("[0-9]*-magic-spiceextraction")
+        count = reported[macro_feedback.METRIC]
+        require(power["toolchain"] == version and power["illegal_overlaps"] == count and
+                power["feedback_sha256"] == digest(extracted/"feedback.txt") and
+                result["reported_checks"].get("overlaps") == 0 and
+                review["log_sha256"] == digest(folder/"overlaps.log"),
+                "Incomplete layout overlap review")
+        macro_feedback.bind(review, count, reported["def_sha256"], power["feedback_sha256"])
+        result["power"] = power
     return result
 
 

@@ -1,0 +1,71 @@
+{
+  "archive": {
+    "run": 51099195898,
+    "head": "08a804d5b34817c1b25af1eeca683fb539bdf1f9",
+    "artifact": 17600492893,
+    "name": "held-d3-c2-50-reports",
+    "archive_sha256": "8dee03c49e7b02eafde63ddbfe8be9339a953465259b2aabc4ee613c207ec1e2"
+  },
+  "variant": "c2",
+  "source": "5aa1621c16e379abdc66c1c9c7df9bf86a45f6b4",
+  "staged_tree": "4554bf95e7af444c3c9e2fb0c3a733d116287b75",
+  "requested": 50,
+  "clock_ns": 20.833333,
+  "stage_seconds": null,
+  "tool_exit": null,
+  "reported_checks": {
+    "measure": 0,
+    "corners": 1,
+    "completion": 1,
+    "latches": 1,
+    "supply": 1,
+    "macro_drc": 1,
+    "overlaps": 1
+  },
+  "last_step": "21-magic-drc",
+  "phase": "post-route",
+  "interrupted": true,
+  "sta_sha256": "367f444723e9320d16572f130ac27f959cf695ff4ac149bd4d748376ec339f4d",
+  "corners": {
+    "nom_slow_1p08V_125C": {
+      "setup": 0,
+      "hold": 0,
+      "slew": 0,
+      "cap": 0,
+      "fanout": 0,
+      "unexplained": 0,
+      "setup_ns": 1.0916352575312258,
+      "hold_ns": 1.138973170238606
+    },
+    "nom_typ_1p20V_25C": {
+      "setup": 0,
+      "hold": 0,
+      "slew": 0,
+      "cap": 0,
+      "fanout": 0,
+      "unexplained": 0,
+      "setup_ns": 5.333432513259671,
+      "hold_ns": 0.6226426217517788
+    },
+    "nom_fast_1p32V_m40C": {
+      "setup": 0,
+      "hold": 0,
+      "slew": 0,
+      "cap": 0,
+      "fanout": 0,
+      "unexplained": 0,
+      "setup_ns": 5.728344183358223,
+      "hold_ns": 0.3281197628696779
+    }
+  },
+  "minima_ns": {
+    "setup": 1.0916352575312258,
+    "hold": 0.3281197628696779
+  },
+  "sta_only": {
+    "design__instance__count__stdcell": 43952,
+    "design__instance__area__stdcell": 643807,
+    "design__instance__area__macros": 79673.7,
+    "route__wirelength": 3221265
+  }
+}

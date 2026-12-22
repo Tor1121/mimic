@@ -1,14 +1,16 @@
 # SPDX-License-Identifier: Apache-2.0
 """Check the physical steps of the dev4 pilot directly in their own state records."""
 import json
+from decimal import Decimal
 from pathlib import Path
 from argparse import ArgumentParser
 
 from dev4 import GRID, HERE, LEF, PDK, VERSION, digest, dump, identify, load, require, validate
 from grid import STEP, NETS, check_grid, rail
+import macro_feedback
 
 LVS = "design__lvs_error__count"
-OVERLAP = "magic__illegal_overlap__count"
+OVERLAP = macro_feedback.METRIC
 COMMON = ("openroad-stapostpnr", "openroad-irdropreport", "magic-spiceextraction",
           "checker-illegaloverlap", "netgen-lvs", "checker-lvs")
 FIRST = ("openroad-generatepdn", "project-extendpowerstripes", STEP,
@@ -45,7 +47,27 @@ def zero(metrics, key):
     require(type(metrics[key]) is int and metrics[key] == 0, "Check failed " + key)
 
 
-def check(work):
+def review(work, paths, final):
+    """Bind native Magic feedback to the unique timed DEF of this placement."""
+    trial = work / "chip/runs/wokwi"
+    meta = work / "evidence"
+    extract = paths["magic-spiceextraction"]
+    require(Decimal((extract / "cif_scale.txt").read_text().strip()) == Decimal("0.005"),
+            "Unexpected Magic feedback scale")
+    timed = output(paths["openroad-stapostpnr"])
+    design, = (trial / "final/def").glob("*.def")
+    require(load(extract / "state_in.json")["def"] == timed["def"] and
+            digest(design) == load(meta / "timed-hashes.json")["def"] ==
+            load(meta / "final-hashes.json")[design.relative_to(trial).as_posix()],
+            "Extraction, timed and final DEF differ")
+    observed = final[OVERLAP]
+    for name in ("magic-spiceextraction", "checker-illegaloverlap"):
+        value = output(paths[name])["metrics"][OVERLAP]
+        require(type(value) is int and value == observed, "Overlap metric changed after " + name)
+    return macro_feedback.inspect(work / "chip/verif/layout", design, extract / "feedback.txt", observed)
+
+
+def check(work, *, classify=False):
     meta = work / "evidence"
     trial = work / "chip/runs/wokwi"
     profile = identify()
@@ -57,7 +79,7 @@ def check(work):
     require(kit["assets"] == assets and kit["toolchain"] == profile, "Other kit")
     config = load(trial / "resolved.json")
     resumed = "Project.HoldReserve" in config["meta"]["substituting_steps"].values()
-    validate(config, resolved=True, resume=resumed)
+    validate(config, resolved=True, resume=resumed, classify=classify)
     require(config["ERROR_ON_LVS_ERROR"] is True and config["PDK_ROOT"] == kit["root"], "LVS or PDK")
     paths = checked_steps(trial, resumed)
     hashes = {}
@@ -95,10 +117,22 @@ def check(work):
     require((extract / "feedback.txt").is_file(), "No extraction feedback")
     require(output(extract)["spice"] == load(lvs / "state_in.json")["spice"] and
             bool(output(extract)["spice"]), "LVS input differs from extraction")
-    for name, metric in (("magic-spiceextraction", OVERLAP), ("checker-illegaloverlap", OVERLAP),
-                         ("netgen-lvs", LVS), ("checker-lvs", LVS)):
-        zero(output(paths[name])["metrics"], metric)
-    for key in (LVS, OVERLAP, GRID):
+    extra = {}
+    if classify:
+        extra["overlap_review"] = review(work, paths, final)
+        antennas = step(trial, "openroad-checkantennas-1")
+        for key in ("antenna__violating__nets", "antenna__violating__pins"):
+            zero(output(antennas)["metrics"], key)
+            zero(final, key)
+        hashes["openroad-checkantennas-1"] = digest(antennas / "state_out.json")
+    else:
+        # Retain the native zero-only reader for records with the old stop enabled.
+        for name in ("magic-spiceextraction", "checker-illegaloverlap"):
+            zero(output(paths[name])["metrics"], OVERLAP)
+        zero(final, OVERLAP)
+    for name in ("netgen-lvs", "checker-lvs"):
+        zero(output(paths[name])["metrics"], LVS)
+    for key in (LVS, GRID):
         zero(final, key)
     netgen = lvs / "reports/lvs.netgen.rpt"
     netgen_json = lvs / "reports/lvs.netgen.json"
@@ -112,7 +146,7 @@ def check(work):
         counts[key + "_sha256"] = timed[key]
     require(recorded == counts, "Grid inputs differ from STA")
     require((meta / "grid.log").stat().st_size > 0, "Missing final grid log")
-    return dict(toolchain=profile, raw_lef=str(Path(kit["root"]) / PDK / LEF),
+    return dict(**extra, toolchain=profile, raw_lef=str(Path(kit["root"]) / PDK / LEF),
                 step_sha256=hashes, grid=counts, ir_sha256=digest(ir_report),
                 lvs_sha256=digest(netgen), netgen_json_sha256=digest(netgen_json),
                 feedback_sha256=digest(extract / "feedback.txt"), lvs_errors=final[LVS],
@@ -123,6 +157,6 @@ if __name__ == "__main__":
     p = ArgumentParser(description=__doc__)
     p.add_argument("work", type=Path)
     a = p.parse_args()
-    data = check(a.work.resolve())
+    data = check(a.work.resolve(), classify=True)
     dump(a.work / "evidence/power.json", data)
     print(json.dumps(data, sort_keys=True))

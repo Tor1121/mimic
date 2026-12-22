@@ -67,10 +67,10 @@ jobs:
       - name: Repeat supply checks using the final database and no inherited counts
         timeout-minutes: 9
         run: bash experiments/design3/layout/grid.sh trial
-      - name: Check timing, latches and memory geometry
+      - name: Check timing, latches and all extraction markers against this route
         if: always() && hashFiles('trial/chip/flow.log') != ''
         run: python3 -B experiments/design3/layout/collect.py trial
-      - name: Verify both grid checks, both rail reports, extraction, LVS and custom steps
+      - name: Verify both grids, both rail reports, overlaps, LVS, antenna and custom steps
         run: python3 -B experiments/design3/layout/dev4.py verify trial
       - uses: actions/upload-artifact@v7
         if: failure() || cancelled()

@@ -1,11 +1,14 @@
 # SPDX-License-Identifier: Apache-2.0
 """Join independent route checks on the exact layout, timing and netlist identities."""
 import argparse
+import gzip
 from hashlib import sha256
 import json
 from pathlib import Path
 import re
+import shutil
 import sys
+from tempfile import TemporaryDirectory
 import xml.etree.ElementTree as ET
 
 from assess import PIN_LIST, LAB, grade, minimum_slacks, submission
@@ -13,6 +16,7 @@ from restore import CURRENT, LEGACY, load, digest, require, toolchain
 from reserve.completion import count
 from rules import boxes, FIELD
 import prechecks
+import macro_feedback
 import timed_receipt
 
 sys.path.insert(0, str(LAB/"checks"))
@@ -134,8 +138,28 @@ def verify_physical(folder, row):
     number = count(log.read_text(), report.read_text(), row[FIELD], rules["boxes"])
     require(number == boxes(report.read_text()).total(), "Inconsistent box counts")
     require(f"{number} inside a macro's outline, 0 outside" in (folder/"boxes.log").read_text(), "Outside marker")
-    require("0 overlap entries," in (folder/"overlaps.log").read_text().splitlines()[0]
-            and (folder/"overlaps.log").read_text().startswith("0 "), "Overlap")
+    entries = 0
+    if "overlap_review" in row.get("power", {}):
+        require(toolchain(row) == CURRENT, "Unexpected overlap review")
+        # The physical job saves its own checked inputs for a fresh geometry check.
+        entries = row[macro_feedback.METRIC]
+        review = row["power"]["overlap_review"]
+        with TemporaryDirectory() as directory:
+            design = Path(directory)/"checked.def"
+            with gzip.open(folder/"checked.def.gz", "rb") as src, design.open("wb") as dst:
+                shutil.copyfileobj(src, dst)
+            repeat = macro_feedback.inspect(macro_feedback.ORIGINAL, design,
+                                             folder/"feedback.txt", entries)
+        require(repeat == review and review["log_sha256"] == digest(folder/"overlaps.log"),
+                "Different geometry check on the physical route")
+        require(any(line.startswith(macro_feedback.GDS + "  ") and line.endswith(".gds") for line in supply)
+                and any(line.startswith(macro_feedback.MAP_HASH + "  ") and
+                        line.endswith(macro_feedback.MAP) for line in supply),
+                "Missing SRAM GDS or map")
+        extra["overlap_review"] = repeat
+    else:
+        require("0 overlap entries," in (folder/"overlaps.log").read_text().splitlines()[0]
+                and (folder/"overlaps.log").read_text().startswith("0 "), "Overlap")
     latch = (folder/"latches.log").read_text().splitlines()
     require("2963 latches" in latch and "PASS" in latch, "Latch count")
     empty, = re.findall(r": 22 supply stripes on its columns, (\d+) stretches of stripe over empty space",
@@ -143,7 +167,7 @@ def verify_physical(folder, row):
     row["drc_report"] = rules
     row["grid_recheck"] = load(folder.parent/"grid.json")
     return dict(**extra, supply_stripes=22, over_empty_space=int(empty), latches=2963,
-                magic_inside=number, magic_outside=0, overlap_entries=0)
+                magic_inside=number, magic_outside=0, overlap_entries=entries)
 
 
 def require_inspection(record):

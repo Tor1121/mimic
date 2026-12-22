@@ -11,6 +11,8 @@ VERSION = "3.1.0.dev4"
 PDK = "ihp-sg13cmos5l"
 RAM = "RM_IHPSG13_1P_1024x16_c2_bm_bist"
 LEF = f"libs.ref/sg13cmos5l_sram/lef/{RAM}.lef"
+GDS = f"libs.ref/sg13cmos5l_sram/gds/{RAM}.gds"
+GDS_HASH = "1ed0af3f9cc3a3455f4c0beb08394502a875dda3c54bc03123357e397b26e929"
 GRID = "design__power_grid_violation__count"
 STRIPES = "+OpenROAD.GeneratePDN"
 SUPPLY = "+Project.ExtendPowerStripes"
@@ -60,6 +62,7 @@ def load(path):
 def kit(root):
     root = root.resolve()
     require(digest(root / PDK / LEF) == identify()["lef_sha256"], "Different SRAM LEF")
+    require(digest(root / PDK / GDS) == GDS_HASH, "Different SRAM GDS")
     require((root / PDK / "libs.tech/librelane/config.tcl").is_file(), "Missing PDK")
     # The raw downloads have not been unpacked over an older kit.
     sources = {}
@@ -70,13 +73,18 @@ def kit(root):
     return dict(root=str(root), assets=sources, toolchain=identify())
 
 
-def validate(config, *, resolved=False, resume=False):
+def validate(config, *, resolved=False, resume=False, classify=False):
+    """The native stop may be disabled only when we run the geometry check."""
     require(config["meta"]["flow"] == "Classic", "Different flow")
     require(config["meta"]["substituting_steps"] == (RESUME if resume else STEPS),
             "Unexpected step substitution")
     for key in ("EXTEND_STRIPES_SRAM_ARRAY_EVERY_OTHER", "RUN_IRDROP_REPORT", "RUN_LVS",
-                "ERROR_ON_PDN_VIOLATIONS", "ERROR_ON_ILLEGAL_OVERLAPS"):
+                "ERROR_ON_PDN_VIOLATIONS"):
         require(config[key] is True, "Missing check " + key)
+    require(config["ERROR_ON_ILLEGAL_OVERLAPS"] is (not classify), "Wrong overlap policy")
+    if classify and resolved:
+        for key in ("RUN_ANTENNA_REPAIR", "ERROR_ON_TR_DRC", "RUN_MAGIC_DRC", "ERROR_ON_LVS_ERROR"):
+            require(config[key] is True, "Missing check " + key)
     require(config["CLOCK_PERIOD"] == 20.833333, "48 MHz required")
     require(list(config["MACROS"]) == [RAM], "Other SRAM")
     target = "pdk_dir::" + LEF
@@ -98,7 +106,7 @@ def fingerprint(chip):
     return files
 
 
-def adapt(chip, evidence=None):
+def adapt(chip, evidence=None, *, classify=False):
     """Only the build copy changes. Keep source identities and old test fixtures intact."""
     path = chip / "src/config.json"
     cfg = load(path)
@@ -109,10 +117,10 @@ def adapt(chip, evidence=None):
         require(digest(chip / key) == value, "Unexpected stripe step")
     for key in ("RUN_IRDROP_REPORT", "RUN_LVS", "ERROR_ON_PDN_VIOLATIONS", "ERROR_ON_ILLEGAL_OVERLAPS"):
         require(key not in cfg, "Unexpected input control " + key)
-        cfg[key] = True
+        cfg[key] = not (classify and key == "ERROR_ON_ILLEGAL_OVERLAPS")
     cfg["meta"]["substituting_steps"] = STEPS
     # The tool that merges the config assigns the submission clock.
-    validate(dict(cfg, CLOCK_PERIOD=20.833333))
+    validate(dict(cfg, CLOCK_PERIOD=20.833333), classify=classify)
     cfg.pop("//", None)
     path.write_text(json.dumps(cfg, indent=2) + "\n")
     for dest, src in FILES.items():
@@ -122,14 +130,22 @@ def adapt(chip, evidence=None):
         dump(evidence / "flow-inputs.json", fingerprint(chip))
 
 
-def verify(work):
+def verify(work, *, require_feedback=False):
     """Called on the original or independently reconstructed reports and final views."""
     from power import check
     evidence = work / "evidence"
     require(load(evidence / "toolchain.json") == identify(), "Different toolchain")
     require(load(evidence / "flow-inputs.json") == fingerprint(work / "chip"), "Altered flow input")
-    validate(load(evidence / "config_merged.json"))
-    require(load(evidence / "power.json") == check(work), "Power or layout evidence changed")
+    config = load(evidence / "config_merged.json")
+    classify = require_feedback or config["ERROR_ON_ILLEGAL_OVERLAPS"] is False
+    validate(config, classify=classify)
+    power = check(work, classify=classify)
+    require(load(evidence / "power.json") == power, "Power or layout evidence changed")
+    if classify:
+        status = load(evidence / "collection.json")
+        require(status.get("overlaps") == status.get("power") == 0 and
+                digest(evidence / "overlaps.log") == power["overlap_review"]["log_sha256"],
+                "Missing or mismatched extraction feedback check")
 
 
 if __name__ == "__main__":
@@ -144,8 +160,8 @@ if __name__ == "__main__":
     elif a.action == "kit":
         print(json.dumps(kit(a.path), indent=2, sort_keys=True))
     elif a.action == "adapt":
-        adapt(a.path, a.evidence)
+        adapt(a.path, a.evidence, classify=True)
     elif a.action == "verify":
-        verify(a.path)
+        verify(a.path, require_feedback=True)
     else:
-        validate(load(a.path))
+        validate(load(a.path), classify=True)

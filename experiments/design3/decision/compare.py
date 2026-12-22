@@ -31,7 +31,7 @@ INPUTS={
     ("combined/joined-48","43737549106bb09ee044553404824dcf78a97e46f7b6bc970e319a077ad8acf9")]}
 CORNERS=(assess.SLOW,assess.TYP,assess.FAST)
 ERRORS=("drc","antenna","antenna_pins","open","slew","cap","fanout","setup_fail","hold_fail",
-        "grid","design__lvs_error__count","magic__illegal_overlap__count")
+        "grid","design__lvs_error__count")
 COUNTS=("cells","area_um2","wire_um")
 
 
@@ -73,6 +73,9 @@ def preliminary(path):
     if toolchain(facts)==CURRENT:
         require(facts["reported_checks"].get("power")==0,"Missing dev4 power verification")
         row["toolchain"]=facts["toolchain"]
+        row["reported_checks"]=facts["reported_checks"]
+        if "power" in facts:
+            row["power"]=facts["power"]
     require(row["request"]==facts["requested"],"Wrong density")
     row.update(variant=name,src=facts["source"],corners=dict(facts["corners"],
                unused_clock_outputs=facts["unused_clock_outputs"]),unverified=True)
@@ -113,6 +116,9 @@ def route(row):
     if version==CURRENT:
         summary["toolchain"]=row["toolchain"]
     require(all(row[k]==0 for k in ERRORS),"Physical violation")
+    entries=assess.reviewed_overlaps(row, preview=row.get("unverified") is True)
+    require(row[assess.feedback.METRIC]==entries,"Unreviewed extraction markers")
+    summary["overlap_entries"]=entries
     require(row["VPWR_connected"] and row["VGND_connected"] and row["disconnected"]==1,
             "Connectivity")
     require(row["macro_um2"]==79673.7 and row["magic__drc_error__count"]>0,"Missing SRAM")
@@ -128,7 +134,7 @@ def route(row):
     if row.get("unverified"):
         return summary
     c=row["checks"]
-    require(c["precheck"]==10 and c["overlap_entries"]==0 and c["supply_stripes"]==22 and
+    require(c["precheck"]==10 and c["overlap_entries"]==entries and c["supply_stripes"]==22 and
             c["magic_inside"]==summary["magic__drc_error__count"] and c["magic_outside"]==0 and
             c["original_pin_list_sha256"]==assess.PIN_LIST and
             all(c[k] is True for k in ("equivalent_zero","equivalent_one","mutant_rejected")),

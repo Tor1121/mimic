@@ -4092,3 +4092,88 @@ documentation and README checks completed in the latest local run.
   brace before invoking the shell. Corrected it before the first
   run. Also verified that no command to start another layout
   appears in this update.
+
+### 22:34 UTC · Judge the overlap geometry in each layout
+
+* The old C2 reserve run 51099195898 ended at 22:30. All four jobs
+  reported `The operation was canceled.` at 22:30:10 UTC followed by
+  `Process completed with exit code 1.` in the collector. The active
+  run received no further cancellation request here. Retrieved four
+  partial rc1 report archives and checked their archive digests.
+  Preserve any intermediate corner measurements separately. None
+  can count as a finished layout.
+* The draft update first lost transport twice reading the existing
+  text. Checked the PR title, head and exact body using the CLI,
+  updated the draft in place and reread it. There is one open draft.
+  A local status check used a relative path from the wrong directory.
+  Reran it from the laboratory.
+* The overlap instruction arrived while all three jobs in
+  [51178911703](https://github.com/Tor1121/mimic/actions/runs/51178911703)
+  were queued. The pinned revision still asked Magic to stop on
+  every overlap, so a later push could not correct that run. Checked
+  the exact branch, SHA and queued job IDs. Cancellation returned
+  HTTP 202 and the run ended cancelled. Replace it with one E1
+  49% layout and the same two interface checks. A second layout
+  still waits for the native dev4 pilot.
+
+#### Priorities before placing the frozen circuit
+
+1. Use the original LEF throughout. Turn off only the automatic
+   overlap stop, as in the supplied example and draft #176. Require
+   the unmodified geometry checker on the exact final DEF and
+   extraction feedback. Preserve the raw count and file hashes.
+   Each accepted box must describe an SRAM obstruction over a
+   stripe with no metal beneath. This costs a file read and
+   rectangle comparisons, with no RTL or placement changes.
+2. Prove the gate can stop a wrong message, misplaced box, missing
+   stripe or contact with real metal. Recheck the same feedback on
+   restore and in the physical suite. Keep the other stops and
+   post-route plans, including antenna and precheck. This adds
+   local tests and a second read of the raw files.
+3. After the one pilot passes, prioritize the other E1 starts and
+   then the C2 fallback. Do not make a D2 layout.
+
+### 22:42 UTC · Preflight for the replacement pilot
+
+* Checked the change in #176 without changing another branch.
+  Staged E1 again. The same source tree `7239f6f4` and the same
+  83 steps resolve on the pinned dev4 kit. Of 430 resolved settings,
+  only `ERROR_ON_ILLEGAL_OVERLAPS` differs after normalizing the
+  temporary directory. It is false. Stripe extension is step 22,
+  the grid check 23, antenna checks 42 and 52, native IR 62, native
+  extraction 74, overlap checker 75 and LVS 76 and 77.
+  Both SRAM file hashes agree with the original supply map.
+* Confirmed the CLI can reject a wrong kind, a marker outside
+  memory, a marker off a stripe and a real-metal hit even in a
+  file with 14 good entries. The full-DEF comparison also exposed
+  a boundary rounding problem. Multiplication by .005 gave
+  294.77500000000003 µm for an exact contact at 294.775 µm.
+  Keep the original mandatory command. Add a second closed-box
+  comparison in integer nm and reject missing or damaged input.
+  The first 17 archive and geometry tests passed. The next run,
+  including the contact test and unchanged SRAM tests, passed all
+  94. A contact fails and moving it 5 nm into the gap passes.
+  The workflow linter and build script syntax checks also passed.
+  These results only test the procedure. The original 14 markers
+  and nine crossings belong to the fixture.
+* Begin one 49% dev4 E1 pilot with this geometry check. Restore
+  the two interface jobs in the same run. No change to the
+  frozen circuit or prior tests. Wait for the power, geometry,
+  custom, antenna and LVS evidence before placing anything else.
+
+### C2 hold pass on 3.1.0rc1 · incomplete historical runs
+
+The four original archives from run 51099195898 reproduce twice.
+The three minima below come from static timing before DRC finished.
+There is no final timing or completed layout certificate for any of
+these jobs. The initial value comes from the original placement.
+
+| Requested → initial | Setup ns | Hold ns | Last step saved |
+| --- | ---: | ---: | --- |
+| [40 → 48%](../experiments/design3/layout/evidence/held-c2-40.json) | +1.349884 | +0.329469 | Magic DRC |
+| [49 → 49%](../experiments/design3/layout/evidence/held-c2-49.json) | +1.043905 | +0.326348 | Magic DRC |
+| [50 → 50%](../experiments/design3/layout/evidence/held-c2-50.json) | +1.091635 | +0.328120 | Magic DRC |
+| [51 → 51%](../experiments/design3/layout/evidence/held-c2-51.json) | — | — | Detailed routing |
+
+The host-disconnect run also passed the seven unchanged E1
+software checks in 305.24 seconds. The package check is compiling.

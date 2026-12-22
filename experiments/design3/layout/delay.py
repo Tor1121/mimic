@@ -19,7 +19,7 @@ def index(chip):
     return git("write-tree"), git("write-tree", "--prefix=src/")
 
 
-def adapted(index_dir):
+def adapted(index_dir, *, classify=False):
     """Derive the only allowed differences from the clean source index."""
     with TemporaryDirectory() as name:
         root = Path(name)
@@ -28,7 +28,7 @@ def adapted(index_dir):
             target = root/key
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(index_dir/key, target)
-        dev4.adapt(root)
+        dev4.adapt(root, classify=classify)
         return {key: (root/key).read_bytes() for key in keys}
 
 
@@ -37,7 +37,8 @@ def sources(base, work, record, revision):
     current = toolchain(record) == CURRENT
     changes = {}
     if current:
-        changes = adapted(work/"index")
+        classify = "overlap_review" in record["power"]
+        changes = adapted(work/"index", classify=classify)
         require(record["reported_checks"].get("power") == 0 and
                 record["power"]["resumed"] is False, "Need an ordinary checked dev4 layout")
     for entry in (base, work):
@@ -47,7 +48,7 @@ def sources(base, work, record, revision):
             require(load(meta/"toolchain.json") == dev4.identify(), "Other source toolchain")
             require(load(meta/"flow-inputs.json") == dev4.fingerprint(entry/"chip"),
                     "Changed staged flow")
-            dev4.validate(load(entry/"chip/src/config_merged.json"))
+            dev4.validate(load(entry/"chip/src/config_merged.json"), classify=classify)
     files = subprocess.check_output(
         ["git", "ls-tree", "-r", "--name-only", revision, "--", "src", "verif/layout",
          "librelane_plugin_mimic.py", "librelane_plugin_route.py", "librelane_plugin_sram_pdn.py",
@@ -110,7 +111,7 @@ def prepare(base, work, threshold=.330, reset_threshold=.400):
     selection["selection_sha256"] = digest(next_chip/"reserve-pins.txt")
     overlay = stage.overlay(config)
     if toolchain(record) == CURRENT:
-        dev4.validate(overlay, resume=True)
+        dev4.validate(overlay, resume=True, classify=True)
     for name, obj in {"initial": initial, "reserve": overlay, "selection": selection}.items():
         stage.dump(next_chip/(name+".json"), obj)
     for name in ("selection.json", "reserve.json", "reserve-pins.txt"):

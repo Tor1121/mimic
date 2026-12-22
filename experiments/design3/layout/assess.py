@@ -12,7 +12,8 @@ from pathlib import Path
 import re
 
 from restore import CURRENT, LEGACY, load, require, toolchain
-from reserve.decision import checks_pass, VIEWS, SLOW, TYP, FAST
+from reserve.decision import checks_pass as legacy_checks, VIEWS, SLOW, TYP, FAST
+import macro_feedback as feedback
 
 LAB = Path(__file__).resolve().parents[1]
 IDENTITY = load(LAB/"identity.json")
@@ -25,7 +26,39 @@ def submission(row):
     """A complete exploratory plan can still omit required signoff tests."""
     require(load(LAB/"layout/post-suites.json") == list(PLAN), "Changed signoff requirements")
     require(row.get("post_suites") == sorted(PLAN), "Incomplete layout plan")
+    if toolchain(row) == CURRENT:
+        require("overlap_review" in row.get("power", {}), "Missing own extraction review")
+        reviewed_overlaps(row)
     return row
+
+
+def reviewed_overlaps(row, *, preview=False):
+    """Return the number explicitly justified by this layout's geometry."""
+    power = row.get("power", {})
+    review = power.get("overlap_review")
+    if review is None:
+        return 0
+    raw = row[feedback.METRIC]
+    require(toolchain(row) == CURRENT and power.get("toolchain") == row["toolchain"] and
+            power["illegal_overlaps"] == raw and row["reported_checks"].get("overlaps") == 0,
+            "Unverified geometry")
+    feedback.bind(review, raw, row["def_sha256"], power["feedback_sha256"])
+    if not preview:
+        require(row["checks"].get("overlap_review") == review and
+                row["checks"].get("overlap_entries") == raw, "Different physical overlap check")
+    return raw
+
+
+def checks_pass(row):
+    approved = reviewed_overlaps(row)
+    if not approved:
+        return legacy_checks(row)
+    # The earlier scorer expects outstanding violations. Only the two
+    # counts passed to that scorer are residuals. Preserve all raw data.
+    outstanding = dict(row, checks=dict(row["checks"]))
+    outstanding[feedback.METRIC] -= approved
+    outstanding["checks"]["overlap_entries"] -= approved
+    return legacy_checks(outstanding)
 
 
 def provenance(row):
@@ -39,7 +72,8 @@ def provenance(row):
                 power.get("toolchain") == row["toolchain"] and
                 power.get("grid") == row["grid_recheck"] and
                 power.get("resumed") is ("selection" in row) and
-                all(power.get(k) == 0 for k in ("lvs_errors", "illegal_overlaps", "initial_grid")),
+                power.get("illegal_overlaps") == reviewed_overlaps(row) and
+                all(power.get(k) == 0 for k in ("lvs_errors", "initial_grid")),
                 "Missing or inconsistent dev4 power checks")
     else:
         require("lef_sha256" not in row["checks"] and "power" not in row, "Missing dev4 toolchain")

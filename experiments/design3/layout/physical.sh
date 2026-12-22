@@ -23,11 +23,13 @@ grep -qx '2963 latches' "$out/latches.log"
 grep -qx 'PASS' "$out/latches.log"
 python3 -B verif/layout/macro_supply.py check "$run"/final/def/*.def "$map" | tee "$out/supply.log"
 grep -Eq ': 22 supply stripes on its columns,' "$out/supply.log"
-entries=("$run"/*-magic-spiceextraction/feedback.txt)
+entries=("$run"/[0-9]*-magic-spiceextraction/feedback.txt)
 test "${#entries[@]}" == 1
 test -f "${entries[0]}"
 python3 -B verif/layout/macro_supply.py overlaps "$run"/final/def/*.def "${entries[0]}" "$map" | tee "$out/overlaps.log"
-grep -q '^0 overlap entries,' "$out/overlaps.log"
+cmp "$work/evidence/overlaps.log" "$out/overlaps.log"
+cp "${entries[0]}" "$out/feedback.txt"
+gzip -nc "$run"/final/def/*.def >"$out/checked.def.gz"
 mode=$(python3 -B "$here/rules.py" prepare "$work" "$out")
 case "$mode" in
     repeat)

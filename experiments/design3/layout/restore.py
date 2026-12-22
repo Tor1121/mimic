@@ -82,6 +82,8 @@ def restore_power(work, old):
     fresh = work/"evidence"
     names = ["image.txt", "kit.json", "selection.txt", "flow-inputs.json", "power.json",
              "grid.json", "grid.log", "timed-hashes.json"]
+    if load(old/"config_merged.json")["ERROR_ON_ILLEGAL_OVERLAPS"] is False:
+        names.extend(["collection.json", "overlaps.log", "final-hashes.json"])
     resumed = (old/"selection.json").is_file()
     if resumed:
         names.append("placement/original.json")
