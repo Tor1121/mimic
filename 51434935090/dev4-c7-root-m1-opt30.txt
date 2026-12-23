@@ -123,18 +123,6 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2600
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO DRT-0035]   Complete Via2 (guide).                                        
-[INFO DRT-0035]   Complete Metal3 (guide).                                      
-[INFO DRT-0035]   Complete Via3 (guide).                                        
-[INFO DRT-0035]   Complete Metal4 (guide).                                      
-[INFO DRT-0035]   Complete TopVia1 (guide).                                     
-[INFO DRT-0035]   Complete TopMetal1 (guide).                                   
-[INFO DRT-0036] GatPoly guide region query size = 0.                            
-[INFO DRT-0036] Cont guide region query size = 0.                               
-[INFO DRT-0036] Metal1 guide region query size = 123779.                        
-[INFO DRT-0036] Via1 guide region query size = 0.                               
-[INFO DRT-0036] Metal2 guide region query size = 113325.                        
-[INFO DRT-0036] Via2 guide region query size = 0.                               
 [INFO DRT-0036] Metal3 guide region query size = 59451.                         
 [INFO DRT-0036] Via3 guide region query size = 0.                               
 [INFO DRT-0036] Metal4 guide region query size = 7153.                          
@@ -147,4 +135,16 @@ timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 [INFO DRT-0185] Post process initialize RPin region query.                      
 [INFO DRT-0181] Start track assignment.                                         
 [INFO DRT-0184] Done with 120478 vertical wires in 5 frboxes and 183230         
-horizontal wires in 2 frboxes.
+horizontal wires in 2 frboxes.                                                  
+[INFO DRT-0186] Done with 44100 vertical wires in 5 frboxes and 41698 horizontal
+wires in 2 frboxes.                                                             
+[INFO DRT-0182] Complete track assignment.                                      
+[INFO DRT-0267] cpu time = 00:00:36, elapsed time = 00:00:16, memory = 1321.74  
+(MB), peak = 1334.19 (MB)                                                       
+[INFO DRT-0187] Start routing data preparation.                                 
+[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 1321.80  
+(MB), peak = 1334.19 (MB)                                                       
+[INFO DRT-0194] Start detail routing.                                           
+[INFO DRT-0195] Start 0th optimization iteration.                               
+    Completing 10% with 0 violations.                                           
+    elapsed time = 00:02:55, memory = 1375.77 (MB).
