@@ -130,6 +130,19 @@ python3 -B iterations.py e1-49-ndr-none-probe5.log.gz --all
 python3 -B iterations.py "$work/chip/runs/ndr-none-post.log"
 ```
 
+For a stopped hosted build, [save_markers.py](save_markers.py)
+copies any remaining periodic DRT reports into
+`periodic-markers.tar.gz` inside the diagnostic archive.
+It uses the same build image with a read-only mount. The
+[router](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/drt/src/dr/FlexDR.cpp#L694-L702)
+writes a file with a suffix such as `.drc-5.rpt` on positive
+multiples of the configured interval. Each index entry gives
+the relative source, iteration, byte length and SHA-256.
+Keep the provisional and outer reports separate, including
+any antenna reroutes. A stop can leave the last file incomplete.
+An empty index means no reports remained. Always use the
+completed iteration tables in the logs for marker totals.
+
 ## Input to both clock trees
 
 The [synthesis report](e1-49-synthesis.rpt.gz) contains 31,553
@@ -636,6 +649,13 @@ final estimate of 1.2032. It still had 103 cuts above
 the ideal Metal3 budget. The 8,202 figure above applies
 only to the original placement.
 
+[After legalization](e1-49-signal-m1-cuts.json), this
+new placement needed 1,446 crossings at the busiest cut.
+The clock tree raised it to 1,468. With 4,746 hold buffers
+inserted, it reached 1,499 compared with 1,502 for the
+original. The excess over 1,100 fell from 27,516 to 23,511.
+Both calculations deliberately exclude Metal1 capacity.
+
 ## Can a better starting point help?
 
 An additional diagnostic keeps the 49% target and the same
@@ -699,6 +719,36 @@ The 16 min 28 s search for the initial grouping runs only
 when generating the starting data.
 See the [build instructions](../README.md#global-routing-at-49)
 for the separate `groups8` profile.
+
+### What if the strips follow the original group sizes?
+
+Another [calculation](strips.py) leaves all 31,552 cells
+in their original eight groups. It measures the 618,408
+legal sites in the input DEF. The first 516 columns have
+94 rows and the other 3,064 have 186. For every group
+boundary it rounds cumulative cell area to the nearest
+available column and checks the resulting area. Each strip
+gets its share of the sites to within one full column.
+This is a different area rule from the equal-width experiment.
+
+The [new coordinates](e1-49-strips.json) are the centroids
+of the legal sites in each strip, rounded to 1 nm. For
+example, the first point is (200.360, 454.372) µm, above
+the memory. The [check](../check_strips.py) independently
+enumerates every site. The largest boundary has 948 nets
+and the eight boundaries sum to 5,197. The corresponding
+counts after moving cells were 1,058 and 5,351. These are
+group boundaries before running global placement.
+
+To create an independent set of starting positions from the
+same archived partition, run
+
+```sh
+python3 -B "$routing/strips.py" runs/base/*-openroad-globalplacement "$fresh"
+cmp "$fresh/seed.json" "$routing/e1-49-strips.json"
+```
+
+### Recreate the eight equal-width starts
 
 Start with a fresh `out`, the same five inputs in `out/measure`
 as before and [seed.tcl](seed.tcl) in that directory. Run in

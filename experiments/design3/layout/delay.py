@@ -41,14 +41,24 @@ def sources(base, work, record, revision):
         changes = adapted(work/"index", classify=classify)
         require(record["reported_checks"].get("power") == 0 and
                 record["power"]["resumed"] is False, "Need an ordinary checked dev4 layout")
+    manifests = []
     for entry in (base, work):
         meta = entry/"evidence"
         require((meta/"toolchain.json").is_file() == current, "Mixed source profiles")
         if current:
             require(load(meta/"toolchain.json") == dev4.identify(), "Other source toolchain")
-            require(load(meta/"flow-inputs.json") == dev4.fingerprint(entry/"chip"),
-                    "Changed staged flow")
-            dev4.validate(load(entry/"chip/src/config_merged.json"), classify=classify)
+            manifest = load(meta/"flow-inputs.json")
+            require(manifest == dev4.fingerprint(entry/"chip"), "Changed staged flow")
+            cfg = load(entry/"chip/src/config_merged.json")
+            dev4.validate(cfg, classify=classify)
+            require(bool(cfg.get("PL_SKIP_INITIAL_PLACEMENT")) ==
+                    ("librelane_plugin_groups.py" in manifest), "Mismatched placement inputs")
+            manifests.append(manifest)
+    if current:
+        require(manifests[0] == manifests[1], "Different staged flow inputs")
+        if dev4.GUIDE in manifests[0]:
+            require(manifests[0][dev4.GUIDE] == dev4.GUIDE_DEV4, "Different guide planner")
+            changes[dev4.GUIDE] = dev4.guide_bytes(work/"index"/dev4.GUIDE)
     files = subprocess.check_output(
         ["git", "ls-tree", "-r", "--name-only", revision, "--", "src", "verif/layout",
          "librelane_plugin_mimic.py", "librelane_plugin_route.py", "librelane_plugin_sram_pdn.py",

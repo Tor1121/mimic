@@ -6,8 +6,6 @@ import json
 from pathlib import Path
 import shutil
 
-from grt_profile import GROUPS,SEED
-
 HERE = Path(__file__).resolve().parent
 VERSION = "3.1.0.dev4"
 PDK = "ihp-sg13cmos5l"
@@ -86,6 +84,7 @@ def validate(config, *, resolved=False, resume=False, classify=False):
     require(config["meta"]["flow"] == "Classic", "Different flow")
     steps=RESUME if resume else STEPS
     if config.get("PL_SKIP_INITIAL_PLACEMENT"):
+        from grt_profile import GROUPS, SEED
         require(classify and all(config.get(k)==v and type(config[k]) is type(v) for k,v in GROUPS.items())
                 and config["PL_TIMING_DRIVEN"] is True and config["DRT_OPT_ITERS"]==60,
                 "Unexpected placement group control")
@@ -149,6 +148,17 @@ def add_groups(chip,evidence):
     dump(evidence/"flow-inputs.json",fingerprint(chip))
 
 
+def guide_bytes(path):
+    """Derive exactly one OpenDB accessor change from the original source."""
+    src = path.read_bytes()
+    require(hashlib.sha256(src).hexdigest() == GUIDE_SOURCE, "Expected the original guide planner")
+    old = b"tech = block.getDb().getTech()"
+    require(src.count(old) == 1, "Different OpenDB lookup")
+    adapted = src.replace(old, b"tech = block.getTech()")
+    require(hashlib.sha256(adapted).hexdigest() == GUIDE_DEV4, "Unexpected guide adaptation")
+    return adapted
+
+
 def adapt_guides(chip, evidence):
     """Only change the database lookup in the dev4 build copy."""
     before = fingerprint(chip)
@@ -156,13 +166,7 @@ def adapt_guides(chip, evidence):
     old_inputs = evidence / "flow-inputs-before-guides.json"
     require(not old_inputs.exists(), "Existing guide preparation")
     path = chip / GUIDE
-    require(digest(path) == GUIDE_SOURCE, "Expected the original guide planner")
-    src = path.read_bytes()
-    old = b"tech = block.getDb().getTech()"
-    require(src.count(old) == 1, "Different OpenDB lookup")
-    adapted = src.replace(old, b"tech = block.getTech()")
-    require(hashlib.sha256(adapted).hexdigest() == GUIDE_DEV4, "Unexpected guide adaptation")
-    path.write_bytes(adapted)
+    path.write_bytes(guide_bytes(path))
     after = fingerprint(chip)
     require(after == before | {GUIDE: GUIDE_DEV4}, "Changed other flow inputs")
     (evidence / "flow-inputs.json").rename(old_inputs)

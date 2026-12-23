@@ -7901,3 +7901,112 @@ of iteration 6.
   locally, plus actionlint. Compressed 16 inactive diagnostic
   copies from 221 to 36 MiB and verified each expanded hash.
   No hosted layout on this push.
+
+#### 11:47 UTC · Check optional hold preparation against the actual staged sources
+
+* An independent review found a latent mismatch. A temporary
+  dry copy first hit `[Errno 13] Permission denied` on an
+  interpreter cache owned by the layout image. Read only
+  inputs after that. The source-only fixture then stopped on
+  `ValueError: verif/layout/obstacle.py` before using any
+  paths. Reported the error. The two real staged copies
+  contained the dev4 accessor. The original index correctly
+  had the earlier one. Now require matching manifests, check
+  each against its own files and derive the single allowed
+  change again from the clean index with both pinned hashes.
+  Refuse mismatched placement inputs. The actual ordinary
+  and grouped E1 preparations both passed this dry copy and
+  the reserve configuration validation. No delay was selected.
+* The first new fixtures looked for a planner before staging
+  it. Ten failed with `FileNotFoundError`. Reused the actual
+  two source patches. The next three lacked `VERILOG_FILES`
+  when simulating the configuration merge. Added the two
+  template values to the new fixture. All 73 focused checks
+  passed, including mixed copies and two matching corruptions.
+  Independent tests in the timing directory found
+  `ModuleNotFoundError: No module named 'grt_profile'`
+  when reading tool pins by path. Limited that import to
+  validating grouped configurations. All five binding tests
+  now pass with the selected PDK. No change to existing tests.
+* The earlier software run had 2,433 passes and one failure
+  from the same upstream file reference. Its replacement
+  has passed the docs job. The held-out replay remains open.
+  A scratch search for a literal `drt_run 0` failed. Reading
+  the dev4 Tcl shows `drt_run $i` starts with zero and
+  `DRT_SAVE_DRC_REPORT_ITERS` supplies `-drc_report_iter_step`.
+
+#### Before the next pilot · rank the remaining 49% options
+
+1. Finish comparing the two new placements through clock
+   and timing repair and the first global route. Prefer the
+   best measured routability on Metal2–4. The cost is the
+   current pilot's remaining compute plus one full run.
+   Record detailed routing markers even if the job times
+   out, so the next change can address real violations.
+2. If too many crossings survive placement, fit the strips
+   to the eight original groups using **actual legal sites**
+   in the DEF. The SRAM leaves fewer rows on the left.
+   Test whether keeping the original 948-net boundary peak
+   instead of moving 635 cells reduces real demand. Cost
+   one more global placement only if all site and area
+   checks succeed. No new partitioner run. Continue through
+   clocks only on an improvement in both peak and excess.
+3. Keep the Metal1 placement as a separate alternative if
+   its own global route earns a full test. Shorter guides
+   may help, but access to cell pins can still defeat it.
+   The original clock trials continue without any of these
+   changes. Keep the other densities on hold.
+
+#### 11:53 UTC · Measure the real site distribution and recover periodic reports
+
+* The DEF has 92 rows with 3,064 sites and 94 with 3,580.
+  [Fitting the strips to the original groups](../experiments/design3/layout/routing/e1-49-strips.json)
+  uses all 618,408 available sites to distribute 266,137
+  sites of cells. Each group's share differs from the
+  ideal by at most one column. The 24 tests include a
+  direct enumeration of every site and the 5,197 summed
+  crossings. At 11:49:20 the in-memory Tcl trial placed
+  31,552 movable cells with one fixed SRAM. No additional
+  solver run or layout yet.
+* The Metal1 placement kept the grid count at zero across
+  its continuation. The initial hold repair ran for
+  1,373.298 s on a shared machine and inserted 4,746 hold
+  buffers. [Required crossings](../experiments/design3/layout/routing/e1-49-signal-m1-cuts.json)
+  peaked at 1,446 after legalization, 1,468 after clock
+  insertion and 1,499 after timing repair. The same peaks
+  on the original were 1,455, 1,472 and 1,502. The sums
+  of excess over 1,100 fell from 17,862, 21,750 and 27,516
+  to 16,431, 19,767 and 23,511 respectively. We still
+  need the actual routing table. Rebuilt the offline map.
+  It passed all nine available profile comparisons at 238
+  positions and two screen widths, plus all four grid maps.
+* Confirmed the router writes a numbered report at positive
+  multiples of the configured interval. Its scratch folder
+  can be private to the container. A [read-only collector](../experiments/design3/layout/routing/save_markers.py)
+  can package the files that survive a stop. It uses the same
+  image, preserving the probe, outer route and antenna rounds
+  separately. The first patch used an outdated step label and
+  applied nothing. Corrected against the actual workflow.
+  Five tests passed, including rejecting symlinks. The current
+  ordinary probe had the expected empty index with no interval
+  selected. A deleted or interrupted report proves nothing.
+  Use completed log tables to report marker counts.
+
+#### 11:54 UTC · Check the standalone tests before the next layout
+
+* The local run passed 795 layout tests, 99 verification
+  tests and 73 decision tests, plus actionlint. All seven
+  design3 jobs skipped on the last ordinary push.
+* One [inherited network test](https://github.com/Tor1121/mimic/actions/runs/51323789488/job/158553391583)
+  stopped at `FAIL: answered [1, 3, 4, 5] of 1 to 5`.
+  The branch's 40 MHz reference model answered ARP, then
+  four of five ICMP requests with seven extra IPv6 frames.
+  There is no frame-by-frame trace. The first reply took
+  1,463 ms on the simulated link and the next ping was due
+  after 1,000 ms of wall time. This leaves room for a burst,
+  but does not establish a cause. The same model, network
+  program and workflow passed at `782452a`. Verified that
+  the three inputs have no changes through `1279f22`.
+  Reported this and started a separate offline check of
+  closely spaced requests. Repeat the unmodified job as well.
+  No result from this check can certify a physical route.
