@@ -1,11 +1,14 @@
 # SPDX-License-Identifier: Apache-2.0
 """Bind a single raw local route to the staged E2 sources, checks and final views."""
 import argparse
+import hashlib
 import json
 import math
 from pathlib import Path
+import runpy
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "design3/layout"))
@@ -115,6 +118,25 @@ def reread(chip, report):
     require(digest(feedback) == digest(report / "feedback.txt"), "Archived feedback changed")
 
 
+def check_extraction(chip, power):
+    """Also run the original dev4 reader on the live extraction inputs."""
+    ref = load(HERE / "identity.json")["source_commit"]
+    data = subprocess.check_output(["git", "show", ref + ":experiments/two_crc/dev4/overlaps.py"],
+                                   cwd=HERE)
+    expected = "a834633a60a01fd207b59f116ce8551cd0a8417d18d2dfadfe66a3d6a8a92c95"
+    require(hashlib.sha256(data).hexdigest() == expected, "Different dev4 feedback reader")
+    with TemporaryDirectory() as temp:
+        path = Path(temp) / "overlaps.py"
+        path.write_bytes(data)
+        record = runpy.run_path(str(path))["inspect"](chip, chip / "runs/wokwi")
+    checked = power["overlap_review"]
+    for key in ("entries", "stretches", "def_sha256", "map_sha256", "feedback_sha256"):
+        require(checked[key] == record[key], "Feedback mismatch for " + key)
+    require(record["extraction_sha256"] == power["step_sha256"]["magic-spiceextraction"],
+            "Different extraction step")
+    return dict(**record, reader_sha256=expected)
+
+
 def review(work):
     chip = work / "chip"
     meta = work / "evidence"
@@ -144,6 +166,7 @@ def review(work):
     require(digest(report / "overlaps.log") == digest(meta / "overlaps.log"), "Changed feedback")
     power = load(meta / "power.json")
     require(row["magic__illegal_overlap__count"] == power["illegal_overlaps"], "Raw count")
+    extraction = check_extraction(chip, power)
     top = load(chip / "runs/wokwi/resolved.json")["DESIGN_NAME"]
     for kind, suffix in (("gds", "gds"), ("lef", "lef"), ("nl", "v")):
         require(digest(chip / "submission" / f"{top}.{suffix}") == hashes[kind], "Precheck " + kind)
@@ -153,7 +176,7 @@ def review(work):
     names = prechecks.check(xml)
     require(names == load(meta / "precheck/names.json"), "Precheck names")
     return dict(**verified, **validate(row), metrics=row, prechecks=names, results_sha256=digest(xml),
-                power=power, rules=rules_record, latch_check=digest(report / "latches.log"))
+                power=power, rules=rules_record, extraction=extraction, latch_check=digest(report / "latches.log"))
 
 
 if __name__ == "__main__":

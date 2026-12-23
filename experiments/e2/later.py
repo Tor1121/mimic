@@ -67,10 +67,11 @@ def compare(folder, source, name, continuous=False):
                 traces=len(manifest), recorder_sha256=digest(rows), manifest_sha256=digest(archived / "captures.sha256"))
 
 
-def run(work, output, group, python, capture):
+def run(work, output, group, python, capture, circuit):
     check_input(work / "e1", "e1")
     check_input(work / "base", "base")
-    sim = work / "base/verif/replay/obj_dir/Vreplay_top"
+    sim = work / circuit / "verif/replay/obj_dir/Vreplay_top"
+    binary = digest(sim)
     output.mkdir()
     source = output / "source"
     source.mkdir()
@@ -114,7 +115,8 @@ def run(work, output, group, python, capture):
         print(label, record["clocks"], "clocks,", len(record["failed"]), "failed,", len(record["differences"]),
               "differences, matching the archive", flush=True)
         records[label] = record
-        summary = dict(source=REV, stimulus=PINS["e1"], circuit=PINS["base"], simulator_sha256=digest(sim),
+        need(digest(sim) == binary, "Simulator changed during replay")
+        summary = dict(source=REV, stimulus=PINS["e1"], circuit=PINS[circuit], simulator_sha256=binary,
                        results=records)
         (output / (group + ".json")).write_text(json.dumps(summary, indent=2) + "\n")
 
@@ -126,5 +128,6 @@ if __name__ == "__main__":
     p.add_argument("group", choices=("wire", "infrared"))
     p.add_argument("--python", default="pypy3")
     p.add_argument("--capture", type=Path)
+    p.add_argument("--circuit", choices=sorted(PINS), default="base")
     args = p.parse_args()
-    run(args.work.resolve(), args.output.resolve(), args.group, args.python, args.capture)
+    run(args.work.resolve(), args.output.resolve(), args.group, args.python, args.capture, args.circuit)

@@ -1,0 +1,6 @@
+reset-pins
+481395.00ns INFO     cocotb.tb                          RESET both owners busy, mask=0, auxiliary=0, SM1 primary=0xe3ef
+** TESTS=1 PASS=1 FAIL=0 SKIP=0             481395.00         242.42       1985.81  **
+reset-gates
+481395.00ns INFO     cocotb.tb                          RESET both owners busy, mask=0, auxiliary=0, SM1 primary=0xe3ef
+** TESTS=1 PASS=1 FAIL=0 SKIP=0             481395.00         153.48       3136.52  **

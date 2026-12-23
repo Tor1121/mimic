@@ -12,6 +12,9 @@ export PDK_CELLS=${PDK_ROOT:?}/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilo
 python3 -B experiments/design3/stage.py --variant e1 "$work/e1"
 python3 -B "$here/stage.py" "$work/base"
 python3 -B "$here/prove.py" | tee "$work/proof.log"
+python3 -B "$here/partition.py" | tee "$work/partition.log"
+python3 -B "$here/stage.py" "$work/formal"
+bash "$here/../design3/checks/digital.sh" "$work/formal" "$work/properties" formal
 for name in e1 base; do
     chip=$work/$name
     make -C "$chip/verif/replay"
@@ -25,6 +28,8 @@ for name in e1 base; do
                 "experiments/e2/check_$suite.py" | tee "$work/$name.$suite.log"
         done
         if [[ $name == base ]]; then
+            (cd "$chip/test" && PYTHONPATH="$here:$PYTHONPATH" make FST=-none \
+                COCOTB_TEST_MODULES=reset_pins COCOTB_RESULTS_FILE=reset.xml) | tee "$work/reset-pins.log"
             REPLAY_LOG="$work/single.tsv" python3 -B -m pytest -qx -s -p recorder \
                 experiments/e2/check_single.py | tee "$work/single.log"
             REPLAY_LOG="$work/control.tsv" python3 -B -m pytest -qx -s -p recorder \
@@ -39,6 +44,8 @@ python3 -B "$here/stage.py" --command "$work/portable"
     export REPLAY_SIM="$work/base/verif/replay/obj_dir/Vreplay_top"
     REPLAY_LOG="$work/portable.tsv" python3 -B -m pytest -qx -s -p recorder experiments/e2/check_image.py \
         | tee "$work/portable.log"
+    REPLAY_LOG="$work/traffic.tsv" python3 -B -m pytest -qx -s -p recorder experiments/e2/check_traffic.py \
+        | tee "$work/traffic.log"
     (cd "$chip/test" && make FST=-none COCOTB_TEST_MODULES=image_pins) | tee "$work/portable.pins.log"
 )
 python3 -B "$here/sweep.py" "$work" | tee "$work/sweep.json"
@@ -51,6 +58,8 @@ for storage in flop latch; do
         COCOTB_TEST_MODULES=off_lockstep COCOTB_RESULTS_FILE="$storage-off.xml" | tee "$work/$storage-off.log"
 done
 make -C "$work/base" lockstep COCOTB_TEST_MODULES=test_lockstep,test_isa_encodings,test_watchdog_pin,dual_crc
+FST=-none python3 -B "$here/../design3/checks/pins.py" "$work/base" "$work/core-all" \
+    lockstep edges two issue measured outputs order
 (cd "$work/base/test" && make COCOTB_TEST_MODULES=dual_crc_pins)
 export REPLAY_SIM="$work/base/verif/replay/obj_dir/Vreplay_top"
 make -C "$work/base/verif/replay" check

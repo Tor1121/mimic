@@ -2,8 +2,9 @@
 
 See the [dated notebook](../../docs/e2.md) for the scope of each result.
 Use a complete checkout. Keep work directories outside the checkout.
-The two patch files preserve their original bytes, including blank diff
-context lines. The older design3 variant called e2 is unrelated.
+The two base patches preserve their original bytes, including blank diff
+context lines. The third patch is optional firmware. The older design3
+variant called e2 is unrelated.
 
 ## Digital
 
@@ -26,10 +27,14 @@ For only the circuit and proof, run the following from the repository root.
 ```sh
 python3 -B experiments/e2/stage.py "$work/dual"
 python3 -B experiments/e2/prove.py
+python3 -B experiments/e2/partition.py
 ```
 
 The proof reads git objects from staging. The activation witness excludes
-a permanently disabled circuit. The random off-domain bench imports the
+a permanently disabled circuit. The second proof checks owner steering
+against two copies of the original CRC. Its negative controls require a
+counterexample on each of two changes to the harness inputs.
+The random off-domain bench imports the
 E1 model and drives E2 sources, including the two new addresses. Run the
 unrestricted suite with the E2 model since its random writes can turn the
 new hardware on. The full software regression uses E1 expectations with
@@ -51,6 +56,7 @@ capture4 executable. IRP_JAR points to the pinned jar.
 ```sh
 python3 -B "$lab/later.py" "$work/tests" "$work/wire" wire --capture "$CAPTURE"
 python3 -B "$lab/later.py" "$work/tests" "$work/infrared" infrared
+python3 -B "$lab/later.py" "$work/tests" "$work/infrared-e1" infrared --circuit e1
 ```
 
 These compare the recorder logs to the archived rows byte for byte,
@@ -131,7 +137,23 @@ The dev4 geometry policy retains every raw obstruction marker. It
 requires the mandatory per-box supply and metal tests, a second
 independent reader and matching counts. The E2 latch census checks
 the original 2,963 and the 198 named copies against synthesis.
-All three runs must clear both timing floors at every corner.
+The independent extraction reader also needs the two-crc commit pinned
+in identity.json available locally. It checks that the timed DEF and
+extraction DEF match, including the original inputs. All three runs must
+clear both timing floors at every corner.
+
+For supplemental checks on the reviewed nets, stage the command tree
+once and use the same PDK_ROOT and HDL tool paths as in the digital run.
+The logic suite compares both fills and requires a changed gate to fail.
+The gate suite verifies 64 original cases. The commands suite checks two
+simultaneous words, a busy reset and four cold-loaded command jobs.
+Each suite checks the routed netlist digest and rereads its own outputs.
+
+```sh
+for suite in logic gate commands; do
+    bash "$lab/routed.sh" "$work/pilot" "$suite"
+done
+```
 
 During a long step, for example 41, save the input state and every
 referenced view, with the prior output and resolved configuration.
