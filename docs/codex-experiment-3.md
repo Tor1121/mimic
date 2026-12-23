@@ -6633,3 +6633,178 @@ clock command uses `half`. The only change to the default
 resolved configuration was the iteration budget. The initial
 antenna scan on the ordinary route found 66 net and 67 pin
 violations before diode repair. Check the final layout separately.
+
+#### 06:09 UTC · Isolating the cost of double spacing
+
+The half-tree run reached global routing at 06:07:51. Started
+the 10 and 50 iteration references at 06:07:56 from the 5
+iteration run's exact input to the router. The only resolved
+differences from the default are the separate caps of 5 or 10,
+or ordinary clock spacing in the first trial. These local
+routes overlap in time, sharing four CPUs. Report both CPU time
+and elapsed time. Use a whole hosted job to assess the time limit.
+
+[Compared the clock trees](../experiments/design3/layout/routing/e1-49-spacing.json)
+after CTS and again after hold repair. Each had the same 12
+delay buffers. The netlist and SDC match. At both points the
+entire DEF matches after accounting for 42 rule definitions and
+91 assignments to the same clock nets. All seven comparison
+tests passed, including a changed pin, a changed spacing and a
+rule assigned to a data net. Only `common/grt.tcl` reads
+`GRT_OVERFLOW_ITERS` in the dev4 OpenROAD scripts. Verified
+the four values in the step environments. The ordinary trial's
+antenna repair added nine jumpers, 61 diodes and another 12
+jumpers. Its count went from 66 to 58 to 11 to zero before
+the reroute. Check antenna violations again at the end. The handover
+state matches at every boundary from that first global route
+through the input to timing repair.
+
+#### 06:13 UTC · Reading clock costs separately from spacing
+
+* Found the cause of the repeated sequences in dev4's
+  [router source](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/grt/src/fastroute/src/FastRoute.cpp#L1588-L1757).
+  The counter has already advanced when the limit test runs.
+  With cap 5, the early sequences show 1 through 4, then
+  `GRT-0273` and another 1. A rise counter can also end a
+  sequence early. The [warning](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/grt/src/fastroute/src/FastRoute.cpp#L1863-L1900)
+  means the router marked a net soft and reset its edge cost
+  to one. Check the output DEF to find the surviving rule
+  assignments. The first 36 warnings in the raw five-iteration
+  log each identify a different net in the input list of 91.
+  Ten reader tests passed. The ordinary route gives zero for
+  both counts.
+* Compared the four typical timing reports at the input to
+  global routing. The files match exactly between the trees.
+  A precision check using the post-route reader on *mid-route*
+  data failed on 5.51166 versus 5.511657064532493. The
+  single-corner OpenROAD step rounds its state to six significant
+  digits. The separate three-corner OpenSTA step kept full
+  precision on all six checks in the pre-route test. Keep the
+  exact comparison for the final three corners.
+* Compressed and read back 45 inactive log, report and duplicate
+  snapshot files, from 882 to 95 MiB. SHA-256 matched for each.
+  Reread the ordinary global route and compared the clock trees
+  again on the preserved outputs. Both reports were unchanged.
+
+#### 06:20 UTC · First half-tree result and progress on ordinary spacing
+
+* [Five iterations per sequence](../experiments/design3/layout/routing/e1-49-iters5.json)
+  finished at 06:19:03. The router reported 666 s, the step
+  671.164 s and the process 537.040 CPU seconds. The
+  [raw log](../experiments/design3/layout/routing/e1-49-iters5.log.gz)
+  has 101 iterations in 25 sequences, 34,688 Metal3 overflow
+  and 35,210 total. All 56 warnings named distinct clock nets.
+  [Checked the output DEF](../experiments/design3/layout/routing/e1-49-iters5-rules.json)
+  and found all 91 assignments intact. Ordinary spacing used
+  80.122 fewer CPU seconds and gave 3,347 less Metal3 overflow.
+  First `GRT-0273` appeared after 30, 83 and 563 seconds
+  of step time on the 5, 10 and 50 iteration runs, respectively.
+* Timing repair on the ordinary tree ran the global router
+  again, 694 s, 33,661 Metal3 overflow out of 34,670 total.
+  `[WARNING RSZ-0062] Unable to repair all setup violations.`
+  was the setup resizer's result against a 1.20 ns target.
+  The final estimate at this stage was +1.078 ns on
+  `_51215_/D` after 13 inserted buffers, 28 upsizes and
+  five pin swaps. The hold repair estimated +0.250 ns on
+  `_51783_/D`. During the second reroute in this step,
+  `[WARNING EST-0026] Missing route to pin hold19237/A in net _00000_.`
+  was the first of a series ending at the 1,000-message
+  limit. The warnings came during iteration 3. Check the
+  extracted connections and the real timing separately.
+* The local stock simulator completed at 06:19:04 on the
+  historical D2 50% rc1 slow image. The [entire comparison](../experiments/design3/speed/full.json)
+  passed. Both 32,289,452 log bytes and 3,320,652 path bytes
+  matched. Stock elapsed time was 1,810.581 s with 1,361.559
+  CPU seconds on the replacement machine. No timing speedup
+  can be inferred across the machine change.
+* Prepared a separate local precheck environment from the
+  recorded support revision and its Python requirements.
+  The old environment's KLayout Python package was 0.29.12,
+  below the required range. The new one uses Python bindings
+  0.30.14 and the dev4 KLayout executable 0.30.12. Ran the
+  unchanged upstream checker self-tests for this technology,
+  21 passed and 54 skipped. The actual submission precheck
+  still needs all ten tests with no skips, using the hosted
+  environment's pinned dependencies. All 69 current controls
+  for clock comparison, route logs and SDF lookup passed.
+
+#### 06:25 UTC · Locate Metal3 demand on the die
+
+* The plain Python environment did not contain the OpenDB module.
+  Used `openroad -python` in the same dev4 image to read all
+  23,422 grid cells of each completed local global route. The
+  first ordinary map had a combined positive excess of 31,340.
+  The router's directional sum was **31,341**. The five-iteration
+  route gave 34,688 by both methods. Checked the formulas in the
+  corresponding source revision. The [map](../experiments/design3/layout/routing)
+  uses stored cell values. The measurement table uses the actual
+  final congestion report.
+* Ordinary spacing spread the excess over 10,300 cells versus
+  7,921 at five iterations. Only 63 ordinary cells needed at
+  least eight more tracks, compared with 1,485. The peak was
+  17 for both. The local file writer initially rejected the
+  two extensions on the HTML template. Corrected the file
+  name check. Both offline browser passes compared the colour
+  of every cell, moved to a chosen coordinate with the keyboard
+  and tested the 8+ filter at desktop and phone widths. The
+  second pass used the more compact phone legend.
+* The two interrupted tagged workloads on the historical C2
+  gate netlist finished after 302.363 s. The request at 40%
+  started at 48% on rc1. Checked the netlist hash before
+  starting. All three receive windows and two fault controls
+  passed, followed by the second workload. Started the RTL
+  check against the same tag.
+* Used a historical C2 rc1 archive to exercise the new final
+  [connectivity reader](../experiments/design3/layout/connections.py).
+  It matched all 43,897 nets and 144,781 terminals, with 270,442
+  resistors. All 16 controls passed, including a broken resistor
+  path, a changed pin, the wrong unused port, and incomplete
+  reports. This tests the reader only. The 607 layout, 99
+  verification and 73 decision tests passed along with actionlint.
+
+#### 06:27 UTC · Timing repair done, custom step stopped
+
+* Ordinary spacing's last global routing call took 491 s.
+  The [full repair log](../experiments/design3/layout/routing/e1-49-ndr-none-repair.log.gz)
+  has 32,151 Metal3 overflow and 33,084 total, with 44,189
+  routed nets. The three calls took 1,583 seconds. The combined
+  timing repair step cost 1,322.287 wall seconds and 1,333.439
+  CPU seconds. The final placement at that step had 44,302
+  instances. All 334 distinct pins named by `EST-0026` remained
+  on the recorded 157 nets. Every one had positive overlap
+  with a Metal1 guide in the actual database. A guide proves
+  no electrical connection. Check all nets on the final SPEF.
+* At 06:27:43, `Project.RepairRouting` stopped in
+  `Mimic.AvoidSRAM`, `verif/layout/obstacle.py:118`.
+  [Full failure](../experiments/design3/layout/routing/e1-49-avoid-error.log)
+  on `tech = block.getDb().getTech()` with
+  `AttributeError: 'dbBlock' object has no attribute 'getDb'. Did you mean: 'getDft'?`
+  Informed the user before continuing. Kept the original step,
+  exit code 1, inputs, logs and settings.
+
+#### 06:31 UTC · Direct technology lookup for dev4
+
+* Read the available methods on the actual OpenDB objects.
+  `block.getTech()` returned the very same object as
+  `db.getTech()`. Changed that one lookup in the design3
+  **build copy**. Verified the entire planner before and after
+  by digest. The first local manifest write failed with
+  `FileExistsError: [Errno 17] File exists: 'evidence/flow-inputs.json'`.
+  Kept the initial manifest separately, reinstated the original
+  planner and repeated the adaptation. Only the extra file hash
+  distinguishes the two manifests.
+* The comparison on independent database loads changed 14
+  boxes on two nets and moved one short connection horizontally
+  with each method. Both serialized outputs matched exactly.
+  Resumed at the failed step at 06:29:33 using the saved
+  incoming state. The live guide step produced the same
+  [database bytes](../experiments/design3/layout/routing/e1-49-avoid.json)
+  a third time. The detailed route started. This local recovery
+  cannot qualify a placement or provide an uninterrupted job time.
+* The six new adaptation controls first looked for the planner
+  before staging and failed with `FileNotFoundError`. Rebuilt
+  it in scratch from its two original patches. All six controls
+  and the existing 30 dev4 checks passed. A clean preparation
+  of E1 at 49% with ordinary clock spacing reproduced both
+  manifests, the planner, all source hashes and the resolved
+  choice of the dev4 PDK. No additional layout was started.

@@ -1,0 +1,94 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Render the first global route for each available local E1 trial offline."""
+from argparse import ArgumentParser
+from base64 import b64encode
+import gzip
+from hashlib import sha256
+import json
+from pathlib import Path
+import sys
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0,str(HERE.parent))
+import grt_read
+import grt_profile
+from restore import load, require
+
+ORDER = ("ndr-none","iters5","iters10","original")
+LABELS = ("Ordinary · 50","Half · 5","Half · 10","Default · 50")
+
+
+def read_map(data):
+    require(data["dbu"]==1000 and data["die"]==[0,0,1724160,710640] and
+            data["sram"]==[3360,3780,240160,340240],"Unexpected geometry")
+    for axis,n,end in (("x",239,1724160),("y",98,710640)):
+        require(data[axis]==[i*7200 for i in range(n)]+[end],"Different grid")
+    def values(key):
+        rows=data[key]
+        require(len(rows)==98 and all(len(row)==239 for row in rows),"Different array shape")
+        flat=[n for row in rows for n in row]
+        require(all(type(n) is int and 0<=n<=255 for n in flat),"Invalid grid value")
+        return flat
+    capacity,usage=values("capacity"),values("usage")
+    diff=[max(0,b-a) for a,b in zip(capacity,usage)]
+    return dict(excess=b64encode(bytes(diff)).decode(),peak=max(diff),
+                positive=sum(v>0 for v in diff),sum=sum(diff),
+                eight=sum(v>=8 for v in diff),ten=sum(v>=10 for v in diff))
+
+
+def records(root=HERE):
+    rows=[]
+    placed=half=None
+    start=load(root/"e1-49-spacing.json")["before_route"]["sha256"]
+    for profile,label in zip(ORDER,LABELS):
+        stem=root/("e1-49-"+profile)
+        tiles=stem.with_name(stem.name+"-metal3.json.gz")
+        report=stem.with_suffix(".json")
+        if not tiles.exists() and not report.exists():
+            continue
+        d=load(report)
+        require(d["requested"]==49 and d["version"]=="3.1.0.dev4" and
+                d["src"]=="7239f6f45000627f9e97f9d0e987a4254d120329" and
+                d["pdk"]=="89d42ee6d2fd9b50b86a1aada6fee6673c3e6008","Different circuit or kit")
+        trial=d["trials"][profile]
+        require(trial["config"]==grt_profile.DEFAULTS|grt_profile.OPTIONS[profile],"Different settings")
+        log=gzip.decompress(stem.with_suffix(".log.gz").read_bytes())
+        require(sha256(log).hexdigest()==trial["evidence"]["openroad-globalrouting.log"],
+                "Wrong routing log")
+        for key,val in grt_read.log_metrics(log.decode(),profile).items():
+            require(val==trial[key],"Wrong measurement "+key)
+        placed=placed or d["placed_sha256"]
+        require(placed==d["placed_sha256"] and all(trial["input_sha256"][k]==start[k]
+                for k in ("nl","sdc")),"Different placement")
+        if profile!="ndr-none":
+            half=half or trial["input_sha256"]
+            require(half==trial["input_sha256"],"Different input for iteration comparison")
+        data=json.loads(gzip.decompress(tiles.read_bytes()))
+        require(data["odb"]==trial["output_sha256"]["odb"],"Different routed database")
+        rules=load(stem.with_name(stem.name+"-rules.json"))
+        require(rules["softened_in_router"]==len(trial["relaxed"]),"Different warnings")
+        rows.append(dict(id=profile,name=label,seconds=trial["router_seconds"],
+                         step=trial["step_seconds"],cpu=trial["cpu_seconds"],
+                         rounds=len(trial["rounds"]),iterations=trial["iterations"],
+                         reduced=len(trial["relaxed"]),assigned=rules["assigned_after"],
+                         m3=trial["layers"]["Metal3"]["overflow"],
+                         total=trial["layers"]["Total"]["overflow"],
+                         database=data["odb"],**read_map(data)))
+    require(len(rows)>=2,"Need two measurements")
+    return rows
+
+
+def render(rows):
+    payload=json.dumps(rows,separators=(",",":"),allow_nan=False)
+    require("<" not in payload,"Unexpected input")
+    return (HERE/"metal3.html.in").read_text().replace("%%DATA%%",payload)
+
+
+if __name__=="__main__":
+    p=ArgumentParser(description=__doc__)
+    p.add_argument("output",type=Path)
+    a=p.parse_args()
+    rows=records()
+    a.output.write_text(render(rows))
+    for row in rows:
+        print(row["name"],{k:row[k] for k in ("m3","sum","positive","eight","ten","peak")})

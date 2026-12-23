@@ -46,7 +46,9 @@ python3 -B "$lab/layout/dev4.py" config src/config_merged.json
 sha256sum src/*.v src/*.vh src/config*.json > ../evidence/source.sha256
 mounts=()
 case "$routing" in
-    original) ;;
+    original)
+        python3 -B "$lab/layout/dev4.py" guides "$PWD" --evidence ../evidence
+        ;;
     preserve)
         # The modified guide planner exists only in a read-only mount.
         # Do not change a byte of the original chip checkout.

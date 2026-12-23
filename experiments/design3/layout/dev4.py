@@ -14,6 +14,9 @@ LEF = f"libs.ref/sg13cmos5l_sram/lef/{RAM}.lef"
 GDS = f"libs.ref/sg13cmos5l_sram/gds/{RAM}.gds"
 GDS_HASH = "1ed0af3f9cc3a3455f4c0beb08394502a875dda3c54bc03123357e397b26e929"
 GRID = "design__power_grid_violation__count"
+GUIDE = "verif/layout/obstacle.py"
+GUIDE_SOURCE = "9da3023ce52425440c76007128e79e48a0826af9dc2309d220415d3052b40065"
+GUIDE_DEV4 = "bd8c1270abc131885a434e77f1e3709062c1809b6357392772737893671ad89d"
 STRIPES = "+OpenROAD.GeneratePDN"
 SUPPLY = "+Project.ExtendPowerStripes"
 REPAIR = "-OpenROAD.DetailedRouting"
@@ -103,7 +106,32 @@ def fingerprint(chip):
         require(files[k] == v, "Changed stripe code " + k)
     for k, v in FILES.items():
         require(files[k] == digest(HERE / v), "Changed checker " + k)
+    if (chip / GUIDE).exists():
+        current = digest(chip / GUIDE)
+        require(current in (GUIDE_SOURCE, GUIDE_DEV4), "Changed guide planner")
+        if current == GUIDE_DEV4:
+            files[GUIDE] = current
     return files
+
+
+def adapt_guides(chip, evidence):
+    """Only change the database lookup in the dev4 build copy."""
+    before = fingerprint(chip)
+    require(before == load(evidence / "flow-inputs.json"), "Different initial flow")
+    old_inputs = evidence / "flow-inputs-before-guides.json"
+    require(not old_inputs.exists(), "Existing guide preparation")
+    path = chip / GUIDE
+    require(digest(path) == GUIDE_SOURCE, "Expected the original guide planner")
+    src = path.read_bytes()
+    old = b"tech = block.getDb().getTech()"
+    require(src.count(old) == 1, "Different OpenDB lookup")
+    adapted = src.replace(old, b"tech = block.getTech()")
+    require(hashlib.sha256(adapted).hexdigest() == GUIDE_DEV4, "Unexpected guide adaptation")
+    path.write_bytes(adapted)
+    after = fingerprint(chip)
+    require(after == before | {GUIDE: GUIDE_DEV4}, "Changed other flow inputs")
+    (evidence / "flow-inputs.json").rename(old_inputs)
+    dump(evidence / "flow-inputs.json", after)
 
 
 def adapt(chip, evidence=None, *, classify=False):
@@ -150,7 +178,7 @@ def verify(work, *, require_feedback=False):
 
 if __name__ == "__main__":
     p = ArgumentParser(description=__doc__)
-    p.add_argument("action", choices=("adapt", "pins", "kit", "verify", "config"))
+    p.add_argument("action", choices=("adapt", "guides", "pins", "kit", "verify", "config"))
     p.add_argument("path", nargs="?", type=Path)
     p.add_argument("--evidence", type=Path)
     a = p.parse_args()
@@ -161,6 +189,8 @@ if __name__ == "__main__":
         print(json.dumps(kit(a.path), indent=2, sort_keys=True))
     elif a.action == "adapt":
         adapt(a.path, a.evidence, classify=True)
+    elif a.action == "guides":
+        adapt_guides(a.path, a.evidence)
     elif a.action == "verify":
         verify(a.path, require_feedback=True)
     else:

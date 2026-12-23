@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Mimic · Metal3 congestion</title>
+<style>
+:root{--fg:#162834;--mid:#486068;--line:#b7c9c7;--bg:#f8f9f4;--ink:#095a54}
+*{box-sizing:border-box}
+body{margin:auto;padding:1.9rem 4vw;max-width:1440px;background:var(--bg);color:var(--fg);font:1rem/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,.row,legend,.key,.tools{display:flex;gap:.65rem;align-items:center;flex-wrap:wrap;justify-content:space-between}
+header{padding-bottom:.6rem;border-bottom:1px solid var(--line);font-weight:600;font-size:.85rem}
+header b{font:700 .85rem ui-monospace,monospace;letter-spacing:.04em;color:var(--ink)}
+h1{margin:.65rem 0 .2rem;font-size:clamp(2rem,4vw,3.65rem);letter-spacing:-.045em;line-height:1.1}
+h2{font-size:1.12rem;margin:1.2rem 0 .4rem}
+p{max-width:82ch;margin:.45rem 0 .8rem}
+figure{margin:0;min-width:0}
+label{display:inline-flex;gap:.55rem;align-items:center}
+button,select{font:600 .92rem system-ui;padding:.35rem .6rem;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:.32rem;cursor:pointer}
+button:hover,select:hover{background:#e1eee7}
+:focus-visible{outline:3px solid #007aad;outline-offset:2px}
+.tools,.key,.under,details{font-size:.86rem;color:var(--mid)}
+.key{gap:.45rem;justify-content:flex-start}
+.key i{display:inline-block;width:1.5rem;height:.82rem;border-radius:.14rem;vertical-align:-.06rem;margin-right:.24rem;border:1px solid #0002}
+input{width:8rem;accent-color:var(--ink)}
+output{width:1rem;color:var(--ink);font-weight:bold}
+.letter{background:var(--fg);color:white;font-weight:700;padding:.25rem .55rem;border-radius:.22rem}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.3rem}
+#maps{margin:.9rem 0 .4rem}
+.view{position:relative;margin-top:.5rem;background:#0b172a}
+canvas{display:block;width:100%;image-rendering:pixelated;cursor:crosshair;touch-action:pan-y}
+.ram{position:absolute;pointer-events:none;left:.195%;bottom:.532%;width:13.734%;height:47.346%;color:#edf5fc;border:1px dashed #c0d0d0;display:grid;place-items:center;font:600 .7rem ui-monospace,monospace}
+.cursor{position:absolute;pointer-events:none;width:12px;height:12px;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 1px #081324,0 0 0 3px white,0 0 0 4px #081324}
+figcaption{padding:.5rem 0;border-bottom:1px solid var(--line);font-size:.9rem}
+.scroll{overflow:auto;margin-bottom:.62rem}
+table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:.9rem;text-align:right}
+td,th{border-bottom:1px solid var(--line);padding:.57rem .55rem}
+thead th{font-size:.78rem;color:var(--mid);line-height:1.3;vertical-align:bottom;border-top:1px solid var(--line)}
+th:first-child{text-align:left;padding-left:0;position:sticky;left:0;background:var(--bg)}
+td:nth-child(7){background:#e0ede7;color:var(--ink);font-weight:700}
+summary{cursor:pointer;font-weight:650}
+code{word-break:break-all}
+@media(max-width:850px){.pair{grid-template-columns:1fr;gap:.75rem}body{padding-top:1rem}.tools{margin-top:.2rem}.under p{margin:0}details{margin-top:.7rem}h2:after{content:"Scroll for more columns";font-size:.75rem;color:var(--mid);font-weight:450;float:right;line-height:2}}
+@media(max-width:540px){
+ .key{width:100%;display:grid;grid-template-columns:repeat(7,1fr);gap:.3rem;text-align:center}
+ .key b{grid-column:1/-1;text-align:left}.key i{display:block;width:100%;margin:0 0 .22rem}
+ .tools{width:100%;gap:.35rem}.tools input{width:1rem;flex:1;min-width:3rem}
+ button,select{padding:.4rem .46rem;font-size:.85rem}
+ figure>.row{gap:.3rem;font-size:.82rem}header{letter-spacing:0}.letter{padding:.3rem .45rem}
+}
+@media print{body{padding:0;font-size:10pt}h1{font-size:26pt}th,td,table{font-size:8pt;padding:.28rem}.tools,details{display:none}.scroll{overflow:visible}.pair{grid-template-columns:1fr 1fr;gap:1rem}*{print-color-adjust:exact}}
+</style>
+<header><b>MIMIC &nbsp; / &nbsp; E1 &nbsp; / &nbsp; 49% PLACEMENT</b><span>48 MHz &nbsp; · &nbsp; LibreLane 3.1.0.dev4</span></header>
+<main>
+<h1>Where Metal3 gets crowded</h1>
+<p>These routes started from the same chip placement. The maps show how many extra tracks each grid cell needs. Inspect the same location on both maps.</p>
+<div class="row">
+<div class="key" id="key"><b>Extra tracks</b></div>
+<div class="tools"><label for="cut">Show at least</label><input id="cut" type="range" min="1" max="17" value="1"><output id="val" for="cut">1</output><button id="eight">8+</button><button id="reset">Reset</button></div>
+</div>
+<div class="pair" id="maps"></div>
+<div class="row under"><div id="location"></div><span>Move the pointer, tap, or use the arrow keys on either map.</span></div>
+<h2>First global route</h2>
+<div class="scroll" role="region" aria-label="Global routing results" tabindex="0">
+<table><thead><tr><th>Clock rule<br>and cap</th><th>Router<br>min / s</th><th>Step<br>s</th><th>CPU<br>s</th><th>Sequences</th><th>Total<br>iterations</th><th>Metal3<br>overflow</th><th>All layers<br>overflow</th><th>Cells<br>above 0</th><th>Cells<br>at least 8</th><th>Cost<br>reductions</th></tr></thead><tbody id="rows"></tbody></table>
+</div>
+<div class="pair under">
+<p><strong>Clock spacing.</strong> Ordinary uses regular spacing. Half and Default start with extra spacing on 91 clock nets. The number limits iterations in each sequence. The router can start a fresh sequence after reducing costs on clock nets. The experiments shared four CPUs.</p>
+<p><strong>Counting congestion.</strong> The table gives the router’s overflow for each layer, counting each direction separately. The maps use the combined cell values stored in the database. The two totals can differ. Detailed routing, timing and connectivity require separate checks.</p>
+</div>
+<details><summary>Database identities and map totals</summary>
+<p>The dotted outline is the SRAM. The origin is at the lower left. Grid cells are 7.2 µm square except at the top and right edges. The map sums only positive differences between stored usage and capacity.</p><div id="hashes"></div></details>
+</main>
+<script>
+"use strict";
+const data=%%DATA%%;
+const by=id=>document.getElementById(id);
+const fmt=x=>x.toLocaleString("en-US");
+const labels=["0","1","2–3","4–5","6–7","8–11","12+"];
+const palette=["#0c192c","#143e62","#256c90","#369f9c","#98cc7b","#fac452","#fff1bf"];
+const scale=x=>x<1?0:x<2?1:x<4?2:x<6?3:x<8?4:x<12?5:6;
+const W=239,H=98,DX=1724160,DY=710640;
+const edge=(i,n,length)=>i>=n?length:i*7200;
+const range=(i,n,length)=>[edge(i,n,length),edge(i+1,n,length)];
+let x=119,y=49;
+const sides=[],initialB=data.at(-1).id==="original"?data.length-1:1,choice=[0,initialB];
+for(let j=0;j<labels.length;j++)by("key").insertAdjacentHTML("beforeend",'<span><i style="background:'+palette[j]+'"></i>'+labels[j]+'</span>');
+for(const r of data){
+ r.grid=Uint8Array.from(atob(r.excess),ch=>ch.charCodeAt(0));
+ const time=Math.floor(r.seconds/60)+"m "+String(r.seconds%60).padStart(2,"0")+"s";
+ const cols=[time,r.step.toFixed(3),r.cpu.toFixed(3),r.rounds,fmt(r.iterations),fmt(r.m3),fmt(r.total),fmt(r.positive),fmt(r.eight),r.reduced];
+ by("rows").insertAdjacentHTML("beforeend","<tr><th>"+r.name+"</th><td>"+cols.join("</td><td>")+"</td></tr>");
+ by("hashes").insertAdjacentHTML("beforeend","<p><b>"+r.name+"</b> · cell sum "+fmt(r.sum)+" · reported "+fmt(r.m3)+" · rules kept "+r.assigned+"<br><code>"+r.database+"</code></p>");
+}
+function show(){
+ const [x0,x1]=range(x,W,DX),[y0,y1]=range(y,H,DY);
+ const dim=v=>(v/1000).toFixed(2);
+ by("location").textContent="x "+dim(x0)+"–"+dim(x1)+" µm  ·  y "+dim(y0)+"–"+dim(y1)+" µm";
+ for(const s of sides){
+  const v=data[choice[s.id]].grid[y*W+x];
+  s.cursor.style.left=100*(x0+x1)/(2*DX)+"%";
+  s.cursor.style.top=100*(1-(y0+y1)/(2*DY))+"%";
+  s.value.textContent=v+" extra "+(v===1?"track":"tracks");
+ }
+}
+function draw(){
+ const cut=Number(by("cut").value);
+ by("val").textContent=String(cut);
+ for(const s of sides){
+  s.select.selectedIndex=choice[s.id];
+  const r=data[choice[s.id]];
+  const ctx=s.canvas.getContext("2d");
+  const cx=i=>Math.round(edge(i,W,DX)*s.canvas.width/DX);
+  const cy=i=>s.canvas.height-Math.round(edge(i,H,DY)*s.canvas.height/DY);
+  ctx.fillStyle=palette[0];ctx.fillRect(0,0,s.canvas.width,s.canvas.height);
+  let count=0;
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+   const v=r.grid[j*W+i];if(v<cut)continue;
+   count++;ctx.fillStyle=palette[scale(v)];
+   ctx.fillRect(cx(i),cy(j+1),cx(i+1)-cx(i),cy(j)-cy(j+1));
+  }
+  s.count.textContent=fmt(count)+" cells at "+cut+"+";
+  s.total.textContent=fmt(r.m3)+" Metal3 overflow";
+  s.canvas.setAttribute("aria-label",r.name+". "+s.count.textContent+". Use arrow keys to inspect.");
+ }
+ show();
+}
+for(let id=0;id<2;id++){
+ const f=document.createElement("figure");
+ f.innerHTML='<div class="row"><label><span class="letter">'+(id?"B":"A")+'</span><select aria-label="Clock profile '+(id?"B":"A")+'"></select></label><strong></strong></div><div class="view"><canvas width="1916" height="790" tabindex="0"></canvas><span class="ram">SRAM</span><span class="cursor"></span></div><figcaption class="row"><span></span><strong aria-live="polite"></strong></figcaption>';
+ by("maps").append(f);
+ const get=s=>f.querySelector(s);
+ const s={id,select:get("select"),canvas:get("canvas"),total:get("strong"),cursor:get(".cursor"),value:get("figcaption strong"),count:get("figcaption span")};
+ for(const r of data)s.select.add(new Option(r.name,r.id));
+ s.select.onchange=()=>{
+  if(s.select.selectedIndex===choice[1-id])choice[1-id]=choice[id];
+  choice[id]=s.select.selectedIndex;draw();
+ };
+ const locate=e=>{
+  const b=s.canvas.getBoundingClientRect();
+  x=Math.min(W-1,Math.max(0,Math.floor((e.clientX-b.left)/b.width*DX/7200)));
+  y=Math.min(H-1,Math.max(0,Math.floor((b.bottom-e.clientY)/b.height*DY/7200)));
+  show();
+ };
+ s.canvas.onpointermove=locate;s.canvas.onpointerdown=locate;
+ s.canvas.onkeydown=e=>{
+  const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];
+  if(!d)return;e.preventDefault();
+  x=Math.max(0,Math.min(W-1,x+d[0]));y=Math.max(0,Math.min(H-1,y+d[1]));show();
+ };
+ sides.push(s);
+}
+by("cut").oninput=draw;
+by("eight").onclick=()=>{by("cut").value=8;draw()};
+by("reset").onclick=()=>{by("cut").value=1;x=119;y=49;choice[0]=0;choice[1]=initialB;draw()};
+draw();
+</script>
+</html>

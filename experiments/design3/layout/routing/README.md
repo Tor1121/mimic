@@ -10,6 +10,7 @@ is under test. These local measurements cannot qualify a placement.
 | Clock rule | Iterations per sequence | Router | Whole step | CPU | Metal3 overflow | Total overflow |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [none](e1-49-ndr-none.json) | 50 | 6 min 38 s | 402.432 s | 456.918 s | 31,341 | 32,291 |
+| [half](e1-49-iters5.json) | 5 | 11 min 6 s | 671.164 s | 537.040 s | 34,688 | 35,210 |
 
 The [router log](e1-49-ndr-none.log.gz) shows one sequence with
 no spacing relaxations. It routed 43,889 nets over 5,231,692 µm.
@@ -17,11 +18,65 @@ Metal3 demand was 246,180 against 242,921 units of capacity.
 Local excess demand can be much larger than the difference of
 those two numbers because spare tracks elsewhere do not help
 the overflowing regions. Metal2 and Metal4 contributed 311
-and 639 respectively.
+and 639 respectively. The [5-iteration run](e1-49-iters5.log.gz)
+completed 24 sequences of four iterations and one of five.
+It used 435,895 µm less wire but had 3,347 more units of
+Metal3 overflow. The shorter caps and the default ran concurrently
+with each other and the remainder of the first flow on four
+CPUs. Use a whole hosted run for the six-hour decision.
 
 These figures describe the first pass. The timing repair runs
 global routing twice more. Clock skew, setup and hold comparisons
 require detailed routing and RC extraction.
+
+## Timing repair and the guide step
+
+The ordinary trial made three complete calls to the router.
+The middle call estimates the delays for resizing. The last
+rebuilds the guides after timing repair. These times overlap
+with the step wall times. Add the three router times only once.
+
+| Ordinary spacing at 49% | Router | Metal3 overflow | All layers | Routed nets |
+| --- | ---: | ---: | ---: | ---: |
+| First global route | 398 s | 31,341 | 32,291 | 43,889 |
+| [Before resizing](e1-49-ndr-none-repair.json) | 694 s | 33,661 | 34,670 | 43,889 |
+| [After resizing](e1-49-ndr-none-repair.log.gz) | 491 s | 32,151 | 33,084 | 44,189 |
+
+The three calls took 26 min 23 s in total. The setup resizer
+reported +1.078 ns against its internal 1.20 ns target. The
+hold resizer reported +0.250 ns. Both are estimates before
+detailed routing. During the last call the estimator reached
+the warning limit for missing routes. [Checked the 334 pins](e1-49-ndr-none-guides.json)
+named on 157 nets. All have a global guide with positive-area
+overlap on the pin's own Metal1 shape. That check cannot
+establish a final connection. A separate [reader](../connections.py)
+compares the final DEF and SPEF pin sets on **every** signal and
+clock net except the disconnected `ena` input. It follows only
+resistors in the extracted network to check continuity, including
+on nets beyond the warning limit. LVS remains required.
+
+The custom SRAM guide step then stopped at the [old OpenDB lookup](e1-49-avoid-error.log).
+The staged dev4 copy now obtains the same technology object from
+`block.getTech()`. The chip, the tests, the planner algorithm,
+the obstruction rules and the stripe step are unchanged. The
+local continuation used the exact state that entered the failed
+step. The original planner with access to its database, the new
+lookup and the actual resumed step all produced the [same output
+bytes](e1-49-avoid.json). Two nets had 14 boxes replaced with
+14. One short link moved to a horizontal track.
+
+To repeat that comparison, set `ORIGINAL_PLANNER` and
+`ADAPTED_PLANNER` to the two planner files and `GUIDE_STEP`
+to the `guides` directory under the repair step. Set
+`ROUTE_ODB` to the post-global-routing resizer output next to
+its log. The separate pin check reads that database before the
+SRAM detour. Use the dev4 image for the first two commands.
+
+```sh
+openroad -no_init -no_splash -exit -python ../guide_api_read.py
+openroad -no_init -no_splash -exit -python ../pin_guides.py
+python3 -B ../connections.py "$work/chip/runs/ndr-none-post"
+```
 
 ## Input to both clock trees
 
@@ -54,3 +109,84 @@ The inputs to clock synthesis were as follows.
 | Database after detailed placement | `81a7244d6dd2d0bee93e124d7af68e6450fdf7217262f591575c651dc1b6d53a` |
 | Netlist after detailed placement | `6aeffa10c24de661d84a3bcf49f853e68b0dfb9c33d2b05f5c94ca02595b06b8` |
 | Timing constraints | `781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6` |
+
+## What changed on the clock nets?
+
+The [two placements](e1-49-spacing.json) have 39,178 instances
+after clock synthesis and 43,941 at the input to global routing.
+At **both** boundaries the netlists and timing constraints match
+byte for byte. There are 598 nets marked `USE CLOCK`. Under
+`half`, 91 of them carry one of 42 nondefault rules. Each rule
+specifies a 200 nm wire width and 420 nm spacing on Metal3.
+Removing exactly those rule definitions and assignments from a
+copy of the DEF leaves the ordinary DEF byte for byte, including
+every component position and clock connection. No layout input
+was edited. The three half-tree runs share a complete state file
+including the same database and metrics.
+
+Run [spacing.py](../spacing.py) after all four local trials
+have entered global routing. It reads both real clock commands
+and compares the DEF bytes without normalizing whitespace.
+
+```sh
+python3 -B spacing.py "$work" | cmp - routing/e1-49-spacing.json
+python3 -B spacing.py "$work" --route iters5 | cmp - routing/e1-49-iters5-rules.json
+python3 -B -m pytest -q check_spacing.py
+```
+
+## What did the router relax?
+
+The [router](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/grt/src/fastroute/src/FastRoute.cpp#L1863-L1900)
+issues `GRT-0273` when it reduces a net's edge cost to one.
+The [loop](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/grt/src/fastroute/src/FastRoute.cpp#L1714-L1756)
+can restart from iteration one after that. Look at the output
+DEF to find which rules were actually kept.
+
+| Rule | Iterations per sequence | Assigned at entry | Costs reduced | Assigned at exit |
+| --- | ---: | ---: | ---: | ---: |
+| [none](e1-49-ndr-none-rules.json) | 50 | 0 | 0 | 0 |
+| [half](e1-49-iters5-rules.json) | 5 | 91 | 56 | 91 |
+
+All 56 nets in the warning list still carried the same rule at
+the output of the first global route. The assignment by itself
+cannot establish the spacing achieved during detailed routing.
+
+## Where is congestion concentrated?
+
+Read the global routing grid back from each output database.
+Each map contains 239 × 98 cells. The lower left is the SRAM.
+Both maps use the same scale. Select **8+** to isolate the
+cells that need at least eight more tracks. This filter is an
+exploration aid. The acceptance tests still apply to the whole die.
+
+| Clock rule | Iterations per sequence | Over capacity | At least 8 extra | At least 10 extra | Largest excess | Cell sum |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [none](e1-49-ndr-none-metal3.json.gz) | 50 | 10,300 | 63 | 18 | 17 | 31,340 |
+| [half](e1-49-iters5-metal3.json.gz) | 5 | 7,921 | 1,485 | 694 | 17 | 34,688 |
+
+Ordinary spacing leaves more cells above capacity but far fewer
+with large deficits. The router's [official overflow](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/grt/src/fastroute/src/FastRoute.cpp#L2044-L2086)
+adds positive excess on each directional edge. Its [database](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/grt/src/fastroute/src/FastRoute.cpp#L1203-L1273)
+stores a combined count per cell with blockages included. Summing
+the positive differences in the database can lose a unit of
+overflow when the other direction has spare capacity. Use the log
+value for comparisons and the map to locate congested regions.
+
+To rebuild the interactive plot offline, run these in this directory.
+The browser check needs Playwright. It reads back the colour of every
+cell, checks the threshold control and tests wide and narrow screens.
+
+```sh
+python3 -B metal3.py map.html
+python3 -B check_map.py map.html screenshots --chromium /usr/bin/chromium
+```
+
+To repeat a map extraction, expose the same files inside the dev4
+container. Set `ROUTE_ODB` to the ODB in the trial's
+`*-openroad-globalrouting` step and `ROUTE_TILES` to a new JSON
+file. The [reader](metal3_odb.py) does not write any design views.
+
+```sh
+openroad -no_init -no_splash -exit -python metal3_odb.py
+gzip -dc e1-49-ndr-none-metal3.json.gz | cmp - "$ROUTE_TILES"
+```

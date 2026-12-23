@@ -38,11 +38,18 @@ chip experiment fail the check.
   before a machine restart. The diagnostics include 5,766 ignored
   timing-check blocks, 58,205 ignored conditions and one extra
   path. This experiment cannot replace static timing.
+* The [full comparison](full.json) checks the entire rerun with the
+  installed reader. Both processes exited successfully. All 32,289,452
+  log bytes and 3,320,652 path report bytes were identical. Regenerating
+  the inputs and checking the results gave the same warning counts,
+  sample counts, replies, fault injections and file hashes. The
+  replacement machine finished the stock run in 1,810.581 s elapsed
+  and 1,361.559 s CPU. The alternate run used a different machine
+  under a different load. These times cannot establish a speedup.
 
-The archived numbers come from the single slow-corner image. A
-reader may still be running when the prefix command returns. The
-first difference beyond the selected prefix will only be detected
-by a longer comparison.
+The archived numbers come from the single slow-corner image.
+The prefix commands can also check partial progress while a
+reader is still running.
 
 ## Reproduce
 

@@ -14,7 +14,11 @@ that release to start a dev4 repair.
 The [adapter](dev4.py) works on the build copy. Before synthesis it
 checks the old configuration, verifies the original stripe code and
 replaces the check-only plugin with [one grid check](foundry.py).
-The clock and RTL are unchanged. The flow runs the following steps.
+The standard guide planner uses `block.getTech()` on dev4. The
+previous accessor failed on the [first local run](routing/e1-49-avoid-error.log).
+The [byte comparison](routing/e1-49-avoid.json) covers the entire
+database after planning. The clock and RTL are unchanged. The
+flow runs the following steps.
 
 1. ExtendPowerStripes returns the straps to the SRAM. Mimic.CheckPowerGrid
    reads that database, checks both supplies and leaves the original
