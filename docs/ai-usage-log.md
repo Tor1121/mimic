@@ -1537,6 +1537,24 @@ the draft was wrong, and a [test](../sw/tests/test_blind_picture.py) now
 keeps them apart. The long tables moved into sections that open with a
 click. No existing test was changed.
 
+## December 23. Recordings from real devices
+
+**The owner** sent the task to Codex and merged the result.
+
+**Codex** played 805 public logic-analyzer recordings into the simulated
+chip and compared what it read with other people's decoders. The rules
+were committed before the first run. That run read
+[296 of 556 hardware files](real-recordings.md) in full. To find the
+causes, Codex split the files in two, changed the receivers on one half
+and tested them on the other. The second attempt read
+[372 of 556](receiver-fixes.md). The first score stays published. The
+chip itself did not change.
+
+**Claude** wrote the request for the second attempt, then fetched the
+recordings and ran the published scripts again. The first table came out
+the same for all 805 files, and the second for all 402 in the half that
+was held back. Claude did not repeat the other half of the second attempt.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second
