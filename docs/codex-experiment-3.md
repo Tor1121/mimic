@@ -7001,3 +7001,57 @@ machine interruption.
 * Checked the native dev4 IR step's inputs. It requires a SPEF
   and the database. Wait for actual extraction before reading
   either rail. No proxy supply measurement was attempted.
+
+#### 07:27 UTC · Distinguish the first extraction and trace the branches
+
+* Rechecked both local resolved configurations. The only changed
+  key is `CTS_APPLY_NDR`. Verified every step handover from
+  global routing through the SRAM guides on the ordinary run.
+  The default is still inside the first global route. At
+  07:17:33 confined the five detailed routing threads to three
+  CPUs to reduce competition with the router. This changes wall
+  time. The tools, five-thread setting and output checks are
+  unchanged. Reversibly compressed 11 older inactive files from
+  547 to 63 MiB, checking every expanded SHA-256.
+* The separate [probe reader](../experiments/design3/layout/clock_local.py)
+  recovers signed skew and slack per corner from
+  `trial-metrics.json`. This file survives when the custom step
+  discards the first detailed route. Require a real routed wire
+  length and count of violations. It correctly refused the
+  current in-progress run at the missing file. Twelve older
+  records served only as file format controls. The 47 tests
+  include refusing to compare the first route to a final
+  extraction. No first or final extraction for E1 yet.
+* Read the positions from two DEFs. A scratch search first
+  included nets among the instances and then misread escaped
+  brackets. Restricted the search to components, removed the
+  escapes and repeated it using both actual databases. An early
+  trace mistook 19 intentional clock loads for broken buffers.
+  Count a clock load as a receiver and still require every other
+  buffer to have both pins. One exploratory expression broke
+  when embedding a regex end marker. Ran it again with the
+  literal pattern. Matched both databases at every cut against
+  all the earlier terminal projections.
+* [After timing repair](../experiments/design3/layout/routing#which-signals-need-those-crossings)
+  1,325 distinct connections at 612 µm have terminals on both
+  sides after following buffers and delays. An extra 194 branches
+  of those trees and 10 other nets must cross. Seven connections
+  have no individual net with pins on opposite sides. The total
+  is 1,522, of which 23 are clocks. Instruction bits all occupy
+  the right end of the die. Neither the instruction latches nor
+  the five PC bits per machine directly drive a net that needs to
+  cross here. X, Y, ISR and OSR contribute 107. Logic gates
+  separate trees. This is no evidence that moving a whole bank
+  would solve congestion. No new layout launched.
+* Adding tables to the map broke its existing row count at
+  `assert page.locator("tbody tr").count()==len(rows)`. Changed
+  the cursor's details to description lists. Both map and section
+  checks passed unchanged. The additional browser check initially lacked
+  `playwright` in the chip environment. Ran it in the browser
+  environment and checked all eight branch numbers at all 238
+  points in both stages at 1,280 and 360 pixels. All 7,616
+  displayed values matched the archive. No external requests.
+
+All 669 layout tests, 99 verification tests, 73 decision tests
+and actionlint passed. No existing test, chip input or layout
+control changed in this investigation.

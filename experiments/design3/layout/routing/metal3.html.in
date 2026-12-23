@@ -52,6 +52,9 @@ code{word-break:break-all}
 #section-dot{width:11px;height:11px;border:2px solid white;box-shadow:0 0 0 1px #102a31;border-radius:50%;background:#102a31;position:absolute;transform:translate(-50%,-50%);pointer-events:none}
 #projection .reading{color:var(--ink);font-weight:650}
 #projection .axis{font-size:.75rem;color:var(--mid);padding:.22rem 0 .7rem}
+#why dl{display:grid;grid-template-columns:minmax(0,1fr) auto;margin:.5rem 0}
+#why dt,#why dd{padding:.4rem 0;border-bottom:1px solid var(--line)}
+#why dd{text-align:right;font-weight:700;margin:0 0 0 .4rem;font-variant-numeric:tabular-nums}
 #cut-stats{font-size:.93rem}
 @media(max-width:850px){.pair{grid-template-columns:1fr;gap:.75rem}body{padding-top:1rem}.tools{margin-top:.2rem}.under p{margin:0}details{margin-top:.7rem}main>h2:after{content:"Scroll for more columns";font-size:.75rem;color:var(--mid);font-weight:450;float:right;line-height:2}}
 @media(max-width:540px){
@@ -102,6 +105,25 @@ code{word-break:break-all}
 <div class="row axis"><span>0 µm</span><span>Vertical cut position</span><span>1,724 µm</span></div>
 <div class="row"><span class="reading" id="section-reading"></span><button id="peak">Go to peak</button></div>
 <p id="cut-stats"></p>
+<details id="why"><summary>Which connections cross this line?</summary>
+<p>Follow signals through buffers and delay cells until the next logic cell or chip pin. A single connection can split into several nets. All counts below follow the cursor on the plot.</p>
+<div class="pair">
+<dl aria-label="Connections and branches">
+<dt>Connections spanning the cut</dt><dd id="endpoints"></dd>
+<dt>Extra branches</dt><dd id="repeat"></dd>
+<dt>Branches of other connections</dt><dd id="local"></dd>
+<dt>No individual net spans the cut</dt><dd id="inside"></dd>
+<dt>Total nets</dt><dd id="physical"></dd>
+</dl>
+<div><dl aria-label="Selected net sources">
+<dt>Instruction latches</dt><dd id="instruction_q"></dd>
+<dt>Program counters</dt><dd id="pc_q"></dd>
+<dt>X, Y and both shift registers</dt><dd id="register_q"></dd>
+</dl>
+<p>These three groups count direct outputs through buffers and delays. A gate starts a new connection. Other sources also contribute to the total.</p></div>
+</div>
+<p>Subtract a spanning connection when no individual net needs to cross. For example, the line can pass through a buffer. This grouping leaves the circuit unchanged.</p>
+</details>
 <p class="under">Both measurements used a 30% reserve. Other percentages change only the estimate on this plot. Wires may jog on another layer, and some tracks are obstructed. The plot cannot predict the number of detailed routing errors.</p>
 </section>
 </main>
@@ -200,6 +222,10 @@ function inspectCut(i){
  by("section-dot").style.top=(100-needed/18)+"%";
  const desc=(pos/1000).toFixed(1)+" µm · "+fmt(needed)+" nets · "+fmt(s.signals[position])+" signals and "+fmt(s.clocks[position])+" clocks";
  by("section-reading").textContent=desc;
+ for(const [key,values] of Object.entries(s.branches)){
+   const sign=key==="inside"?"−":key==="repeat"||key==="local"?"+":"";
+   by(key).textContent=sign+fmt(values[position]);
+ }
  graph.setAttribute("aria-valuenow",position+1);
  graph.setAttribute("aria-valuetext",desc);
 }

@@ -110,9 +110,33 @@ def projections(root=HERE):
     return stages
 
 
+def branch_stats(stage,record,db):
+    require(record["odb_sha256"]==db,"Different database for branch counts")
+    keys=("endpoints","repeat","local","inside","physical","instruction_q","pc_q","register_q")
+    result={k:[0]*len(stage["x"]) for k in keys}
+    for kind,series in (("SIGNAL","signals"),("CLOCK","clocks")):
+        data=record["counts"][kind]
+        require(set(data)==set(keys) and data["physical"]==stage[series],"Different branches")
+        for k,values in data.items():
+            require(len(values)==len(stage["x"]) and all(type(v) is int and v>=0 for v in values),
+                    "Bad branch series")
+            for i,v in enumerate(values):
+                result[k][i]+=v
+        for i,total in enumerate(stage[series]):
+            require(data["inside"][i]<=data["endpoints"][i] and total==data["endpoints"][i]
+                    +data["repeat"][i]+data["local"][i]-data["inside"][i],"Incorrect sum")
+            require(sum(data[k][i] for k in ("pc_q","instruction_q","register_q"))<=total,
+                    "Too many labelled sources")
+    return result
+
+
 def render(rows):
     payload=json.dumps(rows,separators=(",",":"),allow_nan=False)
-    profiles=json.dumps(projections(),separators=(",",":"),allow_nan=False)
+    data=projections()
+    for stage,name in zip(data,("ndr-none","resized"),strict=True):
+        db=load(HERE/f"e1-49-{name}-cuts.json")["odb_sha256"]
+        stage["branches"]=branch_stats(stage,load(HERE/f"e1-49-{name}-branches.json"),db)
+    profiles=json.dumps(data,separators=(",",":"),allow_nan=False)
     require("<" not in payload+profiles,"Unexpected input")
     return (HERE/"metal3.html.in").read_text().replace("%%DATA%%",payload).replace("%%CUTS%%",profiles)
 

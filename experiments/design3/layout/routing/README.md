@@ -317,3 +317,42 @@ pin guide check. The map reader checks both database digests.
 openroad -no_init -no_splash -exit -python cuts.py
 python3 -B check_section.py map.html --chromium /usr/bin/chromium
 ```
+
+## Which signals need those crossings?
+
+The [branch reader](branches.py) walks each net through the buffer
+and delay cells in the actual placement. A buffer tree is one
+connection. An inverter or logic gate starts a new connection.
+It keeps clock loads with no output as sinks. The two peak
+coordinates give the following counts.
+
+| Ordinary spacing · dev4 | Endpoint pairs spanning the cut, once per tree | Extra crossings on those trees | Crossings on other trees | Spanning trees with no individual net across | Total nets across |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [568.8 µm before repair](e1-49-ndr-none-branches.json) | 1,318 | +186 | +3 | −5 | 1,502 |
+| [612.0 µm after repair](e1-49-resized-branches.json) | 1,325 | +194 | +10 | −7 | 1,522 |
+
+An endpoint pair here means two terminals with pin boxes strictly
+on opposite sides, regardless of signal direction. One of the
+five or seven subtracted trees could cross through a buffer or
+a terminal straddling the cut. The total counts only the nets
+that must cross in this placement. All 238 totals agree with
+the earlier pin projection, separately for clock and data.
+
+The origins of all 2,048 instruction latches lie between
+1,459.68 and 1,714.08 µm. At neither peak does a net driven
+directly by an instruction latch or a program counter need to
+cross, even counting its buffered branches. The first required
+crossing from a latch is at 1,461.6 µm. In contrast, X, Y, ISR
+and OSR together have 135 such crossings at the first peak and
+107 at the second. Decoders, multiplexers and other logic start
+new trees. These counts do not establish the cause of the
+congestion or predict how moving a bank would affect it.
+
+The interactive plot gives these counts at every cut. Repeat
+the command below for the same two pairs of `ROUTE_ODB` and
+`ROUTE_CUTS` as above. Supply a fresh `BRANCHES` output file.
+
+```sh
+openroad -no_init -no_splash -exit -python branches.py
+python3 -B -m pytest -q ../check_branches.py
+```
