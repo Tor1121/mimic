@@ -5194,3 +5194,17 @@ and has not finished. No submission credit.
 2. Keep the direct choice of eight bytes as the simple control.
    A longer stream of prearranged packets would do less to test
    the connection between the chips. Prefer one complete path.
+
+#### 01:27 UTC · All ten E1 digital suites verified
+
+The package job passed 73 tests, including two page checks. Verified
+the ten original ZIPs from [run 51158753845](https://github.com/Tor1121/mimic/actions/runs/51158753845)
+and the previous 18 archives. The explicit ten-suite list and default
+run of the [reader](../experiments/design3/checks) both returned
+`complete: true` with byte-identical [output](../experiments/design3/checks/evidence/e1.json).
+Common, device and held-out replay covered 237,869,845 clocks.
+There were 32, zero and six expected failures respectively, and
+43 deliberately altered models excluded in common. No replay
+mismatches. The 16,400 emulator trials cover prefixes only.
+This finishes E1 digital readback. The 49% dev4 pilot was in
+the build step at 01:26. No placement result yet.

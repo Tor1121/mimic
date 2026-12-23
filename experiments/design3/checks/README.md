@@ -1,5 +1,28 @@
 # Checking one staged circuit
 
+**E1 passed all ten digital suites.** The [verified results](evidence/e1.json)
+come from the [same run](https://github.com/Tor1121/mimic/actions/runs/51158753845)
+on source tree `7239f6f4`. All ten ZIPs were read again from their
+original bytes and checked against that frozen circuit.
+
+| E1 replay | Passed | Expected failures | Models replayed | Recorded clocks |
+| --- | ---: | ---: | ---: | ---: |
+| Common | 2,820 | 32 | 7,116 | 105,554,445 |
+| Device | 123 | 0 | 123 | 3,860,031 |
+| Held out | 727 | 6 | 916 | 128,455,369 |
+
+The three replays cover 237,869,845 clocks. The common suite
+excludes 43 deliberately changed models. The device and held-out
+replays exclude none. Separately, both storage implementations
+passed 58 pin tests each. The package passed 73 tests, including
+two page checks. All ten link tests passed. The emulator checked
+2,303,768 instructions, stopping 4,911 trials at a known difference.
+The remaining stops were 10,942 limits, 264 deadlocks and 283
+starved trials. No compared prefix diverged. These tests do not
+establish physical timing or post-layout behavior.
+
+## Read back the evidence
+
 The project workflows at the root still exercise the original chip.
 The experiment [workflow](../../../.github/workflows/design3.yaml)
 builds a separate copy. Each test starts from [the same index](../identity.json)
@@ -53,6 +76,7 @@ empty destination for the staging command,
 python3 -B stage.py --variant e1 "$trial"
 python3 -B checks/dossier.py "$results" e1 "$trial" --only device interface links examples heldout latch formal common ff
 python3 -B checks/dossier.py "$results" e1 "$trial" > "$results/digital.json"
+cmp "$results/digital.json" checks/evidence/e1.json
 python3 -B -m pytest -q checks/check_*.py
 ```
 
