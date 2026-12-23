@@ -218,7 +218,7 @@ until detailed routes and the extracted clocks are available.
 
 ## Inside the first detailed route
 
-The ordinary [local log excerpt](e1-49-ndr-none-probe17.log.gz)
+The ordinary [local log excerpt](e1-49-ndr-none-probe22.log.gz)
 is from the first invocation of the repair probe. The first
 three steps in the [router strategy](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/drt/src/dr/FlexDR.cpp#L1570-L1581)
 request a full rip-up. Iteration 3 starts targeted repairs.
@@ -250,10 +250,15 @@ check and can have a different number.
 | 15 | 14 min 40 s | 24 min 27 s | 840 | 216 | 41 | 1,097 |
 | 16 | 11 min 08 s | 22 min 05 s | 755 | 169 | 33 | 957 |
 | 17 | 32 min 21 s | 1 h 07 min 45 s | 1,781 | 789 | 179 | 2,749 |
+| 18 | 14 min 30 s | 21 min 24 s | 1,070 | 252 | 55 | 1,377 |
+| 19 | 7 min 09 s | 13 min 08 s | 809 | 192 | 48 | 1,049 |
+| 20 | 6 min 08 s | 11 min 46 s | 601 | 132 | 34 | 767 |
+| 21 | 5 min 48 s | 10 min 38 s | 468 | 83 | 22 | 573 |
+| 22 | 6 min 57 s | 10 min 11 s | 357 | 41 | 16 | 414 |
 
-These 18 iterations took 7 h 59 min 24 s of wall
-time and 18 h 32 min 14 s of CPU. Iteration 17 ended with
-2,109 shorts and 640 spacing markers. The repair probe has
+These 23 iterations took 8 h 39 min 56 s of wall
+time and 19 h 39 min 21 s of CPU. Iteration 22 ended with
+278 shorts and 136 spacing markers. The repair probe has
 to finish before the main flow can run its own detailed route.
 
 The [reader](iterations.py) sums each table twice, by category
@@ -263,7 +268,7 @@ without guessing its count or its duration. Even an iteration
 with zero markers cannot certify the layout.
 
 ```sh
-python3 -B iterations.py e1-49-ndr-none-probe17.log.gz --all
+python3 -B iterations.py e1-49-ndr-none-probe22.log.gz --all
 python3 -B iterations.py "$work/chip/runs/ndr-none-post.log"
 ```
 
@@ -384,6 +389,20 @@ eight on Metal3 in both runs. Its vertical turn moved
 14.4 µm to the left. Neither the count nor the location
 establishes clock delay or skew.
 
+On the same placement, a [five-iteration cap](e1-49-iters5-clock-guides.json.gz)
+cut 35 intervals from the default. The [ten-iteration cap](e1-49-iters10-clock-guides.json.gz)
+cut 144, with 204 fewer on Metal4. Metal1 spans were zero in
+all four runs. Equal below requires the same count on every
+layer of that net. A clock can keep its total while changing
+layers. Shorter and longer compare the totals only.
+
+| First global route | Metal2 | Metal3 | Metal4 | Total | Equal by layer | Shorter | Longer |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Default | 6,426 | 6,047 | 973 | 13,446 | 598 | 0 | 0 |
+| Ordinary | 6,035 | 6,106 | 1,876 | 14,017 | 221 | 149 | 204 |
+| Half, 5 iterations | 6,369 | 6,049 | 993 | 13,411 | 254 | 158 | 167 |
+| Half, 10 iterations | 6,468 | 6,065 | 769 | 13,302 | 280 | 175 | 127 |
+
 [Recount](clock_spans.py) from the stored boxes, or pass
 the directory containing the two local runs to check both
 original file hashes. The [tests](../check_clock_spans.py)
@@ -392,6 +411,8 @@ also compare all four layers against the counts from OpenDB.
 ```sh
 python3 -B clock_spans.py
 python3 -B clock_spans.py --source "$work"
+python3 -B clock_spans.py --layers iters5
+python3 -B clock_spans.py --layers iters10
 ```
 
 At the [last global call for ordinary spacing](e1-49-ndr-none-resized-clocks.json.gz)
@@ -999,10 +1020,20 @@ guides. The counts for every clock net also matched the
 independently written `after_grt.guide` files. The post-route
 clock comparison still requires extraction at each corner.
 
+On the grouped placement with Metal1 added at routing, the
+[first](e1-49-groups-floor-clock-guides.json.gz) and
+[last](e1-49-groups-floor-resized-clocks.json.gz) calls shared
+all 579 clock names and pin types. The span count fell from
+13,834 to 13,736 intervals. Of 85 clocks on Metal1 after
+resizing, 66 had used it before. The last memory branch
+retained five intervals on Metal1 and two on Metal2.
+The [test](../check_clock_layers.py) recounts the spans.
+
 ```sh
 ROUTE_ODB="$database" ROUTE_COUNTS="$new_json" \
     openroad -no_init -no_splash -exit -python layer_use.py
 python3 -B -m pytest -q ../check_layer_use.py
+python3 -B clock_spans.py --resized groups-floor
 ```
 
 ## How do grouping and Metal1 work together?
@@ -1104,6 +1135,54 @@ logging stopped. The [37 distinct pins](e1-49-groups-floor-guides.json)
 include 23 on the SRAM and 14 at the boundary. All have a
 guide overlapping their own metal. This check cannot establish
 connectivity after detailed routing or cover suppressed messages.
+
+When Metal1 was available from the start, the native run
+retained most of that benefit. Each row below is a router
+call on the same local 49% dev4 trial. Times include periods
+sharing the CPUs with other trials.
+
+| Eight groups with Metal1 | Router | Metal3 overflow | All layers | Nets |
+| --- | ---: | ---: | ---: | ---: |
+| [First route](e1-49-groups8-m1-route.json) | 1,233 s | 999 | 1,300 | 43,528 |
+| [Before resizing](e1-49-groups8-m1-repair.json) | 1,449 s | 1,631 | 2,071 | 43,528 |
+| [After resizing](e1-49-groups8-m1-repair.log.gz) | 1,390 s | 1,158 | 1,468 | 43,614 |
+
+The last two calls were part of a repair step taking
+2,981.764 wall seconds and 1,840.369 CPU seconds.
+The setup estimate rose from +1.035 to +1.342 ns. The
+separate hold estimate rose from +0.129 to +0.250 ns.
+The [cell changes](e1-49-groups8-m1-repair-cells.json.gz)
+show 86 new delay cells and two resizings, a quarter of
+the repair area increase in the late Metal1 control.
+The [last grid](e1-49-groups8-m1-resized-metal3.json.gz)
+has 1,074 cells over capacity. Of those, 322 were already
+over in the first call. The worst excess was three.
+The [42 named pins](e1-49-groups8-m1-guides.json) include
+28 SRAM pins and 14 boundary ports. Each has a guide over
+its own metal. Of 556 [clock nets](e1-49-groups8-m1-resized-clocks.json.gz),
+93 have Metal1 spans now and 75 had spans in both routes.
+
+### What happened with Metal1 alone?
+
+The separate [hosted trial](e1-49-hosted-signal-m1-logs.json)
+allowed Metal1 from the start without groups at 49% on dev4.
+Its three global calls took 274, 379 and 388 seconds, with
+5,618, 6,845 and 6,101 Metal3 overflow. Each [detailed pass](e1-49-hosted-signal-m1-logs-drt.log.gz)
+ended with zero markers. The antenna checks found 51, three
+then zero violating nets. The three iteration timers sum to
+9,026 s. This excludes extraction and other work between passes.
+
+| Extracted trial before custom repair, ns | Setup | Hold | Setup skew | Hold skew |
+| --- | ---: | ---: | ---: | ---: |
+| Slow | −3.276657 | +1.078372 | +1.294656 | −0.928815 |
+| Typical | +5.585658 | +0.577726 | +0.950867 | −0.808850 |
+| Fast | +5.810164 | +0.298318 | +0.762948 | −0.718888 |
+
+The [trial metrics](e1-49-hosted-signal-m1-logs-trial-metrics.json.gz)
+record 82 setup violations. The [reader failure](e1-49-hosted-signal-m1-logs-errors.log)
+ended the job before repair. This cannot stand in for the
+local ordinary spacing trial, which keeps the original layers
+and shares placement with the default.
 
 Use the grouping controls on the [offline map](metal3.html.in)
 to compare the two first routes and each repaired grid with its

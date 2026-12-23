@@ -59,6 +59,9 @@ def sources(base, work, record, revision):
         if dev4.GUIDE in manifests[0]:
             require(manifests[0][dev4.GUIDE] == dev4.GUIDE_DEV4, "Different guide planner")
             changes[dev4.GUIDE] = dev4.guide_bytes(work/"index"/dev4.GUIDE)
+        if dev4.STRENGTH in manifests[0]:
+            require(manifests[0][dev4.STRENGTH]==dev4.STRENGTH_DEV4,"Different strength search")
+            changes[dev4.STRENGTH]=dev4.strength_bytes(work/"index"/dev4.STRENGTH)
     files = subprocess.check_output(
         ["git", "ls-tree", "-r", "--name-only", revision, "--", "src", "verif/layout",
          "librelane_plugin_mimic.py", "librelane_plugin_route.py", "librelane_plugin_sram_pdn.py",

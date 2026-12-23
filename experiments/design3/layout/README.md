@@ -275,6 +275,25 @@ and hold report and both signed skew calculations per corner.
 It cannot supply final timing. Repeat the read for both trials
 before adding `--default` to this command.
 
+For the same local probe, start [probe_wires.py](probe_wires.py)
+beside the first command, while detailed routing is active.
+It keeps the DEF, nominal SPEF and the minimum and maximum
+path reports at all three corners in a separate directory
+ending in `.wires`. Both readers wait for the snapshot and
+leave the flow's inputs, outputs and cleanup unchanged.
+
+```sh
+python3 -B probe_wires.py "$work"/chip/runs/ndr-none-post/*-project-repairrouting
+python3 -B probe_wires.py "$work"/chip/runs/ndr-none-post/*-project-repairrouting --read
+```
+
+Use the second command once both captures have finished.
+It verifies all eight files, compares the timing input to
+the separate `.probe` record and checks extracted connectivity
+on each net. Use [connections.py](connections.py) again for
+the final route. An intermediate result cannot establish LVS
+or qualify the layout.
+
 For a stopped pilot, the reports and diagnostics are separate
 ZIPs. Supply [the diagnostic reader](partial_grt.py) a two-row
 [archive manifest](../checks/archives.py) with the exact job's

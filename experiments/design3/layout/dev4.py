@@ -17,6 +17,10 @@ GRID = "design__power_grid_violation__count"
 GUIDE = "verif/layout/obstacle.py"
 GUIDE_SOURCE = "9da3023ce52425440c76007128e79e48a0826af9dc2309d220415d3052b40065"
 GUIDE_DEV4 = "bd8c1270abc131885a434e77f1e3709062c1809b6357392772737893671ad89d"
+STRENGTH = "verif/layout/strength.py"
+SETUP = "verif/layout/strength_setup.py"
+STRENGTH_SOURCE = "e5d9510159ed410e9efb81aa97bf7a5645455be500b522f0d540587db38933a8"
+STRENGTH_DEV4 = "2112021632cc0deec825fbeb535cbefce2a42de31020e32fd452acc0e03097bb"
 STRIPES = "+OpenROAD.GeneratePDN"
 SUPPLY = "+Project.ExtendPowerStripes"
 REPAIR = "-OpenROAD.DetailedRouting"
@@ -132,6 +136,11 @@ def fingerprint(chip):
         require(current in (GUIDE_SOURCE, GUIDE_DEV4), "Changed guide planner")
         if current == GUIDE_DEV4:
             files[GUIDE] = current
+    if (chip/SETUP).exists() or ((chip/STRENGTH).exists() and digest(chip/STRENGTH)==STRENGTH_DEV4):
+        require(digest(chip/STRENGTH)==STRENGTH_DEV4 and
+                digest(chip/SETUP)==digest(HERE/"strength_setup.py"), "Different STA reader")
+        files[STRENGTH]=STRENGTH_DEV4
+        files[SETUP]=digest(chip/SETUP)
     return files
 
 
@@ -176,6 +185,42 @@ def adapt_guides(chip, evidence):
     require(after == before | {GUIDE: GUIDE_DEV4}, "Changed other flow inputs")
     (evidence / "flow-inputs.json").rename(old_inputs)
     dump(evidence / "flow-inputs.json", after)
+
+
+def strength_bytes(path):
+    """Only replace preparation of the original standalone STA session."""
+    src=path.read_bytes()
+    require(hashlib.sha256(src).hexdigest()==STRENGTH_SOURCE,"Different strength search")
+    start=src.index(b"    setup = [line[2:]")
+    end=src.index(b"proc slack {}",start)
+    replacement=b'''    if __package__:
+        from .strength_setup import setup
+    else:
+        from strength_setup import setup
+    commands = setup(log, slow, nl, spef) + """
+'''
+    raw=src[:start]+replacement+src[end:]
+    require(hashlib.sha256(raw).hexdigest()==STRENGTH_DEV4,"Unexpected STA command adaptation")
+    return raw
+
+
+def adapt_strength(chip,evidence):
+    """Keep the original search, reference-slack assertion, chosen repairs and checks."""
+    before=fingerprint(chip)
+    require(load(evidence/"flow-inputs.json")==before,"Different earlier inputs")
+    old=evidence/"flow-inputs-before-strength.json"
+    require(not old.exists() and not (chip/SETUP).exists(),"Existing STA preparation")
+    new=strength_bytes(chip/STRENGTH)
+    tmp=chip/(STRENGTH+".new")
+    with tmp.open("xb") as f:
+        f.write(new)
+    shutil.copyfile(HERE/"strength_setup.py",chip/SETUP)
+    tmp.replace(chip/STRENGTH)
+    after=fingerprint(chip)
+    require(after==before|{STRENGTH:STRENGTH_DEV4,SETUP:digest(HERE/"strength_setup.py")},
+            "Changed other flow inputs")
+    (evidence/"flow-inputs.json").rename(old)
+    dump(evidence/"flow-inputs.json",after)
 
 
 def adapt(chip, evidence=None, *, classify=False):
@@ -225,7 +270,7 @@ def verify(work, *, require_feedback=False):
 
 if __name__ == "__main__":
     p = ArgumentParser(description=__doc__)
-    p.add_argument("action", choices=("adapt", "guides", "pins", "kit", "verify", "config","groups"))
+    p.add_argument("action", choices=("adapt","guides","pins","kit","verify","config","groups","strength"))
     p.add_argument("path", nargs="?", type=Path)
     p.add_argument("--evidence", type=Path)
     a = p.parse_args()
@@ -240,6 +285,8 @@ if __name__ == "__main__":
         adapt_guides(a.path, a.evidence)
     elif a.action=="groups":
         add_groups(a.path,a.evidence)
+    elif a.action=="strength":
+        adapt_strength(a.path,a.evidence)
     elif a.action == "verify":
         verify(a.path, require_feedback=True)
     else:

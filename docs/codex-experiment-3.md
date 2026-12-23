@@ -8930,3 +8930,224 @@ two copies of the flow log matched.
   in the map, the four alternate placements, 20 comparisons
   at 238 cuts each and the one-page interim comparison.
   No circuit, check, density or job selection changed.
+
+#### 15:08 UTC · Next decisions for the 49% pilot
+
+1. Finish both local clock controls at their current settings
+   and let the one hosted run finish. The most important open
+   measurement is signed skew and setup and hold at each corner
+   on actual extracted clocks. Preserve the repair probe and
+   the final route separately. This costs the remaining router
+   time, with no repetition of completed stages.
+2. Check which clock guides still touch Metal1 after resizing.
+   Recount the clocks in each grouped database and in the
+   independent guide files, including the memory clock. This
+   takes seconds and does not invoke placement or routing.
+3. If the native grouped case keeps congestion low through
+   resizing and the hosted Metal1-only trial runs out of time,
+   prefer the native group option for the next 49% pilot.
+   Check the stop reason and any saved detailed markers first.
+   If pin access rather than congestion is the problem, use
+   the marker locations to decide what to try instead. No new
+   hosted run or other density in this checkpoint.
+
+#### 15:10 UTC · Which guide changes survive timing repair?
+
+* The [iteration controls](../experiments/design3/layout/routing/README.md#how-far-do-the-clock-guides-run)
+  have the same placement and all 598 clock sinks match by
+  net and input type. The first global route gives 13,446
+  intervals for default spacing, 14,017 for ordinary,
+  13,411 for the five-iteration limit and 13,302 for ten.
+  Replayed every guide against the separate OpenDB counts.
+* On the grouped control, the [last clock guides](../experiments/design3/layout/routing/e1-49-groups-floor-resized-clocks.json.gz)
+  cover 13,736 intervals against 13,834 in the first call.
+  Only 66 of the first 81 nets with spans on Metal1 carried
+  them again. Another 19 joined them. The memory retained
+  five intervals on Metal1 and two on Metal2. These are
+  routing guides and cannot establish final skew.
+  All 26 targeted tests passed.
+
+#### 15:12 UTC · Retain the extracted networks of the first route
+
+* The temporary detailed route disappears after it supplies
+  the timing repair plan. Started a separate, read-only
+  [capture](../experiments/design3/layout/probe_wires.py) for
+  the ordinary run. It waits for the same snapshot as the
+  signed skew reports. It keeps the DEF, SPEF and six full
+  path reports outside the temporary directory. It requires
+  identical RCX and STA states and a match with the independent
+  timing capture before it follows extracted resistors.
+* This costs local storage and one read of each file, with
+  no change to any layout stage. It can check the 334 named
+  pins and the rest of the network even if the second route
+  has not finished. All 38 capture and connectivity tests
+  passed, including changed files, partial sets and an input
+  from a different layout. No extracted figures yet.
+
+#### 15:37 UTC · First detailed route and the native repair
+
+* The first ordinary [detailed route](../experiments/design3/layout/routing/e1-49-ndr-none-probe22.log.gz)
+  has completed iterations 0–22, 8 h 39 min 56 s locally
+  and 19 h 39 min 21 s of CPU. The last five totals are
+  1,377, 1,049, 767, 573 and 414 markers. Of those 414,
+  357 are on Metal2, 41 on Metal3 and 16 on Metal4.
+  The separate count by type gives 278 shorts and 136
+  spacing markers. All 13 focused tests passed. There is
+  still a second route after this probe and extraction.
+* The native grouped run with Metal1 reported 1,631 Metal3
+  and 2,071 total overflow on its second global call.
+  Setup rose from +1.035 to +1.342 ns and hold from
+  +0.129 to +0.250 ns in separate internal estimates.
+  It found 144 endpoints below the hold target against
+  1,007 for the late Metal1 control. Check the true cell
+  count after the final global call.
+* Reversibly compressed 37 unused placement and setup
+  outputs, excluding every file in the active states.
+  Expanded hashes matched. This saved 342 MiB for extraction.
+
+#### 15:50 UTC · E1 at 49%, ordinary spacing and Metal1, dev4
+
+* Hosted run 51334817332 stopped at 15:50:12 after 187 min.
+  [Exact errors](../experiments/design3/layout/routing/e1-49-hosted-signal-m1-logs-errors.log)
+  in `Project.RepairRouting` and the collector respectively
+  were `ValueError: Expected units, a corner and three libraries`
+  and `ValueError: Incomplete project-repairrouting`. Both
+  exited 1. Reported the failure before starting any new layout.
+  This was a reader failure after the extracted trial, before
+  the repair plan. There is no finished layout.
+* [Global routing](../experiments/design3/layout/routing/e1-49-hosted-signal-m1-logs.json)
+  took 274, 379 and 388 seconds in the three calls. Metal3
+  overflow was 5,618, 6,845 and 6,101 respectively. Totals
+  were 7,173, 8,771 and 7,890. The [detailed log](../experiments/design3/layout/routing/e1-49-hosted-signal-m1-logs-drt.log.gz)
+  records three passes with 17, 9 and 5 completed iterations,
+  all ending at zero markers. Their timers add up to 2 h
+  30 min 26 s, excluding work between them. Antenna failures
+  fell from 51 to 3 to zero after 52 and 3 diodes. Wire length
+  was 3,399,178 µm, with 44,042 standard cells at 647,129 µm².
+* Both archives have identical [trial metrics](../experiments/design3/layout/routing/e1-49-hosted-signal-m1-logs-trial-metrics.json.gz).
+  This profile allowed Metal1 from placement. It is a separate
+  experiment from the local same-placement comparison. Values
+  below are signed ns after detailed routing and extraction,
+  **before** the custom repair. They miss setup by a wide
+  margin. There were 82 setup violations, −75.927036 ns total,
+  zero hold violations, 17 slew, 110 fanout and one capacitance
+  violation. A clean router count says nothing about final LVS,
+  rail connectivity, physical checks or timing.
+
+| E1 49% dev4 Metal1 trial | Setup | Hold | Setup skew | Hold skew |
+|---|---:|---:|---:|---:|
+| Slow | −3.276657 | +1.078372 | +1.294656 | −0.928815 |
+| Typical | +5.585658 | +0.577726 | +0.950867 | −0.808850 |
+| Fast | +5.810164 | +0.298318 | +0.762948 | −0.718888 |
+
+#### 15:53 UTC · Native group placement after sizing, dev4 at 49%
+
+* All [three calls](../experiments/design3/layout/routing/e1-49-groups8-m1-repair.json)
+  finished locally. The third took 1,390 s with 1,158 Metal3
+  and 1,468 total overflow. Compared with the hosted Metal1
+  trial this removes 81% of final global overflow. Local and
+  hosted seconds are not a speed comparison. 1,074 Metal3
+  cells overflow, 322 in common with the first call. Maximum
+  excess is three. The first 1,000 estimator warnings refer
+  to 42 distinct pins. All 42 intersect a guide on their own
+  layer. This tests neither pin access nor the rest of the log.
+* [Layout differences](../experiments/design3/layout/routing/e1-49-groups8-m1-repair-cells.json.gz)
+  account for 43,663 to 43,749 cells. Added 86 delay cells,
+  774 sites, despite a message reporting two. Two resizings
+  added nine sites. Area rose by 1,420.6752 µm² against
+  5,494.0032 µm² in the late Metal1 control. Of 556 clocks,
+  95 then 93 had spans on Metal1, with 75 in common. Memory
+  clock guide intervals on Metal1 through Metal4 changed from
+  5/2/0/0 to 4/2/1/0. No final clocks are implied.
+
+#### 15:54–16:02 UTC · Repair reader compatibility, no layout
+
+* dev4 logs the library paths without the old echoed commands
+  and no longer leaves the resolved SDC used by the parser.
+  The [staged reader](../experiments/design3/layout/strength_setup.py)
+  checks the exact three libraries, constraints, units, corner,
+  netlist and extracted parasitics. It reads the pinned base
+  SDC with propagated clocks and the same full precision. The
+  repair policy and the 0.0002 ns reference check stay intact.
+  Kept the original and adapted flow input receipts separately.
+  The first 23 reader tests passed.
+* Reused a historical C2 DEF imported for a dev4 extraction
+  control. This is only a reader test. A premature comparison
+  raised `FileNotFoundError: [Errno 2] No such file or directory: '/workspace/d3/grt/local/rails-1/sta-reader-1/runs/wokwi/09-openroad-stapostpnr/nom_slow_1p08V_125C/ws.max.rpt'`.
+  The report subsequently agreed with the replay at +1.356101
+  ns. The standalone dev4 reporting step failed with
+  `KeyError: 'odb'` while filtering unannotated nets because
+  the fixture omitted the database. Reported this, restored
+  the matching imported database and DEF and started another
+  control with the same netlist, constraints and parasitics.
+
+#### 16:05 UTC · Order for the next 49% test
+
+1. Verify that the dev4 reader reproduces the known reference
+   and completes the original follow-up search. A few minutes
+   on saved data can protect both local clock trials and
+   avoid another three-hour parser failure. Use the same reader
+   in each untouched future repair stage. Keep both sets of
+   flow hashes and compare each original routing measurement.
+2. If the reader passes, try only native eight-group placement
+   with ordinary clock spacing, Metal1 from placement and the
+   50-iteration cap at 49%. It retains the lower congestion
+   after sizing and needs less hold area than the late control.
+   This costs a full hosted pilot. We still need measured
+   setup, hold, both skews, runtime and all physical checks.
+   Avoid repeating the ungrouped floorplan with 82 failing
+   endpoints and avoid spending the budget on other densities.
+3. Continue ordinary versus default locally on their common
+   placement. These are the only clean clock-spacing controls.
+   Their clock nets and extracted path delays can explain a
+   trade even if the default misses the time budget. The
+   timing requirements and all checks stay unchanged.
+
+#### 16:07 UTC · Checkpoint before staging the dev4 reader
+
+* The second compatibility run finished all three dev4 STA
+  corners with the matching database. The slow corner reports
+  +1.3561010476175779 ns and the separate reader reports
+  +1.356101 ns. Exercising the complete follow-up search on
+  these views before touching either future repair.
+* Independently opened the local ordinary timing capture, wire
+  and path capture, and a spare read-only copy of the probe
+  databases and reports when their snapshot becomes available.
+  Only the observer reads these files. The temporary directory
+  is still managed by the tool. The previous control's twelve
+  large reports shrank from 311 to 39 MiB with exact expanded
+  hashes.
+* All 970 layout, 99 functional, 73 decision and 231
+  documentation checks passed. The workflow linter and the
+  one-row guard passed at 49%. Rebuilt the offline map and
+  checked all bins, filters, keyboard, grouped and fixed
+  placements, resizing and the 20 cut comparisons at two
+  widths. The ordinary local detailer finished iteration 24
+  with 326 markers. Both clock controls are still running.
+
+#### 16:08 UTC · Control passed, proceed with the grouped 49% pilot
+
+* The original dev4 sizing search ran 273 candidate commands,
+  selected four gates and gave +1.571884 ns on the control's
+  unchanged wire loads. It reproduced the measured reference
+  within 0.000001 ns. A separate direct test of the follow-up
+  path and slew queries changed one gate and restored it.
+  Setup returned from +1.372664 to +1.356101 ns. Neither
+  diagnostic is E1 or a timing claim for a new placement.
+* At 16:08:28 UTC installed only the verified reader in the
+  unused future repair stage of the shared local build copy.
+  Neither route had written trial metrics or imported that
+  module. Both staged files match the tested pilot copy.
+  The flow input manifest went from `fb27c0f159a6` to
+  `43498bcf7d25` and both receipts remain available. Verified
+  all source hashes. The configuration stayed `327bf56cd140`
+  and both prior routing measurements regenerated byte for
+  byte, `e9ecf6c926cd` and `c11567998782`. No restart, circuit
+  change, timing constraint change or check removal.
+* The first interim page with the extra hosted row stopped at
+  `ValueError: Text reaches footer`. Keep the current page
+  until the extra row fits and passes inspection.
+* Start only the 49% `groups8-m1` pilot from synthesis,
+  dev4, PDK `89d42ee6`, stock LEF, all checks. The staged
+  configuration hash `eff7cc083cc7` matches the local
+  grouped screen. The 337-minute build limit still applies.
