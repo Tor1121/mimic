@@ -4,9 +4,11 @@ import hashlib
 import json
 import math
 import re
+import struct
 
 
 BASE = "b2d1b85ec533b0f98b3cbce2aa5a21969736452005a5ea7c77267544ae2b2c21"
+RESOLVED = "f01be8d2eb121ef9bde6efcb2a632a1a8678697ffab30f826cceebd0b56e038f"
 NDR, ITERS = "CTS_APPLY_NDR", "GRT_OVERFLOW_ITERS"
 
 
@@ -37,6 +39,17 @@ def inputs(meta):
     return {NDR: "half", ITERS: 5}
 
 
+def unchanged(resolved, chip, pdk):
+    """The 427 other fields of the original dev4 run, with local paths normalized."""
+    need(resolved["DESIGN_DIR"] == str(chip / "src") and resolved["PDK_ROOT"] == pdk,
+         "Different design or PDK directory")
+    fixed = {k: v for k, v in resolved.items() if k not in (NDR, ITERS, "PL_TARGET_DENSITY_PCT")}
+    canonical = json.dumps(fixed, sort_keys=True, separators=(",", ":"))
+    canonical = canonical.replace(str(chip), "<chip>").replace(pdk, "<pdk>")
+    need(len(fixed) == 427 and hashlib.sha256(canonical.encode()).hexdigest() == RESOLVED,
+         "Another resolved setting changed")
+
+
 def settings(work):
     meta = work / "evidence"
     run = work / "chip/runs/wokwi"
@@ -47,6 +60,8 @@ def settings(work):
     if held:
         parent = json.loads((meta / "placement/original.json").read_bytes())
         need(parent["clock_rule"] == policy, "Mixed clock settings in hold pass")
+    else:
+        unchanged(resolved, work / "chip", json.loads((meta / "kit.json").read_bytes())["root"])
     for step, key in (("cts", NDR), ("globalrouting", ITERS)):
         configs = list(run.glob("*-openroad-" + step + "/config.json"))
         if not configs and held:
@@ -56,22 +71,33 @@ def settings(work):
     return policy
 
 
-def skew(folder, corner, timed, final):
+def skew(folder, corner, timed, final=None):
     """Full precision metric, printed path and both step and final outputs must agree."""
     result = {}
     hashes = {}
+    if final is not None:
+        # Multi-corner OpenSTA writes unrounded metrics to the per-corner log.
+        log = folder / "sta.log"
+        hashes[log.name] = sha(log)
+        metrics = [line for line in log.read_text().splitlines() if line.startswith("%OL_METRIC_F ")]
     for check, mode in (("setup", "max"), ("hold", "min")):
         name = f"clock__skew__worst_{check}__corner:{corner}"
         path = folder / f"skew.{mode}.rpt"
         hashes[path.name] = sha(path)
         report = path.read_text()
-        metric, = re.findall(r"^Writing metric " + re.escape(name) + r": (\S+)$", report, re.M)
         printed, = re.findall(r"^\s*(\S+) " + check + " skew$", report, re.M)
-        value = float(metric)
-        need(math.isfinite(value) and float(printed) == round(value, 6), "Different printed path skew")
-        # Single-corner mid-route steps store only six significant digits.
-        need(timed[name] == final[name] and timed[name] in (value, float(f"{value:.6g}")),
-             "Different skew in " + corner)
+        if final is not None:
+            metric, = [line.split()[2] for line in metrics if line.split()[1] == name]
+            value = float(metric)
+            need(timed[name] == final[name] == value, "Different skew in " + corner)
+        else:
+            # Single-corner mid-route steps store only six significant digits.
+            metric, = re.findall(r"^Writing metric " + re.escape(name) + r": (\S+)$", report, re.M)
+            value = float(metric)
+            need(timed[name] == float(f"{value:.6g}"), "Different mid-route skew")
+        # Path text renders the single-precision value to six decimal places.
+        path_ns, = struct.unpack("f", struct.pack("f", value))
+        need(math.isfinite(value) and printed == f"{path_ns:.6f}", "Different printed path skew")
         result[check + "_ns"] = value
     path = folder / "clock.rpt"
     hashes[path.name] = sha(path)

@@ -58,6 +58,7 @@ def gather(work):
             add("route/" + p.relative_to(run).as_posix(), p)
     for pattern in ("*-openroad-stapostpnr/*/summary.rpt", "*-openroad-stapostpnr/*/ws.*.rpt",
                     "*-openroad-stapostpnr/*/skew.*.rpt", "*-openroad-stapostpnr/*/clock.rpt",
+                    "*-openroad-stapostpnr/*/sta.log",
                     "[0-9]*-*/config.json",
                     "*-openroad-stapostpnr/*/filter_unannotated.log", "*-magic-spiceextraction/cif_scale.txt",
                     "*-openroad-irdropreport/irdrop.rpt", "*-netgen-lvs/reports/lvs.netgen.rpt",

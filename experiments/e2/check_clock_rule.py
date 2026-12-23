@@ -35,18 +35,27 @@ def test_effective(tmp_path, monkeypatch, change, settings):
     meta = inputs(tmp_path, monkeypatch, change)
     run = tmp_path / "chip/runs/wokwi"
     run.mkdir(parents=True)
+    (meta / "kit.json").write_text(json.dumps({"root": "/sys/test_kit"}))
+    fixed = {f"field{x}": x for x in range(425)}
+    normalized = dict(fixed, DESIGN_DIR="<chip>/src", PDK_ROOT="<pdk>")
+    raw = json.dumps(normalized, sort_keys=True, separators=(",", ":"))
+    monkeypatch.setattr(rule, "RESOLVED", hashlib.sha256(raw.encode()).hexdigest())
+    settings.update(fixed, DESIGN_DIR=str(tmp_path/"chip/src"), PDK_ROOT="/sys/test_kit")
     paths = [run / "resolved.json"]
     for step in ("37-openroad-cts", "41-openroad-globalrouting"):
         (run / step).mkdir()
         paths.append(run / step / "config.json")
     for p in paths:
         p.write_text(json.dumps(settings))
-    assert rule.settings(tmp_path) == settings
+    assert rule.settings(tmp_path) == {k: settings[k] for k in (rule.NDR, rule.ITERS)}
     for p in paths:
         p.write_text(json.dumps({rule.NDR: "full", rule.ITERS: 4}))
         with pytest.raises(ValueError):
             rule.settings(tmp_path)
         p.write_text(json.dumps(settings))
+    paths[0].write_text(json.dumps(dict(settings, field34=17)))
+    with pytest.raises(ValueError):
+        rule.settings(tmp_path)
     path = meta / "before-clock.json"
     path.write_text(path.read_text().replace("true", "false"))
     with pytest.raises(ValueError):
@@ -55,16 +64,19 @@ def test_effective(tmp_path, monkeypatch, change, settings):
 
 def test_signed_path_and_spread(tmp_path):
     state = {}
-    for sense, mode, value in (("setup", "max", .123456789), ("hold", "min", -.765432123)):
+    log = []
+    for sense, mode, value, printed in (("setup", "max", 2.008198553179518, "2.008198"),
+                                        ("hold", "min", -.765432123, "-0.765432")):
         field = f"clock__skew__worst_{sense}__corner:test"
         state[field] = value
-        (tmp_path / f"skew.{mode}.rpt").write_text(
-            f"Writing metric {field}: {value}\n{value:.6f} {sense} skew\n")
+        (tmp_path / f"skew.{mode}.rpt").write_text(f"{printed} {sense} skew\n")
+        log.append(f"%OL_METRIC_F {field} {value}\n")
+    (tmp_path / "sta.log").write_text("".join(log))
     clock = tmp_path / "clock.rpt"
     clock.write_text("".join(f"{a} -> {b}\n1.0 1.5 latency\n   0.5 skew\n"
                              for a in ("rise", "fall") for b in ("rise", "fall")))
     result = rule.skew(tmp_path, "test", state, state)
-    assert result["hold_ns"] == -.765432123 and result["setup_ns"] == .123456789
+    assert result["hold_ns"] == -.765432123 and result["setup_ns"] == 2.008198553179518
     assert result["latency"]["fall-rise"]["spread_ns"] == .5
     with pytest.raises(ValueError):
         rule.skew(tmp_path, "test", state, {**state, field: -value})
