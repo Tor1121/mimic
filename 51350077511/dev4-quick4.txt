@@ -44,7 +44,7 @@
  43 odb-diodesonports                      done            +  11.9 min
  44 openroad-repairantennas                done            +  12.8 min
  45 openroad-stamidpnr-3                   done            +  13.3 min
- 46 project-repairrouting                  RUNNING/FAILED  +  13.3 min
+ 46 project-repairrouting                  RUNNING/FAILED  + 125.2 min
 
 ## Area
 synthesis: 455,569 um^2
@@ -123,28 +123,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2600
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Total wire length on LAYER TopMetal1 = 0 um.                                    
-Total number of vias = 370368.                                                  
-Up-via summary (total 370368):                                                  
+                    the step yourself, file an issue.                           
+                    Last 10 lines:                                              
+                            [INFO] Using clock clk…                             
+                            [INFO] Setting output delay to:                     
+                    4.1666666                                                   
+                            [INFO] Setting input delay to:                      
+                    4.1666666                                                   
+                            [INFO] Setting load to: 0.006                       
+                            [INFO] Setting clock uncertainty to:                
+                    0.25                                                        
+                            [INFO] Setting clock transition to:                 
+                    0.15                                                        
+                            [INFO] Setting timing derate to:                    
+                    5.0%                                                        
+                            [INFO] Setting signal min routing                   
+                    layer to: Metal2 and clock min routing layer                
+                    to Metal2.                                                  
+                            [INFO] Setting signal max routing                   
+                    layer to: Metal4 and clock max routing layer                
+                    to Metal4.                                                  
+                            Error: mimic_repair.tcl, 182                        
+                    expected a routed internal signal on                        
+                    clknet_leaf_0_clk_regs                                      
                                                                                 
-------------------                                                              
- GatPoly         0                                                              
-  Metal1    136392                                                              
-  Metal2    175297                                                              
-  Metal3     58679                                                              
-  Metal4         0                                                              
-------------------                                                              
-        370368                                                                  
-                                                                                
-                                                                                
-[INFO DRT-0195] Start 4th optimization iteration.                               
-    Completing 10% with 5997 violations.                                        
-    elapsed time = 00:00:14, memory = 2662.09 (MB).                             
-    Completing 20% with 5997 violations.                                        
-    elapsed time = 00:00:29, memory = 2684.26 (MB).                             
-    Completing 30% with 5982 violations.                                        
-    elapsed time = 00:00:53, memory = 2622.81 (MB).                             
-    Completing 40% with 5982 violations.                                        
-    elapsed time = 00:01:18, memory = 2726.89 (MB).                             
-    Completing 50% with 5982 violations.                                        
-    elapsed time = 00:01:20, memory = 2726.89 (MB).
+[16:06:31] ERROR    LibreLane will now quit.                     __main__.py:186
