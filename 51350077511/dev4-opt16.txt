@@ -44,7 +44,7 @@
  43 odb-diodesonports                      done            +  11.5 min
  44 openroad-repairantennas                done            +  12.4 min
  45 openroad-stamidpnr-3                   done            +  12.9 min
- 46 project-repairrouting                  RUNNING/FAILED  +  12.9 min
+ 46 project-repairrouting                  RUNNING/FAILED  + 156.1 min
 
 ## Area
 synthesis: 455,569 um^2
@@ -62,7 +62,6 @@ synthesis: 455,569 um^2
  39 openroad-resizertimingpostcts            40840 cells      680,393 um^2
  41 openroad-globalrouting                   40840 cells      680,393 um^2
  44 openroad-repairantennas                  40911 cells      680,779 um^2
- 46 project-repairrouting                    40963 cells      681,062 um^2
 
 ## Global routing
 Metal2          194902        167351           85.86%             2 /  2 / 74
@@ -124,28 +123,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2600
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-  Multi-Input combinational cell        22836  242064.55                        
-  Total                                 40963  681062.05                        
-Writing OpenROAD database to                                                    
-'/home/runner/work/mimic/mimic/runs/wokwi/46-project-repairrouting/tmpe4v4jfz3/r
-uns/wokwi/01-openroad-detailedrouting/tt_um_tor1121_mimic.odb'…                 
-Writing netlist to                                                              
-'/home/runner/work/mimic/mimic/runs/wokwi/46-project-repairrouting/tmpe4v4jfz3/r
-uns/wokwi/01-openroad-detailedrouting/tt_um_tor1121_mimic.nl.v'…                
-Writing powered netlist to                                                      
-'/home/runner/work/mimic/mimic/runs/wokwi/46-project-repairrouting/tmpe4v4jfz3/r
-uns/wokwi/01-openroad-detailedrouting/tt_um_tor1121_mimic.pnl.v'…               
-Writing layout to                                                               
-'/home/runner/work/mimic/mimic/runs/wokwi/46-project-repairrouting/tmpe4v4jfz3/r
-uns/wokwi/01-openroad-detailedrouting/tt_um_tor1121_mimic.def'…                 
-Writing timing constraints to                                                   
-'/home/runner/work/mimic/mimic/runs/wokwi/46-project-repairrouting/tmpe4v4jfz3/r
-uns/wokwi/01-openroad-detailedrouting/tt_um_tor1121_mimic.sdc'…                 
-───────────────────────────── Remove Obstructions ──────────────────────────────
-[16:35:16] VERBOSE  Running 'Odb.RemoveRoutingObstructions' at      step.py:1138
-                    'runs/wokwi/46-project-repairrouting/tmpe4v4jfz             
-                    3/runs/wokwi/02-odb-removeroutingobstructions'…             
-[16:35:16] VERBOSE  Logging subprocess to                           step.py:1338
-                    'runs/wokwi/46-project-repairrouting/tmpe4v4jfz             
-                    3/runs/wokwi/02-odb-removeroutingobstructions/o             
-                    db-removeroutingobstructions.log'…
+                    the step yourself, file an issue.                           
+                    Last 10 lines:                                              
+                            [INFO] Using clock clk…                             
+                            [INFO] Setting output delay to:                     
+                    4.1666666                                                   
+                            [INFO] Setting input delay to:                      
+                    4.1666666                                                   
+                            [INFO] Setting load to: 0.006                       
+                            [INFO] Setting clock uncertainty to:                
+                    0.25                                                        
+                            [INFO] Setting clock transition to:                 
+                    0.15                                                        
+                            [INFO] Setting timing derate to:                    
+                    5.0%                                                        
+                            [INFO] Setting signal min routing                   
+                    layer to: Metal2 and clock min routing layer                
+                    to Metal2.                                                  
+                            [INFO] Setting signal max routing                   
+                    layer to: Metal4 and clock max routing layer                
+                    to Metal4.                                                  
+                            Error: mimic_repair.tcl, 182                        
+                    expected a routed internal signal on                        
+                    clknet_leaf_0_clk_regs                                      
+                                                                                
+[16:37:16] ERROR    LibreLane will now quit.                     __main__.py:186
