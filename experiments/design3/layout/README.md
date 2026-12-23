@@ -35,6 +35,24 @@ The clock and RTL are unchanged. The flow runs the following steps.
    uses the final GDS, LEF and netlist. This early review cannot
    qualify a layout for submission. That requires all twelve suites.
 
+To repeat the two checks on the pilot's downloaded results, use
+the locally restored pilot record and the **two separate** result
+directories. Each directory contains its own `results/` tree.
+The [reader](pilot.py) reopens the compressed DEF, original feedback,
+rule counts and precheck XML. It checks the SRAM map, matches the
+two grid inputs, and identifies each precheck file by name and
+hash, including the routed netlist renamed for precheck.
+
+```sh
+python3 -B pilot.py "$work/evidence/verified.json" \
+    "$review/result-d3-e1-49-physical" "$review/result-d3-e1-49-precheck"
+python3 -B -m pytest -q check_pilot.py
+```
+
+The [test archives](check_pilot.py) use a small synthetic physical
+review with [real extraction entries](feedback_cases). They exercise
+the reader only and contribute no placement or timing numbers.
+
 ### Which paths would get more hold margin?
 
 [The path reader](hold_paths.py) compares each corner's two

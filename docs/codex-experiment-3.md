@@ -5331,3 +5331,66 @@ against both packages.
   rc1 routes took 173 to 296 minutes, median 228. No dev4 time
   estimate is a measurement. At 01:54 UTC the pilot was still
   building. The interface jobs were testing the SRAM model.
+
+#### 01:56 UTC · Ranked before the next simulation
+
+1. **Remove the shared clock from the two-package demonstration.**
+   A single timebase can hide sampling problems. Run the same two
+   uploads, control service, switch and three Ethernet inputs with
+   independent clock edges from reset release. Try equal clocks
+   first and require the previous pin recording, including all
+   4,426 commands. Then try periods on both sides of nominal and a
+   fractional phase. Record both edges at each receiver and resolve
+   every driven interval again in the reader. Keep one SPI clock
+   local to each chip. Cost is a new external simulator, a reader
+   and minutes per comparison. No gate or layout change.
+2. If it works, find the exact input timing margin of these traces,
+   exposing where a sample near a transition remains untested. This
+   cannot prove cable or oscillator compliance. The old single
+   direction experiment already found misses near ±2,500 ppm.
+3. Keep all layout resources on the sole dev4 pilot until its
+   physical and precheck reviews pass. No high-density experiment
+   or timed gate job has priority over the pilot.
+
+#### 02:02 UTC · Independent edge scheduler, control first
+
+* Linked a separate two-clock scheduler to the same compiled E1
+  package objects. Each SPI controller sees its target's local
+  clock. Falling and rising samples are retained separately.
+  The tie rule is old drive on both inputs at coincident edges.
+  The independent reader works in integer time and projects
+  every stable level onto both receiving grids. It also decodes
+  USB in each sender's timebase.
+* An initial software-only control split the original 86-packet
+  recording into two equal-rate receiver tapes. Both readers
+  accepted the projection and found turnaround intervals of
+  13 to 21 clocks. It is a reader test. Require a fresh pair to
+  match it before trying independent periods. The simulation
+  reached the switch with both ports idle at 1,881,025 clocks.
+
+#### 02:04 UTC · What to read before a second placement
+
+* The independent edge scheduler matched all 2,181,176 clocks,
+  the SPI traffic and both input levels of the original first
+  bridge run. The packet and timing receipt matched the projected
+  control byte for byte. Began two new runs with peripheral
+  period deviations of +93 and −77 ppm, different initial phase
+  and with and without ACK loss respectively. Use both checks.
+* Priority while the pilot builds is verifying its two review
+  archives quickly. Reuse the physical checker on the archived
+  feedback and exact DEF. Recheck the ten precheck names and the
+  four submission file hashes. Require the same verified layout
+  as the original dev4 result. This is a read-only preview. Only
+  the twelve-suite check can produce a submission certificate.
+
+#### 02:06 UTC · Pilot review rehearsal
+
+[The two-archive reader](../experiments/design3/layout/pilot.py)
+passed 13 tests. Synthetic pilot metadata with the actual twelve
+C2 markers passed the reader. Mixing a different placement into
+one job, dropping a completion flag, altering the feedback, injecting
+an antenna pin violation, changing the SRAM LEF or changing a precheck
+file or result all failed. These are parser controls. The physical
+pilot is still at the build step. A first search for a separate
+certification test filename missed the existing geometry module.
+Reused the existing rule-report fixture in the new tests.
