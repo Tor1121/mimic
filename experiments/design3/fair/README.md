@@ -227,20 +227,20 @@ a write and a checked read. A separate wrong readback must fail at
 clock 1. Use both programs from an interpreter with assertions enabled.
 
 ```sh
-python3 -B "$lab/stage.py" "$work/combined" --variant c2
+python3 -B "$lab/stage.py" "$work/combined" --variant e1
 make -C "$work/parent/verif/replay"
 make -C "$work/combined/verif/replay"
 python3 -B "$lab/fair/programs.py" capture "$work/parent" "$work/inputs"
 python3 -B "$lab/fair/programs.py" replay "$work/combined" "$work/inputs"
 ```
 
-[Result on C2](evidence/c2-programs.json) · 12 tests, 13 chip
+[E1 replay](evidence/e1-programs.json) · 12 tests, 13 chip
 instances, 2,294,158 recorded clocks in **each** of the three
 settings. This includes page loads from code and from the host, USB,
 CAN, unrelated machines continuing through a swap, the waiting host
 write and two long store demonstrations. No old pins, enables or reads
-differed. The [D2 replay](evidence/d2-programs.json) agrees on the identical
-recording in every setting. The [D2 traces](evidence/d2-cycles.txt)
+differed. [C2](evidence/c2-programs.json) and [D2](evidence/d2-programs.json)
+agree on the same recording in every setting. The [D2 traces](evidence/d2-cycles.txt)
 also reach the bounds from reset. The [full-state induction](evidence/store-equivalent.txt)
 also covers programs outside that set. The [C2 cycle traces](evidence/c2-cycles.txt)
 include the exact maxima and the two repeat periods.

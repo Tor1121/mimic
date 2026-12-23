@@ -4907,3 +4907,54 @@ Ranked plan, while the frozen dev4 pilot has priority.
   proofs and 11 faulty programs. Reopened 25 original digital
   archives, including the new E1 result. The incomplete set
   still cannot qualify.
+
+#### 00:41 UTC · Common tests and schedule
+
+* Opened the eighth E1 digital archive. The common job counted
+  2,820 passes and all 32 expected failures. It compared 7,116
+  models for 105,554,445 clocks. The 43 excluded models remain
+  excluded. Verified all 26 original ZIPs. The E1 package and
+  flip-flop jobs remain outstanding.
+* The new driver schedule assembled. Page 13 takes 28 instructions
+  and the script takes 352 halfwords. That fills the existing
+  1,024-halfword store exactly. The new command addresses spend
+  7,710 or 15,934 loop clocks between transactions. An offline
+  count found 37 individual accesses around address assignment in
+  the earlier recording, versus five specifically between ACK
+  and IN. The projected cost of 37 separate four-byte commands
+  is 10,248 clocks. Short instructions, SPI bursts and polling
+  change that estimate. The reader expects 66 packets including
+  SOFs 0 to 17. No complete package result yet.
+
+#### 00:47 UTC · Page traffic and first sweep
+
+* The E1 replay matched the parent on 13 model instances from
+  12 page tests, 2,294,158 clocks in each of three settings.
+  It rejected the deliberately incorrect register read. The
+  [new replay](../experiments/design3/fair/evidence/e1-programs.json)
+  has the same set of inputs as C2 and D2.
+* The first pass over one payload failed the hypothesis of just
+  two pin waveforms with `Changed pins in valid trial at 41907`.
+  That is 2 clocks after IN release. The 65 cases actually have
+  four different complete pin records. The three late records
+  each passed the independent NAK test including the two-pin
+  samples, end of packet, no ACK and no Ethernet. Turnaround
+  first appeared to be 11, 12 or 13 clocks. The calculation
+  used post-edge release and pre-edge reception. See the corrected
+  consistent measurements below. One device instruction asks for
+  store word 0 to answer an empty poll. A simultaneous register
+  access, write or read-ahead can delay a lookup.
+* Next, test all 130 waveforms against exactly the good DATA
+  recording or an empty-poll recording with 0, 1 or 2 clocks of
+  extra J **before** the first K. Reject any length change inside
+  the packet. Then independently account for this phasing on the
+  bus. Keep the original program and timing.
+* The dev4 OpenROAD binary cache returned HTTP 403 twice for
+  the release metadata. Checked the pinned source
+  `dcf36133a369abc8f3c5e5738cd4d82e4903c0e0` and dev4 IR script
+  for the two exact success strings and both rail invocations.
+  This was a format check. No OpenROAD result follows from it.
+  On the archived C2 DEF the local Magic rehearsal printed
+  `freeMagic called with NULL argument.` and continued to
+  `Total of 12 errors (check feedback entries).` These need
+  geometry checks, separately from the pending E1 pilot.

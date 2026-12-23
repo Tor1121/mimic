@@ -1,0 +1,17 @@
+{
+  "tests": 12,
+  "models": 13,
+  "clocks": 2294158,
+  "replay_sha256": "0964638323b3bf09b242e7de2a28d6072a80af7f62dc8e491aa65a5428375a79",
+  "trace_set_sha256": "87f6f41e081b6f486db653ecbc44df841780e83e94b4dc8af7eed74c020c8e46",
+  "policies": [
+    "reset",
+    "write 0, read 0",
+    "write 1, read 1"
+  ],
+  "extra_clocks_per_model": [
+    0,
+    2,
+    2
+  ]
+}
