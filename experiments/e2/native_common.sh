@@ -18,6 +18,7 @@ grep -lE 'MIMIC_DECODERS|^from test_device_protocols import .*\bpinned\b' tests/
 mapfile -t device < "$out/device-files"
 unset MIMIC_DECODERS
 sigrok-cli --version > "$out/sigrok"
+test -s "$out/sigrok"
 python3 -B -m pytest -q --color=no -rs -p recorder tests "${device[@]/#/--ignore=}" | tee "$out/pytest.log"
 grep -Eq '^2880 passed, 32 xfailed in ' "$out/pytest.log"
 test "$(wc -l < "$out/common.tsv")" = 2912
