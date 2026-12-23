@@ -467,3 +467,34 @@ reported before any new run. The process outlived the session change.
 It stopped before detailed routing or extraction, so the final
 violation count, overlap audit, timing, IR, final grid, LVS, DRC and
 precheck are unavailable on this attempt. Original files retained.
+
+### 09:46–09:48 · dev4 pilot resumed at the failed step
+
+The dev4 reader already has the technology of the loaded database
+in `reader.tech`. I passed that object to the guide function. The
+guide algorithm, design and configuration are unchanged. The staged
+tree for future builds is `b97f9fa4ff1828e9a7ce0a96e9e1ad4ebfa16dd5`
+with the new `none` rule. All 20 existing guide and supply tests passed.
+
+First I replayed the guide command alone with the original database
+mounted read-only. It diverted 35 nets, replaced 354 boxes with 265
+and moved one short link. The original container had exited 1 without
+an out-of-memory kill. The [resume script](../experiments/double_store/resume-pilot.sh)
+verified the saved configuration, state and all ten view digests.
+It mounted the original directory read-only and overlaid just the
+corrected guide code. Dev4 supports `--from Project.RepairRouting`
+and `--with-initial-state`. Steps 1 through 46 remain in the original
+run. The continuation links to them and writes its own new files.
+
+At 09:47 UTC the pilot resumed in **`/workspace/ds-dev4-resume`**,
+container `ds-dev4-resume`. Use this root for all remaining checks,
+including `bash "$d/pilot-overlap.sh" /workspace/ds-dev-audit` after
+exit with final views. Do not repeat the original layout. The
+[resume record](../experiments/double_store/results/dev4-resume.txt)
+shows byte-identical resolved settings (`half`, 50), step 46 output
+and step 47 input. The resumed guide database matched the isolated
+replay exactly. Its state is the provisional router's input.
+
+At pin access, the 88 off-grid warnings matched the Metal2 tracks and
+the DEF. All 190 signal pins have Metal2 coverage and a single DEF
+connection. Check the actual contacts by LVS after routing.

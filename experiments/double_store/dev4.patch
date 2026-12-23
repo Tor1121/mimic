@@ -144,3 +144,27 @@ index f3bdd5a..9c3a1b7 100644
 +        if any(_gap(box, shape) <= 1e-6 for shape in real):
              bad.append("%s: an overlap at %s on a real shape of the macro" % (inst, where))
              continue
+diff --git a/verif/layout/obstacle.py b/verif/layout/obstacle.py
+index 821885e..de28723 100644
+--- a/verif/layout/obstacle.py
++++ b/verif/layout/obstacle.py
+@@ -100,5 +100,5 @@ def nearby(net, pitch, layers):
+
+
+-def detour(block):
++def detour(block, tech):
+     """Edit only guides. Do not move cells, pins, wires or the supply grid."""
+     import odb
+@@ -116,5 +116,4 @@ def detour(block):
+         raise ValueError("expected a regular grid and one lower left SRAM")
+
+-    tech = block.getDb().getTech()
+     layers = {i: tech.findLayer("Metal" + str(i)) for i in (2, 3, 4)}
+     plans, near = {}, []
+@@ -171,5 +170,5 @@ if __name__ == "__main__":
+     @click_odb
+     def main(reader):
+-        detour(reader.block)
++        detour(reader.block, reader.tech)
+
+     main()

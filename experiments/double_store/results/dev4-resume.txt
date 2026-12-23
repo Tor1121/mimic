@@ -1,0 +1,38 @@
+{
+  "librelane": "3.1.0.dev4",
+  "pdk": "89d42ee6d2fd9b50b86a1aada6fee6673c3e6008",
+  "early_grid": {
+    "grid": 0,
+    "VPWR": 0,
+    "VGND": 0
+  },
+  "CTS_APPLY_NDR": "half",
+  "GRT_OVERFLOW_ITERS": 50
+}
+d16a48fbcd495309e081247b9323fc6272ef59a5b4256a3ecbd83e2e5a88cc8e  runs/wokwi/resolved.json
+d16a48fbcd495309e081247b9323fc6272ef59a5b4256a3ecbd83e2e5a88cc8e  ../ds-dev4-first/runs/wokwi/resolved.json
+d7a9590d5bfef0030349955faaa309ebb235ad24d6910b084ac23eaf59e47031  runs/wokwi/47-project-repairrouting/state_in.json
+d7a9590d5bfef0030349955faaa309ebb235ad24d6910b084ac23eaf59e47031  runs/wokwi/47-project-repairrouting/guides/state_in.json
+307d0ef18e1b85c62821b93876e2cafd15adbbe6947d261dc52b32e86a464033  runs/wokwi/47-project-repairrouting/guides/mimic-avoidsram.log
+ebcb31212b12e817d22cbaa6ba393492704ea7bedaba5d030999f97f9aae708f  runs/wokwi/47-project-repairrouting/guides/state_out.json
+1869879f0bba65d0df6b0bdac52612228eaf8cb3cd6ab8421588b54d6adfbece  verif/layout/obstacle.py
+[WARNING ORD-0039] .openroad ignored with -python
+Rerouted guides on 35 nets, replacing 354 boxes with 265.
+Moved 1 short links to horizontal tracks.
+Replay and resumed guide ODB sha256 b56772a88410282c640c3f1574e34fee16be5b66eaf11f22108072df0a4c04af
+Provisional input matches guide state
+DEF SHA-256 7c1a93338a160cad3dea84c8acde7658c2026952e23c322d6eb54b469df1373f
+Metal2 X tracks in DEF units 480 3591 480 units per micron 1000
+190 pins covered by macro Metal2 and listed once in the DEF
+102 on a track, 88 off track, exact warning set match
+A_ADDR 6
+A_BIST_ADDR 4
+A_BIST_BM 14
+A_BIST_DIN 12
+A_BIST_EN 1
+A_BIST_WEN 1
+A_BM 18
+A_DIN 16
+A_DOUT 14
+A_REN 1
+A_WEN 1
