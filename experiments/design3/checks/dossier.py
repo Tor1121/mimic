@@ -65,7 +65,9 @@ def plans(supplement,chip):
 
 def proofs(log,extra=None):
     require(re.search(r"^Ran 43 tests in [\d.]+s\s+OK$",log,re.M),"Layout tests")
-    done=re.findall(r"^SBY [\d:]+ \[([^\]]+)\] DONE \((\w+), rc=(\d+)\)$",log,re.M)
+    # The tool pads a single-digit UTC hour with one space.
+    stamp=r"(?: [0-9]|[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]"
+    done=re.findall(r"^SBY "+stamp+r" \[([^\]]+)\] DONE \((\w+), rc=(\d+)\)$",log,re.M)
     expected=Counter((n,"PASS","0") for n in BASE+["check"]*19)
     expected.update([("mrx_boundary","FAIL","0"),("sm_boundary","FAIL","0"),("check","FAIL","2")])
     if not extra:

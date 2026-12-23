@@ -1,5 +1,9 @@
 # From USB address zero to a network frame
 
+[Try two E1 simulations on a live wire](direct). Supply eight bytes
+after the peripheral is configured. No recorded USB levels drive
+the connection. The resulting frame is decoded from the output pins.
+
 A 48 MHz chip starts a known full-speed peripheral and sends its first
 eight-byte interrupt report in a UDP datagram. There is **one upload**
 and no external register access on that chip after enable. No CPU
@@ -57,7 +61,7 @@ through clock 1,248,561. They first differ on the input pair in the
 first report bit after DATA0. Seven additional stuffed bits cost
 28 clocks. The two setups are byte-identical on both sides. Each
 run matched 1,258,097 host clocks and 1,255,652 device clocks on the
-two-feature build, C2 and D2.
+two-feature build, C2, D2 and E1.
 
 ## How it fits
 
@@ -93,7 +97,7 @@ and Verilator available. The output directories must be new.
 ```sh
 lab="$PWD/experiments/design3"
 work=$(mktemp -d)
-python3 -B "$lab/stage.py" --variant d2 "$work/chip"
+python3 -B "$lab/stage.py" --variant e1 "$work/chip"
 make -C "$work/chip/verif/replay"
 sim="$work/chip/verif/replay/obj_dir/Vreplay_top"
 export PYTHONPATH="$work/chip/sw:$work/chip/sw/tests:$lab/report"
@@ -149,7 +153,7 @@ The [104 negative cases](evidence/faults.json) each preserve the prefix
 of a good exchange, change or omit one peripheral reply and leave the
 bus idle afterwards. Changes include a wrong byte with a recomputed
 valid CRC, missing stuffing, wrong PID and damage to the end of a
-packet. Both C2 and D2 stopped driving, did not start Ethernet and
+packet. E1, C2 and D2 stopped driving, did not start Ethernet and
 returned IRQ 0x42 in all 104 cases. The 42,807 clocks per case include
 programming and the status read. These finite tests do not establish
 fault coverage for arbitrary devices or disturbances.

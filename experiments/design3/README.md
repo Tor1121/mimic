@@ -20,7 +20,8 @@ let the second write through. Main and C2 keep the pin high.
 Under **Capture**, a second chip watches both links. Try a one-clock
 error on TD− with four probes and then with only three.
 For a start at address zero, see the
-[63-packet startup](boot) with a late choice of report. A separate
+[63-packet startup](boot). [Enter eight bytes](boot/direct) after the
+two E1 cores finish configuration and recover them from the frame. A separate
 [two-chip run](bridge) starts at USB address zero, rejects a damaged
 network report and transfers two new ones. Follow it on the
 [offline timeline](bridge/timeline.html). The first ACK disappears

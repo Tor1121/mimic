@@ -4788,3 +4788,122 @@ to the records failed their checks. All [attempts and individual
 outcomes](../experiments/design3/faults/attempts.md) are retained.
 This work uses local RTL only. It supplies no E1 coverage and no
 new D2 layout.
+
+#### 00:21 UTC · How late can the device accept the report?
+
+The live E1 prefix reproduced both original boundary records
+through clock 1,206,568. USB inputs came solely from the two
+compiled RTL cores. The register program was 7,261,908 bytes and
+contained no recorded pins. Four new trials drove both links.
+A changed CRC, an empty queue and a publication well after IN
+each left Ethernet released. A complete independent decode is
+in progress.
+
+1. Reuse the same post-configuration state to publish an eight-byte
+   report one clock later on every trial, across the final poll.
+   Measure the last clock that returns DATA and the first that
+   returns NAK. Keep the full 31-clock device write sequence.
+   Cost is 96,862 simulated core clocks per choice, no new circuit.
+2. Compare each resulting wire at every clock against independently
+   decoded complete DATA or NAK examples. Reject partial data, extra
+   ACKs and unexpected Ethernet. Repeat around the boundary with a
+   different number of stuffed bits. This is a measurement of this
+   one direct-register device at the stated clock and phase.
+
+#### 00:23 UTC · Two live E1 cores
+
+Both cores matched the 63-packet startup and the late-choice
+recordings individually, 2,513,749 simulated core clocks each
+recording. They then ran as a directly connected pair. One command
+file contained just register fields through startup. Its hash starts
+`04d83eca`. Both prefixes matched. The program read the new report
+only after the last configuration ACK.
+
+* Four delivered reports, including a 19,001-clock delay. Each
+  produced the exact requested bytes, good USB and Ethernet
+  checksums and 62 overlapping drive clocks. The independent reader
+  checked USB tokens, signalling and bus handoff as well as the
+  Ethernet frame, IP and UDP. The all-ones host recording exactly
+  matched the saved one including startup and readback.
+* With the same delayed report and one flipped USB CRC bit there
+  was no ACK or Ethernet transmission. The empty and too-late
+  cases each returned NAK and kept Ethernet quiet. None of the
+  seven made a host register access during service.
+* In the valid and empty cases the host released the IN token
+  at relative clock 41,905. Started 130 adjacent publication trials,
+  using two payloads and sweeping 40 clocks before release through
+  24 clocks after it.
+
+#### 00:30 UTC · Live prompt and page verification
+
+The manual run asked for eight bytes at clock 1,206,569. The
+independent decoder recovered `mimic-48` at frame offsets 52–55
+and 60–63. Ethernet occupied [1,248,923, 1,252,011), including
+62 clocks before the end of the USB ACK. FCS bytes on the wire
+were `e6 a4 f2 89`. Reopening the seven trials rejected 22 altered
+records. Repeating with the typed example verified all eight trials
+and rejected the same 22 changes.
+
+Next checks in order, with no change to E1 or the layout queue.
+
+1. Replay the exact parent page-load transactions on the lead
+   chip in reset policy and after writing either choice. Thirteen
+   model instances cost 6,882,474 recorded clocks plus access checks.
+2. Re-run the transfer and progress proofs, worst waits and the
+   complete recurring requests on E1. Compare to the predecessor
+   at the SRAM and sequencer interface and to C2 on the bus. This
+   costs one serial proof worker. The extra E1 state could change
+   the complete-core register count in the recurrence witness.
+
+#### 00:33 UTC · Put the two controllers on the package pins
+
+E1 reproduced all 104 shortened startup rejection tests byte for
+byte. Every damaged trial returned IRQ 0x42 without launching a
+frame. The new live-pair check still has a limit. The external
+controller for the USB device can use a register every clock during
+enumeration. The SPI pins cannot do that.
+
+Ranked plan, while the frozen dev4 pilot has priority.
+
+1. Get through reset, both descriptors, the changes of address
+   and configuration and one new report on two complete E1 tops.
+   The USB host controller must stop after programming. Drive
+   the device entirely through its real SPI pins, including reads
+   in the existing control driver. Keep all 1 ms SOFs. Price
+   this as PIO words, extra frames, SPI commands and clocks.
+   Use the default filtered ports, four machines and 1,024
+   halfwords on each chip, with no RTL change. First measure
+   the existing service budget. A missed handshake or a read
+   that requires knowledge of a future answer fails the test.
+2. If that fits, save a short, independently decodable pin
+   recording with enough checks for a judge to change the new
+   report. Require exact framing, responses, CRCs and pin
+   ownership. This costs one more simulated transaction and no
+   extra circuit.
+3. If either fails, isolate the issue by testing the real SPI
+   transfer at a known endpoint with extra time for the device.
+   Keep any limited result separate from cold start.
+
+#### 00:36 UTC · First service budget and formal results
+
+* The 19 startup archive checks passed unchanged. The original
+  address assignment made five writes after the device ACK at
+  1,060,742 and before the next token at 1,060,986. Five ordinary
+  filtered writes at one bit every six clocks with two bit times
+  between commands require 1,260 clocks. That puts even the
+  write-only time beyond the 244-clock gap. A schedule that
+  just replaces each register access by SPI cannot work.
+* Started a Verilator build of two copies of the complete E1 top
+  with commands limited to package pins. The proposed schedule
+  spends three more frames and the last nine pairs of halfwords
+  on gaps for the driver and the extra SOFs. The USB ACK timing
+  and the timing within each transaction stay fixed.
+* E1 digital suite 7 of 10. The original formal log passed, but
+  the first reader refused it with `Unexpected proof outcomes`.
+  All 57 lines used a space-padded hour after midnight. Enforced
+  the actual two-column format and minute and second ranges.
+  All 99 reader checks passed. Verified 43 layout unit tests,
+  54 successful proofs or covers, 3 expected failures, 11 program
+  proofs and 11 faulty programs. Reopened 25 original digital
+  archives, including the new E1 result. The incomplete set
+  still cannot qualify.
