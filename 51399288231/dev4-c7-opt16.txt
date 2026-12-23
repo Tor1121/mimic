@@ -133,18 +133,18 @@ timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
         372647                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 8th optimization iteration.                               
+[INFO DRT-0195] Start 10th optimization iteration.                              
     Completing 10% with 607 violations.                                         
     elapsed time = 00:00:00, memory = 2607.46 (MB).                             
     Completing 20% with 607 violations.                                         
     elapsed time = 00:00:00, memory = 2607.46 (MB).                             
     Completing 30% with 607 violations.                                         
-    elapsed time = 00:00:02, memory = 2607.46 (MB).                             
+    elapsed time = 00:00:41, memory = 2607.46 (MB).                             
     Completing 40% with 607 violations.                                         
-    elapsed time = 00:00:02, memory = 2607.46 (MB).                             
+    elapsed time = 00:00:41, memory = 2607.46 (MB).                             
     Completing 50% with 607 violations.                                         
-    elapsed time = 00:00:02, memory = 2687.59 (MB).                             
+    elapsed time = 00:00:41, memory = 2607.46 (MB).                             
     Completing 60% with 607 violations.                                         
-    elapsed time = 00:00:25, memory = 2607.46 (MB).                             
+    elapsed time = 00:00:51, memory = 2607.46 (MB).                             
     Completing 70% with 607 violations.                                         
-    elapsed time = 00:00:25, memory = 2607.46 (MB).
+    elapsed time = 00:00:51, memory = 2607.46 (MB).
