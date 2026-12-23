@@ -123,28 +123,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2600
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO DRT-0198] Complete detail routing.                                        
-Total wire length = 3190327 um.                                                 
-Total wire length on LAYER Metal1 = 0 um.                                       
-Total wire length on LAYER Metal2 = 912270 um.                                  
-Total wire length on LAYER Metal3 = 1682317 um.                                 
-Total wire length on LAYER Metal4 = 595739 um.                                  
-Total wire length on LAYER TopMetal1 = 0 um.                                    
-Total number of vias = 369540.                                                  
-Up-via summary (total 369540):                                                  
-                                                                                
-------------------                                                              
- GatPoly         0                                                              
-  Metal1    136325                                                              
-  Metal2    175124                                                              
-  Metal3     58091                                                              
-  Metal4         0                                                              
-------------------                                                              
-        369540                                                                  
-                                                                                
-                                                                                
-[INFO DRT-0267] cpu time = 04:52:03, elapsed time = 01:16:16, memory = 2146.49  
+[INFO DRT-0036] TopMetal1 guide region query size = 0.                          
+[INFO DRT-0179] Init gr pin query.                                              
+[INFO DRT-0267] cpu time = 00:00:02, elapsed time = 00:00:00, memory = 2185.38  
 (MB), peak = 2355.18 (MB)                                                       
-                                                                                
-[INFO DRT-0180] Post processing.                                                
-+ check_antennas
+[INFO DRT-0245] skipped writing guide updates to database.                      
+[INFO DRT-0185] Post process initialize RPin region query.                      
+[INFO DRT-0181] Start track assignment.                                         
+[INFO DRT-0184] Done with 139513 vertical wires in 5 frboxes and 203666         
+horizontal wires in 2 frboxes.                                                  
+[INFO DRT-0186] Done with 53374 vertical wires in 5 frboxes and 40352 horizontal
+wires in 2 frboxes.                                                             
+[INFO DRT-0182] Complete track assignment.                                      
+[INFO DRT-0267] cpu time = 00:00:37, elapsed time = 00:00:16, memory = 2398.38  
+(MB), peak = 2397.92 (MB)                                                       
+[INFO DRT-0187] Start routing data preparation.                                 
+[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 2398.38  
+(MB), peak = 2397.92 (MB)                                                       
+[INFO DRT-0194] Start detail routing.                                           
+[INFO DRT-0195] Start 0th optimization iteration.                               
+    Completing 10% with 2667 violations.                                        
+    elapsed time = 00:00:11, memory = 2398.38 (MB).                             
+    Completing 20% with 2667 violations.                                        
+    elapsed time = 00:00:22, memory = 2439.68 (MB).                             
+    Completing 30% with 4799 violations.                                        
+    elapsed time = 00:00:38, memory = 2523.32 (MB).
