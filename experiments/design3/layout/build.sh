@@ -60,7 +60,7 @@ case "$routing" in
         ;;
     *) echo "Unknown guide plan" >&2; exit 2 ;;
 esac
-if [[ "$router" == groups8 || "$router" == groups8-m1 || "$router" == groups8-m1-s[78] ]]; then
+if [[ "$router" == groups8 || "$router" == groups8-s7 || "$router" == groups8-m1 || "$router" == groups8-m1-s[78] ]]; then
     test "$routing" = original
     python3 -B "$lab/layout/dev4.py" groups "$PWD" --evidence ../evidence
 fi

@@ -151,7 +151,11 @@ def repair_calls(path, profile):
 
 def read_step(folder, profile, *, archived=False):
     cfg = load(folder/"config.json")
-    if profile in ("signal-m1","signal-m1-logs","groups8-m1") or profile in grt_profile.CLUSTERS:
+    if profile in grt_profile.STANDARD_LAYERS:
+        require((cfg["RT_MIN_LAYER"],cfg["RT_MAX_LAYER"])==("Metal2","Metal4")
+                and cfg["RT_CLOCK_MIN_LAYER"] is None and cfg["RT_CLOCK_MAX_LAYER"] is None,
+                "Different standard routing range")
+    elif profile in ("signal-m1","signal-m1-logs","groups8-m1") or profile in grt_profile.CLUSTERS:
         require(all(cfg[k]==v for k,v in grt_profile.FLOOR.items())
                 and cfg["RT_MAX_LAYER"]=="Metal4" and cfg["RT_CLOCK_MAX_LAYER"] is None,
                 "Incorrect signal or clock range")

@@ -5,6 +5,18 @@ the frozen E1 source, clock period 20.833333 ns, LibreLane
 3.1.0.dev4 and its selected PDK `89d42ee6`. Only the 49% start
 is under test. These local measurements cannot qualify a placement.
 
+**Do not use Metal1 for general routing on this build.**
+The [seven-sink pilot](e1-49-hosted-groups8-m1-s7.json) passed
+the signal-only repair guard at all three corners. It reached
++0.027377 ns setup and +0.243365 ns hold after extraction.
+The router found zero final markers. Magic then counted 233,706
+Metal1 spacing errors across the die and LVS found 6,940 fewer
+nets in the layout than in the reference. The
+[parser stop](e1-49-hosted-groups8-m1-s7-errors.log) followed a
+real discrepancy. This run fails both physical verification
+and the required setup margin. The next 49% pilot retains seven
+sinks and returns general routing to Metal2 through Metal4.
+
 ## First global route
 
 | Clock rule | Iterations per sequence | Router | Whole step | CPU | Metal3 overflow | Total overflow |

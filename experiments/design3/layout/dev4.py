@@ -88,14 +88,14 @@ def validate(config, *, resolved=False, resume=False, classify=False):
     require(config["meta"]["flow"] == "Classic", "Different flow")
     steps=RESUME if resume else STEPS
     if config.get("PL_SKIP_INITIAL_PLACEMENT"):
-        from grt_profile import GROUPS, SEED, SEEDED, CLUSTERS, identify as router
+        from grt_profile import GROUPS, SEED, SEEDED, CLUSTERS, STANDARD_LAYERS, identify as router
         require(classify and all(config.get(k)==v and type(config[k]) is type(v) for k,v in GROUPS.items())
                 and config["PL_TIMING_DRIVEN"] is True and config["DRT_OPT_ITERS"]==60,
                 "Unexpected placement group control")
         profile=router(config,resolved=resolved)
         require(profile in SEEDED,"Different group profile")
         if resolved:
-            wanted=("Metal2",None) if profile=="groups8" else ("Metal1","Metal2")
+            wanted=("Metal2",None) if profile in STANDARD_LAYERS else ("Metal1","Metal2")
             if profile in CLUSTERS:
                 require(config.get("CTS_SINK_CLUSTERING_ENABLE") is True and
                         config.get("MAX_FANOUT_CONSTRAINT")==10 and

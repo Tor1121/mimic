@@ -34,8 +34,8 @@ jobs:
           if-no-files-found: error
 
   design3-routes:
-    # Only 49% E1 with normal spacing, eight groups, Metal1 and a seven-sink limit.
-    if: github.ref == 'refs/heads/exp/design3' && startsWith(github.event.head_commit.message, '[dev4 sinks7]')
+    # Only 49% E1 with normal spacing, eight groups, Metal2–4 and a seven-sink limit.
+    if: github.ref == 'refs/heads/exp/design3' && startsWith(github.event.head_commit.message, '[dev4 standard7]')
     runs-on: ubuntu-24.04
     timeout-minutes: 359
     permissions:
@@ -44,7 +44,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {variant: e1, density: 49, plan: original, router: groups8-m1-s7}
+          - {variant: e1, density: 49, plan: original, router: groups8-s7}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -81,6 +81,15 @@ jobs:
         with:
           name: d3-${{ matrix.variant }}-${{ matrix.density }}-diagnostics
           path: trial/diagnostics/
+      - name: Keep extracted views and check their own feedback if a later step failed
+        if: (failure() || cancelled()) && hashFiles('trial/evidence/timed-hashes.json') != ''
+        run: python3 -B experiments/design3/layout/stopped_views.py trial
+      - uses: actions/upload-artifact@v7
+        if: (failure() || cancelled()) && hashFiles('trial/stopped/*.def') != ''
+        with:
+          name: d3-${{ matrix.variant }}-${{ matrix.density }}-stopped
+          path: trial/stopped/
+          if-no-files-found: error
       - name: Recompute guide classifications from the read-only repair input
         if: always() && matrix.plan == 'preserve' && hashFiles('trial/capture/before.odb') != ''
         run: bash experiments/design3/layout/reinspect.sh trial

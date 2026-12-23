@@ -9,7 +9,8 @@ DEFAULTS = {"GRT_OVERFLOW_ITERS":50, "CTS_APPLY_NDR":"half"}
 FLOOR = {"RT_MIN_LAYER":"Metal1","RT_CLOCK_MIN_LAYER":"Metal2"}
 SEED = {"+Odb.ApplyDEFTemplate":"Mimic.SeedGroups"}
 GROUPS = {"CTS_APPLY_NDR":"none","PL_SKIP_INITIAL_PLACEMENT":True,"DRT_SAVE_DRC_REPORT_ITERS":5}
-CLUSTERS = {f"groups8-m1-s{n}":n for n in (7,8)}
+CLUSTERS = {"groups8-s7":7, **{f"groups8-m1-s{n}":n for n in (7,8)}}
+STANDARD_LAYERS = {"groups8","groups8-s7"}
 SEEDED = {"groups8","groups8-m1",*CLUSTERS}
 OPTIONS = {
     "original": {},
@@ -20,7 +21,8 @@ OPTIONS = {
     "signal-m1-logs": {"CTS_APPLY_NDR":"none",**FLOOR,"DRT_SAVE_DRC_REPORT_ITERS":5},
     "groups8": GROUPS,
     "groups8-m1": {**GROUPS,**FLOOR},
-    **{k:{**GROUPS,**FLOOR,"CTS_SINK_CLUSTERING_SIZE":n} for k,n in CLUSTERS.items()},
+    **{k:{**GROUPS,**({} if k in STANDARD_LAYERS else FLOOR),"CTS_SINK_CLUSTERING_SIZE":n}
+       for k,n in CLUSTERS.items()},
 }
 
 

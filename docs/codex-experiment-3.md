@@ -9850,3 +9850,74 @@ Ranked experiments, all with frozen E1 at 49% on dev4.
   99 functional, 73 decision and 231 documentation tests.
   Workflow lint and the whitespace check passed. Both long
   local jobs were in detailed routing.
+
+### 23 December 22:29–22:36 UTC · Seven sinks passed the clock guard, then LVS failed
+
+* [Run 51417143192](https://github.com/Tor1121/mimic/actions/runs/51417143192),
+  job 158876009531, frozen E1 at 49%, LibreLane 3.1.0.dev4.
+  The [two archives](../experiments/design3/layout/routing/e1-49-hosted-groups8-m1-s7-archives.json)
+  matched their digests. Branch CI passed two test jobs,
+  six verification jobs and documentation. The physical job
+  failed about 3 h 10 min in. No other densities started.
+* The [three global routes](../experiments/design3/layout/routing/e1-49-hosted-groups8-m1-s7.json)
+  took 201, 306 and 286 s in the router. Metal3 overflow
+  1,227 / 1,832 / 1,328 and total 1,550 / 2,265 / 1,687
+  repeated the local counts. The initial detailed route and
+  two antenna passes took 4,506 / 257 / 123 s and 8 / 5 / 4
+  iterations. The repaired route took 414 s and 7 iterations.
+  All reached zero router markers. No antenna nets or pins
+  remained.
+* The unchanged repair guard accepted the
+  [plan](../experiments/design3/layout/routing/e1-49-hosted-groups8-m1-s7-repairs.json.gz).
+  Zero clock nets at each of three corners, 12 signal splits,
+  no hold splits and 60 size changes. The
+  [trial](../experiments/design3/layout/routing/e1-49-hosted-groups8-m1-s7-trial-metrics.json.gz)
+  had −3.354742 ns slow setup, +0.241165 ns fast hold and
+  signed slow setup / hold skews +1.217399 / −0.896638 ns.
+  Extracted after repair, +0.027377 ns slow setup and
+  +0.243365 ns fast hold, slow skews +1.218809 / −0.899420 ns.
+  Positive, still 0.472623 ns below the setup bar. Routed
+  wire 3,232,256 µm. Reported standard cell area 650,542 µm²,
+  total power 7.031686 mW. The post-stripe grid check and
+  IR report ran with the original LEF. Worst VPWR and VGND
+  drops 0.187 and 0.132 mV.
+* Magic reported 349,229 errors including 233,706 Metal1
+  spacing and 286 Metal1 width errors. Metal1 markers span
+  the die. SRAM stripe policy cannot excuse them. Extraction
+  reported 13 overlap entries. No final DEF was published.
+  The automatic overlap check lacked its design and cannot
+  count as a pass.
+* At 22:29:27 the [exact failure](../experiments/design3/layout/routing/e1-49-hosted-groups8-m1-s7-errors.log)
+  was `json.decoder.JSONDecodeError: Invalid \escape: line 102369 column 54 (char 2526589)`
+  in `netgen.py` line 265, followed by
+  `ValueError: Incomplete netgen-lvs`. The unparsed mismatch
+  names include `"\VDD!"` and `"\VDDARRAY!"`. Netgen's text
+  report already gives `Final result: Top level cell failed pin matching.`
+  Both sides have 44,087 devices, but 37,076 layout nets vs
+  44,016 reference nets. Kept the failure. Reported it before
+  further layouts. No LVS or DRC exception added.
+
+#### Next 49% pilot, ranked before launch
+
+1. Retain seven sinks, eight placement groups and ordinary
+   clock spacing. Restore Metal2–4 for signals by removing
+   exactly two layer overrides. The cost is pressure on
+   Metal3. The earlier grouped start with automatic clustering
+   had 9,165 first-call Metal3 overflow, against 1,227 here
+   with seven and Metal1. This is a risk estimate with two
+   differences. The new run isolates the layer change.
+2. If this cannot finish or meet timing, use the failed step,
+   its congestion and the worst extracted paths to choose a
+   placement or routing change. Keep each check and all
+   60 detailed iterations available. No further general
+   Metal1 trials on these inputs.
+* Staged a fresh copy. Configuration SHA-256
+  `8ea72b8d0b07676ee2b18fca1a01cf1d82e9fd7d32411d17864494b50cac23a3`.
+  The independent dev4 reader remains in place. All 43 layout
+  tests plus 42 subtests passed on the copy. Added a diagnostic
+  upload for late failures only. It binds each extracted view
+  to its timing state and checks that job's Magic feedback.
+  It cannot issue a passing receipt. The new negative test
+  first expected `overlap count` instead of the actual
+  `Overlap entry count differs from Magic`. Fixed only the new
+  assertion. All 63 focused checks passed.

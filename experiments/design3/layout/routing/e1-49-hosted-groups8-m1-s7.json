@@ -1,0 +1,99 @@
+{
+  "archives": [
+    {
+      "folder": "d3-e1-49-reports",
+      "name": "d3-e1-49-reports",
+      "run": 51417143192,
+      "head": "6f1892fea084602a9373fd05cb88e8fb97447eb9",
+      "id": 17714565112,
+      "bytes": 3270780,
+      "sha256": "82aee0f8b02f29552d0a540107eaad7979777e37aac2266c4733d2c12b1857ee"
+    },
+    {
+      "folder": "d3-e1-49-diagnostics",
+      "name": "d3-e1-49-diagnostics",
+      "run": 51417143192,
+      "head": "6f1892fea084602a9373fd05cb88e8fb97447eb9",
+      "id": 17714390649,
+      "bytes": 19728580,
+      "sha256": "6b57cbe8738b8d880fc50236e8bf9c98203898bcd231771b454edee5b3100225"
+    }
+  ],
+  "scope": "Stopped route only",
+  "profile": "groups8-m1-s7",
+  "version": "3.1.0.dev4",
+  "pdk": "89d42ee6d2fd9b50b86a1aada6fee6673c3e6008",
+  "source": "7239f6f45000627f9e97f9d0e987a4254d120329",
+  "requested": 49,
+  "last_step": "71-netgen-lvs",
+  "tool_exit": 1,
+  "flow_sha256": "83dee9deb070d82b8339cb5bf00c444dfb3c41a37f629177d94f02c08fdcee79",
+  "steps": {
+    "globalrouting": {
+      "log_sha256": "d33c2d8893777ccb9075914169827339aa531b870c8e8d37f657617893b8744c",
+      "step_seconds": 204.072,
+      "calls": [
+        {
+          "complete": true,
+          "seconds": 201.0,
+          "rounds": [
+            50
+          ],
+          "relaxed": 0,
+          "nets": 0,
+          "metal3": {
+            "resource": 242921,
+            "demand": 203788,
+            "usage_pct": 83.89,
+            "max_h": 4,
+            "max_v": 0,
+            "overflow": 1227
+          },
+          "total": 1550
+        }
+      ]
+    },
+    "resizertimingpostgrt": {
+      "log_sha256": "7cd56b634da8026cadbc884cccabc8eb4a4c987bbd0ed49d6f5d7fd837cee1f0",
+      "step_seconds": 611.939,
+      "calls": [
+        {
+          "complete": true,
+          "seconds": 306.0,
+          "rounds": [
+            50
+          ],
+          "relaxed": 0,
+          "nets": 0,
+          "metal3": {
+            "resource": 242921,
+            "demand": 207474,
+            "usage_pct": 85.41,
+            "max_h": 3,
+            "max_v": 0,
+            "overflow": 1832
+          },
+          "total": 2265
+        },
+        {
+          "complete": true,
+          "seconds": 286.0,
+          "rounds": [
+            50
+          ],
+          "relaxed": 0,
+          "nets": 0,
+          "metal3": {
+            "resource": 242921,
+            "demand": 203978,
+            "usage_pct": 83.97,
+            "max_h": 4,
+            "max_v": 0,
+            "overflow": 1328
+          },
+          "total": 1687
+        }
+      ]
+    }
+  }
+}
