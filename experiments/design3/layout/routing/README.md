@@ -246,7 +246,7 @@ until detailed routes and the extracted clocks are available.
 
 ## Inside the first detailed route
 
-The ordinary [local log excerpt](e1-49-ndr-none-probe39.log.gz)
+The ordinary [local log excerpt](e1-49-ndr-none-probe46.log.gz)
 is from the first invocation of the repair probe. The first
 three steps in the [router strategy](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/drt/src/dr/FlexDR.cpp#L1570-L1581)
 request a full rip-up. Iteration 3 starts targeted repairs.
@@ -300,10 +300,17 @@ check and can have a different number.
 | 37 | 11 min 18 s | 22 min 13 s | 252 | 84 | 2 | 338 |
 | 38 | 5 min 49 s | 8 min 49 s | 235 | 92 | 1 | 328 |
 | 39 | 5 min 33 s | 8 min 12 s | 195 | 23 | 7 | 225 |
+| 40 | 6 min 05 s | 9 min 13 s | 192 | 24 | 7 | 223 |
+| 41 | 3 min 24 s | 6 min 49 s | 192 | 24 | 7 | 223 |
+| 42 | 16 min 50 s | 20 min 47 s | 183 | 24 | 7 | 214 |
+| 43 | 11 min 27 s | 16 min 02 s | 180 | 24 | 7 | 211 |
+| 44 | 33 min 14 s | 1 h 15 min 40 s | 180 | 24 | 7 | 211 |
+| 45 | 14 min 19 s | 22 min 28 s | 160 | 20 | 8 | 188 |
+| 46 | 9 min 44 s | 18 min 32 s | 154 | 19 | 8 | 181 |
 
-These 40 iterations took 10 h 55 min 10 s of wall
-time and 23 h 06 min 53 s of CPU. Iteration 39 ended with
-63 spacing markers and 162 shorts. The repair probe has
+These 47 iterations took 12 h 30 min 13 s of wall
+time and 25 h 56 min 24 s of CPU. Iteration 46 ended with
+50 spacing markers and 131 shorts. The repair probe has
 to finish before the main flow can run its own detailed route.
 
 The [reader](iterations.py) sums each table twice, by category
@@ -313,7 +320,7 @@ without guessing its count or its duration. Even an iteration
 with zero markers cannot certify the layout.
 
 ```sh
-python3 -B iterations.py e1-49-ndr-none-probe39.log.gz --all
+python3 -B iterations.py e1-49-ndr-none-probe46.log.gz --all
 python3 -B iterations.py "$work/chip/runs/ndr-none-post.log"
 ```
 
@@ -1278,6 +1285,98 @@ p=e1-49-hosted-signal-m1-logs
 python3 -B repair_targets.py "$downloads" "$p" "$out/electrical.log.gz"
 python3 -B repair_pins.py "$chip" "$netlist" e1-49-clock-loads-groups8-m1.json.gz "$out/pins.json.gz"
 python3 -B -m pytest -q ../check_repair_targets.py ../check_cluster_route.py
+```
+
+### What did the complete grouped repair list contain?
+
+[Run 51377657190](https://github.com/Tor1121/mimic/actions/runs/51377657190/job/158738802423)
+was the first hosted E1 run using the [independent dev4 timing
+reader](../strength_setup.py). It got through sizing and
+wrote [122 net names and 60 size changes](e1-49-hosted-groups8-m1-repairs.json.gz).
+**All of the first 106 nets are clocks.** Their identities,
+drivers, loads, limits and diode counts match the preceding
+[local fanout check](e1-49-clock-pins-groups8-m1.json.gz) at
+each extracted corner. The first one,
+`clknet_leaf_0_clk_regs`, had 14 loads, a limit of eight
+and no diodes. It was 138.285 µm long. Extra routing rounds
+did not remove the problem.
+
+The [apply log](e1-49-hosted-groups8-m1-apply.log.gz) ends
+with `Error: mimic_repair.tcl, 266 expected a routed internal signal on clknet_leaf_0_clk_regs`.
+The build reached the same check as the shorter trial on
+main. Its line number differs in this staged script. The
+collector reported `ValueError: Incomplete project-repairrouting`.
+The stops are [preserved](e1-49-hosted-groups8-m1-errors.log).
+Neither the signal guard nor the eight-load limit changed.
+
+| Order in the actual list | Nets | Reason |
+| --- | ---: | --- |
+| 1–106 | 106 | Clock fanout above eight |
+| 107–114 | 8 | Slew, including two nets also over the capacitance limit |
+| 115–117 | 3 | Capacitance only |
+| 118–122 | 5 | Seven hold pins selected with 35 ps extra margin above +0.150 ns |
+
+The [electrical report](e1-49-hosted-groups8-m1-electrical.log.gz)
+contains 20 slew pins in the slow corner. Five capacitance
+hits appeared in fast, four in typical and four in slow.
+The global estimates had shown none. The slowest reported
+slew was 3.26178 ns against 2.5074 ns. The largest capacitance
+was 0.339416 pF against 0.300000 pF. **Neither kind selected a clock.**
+
+| Grouped E1 at 49% on dev4 | Router time | Metal3 overflow | Total |
+| --- | ---: | ---: | ---: |
+| [First global](e1-49-hosted-groups8-m1-globalrouting.log.gz) | 292 s | 999 | 1,300 |
+| [Before resizing](e1-49-hosted-groups8-m1.json) | 459 s | 1,631 | 2,071 |
+| [After resizing](e1-49-hosted-groups8-m1-resizertimingpostgrt.log.gz) | 456 s | 1,158 | 1,468 |
+
+All three used 50 iterations for a combined 20 min 07 s.
+[Detailed routing](e1-49-hosted-groups8-m1-drt.log.gz) took
+eight, five and four iterations. Their iteration timers add
+to 2 h 15 min 13 s. All three passes reached zero markers.
+Antenna rechecks found 51 nets with 53 pins, then four nets
+with four pins, then zero. Extraction saw 43,810 standard
+cells, 643,018 µm² of standard-cell area and 3,210,388 µm of
+wire. The stage had 43 setup failures, −75.492439 ns total
+negative setup slack and no hold failures.
+
+| [First extraction](e1-49-hosted-groups8-m1-trial-metrics.json.gz) before repair, ns | Setup | Hold | Setup skew | Hold skew |
+| --- | ---: | ---: | ---: | ---: |
+| Slow | −2.864230 | +1.020659 | +1.066387 | −0.805626 |
+| Typical | +5.309968 | +0.506958 | +0.775059 | −0.755611 |
+| Fast | +5.916144 | +0.164878 | +0.709809 | −0.710919 |
+
+Against the grouped automatic [guide-based estimates](#do-other-electrical-limits-put-a-clock-in-the-list),
+the slow setup limit moved by −4.285006 ns and the fast
+hold limit by +0.073791 ns. The first number makes it unsafe
+to predict post-route setup from the global pass alone.
+
+No split or size change took effect. The proposed signal
+buffers occupy 159.6672 µm² at eleven cells, the five delays
+81.6480 µm², and the 60 stronger cells would add 273.9744 µm².
+This is cell width accounting only. No area is assigned to
+the rejected clocks. Even the seven hold inputs need a fresh
+measurement. In the automatic local netlist, `_51954_/D`
+connects directly to `u_core.g_sm[3].u_fifo.a_wdata[2]`.
+With the seven-sink setting a delay named `hold20473`
+already separates that pin from the bus.
+
+[Rebuild the ordered list](../check_group_probe.py) using the
+two archives and the saved local tree. For the proposed area,
+run from this directory with the dev4 PDK.
+
+```sh
+python3 -B -m pytest -q ../check_group_probe.py
+python3 -B - "$PDK_ROOT" <<'PY'
+from pathlib import Path
+from sys import argv
+import gzip, json, repair_cells as c
+w = c.sizes(Path(argv[1]) / "ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_stdcell.lef")
+plan = json.loads(gzip.decompress(Path("e1-49-hosted-groups8-m1-repairs.json.gz").read_bytes()))
+t = plan["MIMIC_REPAIR_SIZES"]
+assert len(t) == 180
+print(c.SITE * sum(w[new] - w[old] for old, new in zip(t[1::3], t[2::3])))
+print(c.SITE * 11 * w["sg13cmos5l_buf_4"], c.SITE * 5 * w[c.HOLD])
+PY
 ```
 
 ### How many loads can a clock drive?

@@ -9698,3 +9698,50 @@ Ranked experiments, all with frozen E1 at 49% on dev4.
   passed 43 tests and 42 subtests. Another 48 checks passed
   including the new replay of the emitted plan. Enable only
   this 49% pilot. Retain every check.
+
+#### 19:18–19:23 UTC · Explicit seven-sink hosted pilot
+
+* Pushed `6f1892f` at 19:18:54 after the signal-only stop had
+  been reported. [Run 51417143192](https://github.com/Tor1121/mimic/actions/runs/51417143192/job/158876009531)
+  is E1 at 49% on LibreLane 3.1.0.dev4 with its PDK,
+  original LEF and the same checks. The only change in the
+  layout configuration is `CTS_SINK_CLUSTERING_SIZE = 7`.
+  The six other workflow jobs stayed off. Updated the one
+  draft. No other density was submitted.
+* The previous [clean replay](https://github.com/Tor1121/mimic/actions/runs/51386715824/job/158770352811)
+  completed at 19:19:35. It replayed 97,561,839 clocks on
+  6,727 simulated chips. Forty-two intentionally modified
+  models were left out. The suite reported 2,368 passed,
+  75 skipped and 32 expected failures. All six verification
+  jobs, both test jobs and documentation passed on this
+  restored checkpoint.
+* [Cost of the rejected proposal](../experiments/design3/layout/routing#what-did-the-complete-grouped-repair-list-contain)
+  using dev4 cell widths only. Eleven proposed signal buffers
+  cost 159.6672 µm², five delays 81.6480 µm² and 60 larger
+  cells 273.9744 µm² extra. The clock guard prevented all
+  of them. Checked the existing cells in the two local
+  post-resize netlists. All 60 originals matched in both.
+  Six of seven proposed hold pins were still on their old
+  signals at seven. `_51954_/D` was on `net20472` behind
+  `hold20473`. Each run computes its own list.
+* The first page update stopped at `ValueError: Changed estimates`.
+  The pinned digest was for the compressed file while the
+  reader checked the decoded JSON. Checked each separately,
+  pinned the decoded JSON, inspected the rendered interim
+  sheet and aligned the three timing lines. Text and one-page
+  checks passed, including the distinction between measured
+  extraction and global estimates.
+
+* 19:25 UTC. The original-layer local ordinary-spacing control
+  finished iterations 40–46 of the first detailed pass. The
+  [47 complete tables](../experiments/design3/layout/routing/e1-49-ndr-none-probe46.log.gz)
+  take 45,013 s of wall time and 93,384 CPU s. Markers fell
+  from 225 through 223, 223, 214, 211, 211, 188 and 181.
+  Of these, 154 were on Metal2 and 19 on Metal3. There were
+  131 shorts and 50 spacing markers. Default spacing remained
+  in its third global call. Neither has a matched extraction yet.
+
+* 19:26 UTC. Rechecked the new receipts, the report and the
+  trial workflow. All 1,029 layout, 99 functional, 73 decision
+  and 231 documentation tests passed. The workflow lint and
+  the whitespace check passed.

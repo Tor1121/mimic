@@ -13,17 +13,20 @@ from routing import iterations, metal3
 import clock_local
 
 
-def hosted_metal1():
+def hosted_metal1(grouped=False):
     """Keep the pre-repair probe independent of the common placement."""
-    prefix="e1-49-hosted-signal-m1-logs"
+    setting="groups8-m1" if grouped else "signal-m1-logs"
+    prefix="e1-49-hosted-"+setting
+    step="48" if grouped else "47"
     meta=metal3.load(metal3.HERE/(prefix+".json"))
-    require(meta["version"]==CURRENT and meta["profile"]=="signal-m1-logs"
+    require(meta["version"]==CURRENT and meta["profile"]==setting
             and meta["requested"]==49 and meta["tool_exit"]==1 and
             meta["source"]==assess.IDENTITY["variants"]["e1"]["src"] and
-            meta["last_step"]=="47-project-repairrouting","Unexpected hosted Metal1 trial")
+            meta["last_step"]==step+"-project-repairrouting","Unexpected hosted Metal1 trial")
     raw=gzip.decompress((metal3.HERE/(prefix+"-trial-metrics.json.gz")).read_bytes())
-    require(sha256(raw).hexdigest()=="50b2608bfe0e426ff202513218321d2f7f0b09ed317e0c64ca797e6c199f0e14",
-            "Different Metal1 timing")
+    expected=("af4285182310cfd9a71ec14683b8c8d9656f07fb70d4196a6a75caa42eebbf7d" if grouped else
+              "50b2608bfe0e426ff202513218321d2f7f0b09ed317e0c64ca797e6c199f0e14")
+    require(sha256(raw).hexdigest()==expected,"Different Metal1 timing")
     metrics=json.loads(raw)
     clocks=clock_local.clock_compare
     return dict(limits=clocks.limiting(clocks.corner_metrics(metrics)),
@@ -54,9 +57,18 @@ def snapshot(work=None,probe=False):
     logs=(metal3.HERE/"e1-49-hosted-ndr-none-drt.log.gz").read_bytes()
     completed,=iterations.read(gzip.decompress(logs).decode())
     stopped=iterations.totals(completed)
-    grouped=metal3.combined_routes()
-    native,=[r for r in grouped if r["id"]=="groups8-m1"]
-    repair.update({r["pair"]:r for r in grouped if r["id"].endswith("-resized")})
+    root=metal3.HERE
+    resized=metal3.load(root/"e1-49-groups8-m1-s7-repair.json")
+    captured=gzip.decompress((root/"e1-49-after-clustering.json.gz").read_bytes())
+    require(sha256(captured).hexdigest()=="3e4f024235a852cb37aaedd593c7d9ef9422fea07e610b05f688cb713100a92b",
+            "Changed estimates")
+    estimates=json.loads(captured)
+    require(estimates["version"]==CURRENT and estimates["estimated"],"Need dev4 guided estimates")
+    seven=[r for r in estimates["rows"] if r["views"]==resized["output_sha256"]]
+    require({r["corner"] for r in seven}==set(clock_local.clock_compare.CORNERS) and
+            len(seven)==3,"Missing a saved corner")
+    early=min(t for r in seven for t,_ in r["paths"]["min"].values())
+    late=min(t for r in seven for t,_ in r["paths"]["max"].values())
     require(default["last_step"].endswith("-resizertimingpostgrt") and
             default["version"]==ordinary["version"]==CURRENT and
             ordinary["exit_code"] is None and stopped["open_iteration"] is not None,
@@ -64,8 +76,8 @@ def snapshot(work=None,probe=False):
     stopped["global_seconds"]=int(ordinary["completed_router_seconds"])
     return dict(preview=True,reference=TAG,main=MAIN,board=current_measurements(),
                 groups=refs+[dict(name="E1",rows=[],checked=False,eligible=False)],
-                stops=stopped, placements=metal3.placed_routes()+[native], fixed=metal3.fixed_routes(),
-                trials=trials,repair=repair,timings=timings,probe=probe,metal1=hosted_metal1())
+                stops=stopped,trials=trials,repair=repair,timings=timings,probe=probe,
+                metal1=hosted_metal1(),grouped=hosted_metal1(True),seven=(late,early))
 
 
 class Progress(Page):
@@ -121,27 +133,20 @@ class Progress(Page):
                   f"Ordinary finished all three calls in {minutes} min {seconds} s and left "
                   f'{row["last"]:,} markers after {row["completed"]} detailed routing iterations.',
                   9.8,False,MUTED,limit=R-L)
-        trial=self.doc["metal1"]
-        s,h,ss,hs=(trial["limits"][k]["value"] for k in clock_local.clock_compare.FIELDS)
-        self.text(L,self.top+25,
-                  f'Hosted at 49% with Metal1   /   First DRT    Setup {s:+.6f} ns    Hold {h:+.6f} ns'
-                  f'    Skew {ss:+.6f} / {hs:+.6f} ns    ·    {trial["violations"]} setup violations.'
-                  ' A reader error stopped repair.',9.8,True,BRASS,limit=R-L)
-        self.top+=13
-        other="   ·   ".join(f'{p["name"]}  {p["m3"]:,} / {p["total"]:,}'
-                            for p in self.doc["placements"])
-        self.text(L,self.top+25,"Placement trials   /   Metal3 and total overflow      "+other,
-                  9.8,True,INK,limit=R-L)
-        fixed="    ·    ".join(f'{p["label"]}   {p["m3"]:,} / {p["total"]:,}'
-                               for p in self.doc["fixed"])
-        repaired="    ·    ".join(f'{label}  {self.doc["repair"][key]["m3"]:,}'
-                                  for key,label in (("groups-floor","Late"),("groups8-m1","Early"))
-                                  if key in self.doc["repair"])
-        if repaired:
-            fixed+="        Groups after repair   /   Metal3 overflow      "+repaired
-        self.text(L,self.top+38,"Metal1 added after clock synthesis   /   Metal3 and total overflow      "+fixed,
-                  9.8,True,INK,limit=R-L)
-        self.top+=38
+        for dy,key,label,reason in ((25,"metal1","Metal1 alone","The timing reader stopped."),
+                                    (38,"grouped","Metal1 and eight groups","The signal guard caught a clock with 14 loads.")):
+            trial=self.doc[key]
+            s,h,ss,hs=(trial["limits"][k]["value"] for k in clock_local.clock_compare.FIELDS)
+            self.text(L,self.top+dy,f'{label}   /   First DRT',9.8,True,BRASS,limit=202)
+            self.text(L+205,self.top+dy,
+                      f'Setup {s:+.6f} ns    Hold {h:+.6f} ns    Skew {ss:+.6f} / {hs:+.6f} ns'
+                      f'    ·    {trial["violations"]} setup violations. {reason}',9.8,True,BRASS,limit=R-L-205)
+        late,early=self.doc["seven"]
+        self.text(L,self.top+51,"Seven-sink setting   /   Estimate",9.8,True,ACCENT,limit=202)
+        self.text(L+205,self.top+51,
+                  f"Setup {late:+.6f} ns    Hold {early:+.6f} ns    ·    Clock fanout violations fell from 106 to zero."
+                  " Four FIFO pins were below the hold floor. Extraction pending.",9.8,False,INK,limit=R-L-205)
+        self.top+=51
 
     def draw(self,asof):
         self.bar(L,19,37,4,ACCENT)
