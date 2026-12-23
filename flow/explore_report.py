@@ -111,6 +111,22 @@ def main():
         if want.match(k):
             print(f"{k:60s} {metrics[k]}")
 
+    # The repair step routes once for measurement, then discards that route.
+    # Its timing is kept apart from the metrics of the flow above.
+    for n, name, d in steps:
+        trial = read(os.path.join(d, "trial-metrics.json"))
+        if trial:
+            print("\n## Trial route in", name, "(before repair, not a result of the build)")
+            try:
+                trial = json.loads(trial)
+            except ValueError:
+                trial = {}
+            for k in sorted(trial):
+                if want.match(k) or k.startswith("clock__skew__worst"):
+                    print(f"{k:60s} {trial[k]}")
+            plan = read(os.path.join(d, "repairs.json"))
+            print("repairs chosen:", "yes" if plan else "no, the planner did not finish")
+
     # which pins break the slew and capacitance limits (slow corner, after routing)
     for n, name, d in steps:
         if "stapostpnr" in name:
