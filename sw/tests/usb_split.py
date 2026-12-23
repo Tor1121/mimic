@@ -43,9 +43,9 @@ class Cable:
         return captured << 2
 
 
-def receive(h, endpoint, expected, label, confirm=True):
+def receive(h, endpoint, expected, label, confirm=True, addr=ADDR):
     yield from h.idle(100)
-    yield from h.send(usb.token("IN", ADDR, endpoint))
+    yield from h.send(usb.token("IN", addr, endpoint))
     actual = yield from h.receive()
     assert actual == expected, label + ("-silent" if actual is None else "-wrong")
     if confirm and expected != NAK:
@@ -64,7 +64,8 @@ def enumerate_all(h):
         assert got == want, step + " " + str(got)[:45]
 
 
-def exercise(connect, case, full, delay, ppm, registered):
+def exercise(connect, case, full, delay, ppm, registered, in_addr=ADDR):
+    assert in_addr == ADDR or case in ("in", "interrupt")
     cable = Cable(delay)
     host = connect(cable)
     options = {"registered_input": True} if registered else {}
@@ -72,7 +73,7 @@ def exercise(connect, case, full, delay, ppm, registered):
     enum = case == "enumerate" or keyboard
     interrupt = keyboard or case == "interrupt"
     dev = UsbDevice(host, PROGRAMS, 3 if full else 2, 48000000 if full else 24000000,
-                    full_speed=full, addr=0 if enum else ADDR, retry=case == "retry",
+                    full_speed=full, addr=0 if enum else in_addr, retry=case == "retry",
                     interrupt_in=1 if interrupt else None, **options)
     assert not host.bus.read(regs.INPUT_SYNC_BYPASS) & 12
     if registered:
@@ -111,10 +112,10 @@ def exercise(connect, case, full, delay, ppm, registered):
         else:
             endpoint = int(interrupt)
             data = usb.data("DATA0" if interrupt else "DATA1", PAYLOAD)
-            yield from receive(h, endpoint, data, "first-in", False)
+            yield from receive(h, endpoint, data, "first-in", False, in_addr)
             if case == "retry":
                 yield from receive(h, endpoint, data, "repeat-in")
-            yield from receive(h, endpoint, NAK, "empty")
+            yield from receive(h, endpoint, NAK, "empty", addr=in_addr)
         yield from h.idle(64)
 
     bit = 4 if full else 16

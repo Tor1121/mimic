@@ -7,7 +7,9 @@ from pathlib import Path
 
 from mimic import regs
 from mimic.host import Host
-from usb_split import CASES, exercise
+from usb_split import CASES, descriptor_probe, exercise
+
+ALL = (*CASES, "descriptor")
 
 
 class Bus:
@@ -41,6 +43,8 @@ class Bus:
 
 
 def sweep(chip, output, modes, cases):
+    if not __debug__:
+        raise RuntimeError("assertions must be enabled")
     rtl = ctypes.CDLL(str(chip.resolve()))
 
     def connect(cable):
@@ -53,14 +57,17 @@ def sweep(chip, output, modes, cases):
         for mode in modes:
             for speed, delta in (("low", 2500), ("full", 500)):
                 for case in cases:
-                    if speed == "low" and case not in ("enumerate", "in", "out"):
+                    if speed == "low" and case not in ("enumerate", "in", "out", "descriptor"):
                         continue
                     subtotal = Counter()
                     for ppm in (0, -delta, delta):
                         for mask in range(16):
                             try:
-                                exercise(connect, case, speed == "full", mask, ppm, mode == "registered")
-                                result = "P"
+                                if case == "descriptor":
+                                    result = descriptor_probe(connect, speed == "full", mask, ppm, mode == "registered")
+                                else:
+                                    exercise(connect, case, speed == "full", mask, ppm, mode == "registered")
+                                    result = "P"
                             except AssertionError as error:
                                 if not str(error):
                                     raise
@@ -80,6 +87,6 @@ if __name__ == "__main__":
     cli.add_argument("chip", type=Path)
     cli.add_argument("output", type=Path)
     cli.add_argument("--modes", nargs="+", default=["stock", "registered"], choices=("stock", "registered"))
-    cli.add_argument("--cases", nargs="+", default=CASES, choices=CASES)
+    cli.add_argument("--cases", nargs="+", default=ALL, choices=ALL)
     args = cli.parse_args()
     sweep(args.chip, args.output, args.modes, args.cases)
