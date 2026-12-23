@@ -1,0 +1,806 @@
+id	half	protocol	origin	first	second	cause	evidence	reason
+2	evaluate	ac97	hardware	not read	not read	our test adapter	observed	The receiver depends on a locally generated synchronous clock
+3	evaluate	ac97	hardware	not read	not read	our test adapter	observed	The receiver depends on a locally generated synchronous clock
+4	choose	ac97	hardware	not read	not read	our test adapter	observed	The receiver depends on a locally generated synchronous clock
+5	choose	ac97	hardware	not read	not read	our test adapter	observed	The receiver depends on a locally generated synchronous clock
+7	evaluate	ac97	hardware	not read	not read	our test adapter	observed	The receiver depends on a locally generated synchronous clock
+8	choose	ac97	hardware	not read	not read	our test adapter	observed	The receiver depends on a locally generated synchronous clock
+9	choose	ac97	hardware	not read	not read	our test adapter	observed	The receiver depends on a locally generated synchronous clock
+11	evaluate	am230x	hardware	not read	full	receiver program	reproduced	Fixed 1025 us start versus observed 20020 us, reply alignment or timeout
+12	choose	am230x	hardware	not read	full	receiver program	reproduced	Fixed 1025 us start versus observed 20026 us, reply alignment or timeout
+13	choose	am230x	hardware	not read	full	receiver program	reproduced	Fixed 1025 us start versus observed 20026 us, reply alignment or timeout
+14	evaluate	am230x	hardware	not read	full	receiver program	reproduced	Fixed 1025 us start versus observed 20024 us, reply alignment or timeout
+15	choose	am230x	hardware	not read	full	receiver program	reproduced	Fixed 1025 us start versus observed 20024 us, reply alignment or timeout
+17	evaluate	am230x	hardware	wrong	full	receiver program	reproduced	Fixed 1025 us start versus observed 966 us, reply alignment or timeout
+18	evaluate	am230x	hardware	not read	full	receiver program	reproduced	Fixed 1025 us start versus observed 20014 us, reply alignment or timeout
+19	evaluate	am230x	hardware	not read	full	receiver program	reproduced	Fixed 1025 us start versus observed 20011 us, reply alignment or timeout
+20	choose	am230x	hardware	not read	not read	reference decoder	inferred	11 checksum-valid pulse groups, no annotated reply. First request 20012 us, decoder range 750 to 25000 us
+21	evaluate	am230x	hardware	not read	full	receiver program	reproduced	Fixed 1025 us start versus observed 20013 us, reply alignment or timeout
+22	choose	am230x	hardware	not read	not read	our test adapter	observed	Requests around 105 us, no complete reply for comparison
+23	evaluate	am230x	hardware	full	full	-	-	-
+24	choose	am230x	hardware	not read	not read	reference decoder	inferred	2 checksum-valid pulse groups, no annotated reply. First request 205 us, decoder range 750 to 25000 us
+25	choose	am230x	hardware	not read	full	receiver program	reproduced	Fixed 1025 us start versus observed 20011 us, reply alignment or timeout
+26	choose	am230x	hardware	not read	not read	reference decoder	inferred	5 checksum-valid pulse groups, no annotated reply. First request 304 us, decoder range 750 to 25000 us
+27	evaluate	am230x	hardware	not read	not read	reference decoder	inferred	3 checksum-valid pulse groups, no annotated reply. First request 511 us, decoder range 750 to 25000 us
+28	evaluate	am230x	hardware	not read	full	receiver program	reproduced	Fixed 1025 us start versus observed 20011 us, reply alignment or timeout
+29	choose	am230x	hardware	not read	wrong	receiver program	inferred	Fixed 1025 us start versus observed 20013 us, reply alignment or timeout
+30	choose	am230x	hardware	not read	full	receiver program	reproduced	Fixed 1025 us start versus observed 20011 us, reply alignment or timeout
+31	choose	am230x	hardware	not read	not read	our test adapter	observed	Request already low at sample zero, missing falling edge
+33	evaluate	am230x	hardware	wrong	full	receiver program	reproduced	Fixed 1025 us start versus observed 970 us, reply alignment or timeout
+35	choose	am230x	hardware	wrong	full	receiver program	reproduced	Fixed 1025 us start versus observed 972 us, reply alignment or timeout
+37	choose	am230x	hardware	wrong	full	receiver program	reproduced	Fixed 1025 us start versus observed 963 us, reply alignment or timeout
+39	choose	am230x	hardware	wrong	full	receiver program	reproduced	Fixed 1025 us start versus observed 963 us, reply alignment or timeout
+41	evaluate	am230x	hardware	not read	full	receiver program	reproduced	Fixed 1025 us start versus observed 20020 us, reply alignment or timeout
+42	choose	am230x	hardware	not read	full	receiver program	reproduced	Fixed 1025 us start versus observed 20023 us, reply alignment or timeout
+43	evaluate	am230x	hardware	not read	full	receiver program	reproduced	Fixed 1025 us start versus observed 20023 us, reply alignment or timeout
+44	evaluate	am230x	hardware	not read	wrong	receiver program	inferred	Fixed 1025 us start versus observed 20020 us, reply alignment or timeout
+45	evaluate	am230x	hardware	not read	full	receiver program	reproduced	Fixed 1025 us start versus observed 20022 us, reply alignment or timeout
+47	evaluate	am230x	hardware	not read	full	receiver program	reproduced	Fixed 1025 us start versus observed 19988 us, reply alignment or timeout
+56	choose	aud	synthetic	not read	not read	-	-	-
+58	choose	spi	hardware	wrong	full	receiver program	reproduced	20.00 chip ticks per fast period, transmit work or select timing competes with sampling. event 0, got [255], expected [83]
+64	evaluate	spi	hardware	full	full	-	-	-
+65	evaluate	spi	hardware	full	full	-	-	-
+66	evaluate	spi	hardware	full	full	-	-	-
+67	evaluate	spi	hardware	full	full	-	-	-
+70	evaluate	spi	hardware	full	full	-	-	-
+71	choose	spi	hardware	full	full	-	-	-
+72	evaluate	spi	hardware	full	full	-	-	-
+73	choose	spi	hardware	full	full	-	-	-
+74	choose	spi	hardware	full	full	-	-	-
+76	evaluate	avr_pdi	hardware	not read	not read	our test adapter	observed	Programmer needs a command and expected reply length
+77	evaluate	avr_pdi	hardware	not read	not read	our test adapter	observed	Programmer needs a command and expected reply length
+78	choose	avr_pdi	hardware	not read	not read	our test adapter	observed	Programmer needs a command and expected reply length
+79	choose	caliper	unclear	not read	full	-	-	-
+80	evaluate	caliper	unclear	not read	full	-	-	-
+81	evaluate	caliper	unclear	not read	full	-	-	-
+82	choose	caliper	unclear	not read	full	-	-	-
+83	choose	caliper	unclear	not read	full	-	-	-
+84	choose	caliper	unclear	not read	full	-	-	-
+85	choose	caliper	unclear	not read	full	-	-	-
+86	choose	caliper	unclear	not read	full	-	-	-
+87	evaluate	caliper	unclear	not read	full	-	-	-
+88	choose	caliper	unclear	not read	full	-	-	-
+89	evaluate	caliper	unclear	not read	full	-	-	-
+90	evaluate	caliper	unclear	not read	full	-	-	-
+91	evaluate	caliper	unclear	not read	full	-	-	-
+92	evaluate	caliper	unclear	not read	full	-	-	-
+94	choose	can	hardware	not read	not read	our test adapter	observed	No supported importer with a known time scale
+95	choose	can	hardware	not read	not read	our test adapter	observed	No supported importer with a known time scale
+96	evaluate	can	hardware	not read	not read	our test adapter	observed	No supported importer with a known time scale
+97	choose	can	hardware	not read	not read	our test adapter	observed	No supported importer with a known time scale
+98	evaluate	can	hardware	not read	not read	our test adapter	observed	No supported importer with a known time scale
+99	choose	can	hardware	not read	not read	our test adapter	observed	No supported importer with a known time scale
+110	choose	can	hardware	full	full	-	-	-
+111	choose	can	hardware	full	full	-	-	-
+112	evaluate	can	hardware	full	full	-	-	-
+113	choose	can	hardware	full	full	-	-	-
+114	evaluate	can	hardware	full	full	-	-	-
+115	evaluate	can	hardware	full	full	-	-	-
+117	evaluate	can	hardware	wrong	wrong	recording too coarse	inferred	2 samples per bit, first frame fails independent CRC while reference skips CRC validation
+118	evaluate	can	hardware	wrong	wrong	recording too coarse	inferred	2 samples per bit, first frame fails independent CRC while reference skips CRC validation
+120	choose	cec	hardware	full	full	-	-	-
+121	evaluate	cec	hardware	full	full	-	-	-
+122	choose	cec	hardware	full	full	-	-	-
+123	evaluate	cec	hardware	full	full	-	-	-
+124	choose	cec	hardware	wrong	wrong	receiver program	inferred	Low widths disagree with captured data or end bit
+126	choose	spi	hardware	full	full	-	-	-
+133	choose	dali	unclear	full	full	-	-	-
+142	choose	dcf77	hardware	not read	not read	receiver program	inferred	Minute lost or discarded when the count differs from 59 marks
+143	evaluate	dcf77	hardware	part	part	receiver program	inferred	Minute lost or discarded when the count differs from 59 marks
+144	evaluate	dcf77	hardware	not read	not read	our test adapter	observed	Whole-minute comparison on a capture of only 20 seconds
+145	evaluate	dcf77	hardware	part	part	receiver program	inferred	Minute lost or discarded when the count differs from 59 marks
+146	choose	dcf77	hardware	not read	not read	receiver program	inferred	Minute lost or discarded when the count differs from 59 marks
+147	choose	dcf77	hardware	not read	not read	receiver program	inferred	Minute lost or discarded when the count differs from 59 marks
+169	choose	i2c	hardware	wrong	wrong	receiver program	inferred	event 18, got [9], expected ['S']. 0 simultaneous clock rises and data falls
+170	choose	spi	hardware	full	full	-	-	-
+176	evaluate	dmx512	hardware	full	full	-	-	-
+177	choose	dmx512	hardware	full	full	-	-	-
+178	evaluate	dmx512	hardware	full	full	-	-	-
+179	evaluate	dmx512	hardware	full	full	-	-	-
+180	choose	dmx512	hardware	wrong	full	receiver program	reproduced	False break on a clipped initial slot before the first start code
+181	choose	dmx512	hardware	wrong	full	receiver program	reproduced	False break on a clipped initial slot before the first start code
+184	evaluate	dmx512	hardware	wrong	full	receiver program	reproduced	False break on a clipped initial slot before the first start code
+185	choose	dmx512	hardware	full	full	-	-	-
+188	choose	dmx512	hardware	full	full	-	-	-
+189	choose	dmx512	hardware	wrong	full	receiver program	reproduced	False break on a clipped initial slot before the first start code
+191	evaluate	dmx512	hardware	wrong	full	receiver program	reproduced	False break on a clipped initial slot before the first start code
+192	evaluate	dmx512	hardware	full	full	-	-	-
+194	evaluate	dmx512	hardware	full	full	-	-	-
+196	evaluate	dmx512	hardware	wrong	full	receiver program	reproduced	False break on a clipped initial slot before the first start code
+197	choose	dmx512	hardware	wrong	full	receiver program	reproduced	False break on a clipped initial slot before the first start code
+199	evaluate	dsi	unclear	full	full	-	-	-
+201	evaluate	flexray	synthetic	full	full	-	-	-
+202	evaluate	flexray	synthetic	full	full	-	-	-
+203	choose	flexray	synthetic	full	full	-	-	-
+204	choose	flexray	synthetic	full	full	-	-	-
+208	evaluate	gpib	hardware	full	full	-	-	-
+210	choose	gpib	hardware	full	full	-	-	-
+212	choose	gpib	hardware	full	full	-	-	-
+213	choose	gpib	hardware	full	full	-	-	-
+215	evaluate	gpib	hardware	full	full	-	-	-
+217	evaluate	gpib	hardware	not read	not read	our test adapter	observed	Serial variant cannot use the parallel adapter
+225	choose	i2c	hardware	full	full	-	-	-
+227	evaluate	i2c	hardware	full	full	-	-	-
+228	choose	i2c	hardware	wrong	full	receiver program	reproduced	Data low with clock high on entry, false initial START
+230	evaluate	i2c	hardware	full	full	-	-	-
+231	choose	i2c	hardware	wrong	full	receiver program	reproduced	Data low with clock high on entry, false initial START
+232	choose	i2c	hardware	full	full	-	-	-
+233	choose	i2c	hardware	wrong	full	receiver program	reproduced	Data low with clock high on entry, false initial START
+234	evaluate	i2c	unclear	full	full	-	-	-
+236	choose	i2c	hardware	full	full	-	-	-
+238	choose	i2c	hardware	full	full	-	-	-
+239	evaluate	i2c	unclear	full	full	-	-	-
+240	evaluate	i2c	unclear	wrong	full	-	-	-
+241	evaluate	i2c	unclear	full	full	-	-	-
+242	evaluate	i2c	unclear	full	full	-	-	-
+243	choose	i2c	unclear	wrong	full	-	-	-
+244	evaluate	i2c	unclear	full	full	-	-	-
+245	evaluate	i2c	unclear	wrong	full	-	-	-
+246	evaluate	i2c	unclear	full	full	-	-	-
+247	choose	i2c	unclear	wrong	full	-	-	-
+248	choose	i2c	unclear	full	full	-	-	-
+249	choose	i2c	unclear	wrong	full	-	-	-
+250	choose	i2c	unclear	full	full	-	-	-
+251	choose	i2c	unclear	full	full	-	-	-
+252	evaluate	i2c	unclear	full	full	-	-	-
+253	choose	i2c	unclear	full	full	-	-	-
+254	choose	i2c	unclear	full	full	-	-	-
+255	choose	i2c	unclear	full	full	-	-	-
+256	choose	i2c	unclear	full	full	-	-	-
+257	choose	i2c	unclear	full	full	-	-	-
+258	evaluate	i2c	unclear	full	full	-	-	-
+259	choose	i2c	unclear	full	full	-	-	-
+260	evaluate	i2c	unclear	wrong	full	-	-	-
+261	evaluate	i2c	unclear	full	full	-	-	-
+262	choose	i2c	unclear	full	full	-	-	-
+263	evaluate	i2c	unclear	full	full	-	-	-
+264	choose	i2c	unclear	wrong	wrong	-	-	-
+266	evaluate	i2c	hardware	full	full	-	-	-
+267	choose	i2c	hardware	full	full	-	-	-
+268	choose	i2c	hardware	full	full	-	-	-
+269	choose	i2c	hardware	full	full	-	-	-
+271	evaluate	i2c	hardware	full	full	-	-	-
+272	evaluate	i2c	hardware	full	full	-	-	-
+273	evaluate	i2c	hardware	full	full	-	-	-
+274	choose	i2c	hardware	full	full	-	-	-
+275	choose	i2c	hardware	full	full	-	-	-
+276	evaluate	i2c	hardware	full	full	-	-	-
+278	choose	i2c	hardware	full	full	-	-	-
+279	evaluate	i2c	hardware	full	full	-	-	-
+281	evaluate	i2c	hardware	wrong	full	receiver program	reproduced	event 5, got ['S'], expected [326]. 22751 simultaneous clock rises and data falls
+282	choose	i2c	hardware	wrong	full	receiver program	reproduced	event 1, got ['S'], expected [324]. 247 simultaneous clock rises and data falls
+283	choose	i2c	unclear	full	full	-	-	-
+284	choose	i2c	unclear	full	full	-	-	-
+286	evaluate	i2c	hardware	full	full	-	-	-
+288	evaluate	i2c	hardware	full	full	-	-	-
+289	evaluate	i2c	unclear	full	full	-	-	-
+291	choose	i2c	hardware	full	full	-	-	-
+293	choose	i2c	hardware	full	full	-	-	-
+294	choose	i2c	hardware	full	full	-	-	-
+295	evaluate	i2c	hardware	wrong	wrong	receiver program	inferred	event 36, got ['S'], expected [0]. 0 simultaneous clock rises and data falls
+297	choose	i2c	hardware	full	full	-	-	-
+298	evaluate	i2c	hardware	full	full	-	-	-
+299	evaluate	i2c	hardware	full	full	-	-	-
+301	choose	i2c	hardware	full	full	-	-	-
+303	evaluate	i2c	hardware	full	full	-	-	-
+304	choose	i2c	hardware	full	full	-	-	-
+305	evaluate	i2c	hardware	full	full	-	-	-
+307	evaluate	i2c	hardware	full	full	-	-	-
+308	evaluate	i2c	hardware	full	full	-	-	-
+309	evaluate	i2c	hardware	full	full	-	-	-
+310	evaluate	i2c	hardware	full	full	-	-	-
+311	evaluate	i2c	hardware	full	full	-	-	-
+312	evaluate	i2c	hardware	full	full	-	-	-
+313	choose	i2c	hardware	full	full	-	-	-
+314	evaluate	i2c	hardware	full	full	-	-	-
+315	evaluate	i2c	hardware	full	full	-	-	-
+316	choose	i2c	hardware	full	full	-	-	-
+317	evaluate	i2c	hardware	full	full	-	-	-
+318	evaluate	i2c	hardware	full	full	-	-	-
+319	choose	i2c	hardware	full	full	-	-	-
+320	choose	i2c	hardware	wrong	wrong	receiver program	inferred	event 1, got ['S'], expected [104]. 0 simultaneous clock rises and data falls
+321	evaluate	i2c	hardware	wrong	wrong	receiver program	inferred	event 1, got ['S'], expected [104]. 0 simultaneous clock rises and data falls
+322	choose	i2c	hardware	wrong	wrong	receiver program	inferred	event 1, got ['S'], expected [104]. 0 simultaneous clock rises and data falls
+323	evaluate	i2c	hardware	wrong	wrong	receiver program	inferred	event 1, got ['S'], expected [104]. 0 simultaneous clock rises and data falls
+324	choose	i2c	hardware	full	full	-	-	-
+325	choose	i2c	hardware	full	full	-	-	-
+326	evaluate	i2c	hardware	full	full	-	-	-
+327	evaluate	i2c	hardware	full	full	-	-	-
+328	choose	i2c	hardware	full	full	-	-	-
+329	evaluate	i2c	hardware	full	full	-	-	-
+330	choose	i2c	hardware	full	full	-	-	-
+331	choose	i2c	hardware	full	full	-	-	-
+332	choose	i2c	hardware	full	full	-	-	-
+333	choose	i2c	hardware	full	full	-	-	-
+334	choose	i2c	hardware	full	full	-	-	-
+336	evaluate	i2c	hardware	wrong	full	receiver program	reproduced	event 1, got ['S'], expected [320]. 0 simultaneous clock rises and data falls
+337	evaluate	i2c	hardware	full	full	-	-	-
+338	choose	i2c	hardware	full	full	-	-	-
+339	evaluate	i2c	hardware	full	full	-	-	-
+341	evaluate	i2c	hardware	full	full	-	-	-
+342	choose	i2c	hardware	full	full	-	-	-
+344	evaluate	i2c	hardware	wrong	full	receiver program	reproduced	Data low with clock high on entry, false initial START
+345	evaluate	i2c	hardware	wrong	full	receiver program	reproduced	Data low with clock high on entry, false initial START
+346	choose	i2c	hardware	full	full	-	-	-
+348	choose	i2c	hardware	full	full	-	-	-
+349	evaluate	i2c	hardware	full	full	-	-	-
+350	choose	i2c	hardware	full	full	-	-	-
+351	evaluate	i2c	hardware	full	full	-	-	-
+352	evaluate	i2c	hardware	full	full	-	-	-
+353	choose	i2c	hardware	full	full	-	-	-
+354	choose	i2c	hardware	full	full	-	-	-
+355	evaluate	i2c	hardware	full	full	-	-	-
+356	evaluate	i2c	hardware	full	full	-	-	-
+357	evaluate	i2c	hardware	full	full	-	-	-
+358	evaluate	i2c	hardware	part	part	our test adapter	inferred	Last START near the file cut, host poll ends before listener reports it
+359	choose	i2c	hardware	full	full	-	-	-
+360	choose	i2c	hardware	full	full	-	-	-
+361	evaluate	i2c	hardware	full	full	-	-	-
+362	evaluate	i2c	hardware	full	full	-	-	-
+363	evaluate	i2c	hardware	full	full	-	-	-
+364	evaluate	i2c	hardware	full	full	-	-	-
+365	evaluate	i2c	hardware	full	full	-	-	-
+366	evaluate	i2c	hardware	full	full	-	-	-
+367	choose	i2c	hardware	full	full	-	-	-
+369	choose	i2c	hardware	full	full	-	-	-
+370	choose	i2c	hardware	full	full	-	-	-
+372	choose	i2c	hardware	full	full	-	-	-
+373	choose	i2c	hardware	full	full	-	-	-
+375	choose	i2c	hardware	full	full	-	-	-
+376	evaluate	i2c	unclear	full	full	-	-	-
+378	evaluate	i2c	hardware	full	full	-	-	-
+379	choose	i2c	hardware	full	full	-	-	-
+380	choose	i2c	hardware	full	full	-	-	-
+382	choose	i2c	hardware	full	full	-	-	-
+383	evaluate	i2c	hardware	full	full	-	-	-
+384	evaluate	i2c	hardware	full	full	-	-	-
+385	choose	i2c	hardware	full	full	-	-	-
+386	evaluate	i2c	hardware	full	full	-	-	-
+387	evaluate	i2c	hardware	full	full	-	-	-
+388	choose	i2c	hardware	full	full	-	-	-
+389	evaluate	i2c	hardware	full	full	-	-	-
+390	choose	i2c	hardware	full	full	-	-	-
+391	choose	i2c	hardware	full	full	-	-	-
+392	choose	i2c	hardware	full	full	-	-	-
+393	evaluate	i2c	hardware	full	full	-	-	-
+394	choose	i2c	hardware	full	full	-	-	-
+395	evaluate	i2c	hardware	full	full	-	-	-
+400	choose	nec	hardware	not read	not read	our test adapter	observed	Address warning between bit groups resets the adapter before 32 bits
+401	evaluate	nec	unclear	full	full	-	-	-
+402	choose	nec	unclear	part	part	-	-	-
+403	choose	nec	unclear	wrong	wrong	-	-	-
+404	choose	nec	unclear	wrong	wrong	-	-	-
+405	evaluate	nec	unclear	wrong	wrong	-	-	-
+406	evaluate	nec	unclear	part	part	-	-	-
+407	evaluate	nec	unclear	not read	not read	-	-	-
+409	evaluate	nec	hardware	full	full	-	-	-
+410	evaluate	nec	hardware	full	full	-	-	-
+415	evaluate	rc5	unclear	full	full	-	-	-
+416	evaluate	rc5	unclear	wrong	wrong	-	-	-
+417	choose	rc5	unclear	full	full	-	-	-
+418	choose	rc5	unclear	full	full	-	-	-
+420	choose	rc6	hardware	wrong	wrong	driver setting	inferred	Fixed 16-bit receiver profile versus longer command field
+422	evaluate	rc6	hardware	full	full	-	-	-
+423	choose	rc6	hardware	full	full	-	-	-
+425	choose	sirc	hardware	full	full	-	-	-
+426	evaluate	sirc	hardware	full	full	-	-	-
+427	evaluate	jtag	unclear	not read	not read	-	-	-
+428	choose	jtag	unclear	not read	not read	-	-	-
+429	evaluate	jtag	unclear	not read	not read	-	-	-
+430	choose	jtag	unclear	not read	not read	-	-	-
+431	evaluate	jtag	unclear	not read	not read	-	-	-
+433	choose	jtag	hardware	not read	not read	our test adapter	observed	Target and master interfaces lack a passive scan log
+434	choose	jtag	hardware	not read	not read	our test adapter	observed	Target and master interfaces lack a passive scan log
+435	evaluate	jtag	hardware	not read	not read	our test adapter	observed	Target and master interfaces lack a passive scan log
+436	choose	jtag	hardware	not read	not read	our test adapter	observed	Target and master interfaces lack a passive scan log
+438	evaluate	jtag	hardware	not read	not read	our test adapter	observed	Target and master interfaces lack a passive scan log
+439	choose	jtag	hardware	not read	not read	our test adapter	observed	Target and master interfaces lack a passive scan log
+440	evaluate	jtag	hardware	not read	not read	our test adapter	observed	Target and master interfaces lack a passive scan log
+441	choose	jtag	hardware	not read	not read	our test adapter	observed	Target and master interfaces lack a passive scan log
+444	choose	jtag	hardware	not read	not read	our test adapter	observed	Target and master interfaces lack a passive scan log
+445	choose	jtag	hardware	not read	not read	our test adapter	observed	Target and master interfaces lack a passive scan log
+446	choose	jtag	hardware	not read	not read	our test adapter	observed	Target and master interfaces lack a passive scan log
+447	evaluate	jtag	hardware	not read	not read	our test adapter	observed	Target and master interfaces lack a passive scan log
+448	evaluate	jtag	hardware	not read	not read	our test adapter	observed	Target and master interfaces lack a passive scan log
+449	evaluate	jtag	hardware	not read	not read	our test adapter	observed	Target and master interfaces lack a passive scan log
+450	evaluate	jtag	hardware	not read	not read	our test adapter	observed	Target and master interfaces lack a passive scan log
+451	evaluate	jtag	hardware	not read	not read	our test adapter	observed	Target and master interfaces lack a passive scan log
+452	evaluate	jtag	hardware	not read	not read	our test adapter	observed	Target and master interfaces lack a passive scan log
+454	choose	i2c	hardware	not read	not read	our test adapter	observed	Selected bus remained constant, no testable transaction
+455	evaluate	i2c	hardware	not read	not read	our test adapter	observed	Selected bus remained constant, no testable transaction
+456	choose	i2c	hardware	not read	not read	our test adapter	observed	Selected bus remained constant, no testable transaction
+457	choose	i2c	hardware	not read	not read	our test adapter	observed	Selected bus remained constant, no testable transaction
+458	choose	i2c	hardware	not read	not read	our test adapter	observed	Selected bus remained constant, no testable transaction
+459	evaluate	i2c	hardware	not read	not read	our test adapter	observed	Selected bus remained constant, no testable transaction
+460	evaluate	i2c	hardware	full	full	-	-	-
+461	evaluate	i2c	hardware	full	full	-	-	-
+462	evaluate	i2c	hardware	full	full	-	-	-
+463	choose	i2c	hardware	full	full	-	-	-
+464	evaluate	i2c	hardware	full	full	-	-	-
+465	choose	i2c	hardware	full	full	-	-	-
+466	choose	i2c	hardware	full	full	-	-	-
+467	choose	i2c	hardware	full	full	-	-	-
+468	evaluate	i2c	hardware	full	full	-	-	-
+469	choose	i2c	hardware	full	full	-	-	-
+470	evaluate	i2c	hardware	full	full	-	-	-
+471	evaluate	i2c	hardware	full	full	-	-	-
+475	choose	spi	hardware	full	full	-	-	-
+494	choose	lpc	unclear	not read	not read	-	-	-
+496	choose	lpc	hardware	not read	not read	our test adapter	observed	Host generates clock and initiates the exchange
+497	choose	lpc	hardware	not read	not read	our test adapter	observed	Host generates clock and initiates the exchange
+498	choose	lpc	hardware	not read	not read	our test adapter	observed	Host generates clock and initiates the exchange
+499	evaluate	lpc	hardware	not read	not read	our test adapter	observed	Host generates clock and initiates the exchange
+500	evaluate	lpc	hardware	not read	not read	our test adapter	observed	Host generates clock and initiates the exchange
+502	evaluate	lpc	hardware	not read	not read	our test adapter	observed	Host generates clock and initiates the exchange
+503	choose	lpc	hardware	not read	not read	our test adapter	observed	Host generates clock and initiates the exchange
+505	evaluate	maple_bus	hardware	full	full	-	-	-
+507	choose	mcs48	hardware	not read	not read	our test adapter	observed	No adapter to drive this protocol and collect events
+508	evaluate	mdio	unclear	full	full	-	-	-
+509	evaluate	mdio	unclear	full	full	-	-	-
+510	choose	mdio	unclear	full	full	-	-	-
+511	choose	mdio	unclear	full	full	-	-	-
+513	evaluate	mdio	unclear	full	full	-	-	-
+515	choose	microwire	hardware	not read	not read	our test adapter	observed	No passive byte log from the memory target
+517	evaluate	microwire	hardware	not read	not read	our test adapter	observed	No passive byte log from the memory target
+520	choose	microwire	hardware	not read	not read	our test adapter	observed	No passive byte log from the memory target
+522	evaluate	microwire	hardware	not read	not read	our test adapter	observed	No passive byte log from the memory target
+525	choose	miller	unclear	not read	not read	-	-	-
+620	choose	spi	unclear	wrong	wrong	-	-	-
+621	evaluate	spi	unclear	wrong	wrong	-	-	-
+622	evaluate	spi	unclear	wrong	wrong	-	-	-
+623	evaluate	spi	unclear	wrong	wrong	-	-	-
+626	choose	sda2506	hardware	not read	not read	our test adapter	observed	Controller generates the control word and clock
+627	evaluate	sda2506	hardware	not read	not read	our test adapter	observed	Controller generates the control word and clock
+628	choose	sda2506	hardware	not read	not read	our test adapter	observed	Controller generates the control word and clock
+629	choose	sda2506	hardware	not read	not read	our test adapter	observed	Controller generates the control word and clock
+630	evaluate	sda2506	hardware	not read	not read	our test adapter	observed	Controller generates the control word and clock
+631	evaluate	sda2506	hardware	not read	not read	our test adapter	observed	Controller generates the control word and clock
+632	evaluate	onewire	hardware	full	full	-	-	-
+640	choose	onewire	hardware	full	full	-	-	-
+642	choose	onewire	hardware	full	full	-	-	-
+643	evaluate	onewire	hardware	full	full	-	-	-
+644	evaluate	onewire	hardware	full	full	-	-	-
+645	choose	onewire	hardware	full	full	-	-	-
+646	evaluate	onewire	hardware	full	full	-	-	-
+647	evaluate	onewire	hardware	full	full	-	-	-
+649	evaluate	onewire	hardware	full	full	-	-	-
+650	choose	onewire	hardware	full	full	-	-	-
+651	choose	onewire	hardware	full	full	-	-	-
+653	choose	onewire	hardware	full	full	-	-	-
+667	evaluate	pjdl	hardware	not read	not read	our test adapter	observed	Listener expects mode 4 and a supplied frame length
+668	choose	pjdl	hardware	not read	not read	our test adapter	observed	Listener expects mode 4 and a supplied frame length
+670	evaluate	ps2	hardware	full	full	-	-	-
+671	choose	ps2	hardware	full	full	-	-	-
+678	choose	qi	hardware	wrong	wrong	our test adapter	observed	One-shot packet buffer never rearmed for the stream
+680	evaluate	qi	hardware	wrong	wrong	our test adapter	observed	One-shot packet buffer never rearmed for the stream
+686	choose	em4100	hardware	full	full	-	-	-
+687	evaluate	em4100	hardware	full	full	-	-	-
+688	evaluate	em4100	hardware	full	full	-	-	-
+689	evaluate	em4100	hardware	full	full	-	-	-
+690	choose	em4100	hardware	full	full	-	-	-
+691	evaluate	em4100	hardware	wrong	wrong	receiver program	inferred	Manchester synchronization or parity rejection on a repeated tag
+692	evaluate	em4100	hardware	full	full	-	-	-
+693	evaluate	em4100	hardware	full	full	-	-	-
+694	choose	em4100	hardware	full	full	-	-	-
+695	choose	em4100	hardware	wrong	wrong	receiver program	inferred	Additional tag at a capture boundary, complete parity-valid repeat not established
+697	evaluate	em4100	hardware	not read	not read	our test adapter	observed	Selected probe was constant, folder specifies coil on probe 1
+699	choose	em4100	hardware	wrong	wrong	receiver program	inferred	Manchester synchronization or parity rejection on a repeated tag
+700	choose	em4100	hardware	wrong	wrong	receiver program	inferred	Manchester synchronization or parity rejection on a repeated tag
+701	evaluate	em4100	hardware	full	full	-	-	-
+703	choose	em4100	hardware	wrong	wrong	receiver program	inferred	Manchester synchronization or parity rejection on a repeated tag
+704	choose	em4100	hardware	wrong	wrong	receiver program	inferred	Additional tag at a capture boundary, complete parity-valid repeat not established
+706	choose	em4305	hardware	not read	not read	our test adapter	observed	No adapter to drive this protocol and collect events
+707	evaluate	t55xx	hardware	not read	not read	our test adapter	observed	No adapter to drive this protocol and collect events
+708	choose	vpw	hardware	not read	not read	reference decoder	observed	decoder exception
+727	evaluate	spi	hardware	full	full	-	-	-
+729	choose	spi	hardware	full	full	-	-	-
+730	evaluate	spi	synthetic	full	full	-	-	-
+731	choose	spi	hardware	full	full	-	-	-
+733	choose	spi	hardware	full	full	-	-	-
+734	evaluate	spi	hardware	full	full	-	-	-
+736	choose	sdq	hardware	not read	not read	our test adapter	observed	No adapter for the single-drop command exchange
+737	evaluate	sdq	hardware	not read	not read	our test adapter	observed	No adapter for the single-drop command exchange
+739	evaluate	sent	hardware	not read	not read	reference decoder	observed	no pinned decoder
+750	evaluate	sle44xx	hardware	not read	not read	our test adapter	observed	No adapter for powered card and reader exchange
+751	choose	sle44xx	hardware	not read	not read	our test adapter	observed	No adapter for powered card and reader exchange
+752	evaluate	sle44xx	hardware	not read	not read	our test adapter	observed	No adapter for powered card and reader exchange
+753	choose	sle44xx	hardware	not read	not read	our test adapter	observed	No adapter for powered card and reader exchange
+754	choose	sle44xx	hardware	not read	not read	our test adapter	observed	No adapter for powered card and reader exchange
+766	choose	spi	hardware	wrong	wrong	receiver program	inferred	4.80 chip ticks per fast period, transmit work or select timing competes with sampling. event 0, got [48], expected [26]
+767	choose	spi	hardware	wrong	wrong	receiver program	inferred	4.80 chip ticks per fast period, transmit work or select timing competes with sampling. event 0, got [96], expected [52]
+769	choose	spi	hardware	full	full	-	-	-
+771	evaluate	spi	hardware	full	full	-	-	-
+773	evaluate	spi	hardware	full	full	-	-	-
+774	evaluate	spi	hardware	full	full	-	-	-
+776	evaluate	spi	hardware	full	full	-	-	-
+777	evaluate	spi	hardware	part	part	receiver program	inferred	Selected with clock high at entry. Only 4 chip ticks after final rise to latch and drain last byte
+778	choose	spi	hardware	full	full	-	-	-
+799	choose	spi	hardware	full	full	-	-	-
+800	evaluate	spi	hardware	full	full	-	-	-
+801	choose	spi	hardware	full	full	-	-	-
+802	choose	spi	hardware	full	full	-	-	-
+803	evaluate	spi	hardware	full	full	-	-	-
+806	choose	spi	hardware	full	full	-	-	-
+832	evaluate	spi	hardware	full	full	-	-	-
+833	evaluate	spi	hardware	full	full	-	-	-
+834	choose	spi	hardware	full	full	-	-	-
+835	choose	spi	hardware	full	full	-	-	-
+837	evaluate	spi	hardware	wrong	wrong	receiver program	inferred	2.40 chip ticks per fast period, transmit work or select timing competes with sampling. event 0, got [226], expected [191]
+841	choose	spi	hardware	wrong	full	receiver program	reproduced	7.20 chip ticks per fast period, transmit work or select timing competes with sampling. event 1, got [98], expected [25]
+842	evaluate	spi	hardware	wrong	full	receiver program	reproduced	7.20 chip ticks per fast period, transmit work or select timing competes with sampling. event 3, got [104], expected [48]
+843	choose	spi	hardware	wrong	full	receiver program	reproduced	7.20 chip ticks per fast period, transmit work or select timing competes with sampling. event 7, got [89], expected [5]
+844	evaluate	spi	hardware	not read	not read	our test adapter	observed	Selected bus remained constant, no testable transaction
+845	evaluate	spi	hardware	wrong	full	receiver program	reproduced	7.20 chip ticks per fast period, transmit work or select timing competes with sampling. event 0, got [12], expected [3]
+846	choose	spi	hardware	wrong	full	receiver program	reproduced	7.20 chip ticks per fast period, transmit work or select timing competes with sampling. event 1, got [96], expected [25]
+847	choose	spi	hardware	wrong	full	receiver program	reproduced	7.20 chip ticks per fast period, transmit work or select timing competes with sampling. event 0, got [8], expected [3]
+848	choose	spi	hardware	part	full	receiver program	reproduced	7.50 chip ticks per fast period, transmit work or select timing competes with sampling. event 1035, got [], expected [0]
+849	choose	spi	hardware	wrong	full	receiver program	reproduced	7.20 chip ticks per fast period, transmit work or select timing competes with sampling. event 0, got [8], expected [3]
+851	evaluate	spi	hardware	full	full	-	-	-
+852	choose	spi	hardware	full	full	-	-	-
+854	choose	spi	hardware	wrong	full	receiver program	reproduced	6.67 chip ticks per fast period, transmit work or select timing competes with sampling. event 1, got [8], expected [1]
+856	evaluate	spi	hardware	full	full	-	-	-
+857	evaluate	spi	hardware	full	full	-	-	-
+859	evaluate	spi	hardware	wrong	full	receiver program	reproduced	5.00 chip ticks per fast period, transmit work or select timing competes with sampling. event 0, got [100], expected [85]
+860	evaluate	spi	hardware	wrong	full	receiver program	reproduced	5.00 chip ticks per fast period, transmit work or select timing competes with sampling. event 0, got [80], expected [68]
+862	choose	spi	hardware	wrong	wrong	recording too coarse	inferred	Fast clock periods occupy 2.00 recorded samples
+863	choose	spi	hardware	wrong	wrong	recording too coarse	inferred	Fast clock periods occupy 2.00 recorded samples
+864	choose	spi	hardware	wrong	wrong	recording too coarse	inferred	Fast clock periods occupy 2.00 recorded samples
+865	evaluate	spi	hardware	wrong	wrong	recording too coarse	inferred	Fast clock periods occupy 2.00 recorded samples
+881	evaluate	spi	hardware	wrong	full	receiver program	reproduced	10.00 chip ticks per fast period, transmit work or select timing competes with sampling. event 24, got [64], expected [32]
+882	evaluate	spi	hardware	wrong	full	receiver program	reproduced	10.00 chip ticks per fast period, transmit work or select timing competes with sampling. event 8, got [109], expected [54]
+883	choose	spi	hardware	wrong	full	receiver program	reproduced	10.00 chip ticks per fast period, transmit work or select timing competes with sampling. event 24, got [64], expected [32]
+884	choose	spi	synthetic	full	full	-	-	-
+885	evaluate	spi	synthetic	full	full	-	-	-
+886	evaluate	spi	synthetic	full	full	-	-	-
+887	choose	spi	synthetic	full	full	-	-	-
+888	evaluate	spi	synthetic	full	full	-	-	-
+889	evaluate	spi	synthetic	full	full	-	-	-
+890	choose	spi	synthetic	full	full	-	-	-
+891	choose	spi	synthetic	full	full	-	-	-
+892	choose	spi	unclear	full	full	-	-	-
+893	evaluate	spi	unclear	full	full	-	-	-
+895	evaluate	spi	unclear	full	full	-	-	-
+897	evaluate	spi	hardware	full	full	-	-	-
+898	choose	spi	hardware	full	full	-	-	-
+899	choose	spi	hardware	wrong	full	receiver program	reproduced	20.00 chip ticks per fast period, transmit work or select timing competes with sampling. event 0, got [23], expected [27]
+900	evaluate	spi	hardware	wrong	full	receiver program	reproduced	20.00 chip ticks per fast period, transmit work or select timing competes with sampling. event 1, got [17], expected [21]
+902	evaluate	spi	hardware	wrong	wrong	receiver program	inferred	8.00 chip ticks per fast period, transmit work or select timing competes with sampling. event 41, got [0], expected []
+903	choose	spi	unclear	full	full	-	-	-
+904	evaluate	spi	unclear	wrong	wrong	-	-	-
+905	evaluate	spi	unclear	wrong	wrong	-	-	-
+906	evaluate	spi	unclear	wrong	wrong	-	-	-
+907	choose	spi	unclear	not read	not read	-	-	-
+908	choose	spi	unclear	not read	not read	-	-	-
+909	evaluate	spi	unclear	not read	not read	-	-	-
+910	evaluate	spi	unclear	part	part	-	-	-
+911	choose	spi	unclear	part	part	-	-	-
+912	evaluate	spi	unclear	not read	not read	-	-	-
+913	choose	spi	unclear	wrong	wrong	-	-	-
+914	choose	spi	unclear	wrong	wrong	-	-	-
+916	choose	spi	hardware	wrong	wrong	receiver program	inferred	4.00 chip ticks per fast period, transmit work or select timing competes with sampling. event 0, got [32], expected [171]
+917	evaluate	spi	unclear	wrong	wrong	-	-	-
+918	evaluate	spi	unclear	wrong	wrong	-	-	-
+920	evaluate	spi	hardware	wrong	wrong	receiver program	inferred	4.00 chip ticks per fast period, transmit work or select timing competes with sampling. event 1, got [252], expected [255]
+921	choose	spi	unclear	wrong	wrong	-	-	-
+922	choose	spi	unclear	wrong	wrong	-	-	-
+923	choose	spi	unclear	wrong	wrong	-	-	-
+924	evaluate	spi	unclear	not read	not read	-	-	-
+925	evaluate	spi	unclear	wrong	wrong	-	-	-
+926	choose	spi	unclear	wrong	wrong	-	-	-
+927	choose	spi	unclear	part	part	-	-	-
+928	evaluate	spi	unclear	wrong	wrong	-	-	-
+930	choose	spi	hardware	full	full	-	-	-
+931	evaluate	spi	hardware	part	full	receiver program	reproduced	8.00 chip ticks per fast period, transmit work or select timing competes with sampling. event 2093, got [5], expected [0]
+932	evaluate	spi	hardware	part	full	receiver program	reproduced	8.00 chip ticks per fast period, transmit work or select timing competes with sampling. event 195, got [5], expected [0]
+933	evaluate	spi	hardware	full	full	-	-	-
+934	choose	spi	unclear	wrong	wrong	-	-	-
+935	choose	spi	unclear	not read	not read	-	-	-
+936	evaluate	spi	unclear	not read	not read	-	-	-
+939	choose	spi	unclear	full	full	-	-	-
+940	choose	spi	unclear	full	full	-	-	-
+943	evaluate	spi	unclear	full	full	-	-	-
+945	evaluate	spi	unclear	full	full	-	-	-
+947	choose	spi	unclear	full	full	-	-	-
+948	evaluate	spi	unclear	not read	not read	-	-	-
+952	choose	spi	unclear	full	full	-	-	-
+953	choose	spi	unclear	not read	not read	-	-	-
+959	evaluate	spi	unclear	full	full	-	-	-
+960	choose	spi	unclear	not read	not read	-	-	-
+961	choose	spi	unclear	full	full	-	-	-
+964	choose	spi	hardware	full	full	-	-	-
+965	choose	spi	hardware	full	full	-	-	-
+967	evaluate	spi	hardware	not read	not read	our test adapter	observed	No supported importer with a known time scale
+977	evaluate	spi	hardware	full	full	-	-	-
+978	evaluate	spi	hardware	full	full	-	-	-
+979	choose	spi	unclear	wrong	wrong	-	-	-
+980	evaluate	spi	unclear	not read	not read	-	-	-
+981	evaluate	spi	unclear	wrong	wrong	-	-	-
+983	choose	spi	unclear	not read	not read	-	-	-
+994	evaluate	swd	hardware	not read	not read	our test adapter	observed	Target exposes stores and replies, no passive transaction reader
+995	choose	swd	hardware	not read	not read	our test adapter	observed	Target exposes stores and replies, no passive transaction reader
+996	evaluate	swd	hardware	not read	not read	our test adapter	observed	Target exposes stores and replies, no passive transaction reader
+997	choose	swd	hardware	not read	not read	our test adapter	observed	Target exposes stores and replies, no passive transaction reader
+999	evaluate	swd	hardware	not read	not read	our test adapter	observed	Target exposes stores and replies, no passive transaction reader
+1000	choose	swd	hardware	not read	not read	our test adapter	observed	Target exposes stores and replies, no passive transaction reader
+1001	evaluate	swd	hardware	not read	not read	our test adapter	observed	Target exposes stores and replies, no passive transaction reader
+1003	evaluate	swd	hardware	not read	not read	our test adapter	observed	Target exposes stores and replies, no passive transaction reader
+1004	choose	swd	hardware	not read	not read	our test adapter	observed	Target exposes stores and replies, no passive transaction reader
+1005	choose	swd	hardware	not read	not read	our test adapter	observed	Target exposes stores and replies, no passive transaction reader
+1006	evaluate	swd	hardware	not read	not read	our test adapter	observed	Target exposes stores and replies, no passive transaction reader
+1007	evaluate	swd	hardware	not read	not read	our test adapter	observed	Target exposes stores and replies, no passive transaction reader
+1008	evaluate	swd	hardware	not read	not read	our test adapter	observed	Target exposes stores and replies, no passive transaction reader
+1009	choose	swd	hardware	not read	not read	our test adapter	observed	Target exposes stores and replies, no passive transaction reader
+1010	choose	swd	hardware	not read	not read	our test adapter	observed	Target exposes stores and replies, no passive transaction reader
+1011	evaluate	swd	hardware	not read	not read	our test adapter	observed	Target exposes stores and replies, no passive transaction reader
+1012	choose	swd	hardware	not read	not read	our test adapter	observed	Target exposes stores and replies, no passive transaction reader
+1013	evaluate	swd	hardware	not read	not read	our test adapter	observed	Target exposes stores and replies, no passive transaction reader
+1014	evaluate	swd	hardware	not read	not read	our test adapter	observed	Target exposes stores and replies, no passive transaction reader
+1015	choose	swd	hardware	not read	not read	our test adapter	observed	Target exposes stores and replies, no passive transaction reader
+1016	evaluate	swd	hardware	not read	not read	our test adapter	observed	Target exposes stores and replies, no passive transaction reader
+1017	choose	swd	hardware	not read	not read	our test adapter	observed	Target exposes stores and replies, no passive transaction reader
+1018	evaluate	swd	hardware	not read	not read	our test adapter	observed	Target exposes stores and replies, no passive transaction reader
+1019	choose	swd	hardware	not read	not read	our test adapter	observed	Target exposes stores and replies, no passive transaction reader
+1020	choose	swd	hardware	not read	not read	our test adapter	observed	Target exposes stores and replies, no passive transaction reader
+1021	evaluate	swd	hardware	not read	not read	our test adapter	observed	Target exposes stores and replies, no passive transaction reader
+1022	choose	swd	hardware	not read	not read	our test adapter	observed	Target exposes stores and replies, no passive transaction reader
+1023	choose	swd	hardware	not read	not read	our test adapter	observed	Target exposes stores and replies, no passive transaction reader
+1025	choose	swim	hardware	not read	not read	our test adapter	observed	No adapter for active controller and speed negotiation
+1027	choose	swim	hardware	not read	not read	our test adapter	observed	No adapter for active controller and speed negotiation
+1028	evaluate	swim	hardware	not read	not read	our test adapter	observed	No adapter for active controller and speed negotiation
+1029	choose	swim	hardware	not read	not read	our test adapter	observed	No adapter for active controller and speed negotiation
+1030	evaluate	swim	hardware	not read	not read	our test adapter	observed	No adapter for active controller and speed negotiation
+1032	evaluate	tdm_audio	hardware	full	full	-	-	-
+1033	choose	tdm_audio	hardware	wrong	wrong	receiver program	inferred	Clock loop missed slots. Frame sync gives 1212 on the wire
+1036	evaluate	uart	hardware	full	full	-	-	-
+1041	choose	uart	hardware	full	full	-	-	-
+1045	choose	uart	unclear	part	part	-	-	-
+1046	evaluate	uart	unclear	full	full	-	-	-
+1047	evaluate	uart	unclear	full	full	-	-	-
+1048	choose	uart	unclear	wrong	wrong	-	-	-
+1049	evaluate	uart	unclear	not read	full	-	-	-
+1050	evaluate	uart	unclear	not read	full	-	-	-
+1051	choose	uart	unclear	not read	not read	-	-	-
+1052	choose	uart	unclear	not read	not read	-	-	-
+1053	choose	uart	unclear	not read	full	-	-	-
+1054	evaluate	uart	unclear	not read	not read	-	-	-
+1055	evaluate	uart	unclear	not read	wrong	-	-	-
+1056	choose	uart	unclear	not read	full	-	-	-
+1057	choose	uart	unclear	not read	full	-	-	-
+1058	evaluate	uart	unclear	not read	not read	-	-	-
+1059	choose	uart	unclear	not read	full	-	-	-
+1060	evaluate	uart	unclear	not read	full	-	-	-
+1061	evaluate	uart	unclear	wrong	wrong	-	-	-
+1062	choose	uart	unclear	not read	wrong	-	-	-
+1063	choose	uart	unclear	not read	wrong	-	-	-
+1064	evaluate	uart	unclear	part	full	-	-	-
+1065	choose	uart	unclear	part	full	-	-	-
+1066	evaluate	uart	unclear	part	full	-	-	-
+1067	evaluate	uart	unclear	full	full	-	-	-
+1068	evaluate	uart	unclear	part	full	-	-	-
+1069	evaluate	uart	unclear	part	full	-	-	-
+1073	evaluate	uart	hardware	wrong	full	receiver program	reproduced	Attached inside a low symbol without a start edge
+1077	choose	uart	hardware	part	full	our test adapter	reproduced	Host stopped polling at the cut. Final level lasted 0.92 bit times
+1078	choose	uart	hardware	part	full	our test adapter	reproduced	Host stopped polling at the cut. Final level lasted 0.82 bit times
+1079	choose	uart	hardware	part	full	our test adapter	reproduced	Host stopped polling at the cut. Final level lasted 0.86 bit times
+1080	evaluate	uart	hardware	part	full	our test adapter	reproduced	Host stopped polling at the cut. Final level lasted 0.88 bit times
+1081	evaluate	uart	hardware	part	full	our test adapter	reproduced	Host stopped polling at the cut. Final level lasted 0.79 bit times
+1082	evaluate	uart	hardware	part	full	our test adapter	reproduced	Host stopped polling at the cut. Final level lasted 0.92 bit times
+1083	choose	uart	hardware	part	full	our test adapter	reproduced	Host stopped polling at the cut. Final level lasted 0.92 bit times
+1084	choose	uart	hardware	part	full	our test adapter	reproduced	Host stopped polling at the cut. Final level lasted 0.88 bit times
+1085	evaluate	uart	hardware	part	full	our test adapter	reproduced	Host stopped polling at the cut. Final level lasted 0.98 bit times
+1086	choose	uart	hardware	part	full	our test adapter	reproduced	Host stopped polling at the cut. Final level lasted 0.92 bit times
+1087	choose	uart	hardware	part	full	our test adapter	reproduced	Host stopped polling at the cut. Final level lasted 0.91 bit times
+1091	choose	uart	hardware	full	full	-	-	-
+1092	evaluate	uart	hardware	full	full	-	-	-
+1093	choose	uart	hardware	full	full	-	-	-
+1094	evaluate	uart	hardware	full	full	-	-	-
+1096	evaluate	uart	hardware	full	full	-	-	-
+1097	evaluate	uart	hardware	full	full	-	-	-
+1099	choose	uart	hardware	full	full	-	-	-
+1100	choose	uart	hardware	full	full	-	-	-
+1101	evaluate	uart	hardware	full	full	-	-	-
+1102	evaluate	uart	hardware	full	full	-	-	-
+1103	evaluate	uart	hardware	full	full	-	-	-
+1105	evaluate	lin	synthetic	full	full	-	-	-
+1106	evaluate	lin	synthetic	full	full	-	-	-
+1107	evaluate	lin	synthetic	full	full	-	-	-
+1108	choose	lin	synthetic	full	full	-	-	-
+1109	choose	lin	synthetic	full	full	-	-	-
+1111	choose	uart	hardware	full	full	-	-	-
+1113	evaluate	midi	synthetic	full	full	-	-	-
+1114	choose	midi	synthetic	full	full	-	-	-
+1115	evaluate	midi	synthetic	full	full	-	-	-
+1116	choose	midi	synthetic	full	full	-	-	-
+1117	choose	midi	synthetic	full	full	-	-	-
+1118	evaluate	midi	synthetic	full	full	-	-	-
+1119	evaluate	midi	synthetic	full	full	-	-	-
+1120	choose	midi	synthetic	full	full	-	-	-
+1121	choose	midi	synthetic	full	full	-	-	-
+1123	choose	midi	hardware	full	full	-	-	-
+1125	choose	midi	hardware	full	full	-	-	-
+1126	choose	midi	hardware	full	full	-	-	-
+1127	evaluate	midi	hardware	full	full	-	-	-
+1128	evaluate	midi	hardware	full	full	-	-	-
+1129	evaluate	midi	hardware	full	full	-	-	-
+1130	evaluate	midi	hardware	full	full	-	-	-
+1133	choose	modbus	hardware	wrong	wrong	driver setting	inferred	Even parity on the wire, fixed 8N1 byte timing
+1134	choose	modbus	unclear	full	full	-	-	-
+1135	evaluate	modbus	unclear	full	full	-	-	-
+1136	evaluate	modbus	unclear	full	full	-	-	-
+1137	evaluate	modbus	unclear	full	full	-	-	-
+1138	choose	modbus	unclear	full	full	-	-	-
+1139	choose	modbus	unclear	full	full	-	-	-
+1141	choose	uart	hardware	wrong	wrong	driver setting	inferred	106000 baud from label, repeated 78 us runs suggest nine bits at 115200 baud
+1142	evaluate	uart	hardware	full	full	-	-	-
+1143	evaluate	uart	hardware	wrong	wrong	driver setting	inferred	106000 baud from label, repeated 78 us runs suggest nine bits at 115200 baud
+1145	evaluate	uart	hardware	wrong	full	receiver program	reproduced	Already low at attachment, first framing event has no observed start edge
+1147	evaluate	uart	hardware	full	full	-	-	-
+1148	evaluate	uart	hardware	full	full	-	-	-
+1149	evaluate	uart	hardware	full	full	-	-	-
+1150	evaluate	uart	hardware	full	full	-	-	-
+1151	choose	uart	hardware	full	full	-	-	-
+1152	evaluate	uart	hardware	full	full	-	-	-
+1153	choose	uart	hardware	full	full	-	-	-
+1154	evaluate	uart	hardware	full	full	-	-	-
+1155	choose	uart	hardware	full	full	-	-	-
+1156	choose	uart	hardware	full	full	-	-	-
+1157	choose	uart	hardware	full	full	-	-	-
+1158	evaluate	uart	hardware	full	full	-	-	-
+1159	evaluate	uart	hardware	full	full	-	-	-
+1160	evaluate	uart	hardware	full	full	-	-	-
+1161	choose	uart	hardware	full	full	-	-	-
+1162	choose	uart	hardware	full	full	-	-	-
+1163	choose	uart	hardware	full	full	-	-	-
+1164	choose	uart	hardware	full	full	-	-	-
+1165	choose	uart	hardware	full	full	-	-	-
+1166	evaluate	uart	hardware	full	full	-	-	-
+1167	evaluate	uart	hardware	full	full	-	-	-
+1168	choose	uart	hardware	full	full	-	-	-
+1169	evaluate	uart	hardware	full	full	-	-	-
+1170	choose	uart	hardware	full	full	-	-	-
+1171	evaluate	uart	hardware	full	full	-	-	-
+1172	choose	uart	hardware	full	full	-	-	-
+1173	evaluate	uart	hardware	full	full	-	-	-
+1174	choose	uart	hardware	full	full	-	-	-
+1175	choose	uart	hardware	full	full	-	-	-
+1176	evaluate	uart	hardware	full	full	-	-	-
+1177	choose	uart	hardware	full	full	-	-	-
+1178	evaluate	uart	hardware	full	full	-	-	-
+1179	evaluate	uart	hardware	full	full	-	-	-
+1180	choose	uart	hardware	full	full	-	-	-
+1181	evaluate	uart	hardware	full	full	-	-	-
+1182	choose	uart	hardware	full	full	-	-	-
+1183	choose	uart	hardware	full	full	-	-	-
+1184	evaluate	uart	hardware	full	full	-	-	-
+1185	choose	uart	hardware	full	full	-	-	-
+1186	evaluate	uart	hardware	full	full	-	-	-
+1187	choose	uart	hardware	full	full	-	-	-
+1188	evaluate	uart	hardware	full	full	-	-	-
+1189	evaluate	uart	hardware	full	full	-	-	-
+1190	choose	uart	hardware	full	full	-	-	-
+1191	evaluate	uart	hardware	full	full	-	-	-
+1192	choose	uart	hardware	full	full	-	-	-
+1193	choose	uart	hardware	full	full	-	-	-
+1194	evaluate	uart	hardware	full	full	-	-	-
+1195	evaluate	uart	hardware	full	full	-	-	-
+1196	evaluate	uart	hardware	full	full	-	-	-
+1197	evaluate	uart	hardware	full	full	-	-	-
+1198	choose	uart	hardware	full	full	-	-	-
+1199	evaluate	uart	hardware	full	full	-	-	-
+1200	choose	uart	hardware	full	full	-	-	-
+1201	choose	uart	hardware	wrong	full	receiver program	reproduced	Already low at attachment, first framing event has no observed start edge
+1202	choose	uart	hardware	wrong	full	receiver program	reproduced	Already low at attachment, first framing event has no observed start edge
+1203	choose	uart	hardware	full	full	-	-	-
+1204	choose	uart	unclear	part	part	-	-	-
+1206	choose	uart	hardware	full	full	-	-	-
+1207	choose	uart	hardware	wrong	full	receiver program	reproduced	Already low at attachment, first framing event has no observed start edge
+1213	choose	uart	hardware	wrong	wrong	receiver program	inferred	Initial sub-bit pulses, reference flags invalid starts while receiver samples through them
+1214	choose	uart	unclear	full	full	-	-	-
+1215	evaluate	uart	unclear	full	full	-	-	-
+1216	choose	uart	unclear	full	full	-	-	-
+1217	evaluate	uart	unclear	full	full	-	-	-
+1218	evaluate	uart	unclear	full	full	-	-	-
+1219	choose	uart	unclear	full	full	-	-	-
+1220	choose	uart	unclear	wrong	full	-	-	-
+1221	choose	uart	unclear	full	full	-	-	-
+1222	choose	uart	unclear	not read	not read	-	-	-
+1223	choose	uart	unclear	wrong	full	-	-	-
+1224	choose	uart	unclear	not read	not read	-	-	-
+1225	evaluate	uart	unclear	full	full	-	-	-
+1226	evaluate	uart	unclear	wrong	wrong	-	-	-
+1227	choose	uart	unclear	full	full	-	-	-
+1228	choose	uart	unclear	full	full	-	-	-
+1229	evaluate	uart	unclear	full	full	-	-	-
+1230	evaluate	uart	unclear	full	full	-	-	-
+1231	evaluate	uart	unclear	full	full	-	-	-
+1232	evaluate	uart	unclear	full	full	-	-	-
+1233	choose	uart	unclear	wrong	full	-	-	-
+1234	choose	uart	unclear	not read	not read	-	-	-
+1235	evaluate	uart	unclear	wrong	full	-	-	-
+1236	evaluate	uart	unclear	not read	not read	-	-	-
+1237	evaluate	uart	unclear	full	full	-	-	-
+1238	choose	uart	unclear	full	full	-	-	-
+1239	choose	uart	unclear	full	full	-	-	-
+1240	evaluate	uart	unclear	full	full	-	-	-
+1241	choose	uart	unclear	full	full	-	-	-
+1242	choose	uart	unclear	full	full	-	-	-
+1243	evaluate	uart	unclear	full	full	-	-	-
+1244	choose	uart	unclear	full	full	-	-	-
+1245	evaluate	uart	unclear	full	full	-	-	-
+1246	evaluate	uart	unclear	full	full	-	-	-
+1247	choose	uart	unclear	full	full	-	-	-
+1248	evaluate	uart	unclear	full	full	-	-	-
+1249	choose	uart	unclear	full	full	-	-	-
+1250	choose	uart	unclear	full	full	-	-	-
+1251	choose	uart	unclear	full	full	-	-	-
+1252	choose	uart	unclear	full	full	-	-	-
+1253	evaluate	uart	unclear	full	full	-	-	-
+1254	choose	uart	unclear	full	full	-	-	-
+1255	choose	uart	unclear	full	full	-	-	-
+1256	evaluate	uart	unclear	full	full	-	-	-
+1257	evaluate	uart	unclear	full	full	-	-	-
+1258	evaluate	uart	unclear	full	full	-	-	-
+1259	choose	uart	unclear	full	full	-	-	-
+1260	evaluate	uart	unclear	full	full	-	-	-
+1261	evaluate	uart	unclear	full	full	-	-	-
+1262	choose	uart	unclear	full	full	-	-	-
+1263	evaluate	uart	unclear	full	full	-	-	-
+1264	evaluate	uart	unclear	full	full	-	-	-
+1265	choose	uart	unclear	full	full	-	-	-
+1266	evaluate	uart	unclear	full	full	-	-	-
+1267	evaluate	uart	unclear	full	full	-	-	-
+1268	choose	uart	unclear	full	full	-	-	-
+1269	choose	uart	unclear	full	full	-	-	-
+1270	evaluate	uart	unclear	full	full	-	-	-
+1271	evaluate	uart	unclear	full	full	-	-	-
+1272	choose	uart	unclear	full	full	-	-	-
+1273	choose	uart	unclear	full	full	-	-	-
+1274	evaluate	uart	unclear	full	full	-	-	-
+1275	choose	uart	unclear	full	full	-	-	-
+1276	evaluate	uart	unclear	full	full	-	-	-
+1277	evaluate	uart	unclear	full	full	-	-	-
+1278	choose	uart	unclear	full	full	-	-	-
+1279	choose	uart	unclear	full	full	-	-	-
+1280	evaluate	uart	unclear	full	full	-	-	-
+1282	evaluate	uart	hardware	full	full	-	-	-
+1284	evaluate	uart	hardware	wrong	full	receiver program	reproduced	Already low at attachment, first framing event has no observed start edge
+1285	evaluate	uart	hardware	wrong	full	receiver program	reproduced	Already low at attachment, first framing event has no observed start edge
+1286	choose	uart	hardware	full	full	-	-	-
+1287	choose	uart	hardware	wrong	full	receiver program	reproduced	Already low at attachment, first framing event has no observed start edge
+1288	evaluate	uart	hardware	full	full	-	-	-
+1289	evaluate	usb	unclear	not read	not read	-	-	-
+1290	choose	usb	unclear	not read	not read	-	-	-
+1292	choose	usb	hardware	not read	not read	driver setting	observed	Full-speed setting needs 48 MHz beyond the fixed 40 MHz ceiling
+1293	evaluate	usb	hardware	not read	not read	driver setting	observed	Full-speed setting needs 48 MHz beyond the fixed 40 MHz ceiling
+1295	choose	usb	hardware	not read	not read	driver setting	observed	Full-speed setting needs 48 MHz beyond the fixed 40 MHz ceiling
+1296	evaluate	usb	hardware	not read	not read	driver setting	observed	Full-speed setting needs 48 MHz beyond the fixed 40 MHz ceiling
+1298	choose	usb	hardware	full	full	-	-	-
+1299	choose	usb	hardware	full	full	-	-	-
+1301	evaluate	usb	hardware	not read	not read	driver setting	observed	Full-speed setting needs 48 MHz beyond the fixed 40 MHz ceiling
+1303	evaluate	usb	hardware	not read	not read	driver setting	observed	Full-speed setting needs 48 MHz beyond the fixed 40 MHz ceiling
+1309	evaluate	usb	hardware	not read	not read	driver setting	observed	Full-speed setting needs 48 MHz beyond the fixed 40 MHz ceiling
+1311	evaluate	usb	hardware	not read	not read	driver setting	observed	Full-speed setting needs 48 MHz beyond the fixed 40 MHz ceiling
+1312	choose	usb	hardware	not read	not read	driver setting	observed	Full-speed setting needs 48 MHz beyond the fixed 40 MHz ceiling
+1313	choose	usb	hardware	not read	not read	driver setting	observed	Full-speed setting needs 48 MHz beyond the fixed 40 MHz ceiling
+1314	evaluate	usb	hardware	not read	not read	driver setting	observed	Full-speed setting needs 48 MHz beyond the fixed 40 MHz ceiling
+1315	choose	usb	hardware	not read	not read	driver setting	observed	Full-speed setting needs 48 MHz beyond the fixed 40 MHz ceiling
+1317	choose	usb	hardware	not read	not read	driver setting	observed	Full-speed setting needs 48 MHz beyond the fixed 40 MHz ceiling
+1319	evaluate	usb	hardware	not read	not read	driver setting	observed	Full-speed setting needs 48 MHz beyond the fixed 40 MHz ceiling
+1320	choose	usb	hardware	not read	not read	driver setting	observed	Full-speed setting needs 48 MHz beyond the fixed 40 MHz ceiling
+1322	evaluate	usb	hardware	not read	not read	driver setting	observed	Full-speed setting needs 48 MHz beyond the fixed 40 MHz ceiling
+1324	choose	usb	hardware	not read	not read	receiver program	inferred	Setup packet present, no complete decoded setup from the target
+1325	choose	usb	unclear	not read	not read	-	-	-
+1327	evaluate	usb_power_delivery	hardware	wrong	wrong	receiver program	inferred	First parser rejections include 84 empty timeout, 81 short alternating preamble, 7 preamble
+1328	evaluate	usb_power_delivery	hardware	wrong	wrong	receiver program	inferred	First parser rejections include 56 empty timeout, 51 short alternating preamble, 1 ordered set
+1330	choose	usb_power_delivery	hardware	wrong	full	receiver program	reproduced	First parser rejections include 54 short alternating preamble
+1331	choose	usb_power_delivery	hardware	wrong	full	receiver program	reproduced	First parser rejections include 43 empty timeout, 42 short alternating preamble
+1333	choose	usb_power_delivery	hardware	wrong	wrong	receiver program	inferred	First parser rejections include 96 preamble, 52 empty timeout, 2 ordered set, 1 invalid symbol, 1 CRC
+1334	evaluate	usb_power_delivery	hardware	wrong	wrong	receiver program	inferred	First parser rejections include 7 preamble, 1 ordered set
+1335	evaluate	usb_power_delivery	hardware	wrong	wrong	receiver program	inferred	First parser rejections include 72 preamble, 3 CRC, 1 empty timeout
+1337	choose	usb_power_delivery	hardware	wrong	wrong	receiver program	inferred	First parser rejections include 8 preamble, 6 empty timeout, 2 ordered set
+1338	evaluate	usb_power_delivery	hardware	wrong	wrong	receiver program	inferred	First parser rejections include 28 preamble, 2 invalid symbol, 2 CRC, 1 EOP
+1342	evaluate	wiegand	hardware	part	part	driver setting	inferred	18-bit grouping leaves a partial group at the cut
+1343	evaluate	xy2-100	unclear	full	full	-	-	-
+1344	choose	xy2-100	unclear	full	full	-	-	-
+1346	choose	z80	hardware	not read	not read	our test adapter	observed	No adapter to drive this protocol and collect events
+1347	evaluate	z80	hardware	not read	not read	our test adapter	observed	No adapter to drive this protocol and collect events

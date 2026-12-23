@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 548" font-family="sans-serif" font-size="14">
+<rect width="780" height="548" fill="#ffffff"/>
+<text x="16" y="26" font-size="17" font-weight="bold" fill="#222222">Protocols we did not pick</text>
+<path d="M16 47l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="33" y="52" fill="#222222">works in full</text>
+<circle cx="158" cy="47" r="5" fill="none" stroke="#7a5200" stroke-width="1.6"/><path d="M158 42a5 5 0 0 0 0 10z" fill="#7a5200"/><text x="170" y="52" fill="#222222">works in part</text>
+<path d="M290 47h10" stroke="#52514e" stroke-width="2.2"/><text x="307" y="52" fill="#222222">no result</text>
+<text x="16" y="93" font-weight="bold" fill="#222222">Round 1</text>
+<text x="16" y="110" font-size="12" fill="#52514e">4 of 8 in full</text>
+<rect x="132" y="74" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M141 88l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="158" y="93" fill="#222222">Humidity sensor</text>
+<rect x="291" y="74" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M300 88l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="317" y="93" fill="#222222">TDM audio</text>
+<rect x="450" y="74" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M459 88l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="476" y="93" fill="#222222">Intel 8048 bus</text>
+<rect x="609" y="74" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M618 88l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="635" y="93" fill="#222222">EM4100 ID card</text>
+<rect x="132" y="108" width="153" height="28" rx="5" fill="#fdeecb"/><circle cx="146" cy="122" r="5" fill="none" stroke="#7a5200" stroke-width="1.6"/><path d="M146 117a5 5 0 0 0 0 10z" fill="#7a5200"/><text x="158" y="127" fill="#222222">Renesas AUD</text>
+<rect x="291" y="108" width="153" height="28" rx="5" fill="#fdeecb"/><circle cx="305" cy="122" r="5" fill="none" stroke="#7a5200" stroke-width="1.6"/><path d="M305 117a5 5 0 0 0 0 10z" fill="#7a5200"/><text x="317" y="127" fill="#222222">Infrared remotes</text>
+<rect x="450" y="108" width="153" height="28" rx="5" fill="#fdeecb"/><circle cx="464" cy="122" r="5" fill="none" stroke="#7a5200" stroke-width="1.6"/><path d="M464 117a5 5 0 0 0 0 10z" fill="#7a5200"/><text x="476" y="127" fill="#222222">PC LPC bus</text>
+<rect x="609" y="108" width="153" height="28" rx="5" fill="#ecebe7"/><path d="M618 122h10" stroke="#52514e" stroke-width="2.2"/><text x="635" y="127" fill="#222222">Laser scanner</text>
+<text x="16" y="171" font-weight="bold" fill="#222222">Round 2</text>
+<text x="16" y="188" font-size="12" fill="#52514e">7 of 8 in full</text>
+<rect x="132" y="152" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M141 166l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="158" y="171" fill="#222222">Siemens memory</text>
+<rect x="291" y="152" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M300 166l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="317" y="171" fill="#222222">T55xx radio tag</text>
+<rect x="450" y="152" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M459 166l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="476" y="171" fill="#222222">Sega Dreamcast</text>
+<rect x="609" y="152" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M618 166l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="635" y="171" fill="#222222">GPIB</text>
+<rect x="132" y="186" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M141 200l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="158" y="205" fill="#222222">FlexRay</text>
+<rect x="291" y="186" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M300 200l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="317" y="205" fill="#222222">DCF77 time</text>
+<rect x="450" y="186" width="153" height="28" rx="5" fill="#fdeecb"/><circle cx="464" cy="200" r="5" fill="none" stroke="#7a5200" stroke-width="1.6"/><path d="M464 195a5 5 0 0 0 0 10z" fill="#7a5200"/><text x="476" y="205" fill="#222222">Z80 bus</text>
+<rect x="609" y="186" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M618 200l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="635" y="205" fill="#222222">AVR PDI</text>
+<text x="16" y="249" font-weight="bold" fill="#222222">Round 3</text>
+<text x="16" y="266" font-size="12" fill="#52514e">19 of 23 in full</text>
+<rect x="132" y="230" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M141 244l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="158" y="249" fill="#222222">AC’97 audio</text>
+<rect x="291" y="230" width="153" height="28" rx="5" fill="#ecebe7"/><path d="M300 244h10" stroke="#52514e" stroke-width="2.2"/><text x="317" y="249" fill="#222222">Caliper</text>
+<rect x="450" y="230" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M459 244l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="476" y="249" fill="#222222">HDMI CEC</text>
+<rect x="609" y="230" width="153" height="28" rx="5" fill="#fdeecb"/><circle cx="623" cy="244" r="5" fill="none" stroke="#7a5200" stroke-width="1.6"/><path d="M623 239a5 5 0 0 0 0 10z" fill="#7a5200"/><text x="635" y="249" fill="#222222">cJTAG</text>
+<rect x="132" y="264" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M141 278l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="158" y="283" fill="#222222">DSI lighting</text>
+<rect x="291" y="264" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M300 278l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="317" y="283" fill="#222222">EM4305 radio tag</text>
+<rect x="450" y="264" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M459 278l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="476" y="283" fill="#222222">Philips RC6</text>
+<rect x="609" y="264" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M618 278l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="635" y="283" fill="#222222">Sony SIRC</text>
+<rect x="132" y="298" width="153" height="28" rx="5" fill="#fdeecb"/><circle cx="146" cy="312" r="5" fill="none" stroke="#7a5200" stroke-width="1.6"/><path d="M146 307a5 5 0 0 0 0 10z" fill="#7a5200"/><text x="158" y="317" fill="#222222">LFAST</text>
+<rect x="291" y="298" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M300 312l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="317" y="317" fill="#222222">Microwire</text>
+<rect x="450" y="298" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M459 312l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="476" y="317" fill="#222222">Miller code</text>
+<rect x="609" y="298" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M618 312l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="635" y="317" fill="#222222">Morse</text>
+<rect x="132" y="332" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M141 346l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="158" y="351" fill="#222222">PJON</text>
+<rect x="291" y="332" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M300 346l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="317" y="351" fill="#222222">Qi charging</text>
+<rect x="450" y="332" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M459 346l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="476" y="351" fill="#222222">PT2262 remote</text>
+<rect x="609" y="332" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M618 346l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="635" y="351" fill="#222222">J1850 VPW</text>
+<rect x="132" y="366" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M141 380l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="158" y="385" fill="#222222">TI SDQ</text>
+<rect x="291" y="366" width="153" height="28" rx="5" fill="#fdeecb"/><circle cx="305" cy="380" r="5" fill="none" stroke="#7a5200" stroke-width="1.6"/><path d="M305 375a5 5 0 0 0 0 10z" fill="#7a5200"/><text x="317" y="385" fill="#222222">7-segment</text>
+<rect x="450" y="366" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M459 380l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="476" y="385" fill="#222222">Chip card</text>
+<rect x="609" y="366" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M618 380l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="635" y="385" fill="#222222">Stepper motor</text>
+<rect x="132" y="400" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M141 414l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="158" y="419" fill="#222222">STM8 SWIM</text>
+<rect x="291" y="400" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M300 414l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="317" y="419" fill="#222222">TLC5620 DAC</text>
+<rect x="450" y="400" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M459 414l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="476" y="419" fill="#222222">USB-C power</text>
+<text x="16" y="463" font-weight="bold" fill="#222222">Round 4</text>
+<text x="16" y="480" font-size="12" fill="#52514e">1 of 4 in full</text>
+<rect x="132" y="444" width="153" height="28" rx="5" fill="#ecebe7"/><path d="M141 458h10" stroke="#52514e" stroke-width="2.2"/><text x="158" y="463" fill="#222222">Epson remote</text>
+<rect x="291" y="444" width="153" height="28" rx="5" fill="#ecebe7"/><path d="M300 458h10" stroke="#52514e" stroke-width="2.2"/><text x="317" y="463" fill="#222222">Xiaomi remote</text>
+<rect x="450" y="444" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M459 458l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="476" y="463" fill="#222222">XMP remote</text>
+<rect x="609" y="444" width="153" height="28" rx="5" fill="#ecebe7"/><path d="M618 458h10" stroke="#52514e" stroke-width="2.2"/><text x="635" y="463" fill="#222222">Humax remote</text>
+<text x="16" y="515" font-weight="bold" fill="#222222">Round 4B</text>
+<text x="16" y="532" font-size="12" fill="#52514e">3 of 4 in full</text>
+<rect x="132" y="496" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M141 510l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="158" y="515" fill="#222222">Commodore IEC</text>
+<rect x="291" y="496" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M300 510l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="317" y="515" fill="#222222">MIPI RFFE</text>
+<rect x="450" y="496" width="153" height="28" rx="5" fill="#dff3e2"/><path d="M459 510l3.5 3.5 7 -8" fill="none" stroke="#006c10" stroke-width="2.2"/><text x="476" y="515" fill="#222222">FSI</text>
+<rect x="609" y="496" width="153" height="28" rx="5" fill="#ecebe7"/><path d="M618 510h10" stroke="#52514e" stroke-width="2.2"/><text x="635" y="515" fill="#222222">PXX1 radio</text>
+</svg>

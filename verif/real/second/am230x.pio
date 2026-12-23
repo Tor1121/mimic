@@ -1,0 +1,22 @@
+; Passive during the recorded request. Waiting in a JMP loop avoids
+; the response watchdog during a controller's long start pulse.
+.program am230x_host
+public timeout:
+    mov isr, null
+.wrap_target
+    pull
+    mov x, osr
+release:
+    jmp pin released
+    jmp release
+released:
+    wait 0 pin 0
+    wait 1 pin 0
+bit:
+    wait 0 pin 0
+    wait 1 pin 0 [31]
+    nop [15]
+    in pins, 1
+    jmp x-- bit
+    push
+.wrap

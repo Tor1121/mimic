@@ -53,7 +53,7 @@ Use the line numbers with the revision that produced this list. A single page ca
 ### Review current claims and their guards
 
 - `.github/workflows/gds.yaml` lines 149 — e73adb4045731ddec21634146d536380057f6a26
-- `README.md` lines 71, 72, 90, 93, 175, 176, 198, 199, 302, 303, 304, 312, 316, 317, 373 — 50190708259, 154787012471, 3.1.0rc1, 50136308829, 50136308744, 154651534896, e8f5b9d, 115,239, 154742780025, 58, 20.000, 0.833579, 20.833333, 15.727, 63.6 MHz, 49.90%, 49.20%, 6.59%
+- `README.md` lines 44, 163, 288, 289, 311, 312, 316, 319, 321, 324, 348, 349, 350, 358, 362, 363, 418 — 50136308829, 154742780025, 58, 50136308744, 154651534896, 0.833579, 50190708259, 154787012471, 602,818, 49.90%, 49.20%, 79,673.7, 6.59%, e8f5b9d, 115,239, 3.1.0rc1, 20.000, 20.833333, 15.727, 63.6 MHz
 - `STATUS.md` lines 3, 20, 21, 22, 23, 26, 124, 156, 179, 185, 218, 219 — 50136308829, e8f5b9d, 3.1.0rc1, 0.71, 115,239, 48 MHz build, 20.833333, 0.833579, 177.135, 0.25, 177.135 ps, 50190708259, 154787012471, 602,818, 49.90%, 49.20%, 79,673.7, 6.59%, 2.993470, 90,588,066, 43 exclusions, 58, 49012409936
 - `docs/README.md` lines 33
 - `docs/adopting-e1.md` lines 110, 174 — e73adb4045731ddec21634146d536380057f6a26
@@ -96,6 +96,8 @@ Use the line numbers with the revision that produced this list. A single page ca
 - `verif/layout/test_repair.py` lines 35
 - `verif/layout/test_strength.py` lines 29, 33
 - `verif/phase/README.md` lines 12, 65 — 50136308829
+- `verif/real/plan.tsv` lines 488 — 2931
+- `verif/real/results.tsv` lines 653 — 2566
 
 ### Preserve dated evidence
 

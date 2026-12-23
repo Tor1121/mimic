@@ -1536,6 +1536,21 @@ Tiny Tapeout's example, and the `supply` job still judges every entry. The
 owner agreed to this before it was made. The figures on the other pages remain those of the recorded build,
 which used 3.1.0rc1.
 
+## December 22. A front page that can be read in one sitting
+
+**The owner** asked what else would improve the entry and agreed to a new
+front page.
+
+**Claude** read the page as a judge would. The claim was that the chip
+learns protocols, but the first evidence was the timing of one USB
+packet. The blind rounds now come first, with every protocol and the
+failures in one [picture](img/blind.svg) drawn from the result tables.
+Claude's first draft added all five rounds into one score. The
+registration of rounds 4 and 4B says that their scores stay separate, so
+the draft was wrong, and a [test](../sw/tests/test_blind_picture.py) now
+keeps them apart. The long tables moved into sections that open with a
+click. No existing test was changed.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second

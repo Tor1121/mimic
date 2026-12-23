@@ -1,0 +1,145 @@
+; A bounded UART capture at eight ticks per bit. Ignore the part of
+; a frame already in progress when the input is connected.
+.program uart_capture
+    nop [1]
+    wait 1 pin 0
+.wrap_target
+start:
+    wait 0 pin 0
+    set x, 7 [10]
+bit:
+    in pins, 1
+    jmp x-- bit [6]
+    jmp pin good
+    irq 4 rel
+    wait 1 pin 0
+    jmp start
+good:
+    push
+.wrap
+
+; AM230x, one microsecond per tick. The host queues 39 on seeing the
+; controller's start. The wire, not an internal timer, supplies release.
+.program sensor_capture
+public timeout:
+    mov isr, null
+    pull
+    mov x, osr
+release:
+    jmp pin response
+    jmp release
+response:
+    wait 0 pin 0
+    wait 1 pin 0
+bit:
+    wait 0 pin 0
+    wait 1 pin 0 [31]
+    nop [15]
+    in pins, 1
+    jmp x-- bit
+    push
+
+; SPI observer. Selection can begin with either clock level. Require
+; a low before each rising edge. Do no transmit work on the byte boundary.
+.program spi_capture
+drop:
+    mov isr, null
+    wait 0 pin 2
+.wrap_target
+    wait 0 pin 1
+    wait 1 pin 1
+    mov x, pins         ; latch data before testing select
+    jmp pin drop        ; clocks on an unselected bus don't count
+    in x, 1
+.wrap
+
+; START means a transition from 11 to 10 (SCL, SDA). Sample both
+; lines together. Dispatch on two low bits using the default right
+; shift. Enter through slot 0 to clear X before the first sample.
+.program i2c_capture
+    jmp reset_pair
+    jmp reset_pair
+    jmp data_low
+    set x, 1
+sample:
+    mov osr, pins
+    out pc, 2
+data_low:
+    jmp !x sample
+    irq set 4
+reset_pair:
+    set x, 0
+    jmp sample
+
+; Single 24-bit magnitude/flags measurement. At 2 MHz discard a
+; partial measurement after a gap of 10 ms.
+.program caliper_capture
+.wrap_target
+public armed:
+    mov isr, null
+    set x, 23
+sample:
+    wait 0 pin 1
+    wait 1 pin 1
+    in pins, 1
+    jmp x-- sample
+    push
+.wrap
+
+; Ignore a clipped first slot. Sync only after seeing a mark followed
+; by a start. Y=2 until a break, 1 for the start code, 0 for levels.
+.program dmx_capture
+    set y, 2 [1]
+    wait 1 pin 0
+.wrap_target
+start:
+    wait 0 pin 0
+    set x, 7 [10]
+bit:
+    in pins, 1
+    jmp x-- bit [6]
+    jmp pin good
+    wait 1 pin 0
+    irq set 4
+    set y, 1
+    mov isr, null
+    jmp start
+good:
+    jmp !y level
+    mov x, isr
+    mov isr, null
+    jmp y-- which
+which:
+    jmp !y code
+skip:
+    set y, 2
+    jmp start
+code:
+    jmp !x start
+    jmp skip
+level:
+    push noblock
+.wrap
+
+; Slower SPI with a select wire. Remember which edge is pending over
+; a watchdog interruption. A stall while deselected discards a fragment.
+.program spi_guarded
+drop:
+    mov isr, null
+idle:
+    jmp pin idle
+.wrap_target
+    set y, 0
+low:
+    wait 0 pin 1
+    set y, 1
+rise:
+    wait 1 pin 1
+    mov x, pins
+    jmp pin drop
+    in x, 1
+.wrap
+public check:
+    jmp pin drop
+    jmp !y low
+    jmp rise

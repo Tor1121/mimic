@@ -1,0 +1,577 @@
+mode,profile,probability,bit_time_ppm,seed,retry,missed,recovered,result
+registered,full,0.02,-500,0,0,,,P
+registered,full,0.02,-500,1,0,,,P
+registered,full,0.02,-500,2,0,,,P
+registered,full,0.02,-500,3,0,,,P
+registered,full,0.02,-500,4,0,,,P
+registered,full,0.02,-500,5,0,,,P
+registered,full,0.02,-500,6,0,,,P
+registered,full,0.02,-500,7,0,,,P
+registered,full,0.02,0,0,0,,,P
+registered,full,0.02,0,1,0,,,P
+registered,full,0.02,0,2,0,,,P
+registered,full,0.02,0,3,0,,,P
+registered,full,0.02,0,4,0,,,P
+registered,full,0.02,0,5,0,,,P
+registered,full,0.02,0,6,0,,,P
+registered,full,0.02,0,7,0,,,P
+registered,full,0.02,500,0,0,,,P
+registered,full,0.02,500,1,0,3,,"device, two packets no ACK for SETUP"
+registered,full,0.02,500,2,0,,,P
+registered,full,0.02,500,3,0,,,P
+registered,full,0.02,500,4,0,,,P
+registered,full,0.02,500,5,0,,,P
+registered,full,0.02,500,6,0,3,,"device, two packets no ACK for SETUP"
+registered,full,0.02,500,7,0,,,P
+registered,full,0.5,-500,0,0,,,P
+registered,full,0.5,-500,1,0,,,P
+registered,full,0.5,-500,2,0,,,P
+registered,full,0.5,-500,3,0,,,P
+registered,full,0.5,-500,4,0,,,P
+registered,full,0.5,-500,5,0,,,P
+registered,full,0.5,-500,6,0,,,P
+registered,full,0.5,-500,7,0,,,P
+registered,full,0.5,0,0,0,,,P
+registered,full,0.5,0,1,0,,,P
+registered,full,0.5,0,2,0,,,P
+registered,full,0.5,0,3,0,,,P
+registered,full,0.5,0,4,0,,,P
+registered,full,0.5,0,5,0,,,P
+registered,full,0.5,0,6,0,,,P
+registered,full,0.5,0,7,0,,,P
+registered,full,0.5,500,0,0,,,P
+registered,full,0.5,500,1,0,,,P
+registered,full,0.5,500,2,0,,,P
+registered,full,0.5,500,3,0,,,P
+registered,full,0.5,500,4,0,,,P
+registered,full,0.5,500,5,0,,,P
+registered,full,0.5,500,6,0,,,P
+registered,full,0.5,500,7,0,,,P
+registered,full,0.02,-500,0,1,,,P
+registered,full,0.02,-500,1,1,,,P
+registered,full,0.02,-500,2,1,,,P
+registered,full,0.02,-500,3,1,,,P
+registered,full,0.02,-500,4,1,,,P
+registered,full,0.02,-500,5,1,,,P
+registered,full,0.02,-500,6,1,,,P
+registered,full,0.02,-500,7,1,,,P
+registered,full,0.02,0,0,1,,,P
+registered,full,0.02,0,1,1,,,P
+registered,full,0.02,0,2,1,,,P
+registered,full,0.02,0,3,1,,,P
+registered,full,0.02,0,4,1,,,P
+registered,full,0.02,0,5,1,,,P
+registered,full,0.02,0,6,1,,,P
+registered,full,0.02,0,7,1,,,P
+registered,full,0.02,500,0,1,,,P
+registered,full,0.02,500,1,1,3,3,P
+registered,full,0.02,500,2,1,,,P
+registered,full,0.02,500,3,1,,,P
+registered,full,0.02,500,4,1,,,P
+registered,full,0.02,500,5,1,,,P
+registered,full,0.02,500,6,1,3,3,P
+registered,full,0.02,500,7,1,,,P
+registered,full,0.5,-500,0,1,,,P
+registered,full,0.5,-500,1,1,,,P
+registered,full,0.5,-500,2,1,,,P
+registered,full,0.5,-500,3,1,,,P
+registered,full,0.5,-500,4,1,,,P
+registered,full,0.5,-500,5,1,,,P
+registered,full,0.5,-500,6,1,,,P
+registered,full,0.5,-500,7,1,,,P
+registered,full,0.5,0,0,1,,,P
+registered,full,0.5,0,1,1,,,P
+registered,full,0.5,0,2,1,,,P
+registered,full,0.5,0,3,1,,,P
+registered,full,0.5,0,4,1,,,P
+registered,full,0.5,0,5,1,,,P
+registered,full,0.5,0,6,1,,,P
+registered,full,0.5,0,7,1,,,P
+registered,full,0.5,500,0,1,,,P
+registered,full,0.5,500,1,1,,,P
+registered,full,0.5,500,2,1,,,P
+registered,full,0.5,500,3,1,,,P
+registered,full,0.5,500,4,1,,,P
+registered,full,0.5,500,5,1,,,P
+registered,full,0.5,500,6,1,,,P
+registered,full,0.5,500,7,1,,,P
+registered,keyboard,0.02,-500,0,0,,,P
+registered,keyboard,0.02,-500,1,0,,,P
+registered,keyboard,0.02,-500,2,0,,,P
+registered,keyboard,0.02,-500,3,0,,,P
+registered,keyboard,0.02,-500,4,0,,,P
+registered,keyboard,0.02,-500,5,0,,,P
+registered,keyboard,0.02,-500,6,0,,,P
+registered,keyboard,0.02,-500,7,0,,,P
+registered,keyboard,0.02,0,0,0,,,P
+registered,keyboard,0.02,0,1,0,,,P
+registered,keyboard,0.02,0,2,0,,,P
+registered,keyboard,0.02,0,3,0,,,P
+registered,keyboard,0.02,0,4,0,,,P
+registered,keyboard,0.02,0,5,0,,,P
+registered,keyboard,0.02,0,6,0,,,P
+registered,keyboard,0.02,0,7,0,,,P
+registered,keyboard,0.02,500,0,0,,,P
+registered,keyboard,0.02,500,1,0,3,,"device, two packets no ACK for SETUP"
+registered,keyboard,0.02,500,2,0,,,P
+registered,keyboard,0.02,500,3,0,,,P
+registered,keyboard,0.02,500,4,0,,,P
+registered,keyboard,0.02,500,5,0,,,P
+registered,keyboard,0.02,500,6,0,3,,"device, two packets no ACK for SETUP"
+registered,keyboard,0.02,500,7,0,,,P
+registered,keyboard,0.5,-500,0,0,,,P
+registered,keyboard,0.5,-500,1,0,,,P
+registered,keyboard,0.5,-500,2,0,,,P
+registered,keyboard,0.5,-500,3,0,,,P
+registered,keyboard,0.5,-500,4,0,,,P
+registered,keyboard,0.5,-500,5,0,,,P
+registered,keyboard,0.5,-500,6,0,,,P
+registered,keyboard,0.5,-500,7,0,,,P
+registered,keyboard,0.5,0,0,0,,,P
+registered,keyboard,0.5,0,1,0,,,P
+registered,keyboard,0.5,0,2,0,,,P
+registered,keyboard,0.5,0,3,0,,,P
+registered,keyboard,0.5,0,4,0,,,P
+registered,keyboard,0.5,0,5,0,,,P
+registered,keyboard,0.5,0,6,0,,,P
+registered,keyboard,0.5,0,7,0,,,P
+registered,keyboard,0.5,500,0,0,,,P
+registered,keyboard,0.5,500,1,0,,,P
+registered,keyboard,0.5,500,2,0,,,P
+registered,keyboard,0.5,500,3,0,,,P
+registered,keyboard,0.5,500,4,0,,,P
+registered,keyboard,0.5,500,5,0,,,P
+registered,keyboard,0.5,500,6,0,,,P
+registered,keyboard,0.5,500,7,0,,,P
+registered,keyboard,0.02,-500,0,1,,,P
+registered,keyboard,0.02,-500,1,1,,,P
+registered,keyboard,0.02,-500,2,1,,,P
+registered,keyboard,0.02,-500,3,1,,,P
+registered,keyboard,0.02,-500,4,1,,,P
+registered,keyboard,0.02,-500,5,1,,,P
+registered,keyboard,0.02,-500,6,1,,,P
+registered,keyboard,0.02,-500,7,1,,,P
+registered,keyboard,0.02,0,0,1,,,P
+registered,keyboard,0.02,0,1,1,,,P
+registered,keyboard,0.02,0,2,1,,,P
+registered,keyboard,0.02,0,3,1,,,P
+registered,keyboard,0.02,0,4,1,,,P
+registered,keyboard,0.02,0,5,1,,,P
+registered,keyboard,0.02,0,6,1,,,P
+registered,keyboard,0.02,0,7,1,,,P
+registered,keyboard,0.02,500,0,1,,,P
+registered,keyboard,0.02,500,1,1,3,3,P
+registered,keyboard,0.02,500,2,1,,,P
+registered,keyboard,0.02,500,3,1,,,P
+registered,keyboard,0.02,500,4,1,,,P
+registered,keyboard,0.02,500,5,1,,,P
+registered,keyboard,0.02,500,6,1,3,3,P
+registered,keyboard,0.02,500,7,1,,,P
+registered,keyboard,0.5,-500,0,1,,,P
+registered,keyboard,0.5,-500,1,1,,,P
+registered,keyboard,0.5,-500,2,1,,,P
+registered,keyboard,0.5,-500,3,1,,,P
+registered,keyboard,0.5,-500,4,1,,,P
+registered,keyboard,0.5,-500,5,1,,,P
+registered,keyboard,0.5,-500,6,1,,,P
+registered,keyboard,0.5,-500,7,1,,,P
+registered,keyboard,0.5,0,0,1,,,P
+registered,keyboard,0.5,0,1,1,,,P
+registered,keyboard,0.5,0,2,1,,,P
+registered,keyboard,0.5,0,3,1,,,P
+registered,keyboard,0.5,0,4,1,,,P
+registered,keyboard,0.5,0,5,1,,,P
+registered,keyboard,0.5,0,6,1,,,P
+registered,keyboard,0.5,0,7,1,,,P
+registered,keyboard,0.5,500,0,1,,,P
+registered,keyboard,0.5,500,1,1,,,P
+registered,keyboard,0.5,500,2,1,,,P
+registered,keyboard,0.5,500,3,1,,,P
+registered,keyboard,0.5,500,4,1,,,P
+registered,keyboard,0.5,500,5,1,,,P
+registered,keyboard,0.5,500,6,1,,,P
+registered,keyboard,0.5,500,7,1,,,P
+registered,low,0.02,-2500,0,0,,,P
+registered,low,0.02,-2500,1,0,,,P
+registered,low,0.02,-2500,2,0,,,P
+registered,low,0.02,-2500,3,0,,,P
+registered,low,0.02,-2500,4,0,,,P
+registered,low,0.02,-2500,5,0,,,P
+registered,low,0.02,-2500,6,0,,,P
+registered,low,0.02,-2500,7,0,,,P
+registered,low,0.02,0,0,0,,,P
+registered,low,0.02,0,1,0,,,P
+registered,low,0.02,0,2,0,,,P
+registered,low,0.02,0,3,0,,,P
+registered,low,0.02,0,4,0,,,P
+registered,low,0.02,0,5,0,,,P
+registered,low,0.02,0,6,0,,,P
+registered,low,0.02,0,7,0,,,P
+registered,low,0.02,2500,0,0,,,P
+registered,low,0.02,2500,1,0,,,P
+registered,low,0.02,2500,2,0,,,P
+registered,low,0.02,2500,3,0,,,P
+registered,low,0.02,2500,4,0,,,P
+registered,low,0.02,2500,5,0,,,P
+registered,low,0.02,2500,6,0,,,P
+registered,low,0.02,2500,7,0,,,P
+registered,low,0.5,-2500,0,0,,,P
+registered,low,0.5,-2500,1,0,,,P
+registered,low,0.5,-2500,2,0,,,P
+registered,low,0.5,-2500,3,0,,,P
+registered,low,0.5,-2500,4,0,,,P
+registered,low,0.5,-2500,5,0,,,P
+registered,low,0.5,-2500,6,0,,,P
+registered,low,0.5,-2500,7,0,,,P
+registered,low,0.5,0,0,0,,,P
+registered,low,0.5,0,1,0,,,P
+registered,low,0.5,0,2,0,,,P
+registered,low,0.5,0,3,0,,,P
+registered,low,0.5,0,4,0,,,P
+registered,low,0.5,0,5,0,,,P
+registered,low,0.5,0,6,0,,,P
+registered,low,0.5,0,7,0,,,P
+registered,low,0.5,2500,0,0,,,P
+registered,low,0.5,2500,1,0,,,P
+registered,low,0.5,2500,2,0,,,P
+registered,low,0.5,2500,3,0,,,P
+registered,low,0.5,2500,4,0,,,P
+registered,low,0.5,2500,5,0,,,P
+registered,low,0.5,2500,6,0,,,P
+registered,low,0.5,2500,7,0,,,P
+registered,low,0.02,-2500,0,1,,,P
+registered,low,0.02,-2500,1,1,,,P
+registered,low,0.02,-2500,2,1,,,P
+registered,low,0.02,-2500,3,1,,,P
+registered,low,0.02,-2500,4,1,,,P
+registered,low,0.02,-2500,5,1,,,P
+registered,low,0.02,-2500,6,1,,,P
+registered,low,0.02,-2500,7,1,,,P
+registered,low,0.02,0,0,1,,,P
+registered,low,0.02,0,1,1,,,P
+registered,low,0.02,0,2,1,,,P
+registered,low,0.02,0,3,1,,,P
+registered,low,0.02,0,4,1,,,P
+registered,low,0.02,0,5,1,,,P
+registered,low,0.02,0,6,1,,,P
+registered,low,0.02,0,7,1,,,P
+registered,low,0.02,2500,0,1,,,P
+registered,low,0.02,2500,1,1,,,P
+registered,low,0.02,2500,2,1,,,P
+registered,low,0.02,2500,3,1,,,P
+registered,low,0.02,2500,4,1,,,P
+registered,low,0.02,2500,5,1,,,P
+registered,low,0.02,2500,6,1,,,P
+registered,low,0.02,2500,7,1,,,P
+registered,low,0.5,-2500,0,1,,,P
+registered,low,0.5,-2500,1,1,,,P
+registered,low,0.5,-2500,2,1,,,P
+registered,low,0.5,-2500,3,1,,,P
+registered,low,0.5,-2500,4,1,,,P
+registered,low,0.5,-2500,5,1,,,P
+registered,low,0.5,-2500,6,1,,,P
+registered,low,0.5,-2500,7,1,,,P
+registered,low,0.5,0,0,1,,,P
+registered,low,0.5,0,1,1,,,P
+registered,low,0.5,0,2,1,,,P
+registered,low,0.5,0,3,1,,,P
+registered,low,0.5,0,4,1,,,P
+registered,low,0.5,0,5,1,,,P
+registered,low,0.5,0,6,1,,,P
+registered,low,0.5,0,7,1,,,P
+registered,low,0.5,2500,0,1,,,P
+registered,low,0.5,2500,1,1,,,P
+registered,low,0.5,2500,2,1,,,P
+registered,low,0.5,2500,3,1,,,P
+registered,low,0.5,2500,4,1,,,P
+registered,low,0.5,2500,5,1,,,P
+registered,low,0.5,2500,6,1,,,P
+registered,low,0.5,2500,7,1,,,P
+stock,full,0.02,-500,0,0,2 3 4 5 6 7 8 9 10 11 12,,"device, first packet data stage: None after 0 bytes"
+stock,full,0.02,-500,1,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,-500,2,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,-500,3,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,-500,4,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,-500,5,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,-500,6,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,-500,7,0,2 3 4 5 6 7 8 9 10 11 12,,"device, first packet data stage: None after 0 bytes"
+stock,full,0.02,0,0,0,2 3 4 5 6 7 8 9 10 11 12,,"device, first packet data stage: None after 0 bytes"
+stock,full,0.02,0,1,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,0,2,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,0,3,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,0,4,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,0,5,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,0,6,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,0,7,0,2 3 4 5 6 7 8 9 10 11 12,,"device, first packet data stage: None after 0 bytes"
+stock,full,0.02,500,0,0,2 3 4 5 6 7 8 9 10 11 12,,"device, first packet data stage: None after 0 bytes"
+stock,full,0.02,500,1,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,500,2,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,500,3,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,500,4,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,500,5,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,500,6,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,500,7,0,2 3 4 5 6 7 8 9 10 11 12,,"device, first packet data stage: None after 0 bytes"
+stock,full,0.5,-500,0,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,-500,1,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,-500,2,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,-500,3,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,-500,4,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,-500,5,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,-500,6,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,-500,7,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,0,0,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,0,1,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,0,2,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,0,3,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,0,4,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,0,5,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,0,6,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,0,7,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,500,0,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,500,1,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,500,2,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,500,3,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,500,4,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,500,5,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,500,6,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,500,7,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,-500,0,1,2 3 4 5 6 7 8 9 10 11 12,,"device, first packet data stage: None after 0 bytes"
+stock,full,0.02,-500,1,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,-500,2,1,1 3 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,-500,3,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,-500,4,1,1 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,-500,5,1,1 2 3 4 5 6 7 8 9 10 11 12,1,set address no ACK for SETUP
+stock,full,0.02,-500,6,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,-500,7,1,2 3 4 5 6 7 8 9 10 11 12,,"device, first packet data stage: None after 0 bytes"
+stock,full,0.02,0,0,1,2 3 4 5 6 7 8 9 10 11 12,,"device, first packet data stage: None after 0 bytes"
+stock,full,0.02,0,1,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,0,2,1,1 3 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,0,3,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,0,4,1,1 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,0,5,1,1 2 3 4 5 6 7 8 9 10 11 12,1,set address no ACK for SETUP
+stock,full,0.02,0,6,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,0,7,1,2 3 4 5 6 7 8 9 10 11 12,,"device, first packet data stage: None after 0 bytes"
+stock,full,0.02,500,0,1,2 3 4 5 6 7 8 9 10 11 12,,"device, first packet data stage: None after 0 bytes"
+stock,full,0.02,500,1,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,500,2,1,1 3 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,500,3,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,500,4,1,1 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,500,5,1,1 2 3 4 5 6 7 8 9 10 11 12,1,set address no ACK for SETUP
+stock,full,0.02,500,6,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.02,500,7,1,2 3 4 5 6 7 8 9 10 11 12,,"device, first packet data stage: None after 0 bytes"
+stock,full,0.5,-500,0,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,-500,1,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,-500,2,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,-500,3,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,-500,4,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,-500,5,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,-500,6,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,-500,7,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,0,0,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,0,1,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,0,2,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,0,3,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,0,4,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,0,5,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,0,6,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,0,7,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,500,0,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,500,1,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,500,2,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,500,3,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,500,4,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,500,5,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,500,6,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,full,0.5,500,7,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,-500,0,0,2 3 4 5 6 7 8 9 10 11 12,,"device, first packet data stage: None after 0 bytes"
+stock,keyboard,0.02,-500,1,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,-500,2,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,-500,3,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,-500,4,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,-500,5,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,-500,6,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,-500,7,0,2 3 4 5 6 7 8 9 10 11 12,,"device, first packet data stage: None after 0 bytes"
+stock,keyboard,0.02,0,0,0,2 3 4 5 6 7 8 9 10 11 12,,"device, first packet data stage: None after 0 bytes"
+stock,keyboard,0.02,0,1,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,0,2,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,0,3,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,0,4,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,0,5,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,0,6,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,0,7,0,2 3 4 5 6 7 8 9 10 11 12,,"device, first packet data stage: None after 0 bytes"
+stock,keyboard,0.02,500,0,0,2 3 4 5 6 7 8 9 10 11 12,,"device, first packet data stage: None after 0 bytes"
+stock,keyboard,0.02,500,1,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,500,2,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,500,3,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,500,4,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,500,5,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,500,6,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,500,7,0,2 3 4 5 6 7 8 9 10 11 12,,"device, first packet data stage: None after 0 bytes"
+stock,keyboard,0.5,-500,0,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,-500,1,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,-500,2,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,-500,3,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,-500,4,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,-500,5,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,-500,6,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,-500,7,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,0,0,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,0,1,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,0,2,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,0,3,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,0,4,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,0,5,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,0,6,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,0,7,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,500,0,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,500,1,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,500,2,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,500,3,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,500,4,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,500,5,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,500,6,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,500,7,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,-500,0,1,2 3 4 5 6 7 8 9 10 11 12,,"device, first packet data stage: None after 0 bytes"
+stock,keyboard,0.02,-500,1,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,-500,2,1,1 3 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,-500,3,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,-500,4,1,1 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,-500,5,1,1 2 3 4 5 6 7 8 9 10 11 12,1,set address no ACK for SETUP
+stock,keyboard,0.02,-500,6,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,-500,7,1,2 3 4 5 6 7 8 9 10 11 12,,"device, first packet data stage: None after 0 bytes"
+stock,keyboard,0.02,0,0,1,2 3 4 5 6 7 8 9 10 11 12,,"device, first packet data stage: None after 0 bytes"
+stock,keyboard,0.02,0,1,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,0,2,1,1 3 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,0,3,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,0,4,1,1 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,0,5,1,1 2 3 4 5 6 7 8 9 10 11 12,1,set address no ACK for SETUP
+stock,keyboard,0.02,0,6,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,0,7,1,2 3 4 5 6 7 8 9 10 11 12,,"device, first packet data stage: None after 0 bytes"
+stock,keyboard,0.02,500,0,1,2 3 4 5 6 7 8 9 10 11 12,,"device, first packet data stage: None after 0 bytes"
+stock,keyboard,0.02,500,1,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,500,2,1,1 3 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,500,3,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,500,4,1,1 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,500,5,1,1 2 3 4 5 6 7 8 9 10 11 12,1,set address no ACK for SETUP
+stock,keyboard,0.02,500,6,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.02,500,7,1,2 3 4 5 6 7 8 9 10 11 12,,"device, first packet data stage: None after 0 bytes"
+stock,keyboard,0.5,-500,0,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,-500,1,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,-500,2,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,-500,3,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,-500,4,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,-500,5,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,-500,6,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,-500,7,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,0,0,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,0,1,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,0,2,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,0,3,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,0,4,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,0,5,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,0,6,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,0,7,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,500,0,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,500,1,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,500,2,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,500,3,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,500,4,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,500,5,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,500,6,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,keyboard,0.5,500,7,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.02,-2500,0,0,3 4 5 7 8 9 10 12,,"device, two packets no ACK for SETUP"
+stock,low,0.02,-2500,1,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.02,-2500,2,0,2 3 4 5 6 7 8 9 10 11 12,,set address no ACK for SETUP
+stock,low,0.02,-2500,3,0,3 6 9 11 12,,"device, first packet data stage: None after 0 bytes"
+stock,low,0.02,-2500,4,0,1 5 6 7 10 12,,"device, first packet no ACK for SETUP"
+stock,low,0.02,-2500,5,0,2 3 4 5 6 7 8 9 10 11 12,,set address no ACK for SETUP
+stock,low,0.02,-2500,6,0,2 3 4 5 6 7 8 9 10 11 12,,set address no ACK for SETUP
+stock,low,0.02,-2500,7,0,2 3 4 5 6 7 8 9 10 11 12,,set address no ACK for SETUP
+stock,low,0.02,0,0,0,3 4 5 7 8 9 10 12,,"device, two packets no ACK for SETUP"
+stock,low,0.02,0,1,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.02,0,2,0,2 3 4 5 6 7 8 9 10 11 12,,set address no ACK for SETUP
+stock,low,0.02,0,3,0,3 6 9 11 12,,"device, first packet data stage: None after 0 bytes"
+stock,low,0.02,0,4,0,1 5 6 7 10 12,,"device, first packet no ACK for SETUP"
+stock,low,0.02,0,5,0,2 3 4 5 6 7 8 9 10 11 12,,set address no ACK for SETUP
+stock,low,0.02,0,6,0,2 3 4 5 6 7 8 9 10 11 12,,set address no ACK for SETUP
+stock,low,0.02,0,7,0,2 3 4 5 6 7 8 9 10 11 12,,set address no ACK for SETUP
+stock,low,0.02,2500,0,0,3 4 5 7 8 9 10 12,,"device, two packets no ACK for SETUP"
+stock,low,0.02,2500,1,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.02,2500,2,0,2 3 4 5 6 7 8 9 10 11 12,,set address no ACK for SETUP
+stock,low,0.02,2500,3,0,3 6 9 11 12,,"device, first packet data stage: None after 0 bytes"
+stock,low,0.02,2500,4,0,1 5 6 7 10 12,,"device, first packet no ACK for SETUP"
+stock,low,0.02,2500,5,0,2 3 4 5 6 7 8 9 10 11 12,,set address no ACK for SETUP
+stock,low,0.02,2500,6,0,2 3 4 5 6 7 8 9 10 11 12,,set address no ACK for SETUP
+stock,low,0.02,2500,7,0,2 3 4 5 6 7 8 9 10 11 12,,set address no ACK for SETUP
+stock,low,0.5,-2500,0,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,-2500,1,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,-2500,2,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,-2500,3,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,-2500,4,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,-2500,5,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,-2500,6,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,-2500,7,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,0,0,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,0,1,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,0,2,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,0,3,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,0,4,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,0,5,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,0,6,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,0,7,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,2500,0,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,2500,1,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,2500,2,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,2500,3,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,2500,4,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,2500,5,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,2500,6,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,2500,7,0,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.02,-2500,0,1,3 4 5 6 7 8 10 12,4 5 6 12,"device, two packets no ACK for SETUP"
+stock,low,0.02,-2500,1,1,1 3 4 5 8 9,1 9,"device, two packets no ACK for SETUP"
+stock,low,0.02,-2500,2,1,2 3 4 6 9 10 12,2 10 12,set address status stage: None
+stock,low,0.02,-2500,3,1,3 5 6 8 9 11 12,3 5,"device, first packet data stage: None after 0 bytes"
+stock,low,0.02,-2500,4,1,1 5 6 7 10 11 12,5 7 11,"device, first packet no ACK for SETUP"
+stock,low,0.02,-2500,5,1,2 3 4 5 6 7 8 9 10 11 12,,set address no ACK for SETUP
+stock,low,0.02,-2500,6,1,2 3 4 5 6 7 8 9 10 11 12,,set address no ACK for SETUP
+stock,low,0.02,-2500,7,1,2 3 4 5 11,2 3 4 5 11,device data stage: None after 16 bytes
+stock,low,0.02,0,0,1,3 4 5 6 7 8 10 12,4 5 6 12,"device, two packets no ACK for SETUP"
+stock,low,0.02,0,1,1,1 3 4 5 8 9,1 9,"device, two packets no ACK for SETUP"
+stock,low,0.02,0,2,1,2 3 4 6 9 10 12,2 10 12,set address status stage: None
+stock,low,0.02,0,3,1,3 5 6 8 9 11 12,3 5,"device, first packet data stage: None after 0 bytes"
+stock,low,0.02,0,4,1,1 5 6 7 10 11 12,5 7 11,"device, first packet no ACK for SETUP"
+stock,low,0.02,0,5,1,2 3 4 5 6 7 8 9 10 11 12,,set address no ACK for SETUP
+stock,low,0.02,0,6,1,2 3 4 5 6 7 8 9 10 11 12,,set address no ACK for SETUP
+stock,low,0.02,0,7,1,2 3 4 5 11,2 3 4 5 11,device data stage: None after 16 bytes
+stock,low,0.02,2500,0,1,3 4 5 6 7 8 10 12,4 5 6 12,"device, two packets no ACK for SETUP"
+stock,low,0.02,2500,1,1,1 3 4 5 8 9,1 9,"device, two packets no ACK for SETUP"
+stock,low,0.02,2500,2,1,2 3 4 6 9 10 12,2 10 12,set address status stage: None
+stock,low,0.02,2500,3,1,3 5 6 8 9 11 12,3 5,"device, first packet data stage: None after 0 bytes"
+stock,low,0.02,2500,4,1,1 5 6 7 10 11 12,5 7 11,"device, first packet no ACK for SETUP"
+stock,low,0.02,2500,5,1,2 3 4 5 6 7 8 9 10 11 12,,set address no ACK for SETUP
+stock,low,0.02,2500,6,1,2 3 4 5 6 7 8 9 10 11 12,,set address no ACK for SETUP
+stock,low,0.02,2500,7,1,2 3 4 5 11,2 3 4 5 11,device data stage: None after 16 bytes
+stock,low,0.5,-2500,0,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,-2500,1,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,-2500,2,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,-2500,3,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,-2500,4,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,-2500,5,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,-2500,6,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,-2500,7,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,0,0,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,0,1,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,0,2,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,0,3,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,0,4,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,0,5,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,0,6,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,0,7,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,2500,0,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,2500,1,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,2500,2,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,2500,3,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,2500,4,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,2500,5,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,2500,6,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
+stock,low,0.5,2500,7,1,1 2 3 4 5 6 7 8 9 10 11 12,,"device, first packet no ACK for SETUP"
