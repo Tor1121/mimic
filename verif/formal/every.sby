@@ -1,8 +1,10 @@
 [tasks]
 cover
 first
-restart
-delay
+restart host
+delay host
+levels side
+dirs side
 fdebug
 
 [options]
@@ -10,10 +12,12 @@ cover: mode cover
 cover: depth 4
 first: mode bmc
 first: depth 3
-restart: mode bmc
-restart: depth 3
-delay: mode bmc
-delay: depth 4
+restart: mode cover
+restart: depth 4
+delay: mode cover
+delay: depth 6
+side: mode cover
+side: depth 3
 fdebug: mode bmc
 fdebug: depth 2
 
@@ -28,13 +32,21 @@ expose mimic_sm/w:stall mimic_sm/w:div_cnt mimic_sm/w:div_frac mimic_sm/w:exec_i
 read_verilog -formal -sv reference.sv
 cover: read_verilog -formal -sv -DCOVERS compare.sv
 fdebug: read_verilog -formal -sv -DFIRST -DFDEBUG compare.sv
-restart: read_verilog -formal -sv -DRESTART_TRACE compare.sv
-delay: read_verilog -formal -sv -DDELAY_TRACE compare.sv
+restart: read_verilog -formal -sv host.sv
+delay: read_verilog -formal -sv -DDELAY_TRACE host.sv
 first: read_verilog -formal -sv -DFIRST compare.sv
-prep -top compare
+host: prep -top host
+side: read_verilog -formal -sv irq_side.sv
+dirs: chparam -set DIR 1 irq_side
+side: prep -top irq_side
+cover: prep -top compare
+first: prep -top compare
+fdebug: prep -top compare
 async2sync
 
 [files]
 ../../src/mimic_sm.v
 program/reference.sv
 program/compare.sv
+program/host.sv
+program/irq_side.sv

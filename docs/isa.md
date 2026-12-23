@@ -61,12 +61,15 @@ is opcode 000, delay 6, condition `x--` (010) and address 2:
 1. On a delay tick count down without starting a program instruction.
    Background refill still runs (step 4).
 2. Otherwise evaluate the instruction at the program counter (or a pending
-   EXEC'd instruction). Side-set is applied on every tick the instruction is
-   evaluated, including ticks on which it stalls.
+   EXEC'd instruction). Mimic applies side-set on every evaluation,
+   including stalled ticks. For `irq wait` this differs from the RP2040
+   even with the host idle. See IRQ-WAIT-SIDE below.
 3. If it stalls, the program counter does not move and it is evaluated again
    on the next tick. When it completes, load its delay except for
    `mov exec` and `out exec`. Those schedule another instruction with its
-   own delay. A host force bypasses the divider and keeps its own delay.
+   own delay. On Mimic a host force bypasses the divider, discards any
+   remaining program delay and keeps its own delay. See INJECT-DELAY in
+   [the differences table](#differences-from-the-rp2040).
    For an ordinary instruction the program counter advances (to the jump target, to `WRAP_BOTTOM` if it was at
    `WRAP_TOP`, else by one).
 4. [Background autopull](../src/mimic_sm.v#L658-L664) can refill the OSR
@@ -152,7 +155,23 @@ above as a test on the reference model.
 | Reading X, Y, ISR, OSR | by injecting instructions | `SMx_DBG_*` registers |
 | `OUT_STICKY`, `INLINE_OUT_EN`, `OUT_EN_SEL` | supported | not implemented (bits read 0) |
 | `irq prev/next`, `mov rxfifo[]` (RP2350) | n/a | not implemented. Mimic is one block and has no previous or next one. The words of `irq prev n` and `irq next n` are not no-ops, though: they act on this block's own flags by the RP2040's rule for the index (bit 4 adds the machine's number to the two low bits; bit 3 is not looked at), so `prev` reaches flag `n` itself and `next` the flag `rel` would, and `wait 1 irq prev/next n` waits on the same flags. The words of `mov rxfifo[]` (a PUSH or PULL with a non-zero index) execute as no-ops |
-| Instruction written to `SMx_INSTR` | executes immediately | executes on the next clock, whether or not the machine is enabled and whatever the divider; its delay then counts in ticks as usual |
+| Instruction written to `SMx_INSTR` (HOST-LATENCY, HOST-DELAY) | The datasheet specifies immediate execution and ignores the forced word's own delay. | The word runs on the next clock regardless of enable or divider. Its own delay then counts in ticks. |
+| Side-set during `irq wait` (IRQ-WAIT-SIDE) | In [D3Y](proved-for-every-program.md#irq-wait-side-with-the-host-idle) the first issue writes once. A lower-priority write during the wait takes effect. Ordinary `wait` repeats side-set. | Both instructions repeat side-set, including the release evaluation. A higher-numbered machine can overwrite a lower one on [levels](../verif/formal/program/irq-wait-levels.vcd) or [directions](../verif/formal/program/irq-wait-dirs.vcd). |
+| SM restart on an enabled tick (RESTART-EDGE) | Restarting either machine in two synchronized PULL loops [left their PCs different](../verif/silicon/pio_restart_edge-2026-12-22.txt). The reference cancels the issue on that clock. | The instruction still runs before the selective restart. The [trace](../verif/formal/program/restart-edge.vcd) shows the PC advancing through wrap. |
+| Forced NOP during a program delay (INJECT-DELAY) | After a NOP forced while stopped, [the next pulse still spent a tick waiting](../verif/silicon/pio_inject_delay-2026-12-22.txt). | Loading the host word clears the old delay. The [trace](../verif/formal/program/inject-delay.vcd) shows the next pulse executing the program's second NOP. |
+
+IRQ-WAIT-SIDE changes the request exactly when an `irq wait` already
+waiting for acknowledgement is evaluated with at least one enabled
+side-set data bit. A zero still counts as a write. The pad latches
+are unaffected exactly when removing the repeated writes leaves each
+winning value unchanged, counting a held bit when nobody writes.
+See [the per-bit test](proved-for-every-program.md#when-is-a-program-unaffected).
+Ordinary `wait 1 irq` repeats side-set on both Mimic and the RP2040.
+
+The [two timing probes](proved-for-every-program.md#what-the-traces-taught-us)
+used a Pico W with RP2040, `CHIP_ID 20002927`, at 125 MHz on 2026-12-22. These host operations are separate from
+`mov exec` and `out exec` issued by the program. Restarting only the divider remains
+within the uninterrupted-program proof.
 
 Reserved encodings are meant to execute as no-ops and take one tick (and
 then any delay their delay field asks for).
