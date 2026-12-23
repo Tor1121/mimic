@@ -47,14 +47,15 @@
       <form id="send">
       <fieldset disabled id="payload">
         <legend class="sr">Send two new network reports</legend>
-        <div class="row"><label for="first">Report A</label><button type="button" class="link" id="shuffle">Random bytes</button></div>
+        <div class="row"><label for="first" id="firstLabel">Report A</label><button type="button" class="link" id="shuffle">Random bytes</button></div>
         <input id="first" class="mono" type="text" spellcheck="false" autocomplete="off" value="EC FE 96 A5 39 A4 66 29" maxlength="32">
-        <label for="second">Report B</label>
+        <label for="second" id="secondLabel">Report B</label>
         <input id="second" class="mono" type="text" spellcheck="false" autocomplete="off" value="EC 23 75 E6 A0 66 2F 49" maxlength="32">
-        <label class="box"><input type="checkbox" id="fault" checked> Hide the first report ACK</label>
+        <label class="box"><input type="checkbox" id="fault" checked><span id="faultLabel">Hide the first report ACK</span></label>
         <button type="submit" class="primary">Send both reports <span aria-hidden="true">→</span></button>
       </fieldset>
       </form>
+      <button id="next" class="primary" hidden>Choose two more reports <span aria-hidden="true">→</span></button>
       <p id="error" role="alert" hidden></p>
     </section>
     <section class="card downloads">
@@ -73,10 +74,11 @@
       <p class="micro" id="plan"></p>
       <div id="polls" role="group" aria-label="Select a USB poll"></div>
       <div id="note" aria-live="polite"></div>
+      <button type="button" class="link" id="example"></button>
     </section>
     <section class="scope">
-      <div class="row"><h2>Host pin overlap</h2>
-        <div class="toggle" role="group" aria-label="Report for scope"><button id="a">A</button><button id="b">B</button></div>
+      <div class="row scopeHead"><h2>Host pin overlap</h2>
+        <div class="toggle" id="scopeButtons" role="group" aria-label="Report for scope"></div>
       </div>
       <div class="meters"><div><strong id="oe"></strong> clocks enabled together</div>
         <div><strong id="active"></strong> clocks carrying symbols together</div></div>
@@ -100,9 +102,9 @@
       <div><h3>Two independent clocks</h3>
       <p>The example is a saved pin recording. A new run starts two fresh instances of the frozen E1 RTL compiled to WebAssembly. Each has a reset synchronizer, SPI port, SRAM model and four state machines.</p>
       <p>Only the SPI drive bytes come from a recorded setup. The USB bus connects both chips. They enumerate, change programs and stop both controllers. Each prefix must match the reference pin digest before the form opens.</p></div>
-      <div><h3>Seven polls</h3>
+      <div><h3>Seven polls per pair</h3>
       <p>The device first receives a damaged UDP payload with a good Ethernet checksum. Then it gets your two reports in valid network frames. The host polls while the receiver listens. No controller forwards those bytes.</p>
-      <p>The host sends its first ACK even when the device cannot see it. The device repeats DATA0 on the next poll. The host recognizes the retry and sends a second ACK without sending another network frame.</p></div>
+      <p>You can hide one ACK. When the device repeats DATA0 the host recognizes the retry and sends another ACK without duplicating the frame. Continue for up to three pairs on the same running chips. A new report can carry the same bytes as the previous one.</p></div>
       <div><h3>What overlaps</h3>
       <p>The host gets all eight bytes and checks USB before it sends the Ethernet preamble. That preamble overlaps the USB ACK. The count for symbols excludes the network driver's initial zero and the four idle clocks at the end of USB.</p>
       <p>This is a two-state digital model with ideal sampling. It assumes constant transit time on USB and a sliced network input. It leaves analogue voltages, metastability and physical timing to separate checks.</p></div>

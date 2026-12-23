@@ -1,0 +1,6 @@
+check_send.py::test_frame[55-False]	1	226142	identical
+check_send.py::test_frame[55-True]	1	226142	identical
+check_send.py::test_frame[22-False]	1	226142	identical
+check_send.py::test_frame[22-True]	1	226142	identical
+check_send.py::test_frame[62-False]	1	226142	identical
+check_send.py::test_frame[62-True]	1	226142	identical

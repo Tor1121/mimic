@@ -64,6 +64,13 @@ const reader = (S => {
   }
   function inspect(waves, cfg, reports, lost, ps) {
     const h = waves.host, d = waves.device, zero = cfg.host_idle-10;
+    const history = waves.groups || [{reports,loss:lost,hidden:waves.hidden,details:waves.details}];
+    check(history.length>=1 && history.length<=3 && history.filter(g=>g.loss).length<=1,
+          "Unexpected group history");
+    const fresh = history.flatMap(g=>g.reports);
+    const faults = history.filter(g=>g.loss).length;
+    check(history.at(-1).reports.join()===reports.join() && history.at(-1).loss===lost,
+          "Wrong current group");
     check(h.length===cfg.host_cycles*6 && d.length===cfg.device_cycles*6,"Short trace");
     const step = (device,k) => device ? cfg.phase + (2*k-1)*(U+cfg.offset) : (2*k-1)*U;
     const units = (device,k) => (step(device,k)+U)/(2*U);
@@ -108,7 +115,8 @@ const reader = (S => {
         gaps.push((gap-delay)/(2*U),(gap+delay)/(2*U));
       }
     }
-    check(packets.length===85+Number(lost) && frames.length===2,"Unexpected packet count");
+    check(packets.length===62+23*history.length+faults && frames.length===fresh.length,
+          "Unexpected packet count");
     check(packets[61].kind==="ACK" && packets[61].off<cfg.host_cut,"USB setup incomplete");
     let n = 62;
     const take = (device,kind,value=null) => {
@@ -117,23 +125,27 @@ const reader = (S => {
       return p;
     };
     const polls = [], acks = [];
-    for (const id of [null,null,null,0,lost ? 0 : null,1,null]) {
-      const sof = 17+polls.length, retry = id===0 && acks.length===1;
-      take(false,"SOF",sof);
-      const token = take(false,"IN",139);
-      const reply = id===null ? take(true,"NAK") : take(true,"DATA"+id,reports[id]);
-      const ack = id===null ? null : take(false,"ACK");
-      const dropped = !!(lost && ack && !acks.length);
-      if (dropped) {
-        check(waves.hidden && waves.hidden[0]===ack.start && waves.hidden[1]===ack.end,"Wrong ACK lost");
+    for (const [group,g] of history.entries()) {
+      check(g.reports.length===2 && (g.loss || g.hidden===null),"Unexpected lost ACK");
+      for (const toggle of [null,null,null,0,g.loss ? 0 : null,1,null]) {
+        const sof = 17+polls.length, retry = toggle===0 && polls.length%7===4;
+        const id = toggle===null ? null : 2*group+toggle;
+        take(false,"SOF",sof);
+        const token = take(false,"IN",139);
+        const reply = id===null ? take(true,"NAK") : take(true,"DATA"+toggle,fresh[id]);
+        const ack = id===null ? null : take(false,"ACK");
+        const dropped = g.loss && toggle===0 && !retry;
+        if (dropped) {
+          check(g.hidden && g.hidden[0]===ack.start && g.hidden[1]===ack.end,"Wrong ACK lost");
+        }
+        if (ack && !retry) acks.push(ack);
+        polls.push({sof,token,reply,ack,id,retry,dropped});
       }
-      if (ack) acks.push(ack);
-      polls.push({sof,token,reply,ack,id,retry,dropped});
     }
-    check(n===packets.length && (lost || waves.hidden===null),"Extra USB transactions");
+    check(n===packets.length && acks.length===frames.length,"Extra USB transactions");
     frames.forEach((f,i) => {
-      const ack = i===0 ? acks[0] : acks.at(-1);
-      check(f.report===reports[i] && ack.k<f.start && f.start<ack.end && ack.end<f.end,
+      const ack = acks[i];
+      check(f.report===fresh[i] && ack.k<f.start && f.start<ack.end && ack.end<f.end,
             "Wrong payload or no overlap");
       f.overlap = ack.end-f.start;
       f.visible = f.overlap-5;
@@ -146,7 +158,8 @@ const reader = (S => {
         f.scope.push([oe&12 ? (out>>2)&3 : -1,oe&48 ? (out>>4)&3 : -1]);
       }
     });
-    return {frames,packets,polls,zero,inputs:waves.details,gaps:[Math.min(...gaps),Math.max(...gaps)]};
+    return {frames,packets,polls,zero,inputs:history.flatMap(g=>g.details),
+            gaps:[Math.min(...gaps),Math.max(...gaps)]};
   }
   return {inspect,usb,network};
 })(typeof module==="undefined" ? signals : require("./signals.js"));

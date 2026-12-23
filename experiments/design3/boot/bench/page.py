@@ -16,9 +16,9 @@ def inline(data):
     return json.dumps(data, ensure_ascii=True, separators=(",",":")).replace("<","\\u003c")
 
 
-def build(wasm, plan, sample):
+def build(wasm, plan, sample, stream):
     worker = "\n".join(text(n+".js") for n in ("signals","clock","decode","worker"))
-    payload = dict(model=blob(wasm),identity=digest(wasm),plan=plan,worker=worker,sample=sample)
+    payload = dict(model=blob(wasm),identity=digest(wasm),plan=plan,worker=worker,sample=sample,stream=stream)
     html = text("bench.html.in")
     for marker, data in (("STYLE",text("bench.css")),("CLIENT",text("client.js")),
                          ("BUNDLE",inline(payload))):
@@ -34,9 +34,11 @@ def main():
     parser.add_argument("out", type=Path)
     args = parser.parse_args()
     plan = inline(stimulus())
-    record = subprocess.run(["node",str(HERE/"record.cjs")],input=plan.encode(),
-                            stdout=subprocess.PIPE,check=True)
-    result = build(args.wasm.read_bytes(),plan,json.loads(record.stdout))
+    def record(file):
+        task = subprocess.run(["node",str(HERE/file)],input=plan.encode(),
+                              stdout=subprocess.PIPE,check=True)
+        return json.loads(task.stdout)
+    result = build(args.wasm.read_bytes(),plan,record("record.cjs"),record("record_stream.cjs"))
     with args.out.open("xb") as stream:
         stream.write(result)
     print(digest(result),args.out,len(result))

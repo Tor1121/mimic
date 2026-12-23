@@ -6,6 +6,13 @@ browser. The opening view is a decoded example from the
 Select poll 21. The host sees DATA0 again, acknowledges it and
 sends no second copy on Ethernet.
 
+Select **See six reports** to load the [longer recording](../stream).
+Compare USB frames 22, 27 and 28. They carry the same eight bytes.
+The toggle changes in frame 27 and the host forwards a second copy.
+The ACK does not reach the device. Frame 28 repeats the previous
+toggle. This time the host just acknowledges. The two Ethernet
+frames have identical checksums.
+
 ## Try new bytes
 
 1. Choose either device clock and a one-way USB delay. Select
@@ -25,7 +32,13 @@ sends no second copy on Ethernet.
    acknowledgment overlaps the network preamble. Its enable also
    covers a zero at the start of the network transmission and four
    idle clocks at USB release.
-4. Download the decoded packets or a PCAP of the outbound Ethernet
+4. Select **Choose two more reports**. The first box repeats
+   the previous report. Keep it to give the same bytes a new USB
+   toggle. A pair must contain two different values. The worker
+   pauses between groups and retains both running packages,
+   including the relative clock phase. It accepts three pairs per
+   cold start. You can hide one ACK across those three pairs.
+5. Download the decoded packets or a PCAP of the outbound Ethernet
    frames. You can also save the host and device pins from a live
    run. Each file expands to [six bytes per clock](../clocks).
    PCAP uses nanosecond timestamps at host enable, excluding the
@@ -83,12 +96,20 @@ node check.cjs "$work/inputs.json" "$model" "$@"
 python3 -BS page.py "$model" "$work/bench.html"
 cmp "$work/bench.html" bench.html
 python3 -B browser.py "$work/bench.html" "$work/pictures" --compare evidence/checksum
+python3 -B ../stream/web_many.py "$work/bench.html" ../stream/evidence/slower-5ns "$work/long"
 ```
 
 The [direct control](evidence/direct.json) supplies the recorded
 external inputs. [The closed loop](evidence/first.json) supplies
 only serial commands, clock settings and the new network stimuli.
 Both compare against the complete Verilog recording on both chips.
+The [other four cold starts](evidence/other.json) exercise the
+remaining three clock and cable settings and the checksum case.
+The [browser checks](evidence/browser-stream.txt) include downloads
+from a live run, as does the [three-pair test](../stream/evidence/browser.txt)
+with 132 USB packets. Both run offline at widths from 320 to 1,280
+pixels. See [the full clock and ACK comparisons](../stream) for
+the longer recordings.
 [The four decoder controls](evidence/decoder.json) use the recorded
 pins directly and do not simulate the chips. They also reject a
 damaged USB token, USB data, network preamble or Ethernet end pulse.

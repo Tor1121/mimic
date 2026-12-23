@@ -15,8 +15,14 @@
     el.textContent = t;
     return el;
   };
-  let worker,workerURL,current,raw,frame,clockX,activeIndex=0,state="idle";
+  let worker,workerURL,current,raw,frame,clockX,state="idle";
+  const reportName = i => "ABCDEF"[i];
   const periods = {slower:"+93 ppm",faster:"−77 ppm"};
+  function selected() {
+    label("period",periods[$("mode").value]);
+    label("cable",Number($("ps").value)/1000+" ns each way");
+  }
+  $("mode").onchange = $("ps").onchange = selected;
   function tableRow(target,values) {
     const row = document.createElement("tr");
     for (const value of values) row.append(node("td",value));
@@ -27,16 +33,18 @@
     Array.from($("polls").children).forEach((button,i)=>button.setAttribute("aria-pressed",String(i===index)));
     const prefix = "Frame "+p.sof+" · ";
     let note;
-    if (!p.ack) note = index===0 ?
+    if (!p.ack) note = index%7===0 ?
       "The device rejects a frame with a bad UDP checksum. It replies NAK to the host." :
       "The device has no new report. It returns NAK and Ethernet stays quiet.";
-    else if (p.retry) note = "The device repeats DATA0. The host sends another ACK and suppresses the duplicate network frame.";
+    else if (p.retry) note = "The device repeats DATA0. The host sends another ACK and suppresses the duplicate network frame. The scope shows the original send.";
     else {
-      note = "The host accepts "+p.reply.kind+" and starts Ethernet while sending ACK. "+
+      const same = p.id>0 && current.reports[p.id-1]===p.reply.value;
+      note = (same ? "The bytes repeat but the USB toggle changed. The host sends a new Ethernet frame. " :
+        "The host accepts "+p.reply.kind+" and starts Ethernet while sending ACK. ")+
         (p.dropped ? "The ACK is hidden from the device." : "The ACK reaches the device.");
       choose(p.id);
     }
-    if (p.retry) choose(0);
+    if (p.retry) choose(p.id);
     label("note",prefix+note);
   }
   function plot() {
@@ -91,11 +99,9 @@
     point();
   }
   function choose(index) {
-    activeIndex = index;
     frame = current.result.frames[index];
-    const tag = index ? "B" : "A";
-    $("a").setAttribute("aria-pressed",String(!index));
-    $("b").setAttribute("aria-pressed",String(!!index));
+    const tag = reportName(index);
+    Array.from($("scopeButtons").children).forEach((b,i) => b.setAttribute("aria-pressed",String(i===index)));
     label("oe",frame.overlap);
     label("active",frame.visible);
     $("cursor").max = frame.scope.length-1;
@@ -109,17 +115,19 @@
     raw = arrays;
     const r = data.result, fresh = r.frames.length, retries = r.polls.filter(p=>p.retry).length;
     const cfg = config[data.mode].config;
-    label("period",periods[data.mode]);
-    label("cable",data.ps/1000+" ns each way");
+    selected();
     label("badge",data.recorded ? "Recorded example" : "Live run complete");
     $("badge").className = data.recorded ? "" : "live";
-    label("summary","2 reports, "+retries+" "+(retries===1?"retry":"retries")+", "+fresh+" Ethernet frames");
+    show("example",data.recorded);
+    label("example",data===bundle.sample ? "See six reports, including repeated bytes →" : "Return to the two-report example");
+    label("summary",fresh+" reports, "+retries+" "+(retries===1?"retry":"retries")+", "+fresh+" Ethernet frames");
+    const drop = r.polls.find(p=>p.dropped);
     label("plan",periods[data.mode]+" · "+data.ps/1000+" ns each way · "+r.packets.length+
-      " USB packets · "+(data.loss?"First ACK hidden":"All ACKs delivered"));
+      " USB packets · "+(drop?"ACK hidden in frame "+drop.sof:"All ACKs delivered"));
     $("polls").replaceChildren();
     r.polls.forEach((p,i) => {
       const el = document.createElement("button");
-      const title = p.retry ? "Retry" : p.id===null ? "NAK" : p.id===0 ? "A" : "B";
+      const title = p.retry ? "Retry" : p.id===null ? "NAK" : reportName(p.id);
       el.append(node("small",p.sof),document.createTextNode(title));
       el.className = p.retry ? "repeat" : p.ack ? "fresh" : "";
       el.setAttribute("aria-label","Frame "+p.sof+" "+title);
@@ -127,22 +135,33 @@
       $("polls").append(el);
     });
     $("body").replaceChildren();
-    r.frames.forEach((f,i)=>tableRow($("body"),["DATA"+i,display(f.report),f.fcs.toUpperCase()]));
-    label("verify","Both Ethernet frames passed IPv4, UDP and FCS checks. Both SPI ports stayed idle during all seven polls.");
+    $("scopeButtons").replaceChildren();
+    r.frames.forEach((f,i)=>{
+      tableRow($("body"),[reportName(i)+" · DATA"+(i%2),display(f.report),f.fcs.toUpperCase()]);
+      const button = node("button",reportName(i));
+      button.id = reportName(i).toLowerCase();
+      button.onclick = ()=>choose(i);
+      $("scopeButtons").append(button);
+    });
+    label("verify","Every Ethernet frame passed IPv4, UDP and FCS checks. Both SPI ports stayed idle during all "+r.polls.length+" polls.");
     $("log").replaceChildren();
     for(const p of r.packets) tableRow($("log"),[fmt(Math.round(p.at)),p.device?"Device":"Host",p.kind,
       p.value===null ? "—" : p.value==="" ? "empty" : p.value]);
     $("hashes").replaceChildren();
-    for (const [k,v] of [["Model",bundle.identity],["Host · "+fmt(cfg.host_cycles)+" clocks",data.hashes.host],
-                         ["Device · "+fmt(cfg.device_cycles)+" clocks",data.hashes.device]]) {
+    const count = name => fmt(arrays ? arrays[name].length/6 : data.counts?.[name] ?? cfg[name+"_cycles"]);
+    for (const [k,v] of [["Model",bundle.identity],["Host · "+count("host")+" clocks",data.hashes.host],
+                         ["Device · "+count("device")+" clocks",data.hashes.device]]) {
       $("hashes").append(node("p",k+" · SHA-256"),node("code",v));
     }
     show("device",!!arrays);
     show("host",!!arrays);
     label("downloadNote",arrays ? "Six bytes per local clock, compressed without loss." :
                                  "Run the chips to save both raw pin traces.");
-    pickPoll(3);
+    pickPoll(data===bundle.stream ? 10 : r.polls.length-4);
   }
+  $("example").onclick = () => {
+    if (current.recorded) render(current===bundle.sample ? bundle.stream : bundle.sample);
+  };
 
   function download(content,filename,type) {
     const url = URL.createObjectURL(new Blob([content],{type}));
@@ -175,8 +194,6 @@
     download(await new Response(stream).arrayBuffer(),side+".bin.gz","application/gzip");
   };
   $("details").onclick = () => { $("about").focus(); $("about").scrollIntoView(); };
-  $("a").onclick = ()=>choose(0);
-  $("b").onclick = ()=>choose(1);
   $("shuffle").onclick = () => {
     for (const name of ["first","second"])
       $(name).value = Array.from(crypto.getRandomValues(new Uint8Array(8)),
@@ -201,8 +218,13 @@
     state = "idle";
     for (const key of ["mode","ps"]) disabled(key,false);
     disabled("payload",true);
+    disabled("fault",false);
+    label("firstLabel","Report A");
+    label("secondLabel","Report B");
+    label("faultLabel","Hide the first report ACK");
     $("send").className = "";
     show("start",true);
+    show("next",false);
     show("reset",false);
     show("track",false);
     show("error",false);
@@ -212,7 +234,7 @@
   function receive({data:msg}) {
     if (msg.stage==="progress") {
       $("progress").value = msg.fraction;
-      label("counts",fmt(msg.h)+" host clocks");
+      label("counts",fmt(msg.h)+" host clocks · "+Math.floor(msg.fraction*100)+"%");
       const phase = state==="sending" ? "Sending and checking reports…" :
         msg.d>config[$("mode").value].config.switch ? "Switching the device program…" :
         msg.h>1520000 ? "Reading USB descriptors…" :
@@ -224,11 +246,15 @@
       disabled("payload",false);
       $("first").focus({preventScroll:true});
     } else if (msg.stage==="done") {
-      stop();
-      state = "done";
+      const more = msg.data.reports.length<6;
+      if (!more) stop();
+      state = more ? "between" : "done";
       render(msg.data,msg.arrays);
       show("track",false);
-      label("status","Verified both reports. Reset to start again.");
+      show("next",more);
+      $("send").className = "";
+      label("status",more ? "Verified. Both chips can continue without reset or SPI." :
+            "Six reports verified in one run. Reset to start again.");
       if (innerWidth<=790) $("resultTitle").scrollIntoView({block:"start"});
     } else error(msg.message || "Unexpected response from simulation.");
   }
@@ -252,9 +278,25 @@
     } catch(e) { error(e.message); }
   };
   $("reset").onclick = reset;
+  $("next").onclick = () => {
+    if (state!=="between") return;
+    state = "again";
+    show("next",false);
+    label("firstLabel","Report "+reportName(current.reports.length));
+    label("secondLabel","Report "+reportName(current.reports.length+1));
+    $("first").value = display(current.reports.at(-1));
+    $("second").value = display(current.reports.at(-2));
+    $("fault").checked = false;
+    disabled("fault",current.loss);
+    label("faultLabel",current.loss ? "ACK fault already used" : "Hide the first ACK of this pair");
+    disabled("payload",false);
+    label("status","The last report is repeated below. Keep it to test a new USB toggle with identical bytes, or enter new data.");
+    $("first").focus({preventScroll:true});
+  };
   $("send").onsubmit = event => {
     event.preventDefault();
-    if (state!=="ready") return;
+    if (state!=="ready" && state!=="again") return;
+    const action = state==="ready" ? "send" : "more";
     const reports = ["first","second"].map(k=>clean($(k).value));
     if (reports[0]===reports[1] || !reports.every(r=>/^[a-f0-9]{16}$/.test(r))) {
       label("error","Choose two different reports with 16 hex digits each.");
@@ -265,9 +307,10 @@
     state = "sending";
     $("send").className="sending";
     disabled("payload",true);
+    show("track",true);
     $("progress").value=0;
     label("status","Sending and checking reports…");
-    worker.postMessage({action:"send",reports,loss:$("fault").checked});
+    worker.postMessage({action,reports,loss:$("fault").checked});
   };
   new ResizeObserver(()=>{ if (frame) plot(); }).observe($("wave"));
   reset();

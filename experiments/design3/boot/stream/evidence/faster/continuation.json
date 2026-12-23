@@ -1,0 +1,39 @@
+{
+  "following": [
+    {
+      "slots": [
+        2222528,
+        2318535,
+        2450745
+      ],
+      "armed": 2181325,
+      "lost_ack": false,
+      "host_cycles": 2517157,
+      "device_cycles": 2517351,
+      "gpio6": "d135c01973ccdda6d96bdd0236aa628e7ef2910a43ef5e631c70aa32e8e45e76",
+      "reports": [
+        "ffffffffffffffff",
+        "0123456789abcdef"
+      ]
+    },
+    {
+      "slots": [
+        2558554,
+        2654561,
+        2786771
+      ],
+      "armed": 2517351,
+      "lost_ack": false,
+      "host_cycles": 2853157,
+      "device_cycles": 2853376,
+      "gpio6": "ac82e636ab6a91667b8b11ba47d0af1410563ad6a1d52b5f31e3345710291e8a",
+      "reports": [
+        "0123456789abcdef",
+        "00ff471180420f2a"
+      ]
+    }
+  ],
+  "runner": "50f852e86d768e52fee4e8af8264a30049e36fa71d0db0a0b63372fd503845f0",
+  "host": "1323c9aa6d0e66687a509deb9b1f26167097721a59ff6d1374d8623f907f844e",
+  "device": "269d11163229f8bd5805ce626179374fd87cad929f52e49a1adeef90bbae8fde"
+}

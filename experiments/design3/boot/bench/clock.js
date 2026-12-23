@@ -114,6 +114,21 @@ const bench = (S => {
     return hidden;
   }
 
+  // Convert later USB frame numbers to the device's own falling-edge
+  // schedule. The phase never restarts. The host may be mid-cycle.
+  function windowFor(cfg,index) {
+    check(Number.isInteger(index) && index>=0 && index<3,"Group index");
+    const period = U+cfg.offset;
+    const falling = t => Math.ceil((2*U*t-cfg.phase)/(2*period));
+    const first = cfg.host_idle-10 + (29+7*index)*48000+12;
+    const device_cycles = falling(first+6*48000+6600);
+    const last = cfg.phase+(2*device_cycles-1)*period;
+    const host_cycles = 1+Math.floor((last-U)/(2*U));
+    const slots = [first-200,first+96000-200,first+240000-12000].map(falling);
+    const armed = index ? falling(first-48000+6600) : cfg.armed;
+    return {...cfg,host_cycles,device_cycles,slots,armed};
+  }
+
   async function start(model, setup, mode, ps, progress=()=>{}) {
     check((mode==="slower" || mode==="faster") && (ps===5000 || ps===0), "Clock or delay");
     const plan = setup[mode], cfg = plan.config;
@@ -131,16 +146,37 @@ const bench = (S => {
       check(prefix[p.name]===plan.prefix[ps][p.name], p.name+" boot differs from reference");
     }
     const jitter = setup.jitter.map(unpack);
-    let used = false;
-    return {prefix, run(reports,loss,tick=()=>{}) {
-      check(!used && typeof loss==="boolean", "Reset before the next pair");
-      const {rx,details} = S.inputs(cfg,reports,jitter);
-      used = true;
-      const hidden = advance(host,device,cfg.device_cycles,tick,loss,rx);
-      check(host.count===cfg.host_cycles, "Host clock count");
-      return {host:host.capture,device:device.capture,details,hidden,rx};
-    }};
+    const groups = [];
+    function next(reports,loss,tick) {
+      check(typeof loss==="boolean" && !(loss && groups.some(x=>x.loss)), "One ACK fault per run");
+      const window = windowFor(cfg,groups.length);
+      check(device.count===window.armed && host.level===NONE && device.level===NONE,
+            "Unexpected drive or gap between groups");
+      const {rx,details} = S.inputs(window,reports,jitter);
+      for (const side of [host,device]) {
+        const end = 6*window[side.name+"_cycles"];
+        if (side.capture.length!==end) {
+          check(side.count*6===side.capture.length && end>side.capture.length, "Pin recording length");
+          const full = new Uint8Array(end);
+          full.set(side.capture);
+          side.capture = full;
+        }
+      }
+      const hidden = advance(host,device,window.device_cycles,tick,loss,rx);
+      check(host.count===window.host_cycles, "Host clock count");
+      groups.push({reports:[...reports],loss,details,hidden});
+      return {host:host.capture,device:device.capture,details,hidden,rx,window,groups:groups.slice()};
+    }
+    return {prefix,
+      run(reports,loss,tick=()=>{}) {
+        check(!groups.length,"Reset before the next pair");
+        return next(reports,loss,tick);
+      },
+      more(reports,loss,tick=()=>{}) {
+        check(groups.length>0 && groups.length<3,"No next group");
+        return next(reports,loss,tick);
+      }};
   }
-  return {digest,unpack,decompress,start};
+  return {digest,unpack,decompress,start,windowFor};
 })(typeof module==="undefined" ? signals : require("./signals.js"));
 if (typeof module!=="undefined") module.exports = bench;

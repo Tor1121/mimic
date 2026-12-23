@@ -2,7 +2,7 @@
 // The worker has only stimulus inputs and the compiled package. It never
 // receives the example recording, the reference outputs or a memory image.
 "use strict";
-let state = "off", board, cfg, mode, ps, hashes;
+let state = "off", board, mode, ps, hashes;
 const notify = (stage, data={}) => postMessage({stage,...data});
 const progress = (h,d,fraction) => notify("progress",{h,d,fraction});
 self.onmessage = async event => {
@@ -13,21 +13,27 @@ self.onmessage = async event => {
       mode = message.mode;
       ps = message.ps;
       const data = JSON.parse(message.plan);
+      const cfg = data[mode].config;
       const wasm = await bench.decompress(message.model);
       if (await bench.digest(wasm)!==message.identity) throw Error("Model checksum failed");
-      cfg = data[mode].config;
       board = await bench.start(wasm,data,mode,ps,progress);
       state = "ready";
       notify("ready",{prefix:board.prefix,h:cfg.host_cut,d:cfg.armed});
-    } else if (state==="ready" && message.action==="send") {
+    } else if ((state==="ready" && message.action==="send") ||
+               (state==="between" && message.action==="more")) {
       state = "sending";
       const {reports,loss} = message;
-      const waves = board.run(reports,loss,progress);
-      const result = reader.inspect(waves,cfg,reports,loss,ps);
+      const execute = message.action==="send" ? board.run : board.more;
+      const waves = execute(reports,loss,progress);
+      const result = reader.inspect(waves,waves.window,reports,loss,ps);
       hashes = {host:await bench.digest(waves.host),device:await bench.digest(waves.device)};
-      state = "done";
-      const data = {mode,ps,loss,reports,recorded:false,hashes,result};
-      const arrays = {host:waves.host,device:waves.device};
+      state = waves.groups.length===3 ? "done" : "between";
+      const data = {mode,ps,loss:waves.groups.some(g=>g.loss),reports:waves.groups.flatMap(g=>g.reports),
+                    recorded:false,hashes,result};
+      // Keep the original recording until the next choice. The simulation
+      // retains both package instances, their pin states and clock phases.
+      const arrays = state==="between" ? {host:waves.host.slice(),device:waves.device.slice()} :
+                                         {host:waves.host,device:waves.device};
       postMessage({stage:"done",data,arrays},[arrays.host.buffer,arrays.device.buffer]);
     } else throw Error("Clock sequence out of order");
   } catch(error) {

@@ -1,0 +1,65 @@
+{
+  "host_idle": 494555,
+  "events": [
+    [
+      496942,
+      "RESET",
+      ""
+    ],
+    [
+      1557724,
+      "SETUP",
+      "8006000100001200"
+    ],
+    [
+      1597629,
+      "OUT",
+      ""
+    ],
+    [
+      1607208,
+      "SETUP",
+      "00050b0000000000"
+    ],
+    [
+      1749665,
+      "SETUP",
+      "8006000200001900"
+    ],
+    [
+      1811497,
+      "OUT",
+      ""
+    ],
+    [
+      1845938,
+      "SETUP",
+      "0009010000000000"
+    ]
+  ],
+  "polls": 827,
+  "poll_gap": 0,
+  "offset": -77,
+  "phase": 1449331,
+  "switch": 1850704,
+  "armed": 1882386,
+  "slots": [
+    1886502,
+    1982509,
+    2114720
+  ],
+  "lost_ack": true,
+  "host_cycles": 2181157,
+  "device_cycles": 2181325,
+  "gpio6": "28851ac2e580ec869e6518f92de25c3d9bf48ca7b40d3209c961e9a408715519",
+  "reports": [
+    "00017f80ff4bd25a",
+    "ffffffffffffffff"
+  ],
+  "host": "4cc82b4206323a842f3a2f66a4666fbc4ad58ef3afbab2cbb4f57bf4542ad076",
+  "device": "73747174c70946087acd6a0f520fd4846a3f4ec2a08968464b7962bbeeba8f26",
+  "binary": "819f909c24eee29f727fb32024d3990d25382924b8b5d96ab6264b0aaf6f4beb",
+  "source": "4a5f4e39bb12ee9c1d149374b3a181bddfb02af4b7a2d37ce0bc0839d8895658",
+  "delay_ps": 5000,
+  "accesses": 4430
+}

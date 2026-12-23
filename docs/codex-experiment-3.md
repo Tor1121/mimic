@@ -5794,3 +5794,319 @@ to records including all the earlier control transfers. At
 34,038,918–39,860,762 against 24,309,314–41,717,174.
 Include control traffic in its interval checks as well.
 The existing clock and packet readers stay unchanged.
+
+#### 03:23 UTC · Power on the older C2 reserve, 3.1.0rc1 only
+
+The previously running [355 ps reserve](../experiments/design3/layout/hold-355-rc1.json)
+on the C2 48% start passed its
+[IR step](../experiments/design3/layout/hold-355-rc1.rpt). Both
+networks were connected. At nominal voltage and temperature the
+[unrounded report](../experiments/design3/layout/hold-355-rc1-rails.json)
+gives 0.193335 mV worst drop on VPWR and 0.178725 mV on VGND.
+The earlier flow's check-only library is still part of that run.
+Stream-out started. No final qualification credit.
+
+#### 03:23 UTC · Other ACK choice on the slower clock
+
+The continuous reader's four tests passed after restoring the
+startup turnaround intervals. The new +93 ppm, zero-delay
+[control](../experiments/design3/boot/stream/evidence/slower)
+delivered both ACKs, sent 85 USB packets, and kept both Ethernet
+frames byte-for-byte at the same times as the 86-packet trial.
+No output or input bit outside USB changed. Started the
+complementary checks at both delays and both period offsets.
+The first edit to introduce the next group failed in the patch
+tool because two operations targeted worker.js. Combined them
+before applying, with no partial file change.
+
+#### 03:31 UTC · First six-report capture and verification plan
+
+The slower peripheral with a 5 ns cable ran through 2,853,199 host
+and 2,852,934 device clocks without another SPI command. The first
+seven polls passed the original reader. Its reported margins were
+4,296 clocks before network input and 1,670 before the next control
+deadline. A separate count found 133 drives including reset. The
+longer reader is checking those against all 21 polls. The 23 new
+paired ACK controls passed.
+
+The first multi-pair page reproduced byte for byte, but review
+found a missing local configuration variable in the worker's
+ready message. Restored the local binding and made a short
+[worker test](../experiments/design3/boot/stream/worker_test.cjs)
+with tiny fixtures for setup, three snapshot transfers, bad
+commands and a damaged checksum. This passed. The corrected
+221,335-byte page built twice with SHA-256
+`4b01339a65dce89751d8e9752828ff5c8f052141a00e9aac5c9d237f165675f0`.
+Hold publication for the real browser tests. An attempt to lower
+the CPU priority of the old B1 detailed router failed with
+`Operation not permitted`. Left its scheduling unchanged.
+
+While the one pilot runs, rank verification work in this order.
+
+1. Reopen the four downloaded ZIPs per ordinary placement in a
+   temporary directory. Give a reviewer one command to reconstruct
+   the exact chip, compare every source and view used to measure a
+   change, and read its original power, extraction, port and timing
+   evidence. Use the existing digest, restoration, hold and matched
+   route readers. This costs one placement's disk space at a time
+   and lets two placements be compared on a small computer. It
+   starts no layout and gives no qualification credit.
+2. Keep a separate archive list for the twelve post-layout checks.
+   Use the actual files to recompute the placement certificate and
+   compare that to the original four-archive result. Do this after
+   the pilot review. All numerical gates stay unchanged.
+
+#### 03:36 UTC · Same bytes, different USB toggles
+
+The longer reader accepted all 132 packets from the previous run
+and found six Ethernet frames, all valid. The payload
+`ec2375e6a0662f49` arrived on DATA1, DATA0 and a retry of DATA0.
+USB frames 22 and 27 produced Ethernet transmissions. Frame 28 did
+not. The two network frames carrying that payload shared FCS bytes
+`7f93f7cf`. A zero payload also made it across twice in succession,
+in frames 29 and 34. The first two ACKs overlapped Ethernet enable
+for 63 clocks, the other four fresh ACKs for 62. The browser's
+decoder running on the recorded pins agreed at all three group
+boundaries. The original browser wrapper then confirmed the error
+in the superseded page, `AssertionError: cfg is not defined`.
+Both corrected full-browser runs are under way.
+
+With the faster peripheral and a 5 ns cable, hiding one ACK
+produced 86 USB packets and two output frames. The first network
+input came 4,116 clocks after the switch, and the control margin
+was 1,478 clocks. The first complete ACK comparison at +93 ppm,
+zero delay found the first changed device input at rising edge
+2,031,302 and host input at rising edge 2,079,075.
+
+All 79 checks of the new placement comparison, archive reader and
+matching rules passed. A preparation-only replay is checking
+whether rebuilding in a temporary clone leaves the original Git
+worktree list alone. This test starts no placement.
+
+#### 03:38 UTC · What a reviewer can see before boot
+
+The first temporary restoration rebuilt the right E1 tree and
+inputs. Its wrapper failed on a text diff of two Git worktree
+lists. Different Git binaries used one extra space on each line.
+All 36 paths and all whitespace-separated fields matched. Recheck
+with the same Git executable and its machine-readable output.
+
+Rank the next two page changes before rebuilding.
+
+1. Give direct access to the six-report recording. A reviewer can
+   see the same payload accepted twice and the retry suppressed
+   without waiting for a cold simulation. Cost is an extra decoded
+   example and a second check of the PCAP and packet downloads.
+   Keep the worker unaware of both recordings.
+2. A phone screenshot of the ready state showed the +93 ppm
+   example above the live −77 ppm selection. Show the selected
+   settings on the chip diagram and label the recording with its
+   own clock and delay. Both remain testable while boot runs.
+   These changes need no chip or program changes.
+
+#### 03:45 UTC · New comparison and ranked program work
+
+* Rechecked the refs without updating any branch or tag. The annotated
+  tag still peels to `773f7fb7`. From the comparison's `6034bc5c`
+  through `d369219d`, main gained 12 commits. The `src` tree is still
+  `63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb` and the host library
+  did not change. The new deadline test is blob `30b986e8`, the
+  exact file already run on E1 and C2. The temporary dev4 build
+  passed on repeat with byte-identical worktree lists. This only
+  prepared the inputs.
+* The second long recording delivered six frames from 132 packets
+  over 2,853,157 host and 2,853,376 peripheral clocks. Both new
+  six-report recordings passed the independent browser decoder at
+  each of three boundaries. The new clock checker regenerated the
+  GPIO stimulus for eight combinations and the checksum trial.
+  The first multi-group browser check incorrectly accepted the
+  example's two table rows before the live badge appeared, then
+  stopped with `AssertionError` on the next-group button. The
+  corrected wait requires the live badge as well as the row count.
+  The 260,773-byte page rebuilt identically, SHA-256
+  `26a06869fce0f356f1bbda125c71284854219c8cdc63409be3b0c6ae6abc98a5`.
+  Both recorded examples and their packet downloads passed.
+* **Layout priority is unchanged.** The following is a separate
+  experiment after the published fourth round. The registered
+  PXX1 outcome stays **not done**. The original four file hashes
+  matched. The missing 256-entry table is in `radio/src/crc.h`
+  at the same public revision `794b55ea`, SHA-256
+  `4c2d71be4cc63a0fd9560270c896afa166eb188289b49dce9dd0cfe62917829a`.
+  Use that additional wire reference openly. Do not use the
+  decoder implementation as a specification or change the tests.
+
+1. Drive a complete normal eight-channel frame from a live 16-byte
+   input after the host has left. The observer sees the chip derive
+   the check, insert zeros and choose each 16 or 24 µs pulse interval
+   on its own. Budget three machines, one 512-halfword table,
+   the shared CRC unit, one FIFO link and one line coder. Compute
+   each nibble's contribution by position. Accumulate the XOR by
+   shifting whole 16-bit words with polynomial 1. No precomputed
+   frames. At first use IDs 55, 22 and 62, eight centre values of
+   1024 and zero flags. Check pad timing directly and with the
+   original independent decoder. A changed PIO word must spoil or
+   change the reading. Keep all failures.
+2. Connect a separate E1 receiver, recover messages from pulse
+   widths and identify bad data. Budget one to three machines on
+   the other package. Deliver actual transmitter captures without
+   retiming, including a damaged case. No layout or RTL changes.
+3. If useful, run the successful new 4B programs unchanged in
+   model and RTL with options off. This measures compatibility
+   only. It cannot give another blind result or change an earlier
+   verdict.
+
+#### 03:50 UTC · First pulse implementation
+
+The [transmitter](../experiments/design3/pulse/tx/send.pio) uses
+18, 23 and 22 instructions. Generated the reflected byte terms and
+compared every entry against the pinned header. All 256 matched.
+The first assembly stopped at line 56 with
+`'one' cannot be used as a label: it is one of the assembler's own words`.
+Renamed that label. The first program then waited at PCs 10 and 9
+even after the input sequence. With internal loopback, input pads
+read as pulled high. Removed that setting and fed back only pads
+with their output enable asserted. The first two machines waited
+at PCs 2 and 7 for the first rising strobe, took all 32 nibbles
+and reached the check handoff. The output machine started pulsing.
+No CRC or timing verdict yet. A separate receiver will measure
+the pulses and use a 256-word table with the byte recurrence.
+
+Use one PIO mutation for the bad case. Pack the nibble countdown
+instead of the data on the pins, leaving the independent check
+calculation untouched. This should give `fedcba9876543210` twice
+and the old frame check. The first draft considered lengthening
+one low interval. Dropped that idea before any decoder run, since
+a receiver can still classify an imperfect pulse correctly.
+
+The temporary [readback](../experiments/design3/layout/reopen.py)
+staged the full E1 input with the intended dev4 identity a second
+time. All original worktree records matched exactly in machine
+format. Still waiting for the first route's own four ZIPs.
+
+#### 03:52 UTC · Receiver and package plan
+
+The independent receiver design uses three machines on a second
+chip. Measure low widths, recognize flags and stuffing, then check
+the bytes without the transmitter's position table. The 256
+generated entries again matched the pinned source. A label named
+`one` caused a separate assembly error at line 80. Renaming it
+gave programs of 22, 32 and 28 words, plus six setup instructions.
+An ID 55 model and RTL run started.
+
+The original adapter built with preprocessor warnings for
+`_POSIX_C_SOURCE`. It returned `Loaded pxx1 (1 channels)` at the
+specified decoder revision. No annotation has been treated as a
+pass. The first six transmission replays are running.
+
+1. Before expanding the list of messages, show the entire transaction
+   through package SPI, followed by external data with chip select
+   held high. Reuse the compiled frozen package. No simulated host
+   can access a register directly. Check input direction, raw pin
+   feedback and all pulse widths from startup. The first three
+   transmissions must match the core recordings when aligned at
+   the first falling edge.
+2. Once those agree, use a single boot for IDs 1 to 63 at 9 ms
+   intervals with changing channel values. This costs about
+   27 million package clocks. Require exact intervals on every
+   frame, including a check byte ending with a stuffed zero. Read
+   every unedited record with the separate decoder. This is
+   simulated digital traffic. No radio hardware is present.
+
+#### 03:58 UTC · Repeated values, with and without a retry
+
+Both extended runs match from reset in the independently compiled
+packages. Compared all six pin bytes for 5,706,133 clocks across
+the two chips at +93 ppm and 5 ns, then 5,706,533 at −77 ppm and
+0 ns. Each case delivered six network frames, each 3,088 clocks
+long, through 21 USB polls. No controller activity during the
+polls. The four remaining earlier cold starts also matched
+their pin records, including the zero UDP checksum example.
+The [bench](../experiments/design3/boot/bench) rebuilt identically
+at 260,773 bytes, SHA-256
+`26a06869fce0f356f1bbda125c71284854219c8cdc63409be3b0c6ae6abc98a5`.
+Both browser tests passed offline. One verified the checksum case.
+The other tested six live reports, saved both pin traces and
+checked the packet logs and PCAPs after each pair. Both tested
+320, 390, 800 and 1,280 pixel widths. The long example is available
+without waiting for simulation. The three pairs share one reset
+and one setup. [Frames 22, 27 and 28](../experiments/design3/boot/stream)
+show the effect of the toggle on identical bytes.
+
+#### 03:58 UTC · A second end for the pulse line
+
+The first received ID 55 gave check BCA9 and residue zero in the
+model. That first invocation returned no replay log. Require the
+recorder explicitly on the repeat. Transmit ID 55 matched RTL
+in 226,142 clocks, as did its altered program. The external
+decoder read 55 with eight centred channels and BCA9, then 254
+with different channels and the old BCA9. It prints the check
+but does not prove validity. The independent reader computes it.
+The frozen package linked to the pulse probe. Started the first
+serial setup and three messages.
+
+1. Feed actual unmodified pulse intervals from the transmitter
+   to the receiving package. After programming it once, read five
+   words and diagnostics and rearm during the 9 ms interval.
+   Budget 12 reads and 7 writes, 5,796 system clocks. Require no
+   SPI transfer during any pulse. Check a good and a changed
+   capture before the long series.
+2. If a short rearm fails, try a complete setup within the idle
+   gap, recording the extra service cost. Reserve a fresh reset
+   per record for diagnosis only.
+
+#### 04:02 UTC · The bit between a check and the closing flag
+
+One package boot, 648 transactions and 1,508,236 clocks. Final
+controller transfer ends at clock 211,468 including the deselect
+interval. Every bit from first falling edge through last high
+agrees with all three clean core captures. Input strobes start at
+212,236 and the first low starts 2,258 clocks after the first
+strobe slot begins. Starts stay 432,000 clocks apart. All 512
+halfwords decoded from the actual SPI data match the isolated
+nibble contributions. IDs 55, 22 and 62 carry BCA9, 2578 and BDDF.
+
+The native reader printed all three IDs, all 24 channels and all
+three checks. For 62 it also printed `Header error` and 3F. Keep
+this result. The check BDDF ends in five ones. The transport
+definition adds a zero immediately after the fifth, including at
+the end of the check, and then a raw 7E. The first 0 is pulse
+153, from clock 132,032 to 132,800 in the core record. Treating it
+as part of the flag gives 00111111. The independent pad reader
+takes it as stuffing and sees 01111110. A single last pulse with
+no following edge does not get a separate annotation. Do not
+change the wire to silence the annotation.
+
+Proceed with the previously ranked sweep. ID 1 includes values 1
+and 2046. ID 2 repeats 2046 eight times. The last ID ends in E79F
+to test this same boundary. Check the entire continuous record
+with both readers. Group any other annotation misses by their
+measured cause. Also require an independent receiver to reject
+the same boundary with the stuffed bit missing. No change to E1.
+
+#### 04:07 UTC · Pulse checks and negative controls
+
+The [six recordings](../experiments/design3/pulse/tx/evidence/core)
+all replayed exactly between the model and RTL. That covers
+1,356,852 clocks. A second package reset and serial upload also
+matched the three altered recordings, giving six comparisons
+between actual package pins and core pulses. Only command 577
+changed, at sample 192,012. Its three transmitted bytes were
+`90 04 40` in the original and `90 44 40` in the altered run.
+Same clock, reply and input data. The external reader gave
+model 254 on each altered output. The first two closing flags
+of both triples received correct annotations, and both final
+checks produced the 3F warning described above.
+
+* 17 archived-record checks and four arithmetic and selection tests
+  passed. The arithmetic covers the byte update and accumulation
+  for all input messages. Timing is verified on the captures.
+* Eight fresh processes reproduced the saved annotations exactly.
+  The default command-line Python had no pytest module. Supplied
+  the installed pure Python test library to the test process only,
+  leaving the decoder's Python 3.12 environment alone.
+* The receiving machine's generated ID 55 control also replayed
+  on Verilog for 138,435 clocks, including 12 diagnostic reads.
+  Its independent construction matched all 63 planned series inputs.
+* The [two and six report controls](../experiments/design3/boot/stream)
+  passed 27 tests on the saved inputs. A second pass through all
+  staged copies is running. No new layout while the pilot runs.

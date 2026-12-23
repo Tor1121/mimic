@@ -37,7 +37,17 @@ In the [two-chip bench](boot/bench/bench.html), start both from
 reset, wait for the two SPI controllers to leave and choose the
 reports yourself. The [scope and downloads](boot/bench) show which
 USB acknowledgment overlaps each Ethernet preamble.
-Switch to **Page loads** to see a machine wait
+For an instant comparison, choose **See six reports**. Frames
+[22, 27 and 28](boot/stream) carry identical data. The first two
+reach Ethernet. The third is a retry and gets just an ACK.
+
+For another workload, send [eight channels as a pulse train](pulse/tx).
+The source supplies new values through five pins. Three machines
+compute the check, pack the message and drive the wire. The 62
+case shows why an inserted zero just before a flag matters.
+This is a follow-up after the published draw.
+
+In the [pin viewer](viewer/mimic.html), switch to **Page loads** to see a machine wait
 forever, then finish within 397 clocks with [fair arbitration](fair).
 Try [teaching the chip from its pins](learn). The host leaves
 before a single example arrives. Under the same traffic that

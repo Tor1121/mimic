@@ -1,0 +1,94 @@
+{
+  "wasm": "e6cf1f1d6306cc5b21d405fe5e865169f45860f1439a5483f6c0ff3e1061b84e",
+  "inputs": "674ba801b023a006ea29075f876d2e97d7a9f589e64ea45a293c595f6b55cbc6",
+  "trials": [
+    {
+      "mode": "slower",
+      "ps": 0,
+      "reports": [
+        "ecfe96a539a46629",
+        "ec2375e6a0662f49"
+      ],
+      "lost": true,
+      "host": "2af0a2fc62d1a556b9ede717dfcef8bae9b777670ea604f46bc296f01433ae67",
+      "device": "cdfd8aa90795365ca7948dcc50d8db72305b3a61c79f05c59cfb5071fe5a6bb2",
+      "samples": 4362195,
+      "packets": 86,
+      "retry": 21,
+      "fcs": [
+        "06152c9b",
+        "7f93f7cf"
+      ],
+      "overlap": [
+        62,
+        62
+      ]
+    },
+    {
+      "mode": "faster",
+      "ps": 0,
+      "reports": [
+        "00017f80ff4bd25a",
+        "ffffffffffffffff"
+      ],
+      "lost": false,
+      "host": "e934d6d0f1a85f730fe045c3ba9948d04eba6dd0cac59000b0f542e565200436",
+      "device": "7c405324d6346a85a1e5c2328707911ad2acb1d2274ec2b888c81e14b6e5950f",
+      "samples": 4362482,
+      "packets": 85,
+      "retry": null,
+      "fcs": [
+        "812a48d0",
+        "9469dbd1"
+      ],
+      "overlap": [
+        62,
+        62
+      ]
+    },
+    {
+      "mode": "faster",
+      "ps": 5000,
+      "reports": [
+        "00017f80ff4bd25a",
+        "ffffffffffffffff"
+      ],
+      "lost": false,
+      "host": "9d700d0abb660748877634139efd63bf542b9f039294db507eb6f671c3afaecd",
+      "device": "23826623acc6d3638b3a41f22716fba30525a1801710326f07f74f5c913bf3a1",
+      "samples": 4362482,
+      "packets": 85,
+      "retry": null,
+      "fcs": [
+        "812a48d0",
+        "9469dbd1"
+      ],
+      "overlap": [
+        62,
+        63
+      ]
+    },
+    {
+      "mode": "faster",
+      "ps": 5000,
+      "reports": [
+        "00ff471180420f2a",
+        "fefbf7efdfbf7fff"
+      ],
+      "lost": true,
+      "host": "deffcc0ccd333853fc38b1c5d5a051dbf91121c7c7715801addb5bf271cc47c2",
+      "device": "175e71caa72f45219cccc9fd7f9bf494304dc29ed1cd44caa4b861a429f89584",
+      "samples": 4362482,
+      "packets": 86,
+      "retry": 21,
+      "fcs": [
+        "08a86fb6",
+        "a0a11cae"
+      ],
+      "overlap": [
+        62,
+        63
+      ]
+    }
+  ]
+}

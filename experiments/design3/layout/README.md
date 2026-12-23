@@ -63,6 +63,33 @@ the reader only and contribute no placement or timing numbers.
 
 ### What did one hardware change cost?
 
+To compare placements with limited disk space, [reopen](reopen.py)
+one ordinary dev4 start at a time. Pass the directory of the
+pinned support checkout, the parent of `ihp-sg13cmos5l` in the dev4 kit
+and one or two manifests. Each manifest is a list in the
+[archive reader's format](../checks/archives.py). Use the workflow
+artifact name as the folder for the reports, paths, physical
+and database ZIPs. Supply those four original ZIPs per placement
+in the cache, named after the artifact with `.zip` appended, or
+use `--fetch` while the archives are available. The checkout
+needs full Git history, the support tools' Python dependencies
+and KLayout's Python module.
+
+```sh
+# In experiments/design3/layout, with inputs from the same density.
+python3 -B reopen.py "$tools" "$PDK_ROOT" "$earlier" "$later" --cache "$zips" > pair.json
+python3 -B -m pytest -q check_reopen.py check_change.py ../checks/check_archives.py
+```
+
+Each temporary clone uses only the local object store. Its build
+stops after preparation. The reader regenerates the route notebook
+entry, restores the canonical views, checks both supplies and
+every extraction marker, and compares the SRAM metal and stripes
+to the chip's own GDS. The result includes the six min/max path
+audits and the inputs to the paired comparison. It never issues a
+qualification. In particular, it cannot stand in for the two
+timed simulations or the independent precheck.
+
 [The paired reader](change.py) accepts B2 followed by C2 for the
 fair page arbiter, or C2 followed by E1 for the measured PIO changes.
 Use the paths to two independently restored `trial` directories.

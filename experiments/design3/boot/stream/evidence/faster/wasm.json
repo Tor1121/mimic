@@ -1,0 +1,40 @@
+{
+  "groups": [
+    {
+      "reports": [
+        "00017f80ff4bd25a",
+        "ffffffffffffffff"
+      ],
+      "erased": true,
+      "host": 2181157,
+      "device": 2181325,
+      "packets": 86,
+      "frames": 2
+    },
+    {
+      "reports": [
+        "ffffffffffffffff",
+        "0123456789abcdef"
+      ],
+      "erased": false,
+      "host": 2517157,
+      "device": 2517351,
+      "packets": 109,
+      "frames": 4
+    },
+    {
+      "reports": [
+        "0123456789abcdef",
+        "00ff471180420f2a"
+      ],
+      "erased": false,
+      "host": 2853157,
+      "device": 2853376,
+      "packets": 132,
+      "frames": 6
+    }
+  ],
+  "module": "e6cf1f1d6306cc5b21d405fe5e865169f45860f1439a5483f6c0ff3e1061b84e",
+  "host": "e540662ff9dcdd1b3c859ec29f2943de606395334bec4362f64de8c60b7cc2cf",
+  "device": "98337467bd9ef92c70a08a22e51e6ff6546f0a01a7bf7f093a014f89f4dfdc38"
+}

@@ -74,9 +74,11 @@ form{border-top:1px solid var(--line);margin:18px 0 0;padding-top:18px}
 #polls button small{display:block;font-size:11px;font-weight:430;line-height:1.15;margin-bottom:5px}
 #polls button[aria-pressed=true]{border:1px solid currentColor;box-shadow:inset 0 0 0 1px currentColor}
 #polls button:hover{filter:brightness(.96)}
+#example{font-size:14px;line-height:1.35;text-align:left;margin-top:12px;text-decoration:underline;text-underline-offset:3px}
 #note{margin-top:13px;min-height:42px;font-size:14px;line-height:1.45}
 .scope{background:var(--night);color:#f6fff9;padding-bottom:18px;overflow:hidden}
 .scope .row{gap:14px}
+.scopeHead{flex-wrap:wrap}
 .scope h2{font-weight:620;letter-spacing:-.02em}
 .toggle{gap:4px}
 .toggle button{background:none;border-color:#566c69;color:#e9f6ed;padding:6px 13px;font:600 14px var(--mono)}
@@ -141,6 +143,7 @@ footer span{padding:0 7px}
  #send.sending{display:block}
 }
 @media(max-width:500px){
+ .toggle button{padding-inline:10px}
  .wrap{padding-inline:13px}
  .labelset label{font-size:12px}
  .logo{font-size:22px}.logo svg{width:30px}

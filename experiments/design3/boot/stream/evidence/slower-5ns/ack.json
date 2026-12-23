@@ -1,0 +1,57 @@
+{
+  "period_ppm": 93,
+  "delay_ps": 5000,
+  "changes": {
+    "host": {
+      "falling": 244,
+      "rising": 244,
+      "drive": 44,
+      "enable": 77,
+      "first_clock": 2079075,
+      "first_edge": "rise"
+    },
+    "device": {
+      "falling": 288,
+      "rising": 288,
+      "drive": 200,
+      "enable": 327,
+      "first_clock": 2031304,
+      "first_edge": "fall"
+    }
+  },
+  "source": "966ff9171780e5199bab418ab282f9a20b515afabfd0e2d38f39332499639365",
+  "packets": [
+    85,
+    86
+  ],
+  "extra_ack": {
+    "start": 1584903,
+    "k": 1584904,
+    "end": 1584980,
+    "gap": 34739076,
+    "packet": 78,
+    "report": "ecfe96a539a46629"
+  },
+  "unchanged_output": [
+    {
+      "report": "ecfe96a539a46629",
+      "fcs": "06152c9b",
+      "tx": [
+        1536919,
+        1540007
+      ],
+      "overlap": 63,
+      "visible": 58
+    },
+    {
+      "report": "ec2375e6a0662f49",
+      "fcs": "7f93f7cf",
+      "tx": [
+        1632915,
+        1636003
+      ],
+      "overlap": 63,
+      "visible": 58
+    }
+  ]
+}
