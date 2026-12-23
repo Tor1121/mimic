@@ -1,5 +1,8 @@
 # Two oscillators, one report at a time
 
+Run the same pair [offline in your browser](../bench) and choose
+new bytes after the controllers stop.
+
 The [same two packages](../pins) can start at reset and send both
 reports when the peripheral clock slowly walks past the host clock.
 Both chips run the frozen E1 source. The host runs at 48 MHz.

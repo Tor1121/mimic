@@ -1,0 +1,3 @@
+Offline example, scope, packets, PCAP and four widths pass
+Boot and SPI prefix digests match in 456.6 s
+Pins, reports, clocks, retries and exported Ethernet frames pass {'host': 'deffcc0ccd333853fc38b1c5d5a051dbf91121c7c7715801addb5bf271cc47c2', 'device': '175e71caa72f45219cccc9fd7f9bf494304dc29ed1cd44caa4b861a429f89584'}

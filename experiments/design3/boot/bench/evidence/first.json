@@ -1,0 +1,28 @@
+{
+  "wasm": "e6cf1f1d6306cc5b21d405fe5e865169f45860f1439a5483f6c0ff3e1061b84e",
+  "inputs": "674ba801b023a006ea29075f876d2e97d7a9f589e64ea45a293c595f6b55cbc6",
+  "trials": [
+    {
+      "mode": "slower",
+      "ps": 5000,
+      "reports": [
+        "ecfe96a539a46629",
+        "ec2375e6a0662f49"
+      ],
+      "lost": true,
+      "host": "bd576de9cf8bfc7fafd03c48e195fdec207e3a3d43bd8e99abb903426fbf2da4",
+      "device": "834c5a0fd7b626370e53e72c116dddc09c0e6c08a2a762fedba86e55f51e6422",
+      "samples": 4362195,
+      "packets": 86,
+      "retry": 21,
+      "fcs": [
+        "06152c9b",
+        "7f93f7cf"
+      ],
+      "overlap": [
+        63,
+        63
+      ]
+    }
+  ]
+}

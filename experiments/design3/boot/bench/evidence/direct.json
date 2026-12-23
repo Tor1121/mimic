@@ -1,0 +1,15 @@
+{
+  "module": "e6cf1f1d6306cc5b21d405fe5e865169f45860f1439a5483f6c0ff3e1061b84e",
+  "sides": {
+    "host": {
+      "tape": "bd576de9cf8bfc7fafd03c48e195fdec207e3a3d43bd8e99abb903426fbf2da4",
+      "clocks": 2181199,
+      "outputs": "249f820f83c88748d96fa71696cac0eae570fedbc40df7e68a505b1f6858749c"
+    },
+    "device": {
+      "tape": "834c5a0fd7b626370e53e72c116dddc09c0e6c08a2a762fedba86e55f51e6422",
+      "clocks": 2180996,
+      "outputs": "89425d047c7072f50adcc4d9bdccade4c8db41a10316f7624b87b22620f28c51"
+    }
+  }
+}

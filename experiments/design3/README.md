@@ -33,6 +33,10 @@ E1 simulations over SPI](boot/pins). Both controllers can
 leave before you choose the data. The reader checks all 86 USB
 packets and both outgoing frames from the recorded levels.
 The two chips also [run on separate clocks](boot/clocks).
+In the [two-chip bench](boot/bench/bench.html), start both from
+reset, wait for the two SPI controllers to leave and choose the
+reports yourself. The [scope and downloads](boot/bench) show which
+USB acknowledgment overlaps each Ethernet preamble.
 Switch to **Page loads** to see a machine wait
 forever, then finish within 397 clocks with [fair arbitration](fair).
 Try [teaching the chip from its pins](learn). The host leaves

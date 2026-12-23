@@ -5596,7 +5596,7 @@ CSV directly. All 48,203 and 46,485 change records match E1 and
 the upstream copies byte for byte. No SPI access occurred after
 cutoff. The seven software tests passed too.
 
-### 02:44 UTC · Cable comparisons and independent readback
+#### 02:44 UTC · Cable comparisons and independent readback
 
 Both saved pairs pass [the reader](../experiments/design3/boot/clocks/README.md#what-changes-with-5-ns-in-each-direction).
 Allowing both machines to respond to the change in delay moves
@@ -5611,3 +5611,186 @@ All 85 clock and cable controls passed. The minimum time left
 to answer a control IN at 5 ns was 1,478 peripheral clocks.
 These digital results say nothing about pad voltages or analogue
 timing margin.
+
+#### 02:50 UTC · Independent generator and decoder, before browser simulation
+
+Built the page inputs from the SPI drive bytes alone, with the
+two clock plans and jitter drawn in advance. It gets two hashes
+per plan for each cable setting, stopping at the last peripheral
+programming clock. The JS transmitter regenerated all 6000
+half-samples of each of the three network stimuli, plus the idle
+times, in each of the four staggered-clock captures. The JS reader
+recovered the exact frame intervals, FCS, overlap, USB packet count
+and limits on interpacket gaps in all four recordings. The first
+ACK loss causes a DATA0 retry in frame 21 on both slower runs.
+Changing a host token, peripheral data bit, Ethernet preamble
+or end pulse fails the check. These first four runs use recorded
+pins as a decoder test. No claim for live execution yet.
+
+Started another independent Verilog trial on the faster clock
+with 5 ns delay, this time losing the first ACK. Chose
+`00ff471180420f2a` so the UDP checksum is zero before substituting
+FFFF on the wire, and `fefbf7efdfbf7fff` to exercise stuffing.
+The package export is still running.
+
+#### 02:57 UTC · Package export and first browser tests
+
+Yosys completed the package export, including the filtered SPI
+port and both reset registers. The small compiler recognized
+5,744 state bits and 5,737 logic nodes, plus one RAM. The new
+93,115-byte module has no imports. From a fresh instance on each
+side, all three output bytes matched Verilog for the first
+16,384 clocks of the 5 ns slower run. Started a complete replay
+and a separate run which resolves both sides of the USB bus.
+
+The first browser command inherited the chip toolchain Python
+and failed with `ModuleNotFoundError: No module named 'playwright'`.
+The browser runtime has the module. With that interpreter the
+managed browser refused direct file navigation with
+`Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR`. The new test
+loads the identical HTML into an offline browser via an in-memory
+test origin so the worker can use Web Crypto. Direct file
+navigation in this browser remains untested.
+
+#### 03:02 UTC · Independent reference and browser checks
+
+The new Verilog trial completed at the faster period after 4,430
+SPI commands, 2,181,157 host and 2,181,325 device clocks.
+[Raw records and measurements](../experiments/design3/boot/bench/evidence/checksum)
+are saved separately from the page. Both good reports reached the
+network once. The FCS bytes are `08a86fb6` and `a0a11cae`.
+The independent reader verified 86 USB packets including a retry,
+62 and 63 simultaneous enables and 57 and 58 clocks of symbols.
+
+The in-memory browser check passed the initial example, packet
+log, raw Ethernet PCAP, scope cursor, retry selection and layouts
+at widths 320, 390, 800 and 1280. The first live browser test
+failed its wait for `SPI stopped` because it inspected the input's
+own disabled property. The input inherits the disabled state
+from its fieldset. Wait on `:enabled` and check the phase text
+again. The test, web page and browser harness are new. No change
+to any earlier suite.
+
+#### Next checks, ranked
+
+1. Finish the chip-to-chip comparison with freshly resolved pins,
+   including the out-of-sample checksum and stuffing data. Confirm
+   both compressed downloads expand to the exact independent pin
+   streams.
+2. Test the other ACK choice on both clock pairs at each delay.
+   A visitor can combine these settings freely, so establish a
+   full two by two by two control with the original data on each
+   clock pair. This costs four Verilog runs, plus readback and
+   the portable comparisons. Keep the cross-checker's stimulus
+   independent of the recorded outputs.
+3. Measure the time needed for initialization. If a large startup
+   time hinders repeated trials, keep the full cold start and
+   allow another pair only from the exact same locally verified
+   point just before the reports, with a fresh fault choice.
+   Check by comparing every pin against a second cold run.
+   Do not ship any internal state as input to the simulator.
+
+#### 03:05 UTC · First full closed loop in portable code
+
+The browser's next test used an expression in a string and the
+strict page policy blocked the test with `Page.wait_for_function:
+EvalError: Evaluating a string as JavaScript violates the following
+Content Security Policy directive`. Changed the test to use element
+selectors and left the policy intact. Also checked scheduling after
+a supplemental fault case hit its time limit. The old B1 router
+belongs to the layout container. Stopped at the owner check and
+made no priority change.
+
+The JS clock driver and both compiled chips have now matched
+[the complete slower 5 ns pair](../experiments/design3/boot/clocks/evidence/slower-5ns).
+All six recorded bytes match on each of **4,362,195 local clocks**.
+The program starts at reset, checks both startup digests, drives
+GPIO6 from the two reports, resolves USB and suppresses the first
+ACK only at the device. Ethernet carries checksums `06152c9b` and
+`7f93f7cf`. The run used 91.6 s of user CPU including the negative
+tests and took just under eight minutes on the shared computer.
+The full layout-reader regression passed 434 tests. This is a
+reader result only. The sole pilot is still in its native flow.
+
+#### Ranked adjustment before further builds
+
+1. More useful than restarting from a checkpoint would be to send
+   another pair on the **still running chips**. The host program
+   is periodic and the receiver returns to waiting after an ACK.
+   Try a second and third pair after the first seven polls,
+   without reset, new serial commands, memory import or controller.
+   Show which poll carries each and whether a previous loss or
+   identical payload on a fresh toggle changes the next one.
+   Cost is longer simulation, three new network windows per pair
+   and checking clocks across the boundary. Use the existing
+   Verilog driver, with at most one deliberately lost ACK in each
+   cold capture. Prefer this over a checkpoint if it works.
+2. Profile the compiled rising-edge function. Where an entire set
+   of data inputs can only be used by registers with a false enable,
+   avoid calculating those expressions. Leave the enable, memory
+   and reset paths unchanged. Benchmark against the simpler compiler
+   on identical inputs. Require agreement before accepting a speedup
+   and keep the original if performance does not improve. This
+   affects simulation only.
+
+#### 03:09 UTC · Full pin replay and regression
+
+The simpler direct-input control also reproduced all outputs
+at 2,181,199 host and 2,180,996 peripheral clocks. The host's
+three output bytes per clock hash to
+`249f820f83c88748d96fa71696cac0eae570fedbc40df7e68a505b1f6858749c`,
+the device's to
+`89425d047c7072f50adcc4d9bdccade4c8db41a10316f7624b87b22620f28c51`.
+This needed 85.4 s of user CPU. All 434 layout, 99 digital
+receipt and 73 selection tests passed, along with workflow lint.
+These 606 tests do not award a layout a pass.
+
+Set up a longer Verilog run on the slower 5 ns pair. Keep both
+controllers disconnected through 21 polls, lose the first
+report ACK of group two only, and repeat the last payload of
+each group as the first payload of the next. Also started the
+slower, zero-delay control with every ACK delivered.
+
+#### 03:13 UTC · Simulation cost and portable file
+
+The unguarded WebAssembly module is 93,115 bytes. The alternative
+emitter first computes enables, reset and RAM logic. It finds all
+enables that consume a data node, and groups the later assignments
+by that set. It evaluates a group only when one of its consumers
+is active, except that sets of more than six compute every time.
+There were 5,054 always-needed nodes and 676 conditional ones.
+129 of the conditional nodes exceeded the limit. The module grew
+to 120,658 bytes. Both reproduced the host's first 180,224 clocks.
+The last two 32,768-clock blocks used 18.59 and 18.64 µs of CPU per
+clock for the original, 42.72 and 34.67 µs with guards. Keep the
+simpler compiler. This comparison is specific to the shared machine.
+
+The complete standalone page regenerated byte for byte, SHA-256
+`fcab65c3489e8ed0718bdc03ac76225b407c38cf3c8506c2b24612c81da4beac`.
+The live browser reached the two verified SPI prefixes for the
+faster device and a 5 ns cable after 456.6 s on the loaded computer.
+This is wall time for simulation. The simulated interval is only
+about 39.2 milliseconds.
+
+#### 03:15 UTC · Live browser match
+
+The [two-chip bench](../experiments/design3/boot/bench/bench.html)
+finished the checksum trial. The page withheld both report inputs
+until it had checked the two serial-programming digests. Both
+compressed pin downloads expanded to byte-identical Verilog
+recordings, covering 4,362,482 clocks. The [browser receipt](../experiments/design3/boot/bench/evidence/browser.txt)
+includes the hashes. The capture download preserved both
+Ethernet packets with the right timestamps and checksums. The
+worker ran offline on the in-memory page. The 5 ns cable,
+faster device and erased first ACK produced one retry. Both
+reports reached Ethernet once. This is a simulation, with
+constant delay and ideal digital input levels.
+
+The new continuous reader initially failed two of four tests.
+It compared turnaround limits from the seven data polls alone
+to records including all the earlier control transfers. At
++93 ppm and 5 ns that meant 34,259,076–40,740,198 ticks against
+24,552,068–42,794,888. At −77 ppm with zero delay it meant
+34,038,918–39,860,762 against 24,309,314–41,717,174.
+Include control traffic in its interval checks as well.
+The existing clock and packet readers stay unchanged.
