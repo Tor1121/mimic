@@ -1,0 +1,41 @@
+{
+  "openroad-globalrouting": {
+    "guided": {
+      "CLOCK": 598,
+      "SIGNAL": 44751,
+      "boxes": 549072
+    },
+    "nets": 45352,
+    "sha256": "7184f299a5faa8cdcc6d550dd65ae30204f09b803aab2e7469924fec7bb22ab2",
+    "sram_interior": {},
+    "unguided_signal_terminals": {
+      "ena": 1
+    }
+  },
+  "openroad-resizertimingpostgrt": {
+    "guided": {
+      "CLOCK": 598,
+      "SIGNAL": 44909,
+      "boxes": 547305
+    },
+    "nets": 45510,
+    "sha256": "5ba6c86460a924c51815c166d73230bdc80b4173a5d197d34e97a2acd8a7cd9f",
+    "sram_interior": {},
+    "unguided_signal_terminals": {
+      "ena": 1
+    }
+  },
+  "project-repairrouting/guides": {
+    "guided": {
+      "CLOCK": 598,
+      "SIGNAL": 44909,
+      "boxes": 547307
+    },
+    "nets": 45510,
+    "sha256": "2b528678d840ef094e097fd15c3dfed73d8429508be2e8539f88af3ac3ed9456",
+    "sram_interior": {},
+    "unguided_signal_terminals": {
+      "ena": 1
+    }
+  }
+}

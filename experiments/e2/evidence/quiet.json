@@ -1,0 +1,61 @@
+{
+  "tree": "42da2a23bbc94c41e45693db9f15b66cc2c42ab7",
+  "src": "e57f70a0cd533becad3c9eda1d380e5ad992ac46",
+  "live_e1_match": true,
+  "csv_sha256": {
+    "i2c": "f8bbb3b06db9fe2d37be7875990f57d1fb6a3c095de9ba92f298bd5e6f30b78f",
+    "ethernet": "0e6a5892a34b6e3ea73650fcbea41f377ddefd70fb1309e9f6f8808a384a1b4c"
+  },
+  "compiled_sha256": {
+    "mimic_core.v": "85b68d7a208337b076326872a57b5715384ad93675866abfa37dfa5f98ac5139",
+    "mimic_sm.v": "f2b48c8f187b5c9510e3b451a7ed57fd26d12b978412039c808f6adbeb914904",
+    "mimic_fifo.v": "696a49742557f5592b79926b2f313982a0fc89978f771dad3c963af7ea64eaf0",
+    "mimic_cfg.v": "9344bd80a50f1bb94e7c9b1c6cf0bd7f5dfce3d95ce6bd95e54e695e0e21e753",
+    "mimic_seq.v": "682e5426109f8ebc947a6f28b35682b5dcc2e75e2e9dcaae920ff8da622ac552",
+    "mimic_crc.v": "d08b16ab19f6b404b3c058d9a1615483607916cc8fdb8c2d4a5b5b9aef6af533",
+    "mimic_mrx.v": "c52db9faa07a6413e466695382d5f8046f6c0bb25d127df42967fffc670c283e",
+    "mimic_store.v": "b5ab4b8dca1159d5518077cdc4b38d32a78af76e59aad8605df0b05e9f72165c",
+    "mimic_spi.v": "b12ea355acf7a4421ca1b828324efc03ed320a396375c1a103138253e879b629",
+    "mimic_regs.vh": "9d3863efc8a3e61948f190e22a6ae0443c8c1bc05c063c23b12912fa49752ecd",
+    "switch_top.v": "c269ad0ac8afea495cafb5afbc680f6ab4a443402962a41531ead5071ff80980",
+    "switch.cpp": "bef8b42989b4f60f4fed43c54fbc72ae89da157fd1185db52f7d036836039d07"
+  },
+  "probe_sha256": "91d03b57b6f05dce28985e388af8bfaace097f92c129def772520b4178fb1e34",
+  "monitor_sha256": "38df1394a6b556269df9da070fc743de2ecddb570025d7b3b4e9e5765015ecee",
+  "examples": {
+    "ethernet": {
+      "clocks": 197579,
+      "cutoff": 133136,
+      "last_access": 133124,
+      "writes": 421,
+      "reads": 0,
+      "sda_low": 0,
+      "transmit": 9280,
+      "transactions": 421,
+      "quiet_clocks": 64443,
+      "trace_sha256": "86af4b48faafa95cb75d3f98c01e0ed26c1890da0d82a581a551befe7f6f0140",
+      "expanded_sha256": "6f6d9bf83ff29c5f2c52bd3c999a34e37e6ee70eb63c412f451ee0062df74dfd",
+      "broken_output_rejected": {
+        "miso": 8,
+        "td_p": 148007
+      }
+    },
+    "i2c": {
+      "clocks": 228186,
+      "cutoff": 194087,
+      "last_access": 194075,
+      "writes": 546,
+      "reads": 26,
+      "sda_low": 4344,
+      "transmit": 0,
+      "transactions": 572,
+      "quiet_clocks": 34099,
+      "trace_sha256": "677639e9060a8b25010dfc81163859a1c742832e8da8a25bdb3b479fcc8df9d6",
+      "expanded_sha256": "b13bb2bb4c05d1592fe607205cf353e7a9da9819b43f7505f41fb0fe7f9dfc5b",
+      "broken_output_rejected": {
+        "miso": 8,
+        "mimic_low": 195157
+      }
+    }
+  }
+}
