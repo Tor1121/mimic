@@ -393,3 +393,19 @@ Step 41 began at 21:56:40. At midnight it was still in global routing
 with 50 GRT-0273 warnings relaxing clock routing rules to relieve
 congestion. The iteration counter restarts with each round. There
 is no numeric global overflow result yet and no detailed route count.
+
+### 00:50–00:52 · dev4 global route and antenna repair
+
+The router capped its iteration messages at 1,000. The CPU time and
+clock rule warnings continued to advance. Step 41 finished in 2:53:30
+with 57 clock rule relaxations and 25,040 overflow units on 43,655
+nets. Metal3 accounted for 24,642 units. The routing allowance lets
+the flow continue with this congestion. Detailed DRC is still open.
+
+[Global route and antenna evidence](../experiments/double_store/results/dev4-global-antenna.txt)
+records 87 violating nets and 88 pins. Step 44 added jumpers in batches
+of 16, 26 and 3 and diodes in batches of 83, 5 and 2. The new DEF
+contains all 90 diodes. The recheck found zero violating nets and
+zero violating pins. The DEF passed the stripe check on 38 columns
+with 17 empty crossings. Step 45 started timing repair. Repeat the
+antenna and geometry checks on the final layout.
