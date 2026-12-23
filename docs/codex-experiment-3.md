@@ -5134,3 +5134,27 @@ and has not finished. No submission credit.
   powered netlist and headers are also checked in the original
   database restoration. Use that verified file for all seven,
   retaining each of the four original view checks.
+
+#### 01:23 UTC · 156 measured hold gains and the new limiting path
+
+* The [second reader](../experiments/design3/layout/reserve_result.py)
+  checked the seven actual inputs, 43,753 placements and logic
+  instances, then both sets of 12,000 paths. All 21 recorded
+  routing, antenna and timing error counts were zero. The 355 ps
+  C2 repair added 101 short, 16 medium and nine long delays
+  serving 158 pins. All 156 matching fast hold measurements
+  improved. Two have no second individual value. The worst
+  remaining pin had no new delay. The global hold change was
+  +0.167581 ns and setup changed by −0.001830 ns.
+* Among the 1,836 other matched pins, 991 lost hold margin, up
+  to 21.577 ps. Setup at all 34 comparable selected slow paths
+  fell by 134–277 ps. Five reader tests passed, including absent
+  measurements and changed endpoint types. These figures describe
+  this [one rc1 placement](../experiments/design3/layout/hold-355-rc1.json).
+  They support using a guard above 300 ps for an eventual repair
+  when the design's own paths permit. Keep the dev4 decision
+  conditional on the new timings.
+* Pushed `25a1fff` at 01:19 and verified the draft now points to
+  the new sweep, matched arbiter costs and archived checks. A
+  case mismatch in the first local text substitution stopped it
+  before any update. The full corrected body matched on readback.

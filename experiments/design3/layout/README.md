@@ -61,6 +61,56 @@ It reproduced 98 choices on the original 3.1.0rc1 placement.
 Neither the planned cells nor the incomplete second route count
 as a completed layout.
 
+### Did the extra hold margin cost setup time?
+
+A separate 355 ps trial on the same C2 placement started before
+the tool change. The [extracted results](hold-355-rc1.json) are
+**historical, 3.1.0rc1 only, through post-route timing**.
+
+| C2, 48% start, rc1 | Original | 355 ps trial | Change |
+| --- | ---: | ---: | ---: |
+| Worst setup, ns | +1.355931 | +1.354101 | −0.001830 |
+| Worst hold, ns | +0.184763 | +0.352344 | +0.167581 |
+| Standard cells | 43,851 | 43,977 | +126 |
+| Standard-cell area, µm² | 642,590 | 644,435 | +1,845 |
+| Wire, µm | 3,206,223 | 3,208,640 | +2,417 |
+
+The original slow setup limit stayed at `_52100_/D`. That pin
+received no delay cell. Elsewhere setup slack dropped by
+134–277 ps at all 34 selected pins that appeared in both
+slow setup lists. This makes it important to check the individual
+setup path before adding delay.
+
+| Cell | Added | Pins served | Fast hold paths in both lists | Hold gain, ps |
+| --- | ---: | ---: | ---: | ---: |
+| Short | 101 | 127 | 127 | 72–141 |
+| Medium | 16 | 22 | 22 | 108–157 |
+| Long | 9 | 9 | 7 | 236–247 |
+
+All 156 measurable gains were positive. Two remaining pins had no
+second individual fast hold measurement. The new worst hold path
+ends at `_51560_/D`, outside the selection. Among 1,836 matched
+unselected pins, **991 lost hold slack**, up to 21.577 ps. The
+`unchanged` group in the data means no inserted cell at that pin.
+A neighboring routing change can still affect its timing.
+
+[reserve_result.py](reserve_result.py) reads the two sets of six
+path lists, each with 1,000 clock and 1,000 asynchronous endpoints,
+and checks the original seven input files and all selected sinks.
+The original DEF and netlist check matched 43,753 cell placements
+and connections after collapsing only the delay cells. That count
+excludes antenna diodes, fillers and decoupling cells. All 21
+routing, antenna and corner error counts in this report were zero.
+No IR drop, extraction, LVS or precheck result follows from this
+comparison. To inspect a retained local repair, pass its original
+record, original path archive directory, restored original's
+verified report and the second working directory.
+
+```sh
+python3 -B reserve_result.py "$record" "$paths" "$base/evidence/verified.json" "$second"
+python3 -B check_reserve_result.py
+```
+
 ### What counts as a safe overlap?
 
 The dev4 build sets `ERROR_ON_ILLEGAL_OVERLAPS` to **false**. Magic
