@@ -1,0 +1,30 @@
+{
+  "scope": "50% pilot through guide editing only",
+  "librelane": "3.1.0.dev4",
+  "settings": {
+    "CTS_APPLY_NDR": "half",
+    "GRT_OVERFLOW_ITERS": 50
+  },
+  "global_routing": {
+    "time": "01:55:46.657",
+    "relaxation_messages": 22
+  },
+  "post_global_repair": {
+    "time": "04:58:41.440",
+    "relaxation_messages": 52
+  },
+  "failed_log_sha256": "15fc352d799c4206171dc625c415e472aefb414bd94a611056c8c89c381a02c1",
+  "error": "AttributeError: 'dbBlock' object has no attribute 'getDb'. Did you mean: 'getDft'?",
+  "original_config_sha256": "0eba6bb805faa1e7d83b3796d192068b9af934e3dd15ebfa98b72cb5b459c2cd",
+  "resumed_config_sha256": "cb17b5f2271310b6d418f6465df32c026c73e6a6fb5c7a3203428f16d81d93f1",
+  "resumed_tree": "c7cbc277aad6c71722ef6095eafa77ff4c443517",
+  "repair_input_sha256": "976c3960d2a474517ce41d58a12a9216eef18d2b5bcc7a1aca0bac7fdfffb77a",
+  "guide_script_sha256": "25b4912a5106dae73cc681501f4f67f658bf51e75ee3d40c3c996a1c83eaf17e",
+  "probe_odb_sha256": "370e3608f82380b0e99210443ee58a238fda1b3c400383c1de6b8ee649470991",
+  "guide_output_sha256": "370e3608f82380b0e99210443ee58a238fda1b3c400383c1de6b8ee649470991",
+  "guide_log": [
+    "[WARNING ORD-0039] .openroad ignored with -python",
+    "Rerouted guides on 14 nets, replacing 128 boxes with 106.",
+    "Moved 0 short links to horizontal tracks."
+  ]
+}

@@ -163,7 +163,7 @@ def certify(root):
     nl = views["nl"]
     require(record["requested"] == row["request"] and record["initial"] == row["initial"], "Density mismatch")
     for key in ("variant", "staged_tree", "clock_ns", "librelane_status", "corners",
-                "selection", "compare", "ordinary", "guide_plan"):
+                "selection", "compare", "ordinary", "guide_plan", "clock_report"):
         if key in record:
             row[key] = record[key]
     row.update(scope="gds", src=record["source"], views=views, gds_sha256=views["gds"],

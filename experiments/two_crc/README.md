@@ -64,6 +64,21 @@ python3 -B "$lab/collect.py" trial
 python3 -B experiments/two_crc/dev4/verify.py trial > trial/evidence/dev4.json
 ```
 
+New dev4 layouts set `CTS_APPLY_NDR="none"` and retain 50 overflow
+iterations. The build script records the override alongside the density
+in the merged configuration. Use `DEV4_CLOCK=pilot` only to reconstruct
+the existing 50% pilot with `PREPARE_ONLY=1` or to prepare its hold pass.
+Its routed database already carries the original `half` rule. If final
+timing regresses, use `DEV4_CLOCK=half5` for the retry at that density.
+This restores the default rule and sets `GRT_OVERFLOW_ITERS=5`. Use the
+same profile when restoring an archive or preparing a hold pass.
+
+Read `clock_report` in `dev4.json` for the actual settings and signed
+setup and hold skew alongside both slacks at all three extracted corners.
+Compare overflow only with identical clock and iteration settings on
+every design including the control. Use matched placement and pass
+when attributing timing changes to the rule.
+
 Treat the raw Magic overlap count as a warning on dev4. Every route
 must pass `verif/layout/macro_supply.py overlaps` using its own extraction
 feedback, DEF and verified map. The receipt preserves the count and

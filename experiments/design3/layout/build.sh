@@ -27,8 +27,8 @@ git -C "$tools" archive HEAD | (mkdir chip/tt && tar -x -C chip/tt)
 cp "$lab/identity.json" evidence/
 cd chip
 ./tt/tt_tool.py --create-user-config --pdk "$pdk"
-python3 - "$density" <<'PY'
-import json, sys
+python3 - "$density" "$variant" <<'PY'
+import json, os, sys
 from pathlib import Path
 p = Path("src/config_merged.json")
 d = int(sys.argv[1])
@@ -38,6 +38,22 @@ if s.count(old) != 1 or not 35 <= d <= 65:
     raise ValueError("Unknown initial configuration or unsuitable density")
 new = s.replace(old, f'"PL_TARGET_DENSITY_PCT": {d},')
 assert json.loads(new) == dict(json.loads(s), PL_TARGET_DENSITY_PCT=d)
+if sys.argv[2] == "two-dev4":
+    # CTS is already in the pilot database. Only archive reconstruction
+    # and its downstream hold pass need the original merged file.
+    mode = os.environ.get("DEV4_CLOCK", "none")
+    config = json.loads(new)
+    if "CTS_APPLY_NDR" in config or "GRT_OVERFLOW_ITERS" in config:
+        raise ValueError("Unexpected upstream clock rule or iteration limit")
+    if mode == "pilot" and d == 50 and os.environ.get("PREPARE_ONLY") == "1":
+        pass
+    elif mode == "none":
+        new = json.dumps(dict(config, CTS_APPLY_NDR="none"), indent=2)
+    elif mode == "half5":
+        # Fallback only after a regression in extracted timing.
+        new = json.dumps(dict(config, GRT_OVERFLOW_ITERS=5), indent=2)
+    else:
+        raise ValueError("Invalid dev4 clock profile for this build")
 p.write_text(new)
 PY
 cp src/config_merged.json ../evidence/

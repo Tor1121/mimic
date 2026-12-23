@@ -40,6 +40,7 @@ def collect(folder):
                 raise ValueError("Database changed during capture")
     (out / "repair.json").write_text(json.dumps(states, indent=2) + "\n")
     for pattern in ("resolved.json", "error.log", "warning.log", "final/metrics.*", "*/runtime.txt",
+                    "*-openroad-cts/config.json", "*-openroad-globalrouting/config.json",
                     "*/state_out.json", "*/state_in.json", "*/trial-metrics.json", "*/*repair*.log",
                     "*-project-repairrouting/apply/*.log", "*-project-repairrouting/repairs.json",
                     "*-project-repairrouting/guides/*.log",

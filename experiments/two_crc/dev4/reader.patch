@@ -1,0 +1,22 @@
+diff --git a/verif/layout/obstacle.py b/verif/layout/obstacle.py
+index 1df38993634f427550be3b62489ea6fde65f4ebb..e5c95ccbeee29762d42610609a742d7a7c4705c8 100644
+--- a/verif/layout/obstacle.py
++++ b/verif/layout/obstacle.py
+@@ -148,3 +148,3 @@ def connected_cells(shapes, pitch):
+
+-def detour(block):
++def detour(block, tech=None):
+     """Edit only guides. Do not move cells, pins, wires or the supply grid."""
+@@ -164,3 +164,5 @@ def detour(block):
+
+-    tech = block.getDb().getTech()
++    # The dev4 reader exposes tech directly. Its block has no getDb().
++    if tech is None:
++        tech = block.getDb().getTech()
+     layers = {i: tech.findLayer("Metal" + str(i)) for i in (2, 3, 4)}
+@@ -258,4 +260,4 @@ if __name__ == "__main__":
+     def main(reader):
+-        detour(reader.block)
++        detour(reader.block, reader.tech)
+
+     main()

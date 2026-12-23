@@ -270,11 +270,15 @@ def restore(work, reports, physical=None, database=None, paths=None, capture=Non
                 timing=m, corners=details)
     if variant == "two-dev4":
         sys.path.insert(0, str(HERE.parents[1]/"two_crc/dev4"))
+        from clock_report import report as clock_report
         from overlaps import inspect as check_overlaps
         check = load(folder/"dev4.json")
         require(check["librelane"] == "3.1.0.dev4" and check["held"] == delayed
                 and check["odb"] == verified["odb"] and check["initial"] == m["initial"],
                 "Different dev4 route")
+        ordinary = load(folder/"placement/original.json") if delayed else None
+        info["clock_report"] = clock_report(run, config, ordinary)
+        require(info["clock_report"] == check["clock_report"], "Different clock settings or timing")
         info["overlaps"] = check_overlaps(work/"chip", run, archived=True)
         require(info["overlaps"] == check["overlaps"], "Different extraction feedback")
     receipt = guide_plan(work, folder, info["reported_checks"], capture)

@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 
+from clock_report import report as clock_report
 from overlaps import inspect as inspect_overlaps
 
 VERSION = "3.1.0.dev4"
@@ -101,7 +102,9 @@ def verify(folder):
     for rail in ("VPWR", "VGND"):
         require(m[rail+"_connected"] and 0 <= m[rail+"_mV"] < float("inf"), rail)
     require((evidence/"exit.code").read_text().strip() == "0", "Flow did not finish cleanly")
-    return dict(librelane=VERSION, pdk=(evidence/"pdk.txt").read_text().strip(), lef=lef,
+    ordinary = read(evidence/"placement/original.json") if held else None
+    clocks = clock_report(run, read(evidence/"config_merged.json"), ordinary)
+    return dict(clock_report=clocks, librelane=VERSION, pdk=(evidence/"pdk.txt").read_text().strip(), lef=lef,
                 held=held, initial=m["initial"], odb=grid["odb_sha256"], overlaps=overlaps)
 
 

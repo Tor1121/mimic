@@ -416,3 +416,69 @@ Step 44 output and step 45 input are byte-identical. Recorded and
 rechecked the [checkpoint hashes](../experiments/two_crc/evidence/dev4/pilot-45-input.sha256)
 for both states and all ten input files. About 3.6 GiB free.
 No pilot sign-off yet. Neither remaining density has launched.
+
+04:48–04:49. The pilot ran CTS with `CTS_APPLY_NDR="half"` and global
+routing with `GRT_OVERFLOW_ITERS=50`. The step configurations and Tcl
+inputs agree. Step 41 took 1:55:46.657 and logged 22 clock spacing
+relaxations. Step 45 took 4:58:41.440 and logged another 52. After
+step 46, step 47 stopped in `Mimic.AvoidSRAM` at obstacle.py line 165,
+before the editor could visit any net.
+
+```text
+AttributeError: 'dbBlock' object has no attribute 'getDb'. Did you mean: 'getDft'?
+```
+
+05:00–05:03. Reported the stop. Saved the original logs, configuration,
+failed step and [input hashes](../experiments/two_crc/evidence/dev4/pilot-47-input.sha256).
+Step 46 output, repair input and guide input matched. The earlier API
+probe checked guide and net methods and missed the block lookup. The
+dev4 reader already supplies the technology object. Passed it directly
+to the [editor](../experiments/two_crc/dev4/reader.patch). This also
+applies to C2 and the double store if using the same lookup on dev4.
+The new reader regression reproduced the missing method on the old
+script and passed with the fix. A direct replay on the saved database
+rerouted 14 nets, replacing 128 guide boxes with 106. No short links moved.
+
+05:03–05:06. With the flow stopped and only the idle container left,
+renewed it from the identical pinned image to cover detailed routing.
+The first launch saw the old container name still in use. Retried
+after removal completed. Rechecked the PDK and source hashes. Resumed
+the pilot at `Project.RepairRouting` from its saved state at 05:06:26,
+tree `c7cbc277`. Preserved placement, CTS, global routing and steps
+1–46. The only difference in the resolved configuration is the approved
+`ERROR_ON_ILLEGAL_OVERLAPS=false`. Require the geometry check on the
+pilot's own feedback. The guide step passed and its output matched the
+direct replay byte for byte. [Step 47 evidence](../experiments/two_crc/evidence/dev4/pilot-47.json).
+The provisional detailed route is running. No final timing yet.
+
+### LibreLane 3.1.0.dev4 · clock spacing for new layouts
+
+05:05–05:09. Prepared configurations only. Compared the merged files
+and checked both options through the pinned version's variable parser.
+The first parser probe tried an unavailable `Classic` import. The CTS
+and global routing step classes provided both definitions directly.
+
+| Configuration | CTS_APPLY_NDR | GRT_OVERFLOW_ITERS | Status |
+| --- | --- | ---: | --- |
+| Existing 50% pilot | half | 50 | Reconstructed source hashes matched |
+| Fresh 50%, 51%, 52% | none | 50 | Configuration checked only |
+| Fallback at 50% | half | 5 | Configuration checked only |
+
+The default for new two-CRC layouts changes only the clock rule. No
+other setting or check changed for this trial. Use `DEV4_CLOCK=pilot`
+for archive reconstruction and the 50% pilot's extra hold pass, which
+inherits its clock tree. For each pass the [clock report](../experiments/two_crc/dev4/clock_report.py)
+records both settings and the signed setup and hold skews with the two
+slacks at each extracted corner. Check the final metrics against the
+outer post-route timing state again when unpacking the archive.
+
+Compare overflow only at identical settings, including the control.
+Review final setup, hold and skew after detailed routing. Separate
+density effects from changes in spacing. If timing gets worse, report
+it and retry that density with `DEV4_CLOCK=half5`, keeping all other
+settings and checks. No timing or overflow comparison made yet.
+
+The 213 archive, measurement, decision and dev4 tests passed, as did
+the reader regression, three guide tests and all 43 unchanged layout
+tests. The pilot still needs both routes and the remaining physical
+checks. The 51% and 52% jobs await pilot sign-off.
