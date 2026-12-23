@@ -129,22 +129,22 @@ timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
         370779                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 27th stubborn tiles iteration.                            
+[INFO DRT-0195] Start 35th stubborn tiles iteration.                            
     Completing 10% with 8 violations.                                           
-    elapsed time = 00:00:06, memory = 3148.64 (MB).                             
+    elapsed time = 00:00:06, memory = 3190.56 (MB).                             
     Completing 20% with 8 violations.                                           
-    elapsed time = 00:00:10, memory = 3110.33 (MB).                             
+    elapsed time = 00:00:11, memory = 3110.33 (MB).                             
     Completing 30% with 8 violations.                                           
-    elapsed time = 00:00:45, memory = 3213.59 (MB).                             
+    elapsed time = 00:00:23, memory = 3197.14 (MB).                             
     Completing 40% with 8 violations.                                           
-    elapsed time = 00:00:56, memory = 3213.59 (MB).                             
+    elapsed time = 00:01:07, memory = 3212.23 (MB).                             
     Completing 50% with 8 violations.                                           
-    elapsed time = 00:01:06, memory = 3217.99 (MB).                             
+    elapsed time = 00:01:13, memory = 3162.39 (MB).                             
     Completing 60% with 8 violations.                                           
-    elapsed time = 00:01:35, memory = 3186.12 (MB).                             
+    elapsed time = 00:01:21, memory = 3125.04 (MB).                             
     Completing 70% with 8 violations.                                           
-    elapsed time = 00:01:51, memory = 3128.79 (MB).                             
+    elapsed time = 00:01:36, memory = 3266.84 (MB).                             
     Completing 80% with 8 violations.                                           
-    elapsed time = 00:01:57, memory = 3135.71 (MB).                             
+    elapsed time = 00:01:44, memory = 3255.63 (MB).                             
     Completing 90% with 8 violations.                                           
-    elapsed time = 00:02:05, memory = 3174.45 (MB).
+    elapsed time = 00:01:52, memory = 3173.80 (MB).
