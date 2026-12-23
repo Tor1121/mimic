@@ -482,3 +482,69 @@ The 213 archive, measurement, decision and dev4 tests passed, as did
 the reader regression, three guide tests and all 43 unchanged layout
 tests. The pilot still needs both routes and the remaining physical
 checks. The 51% and 52% jobs await pilot sign-off.
+
+### LibreLane 3.1.0.dev4 · 50% pilot stopped after the provisional route
+
+14:47:45. The resumed `half` / 50 run exited 1 at step 47. Its provisional
+route reached zero routing and antenna violations. Two errors prevent
+using the result. [Errors, measurements and file hashes](../experiments/two_crc/evidence/dev4/pilot-strength-stop.json).
+
+* The disconnected-pin step reported `Some inputs of instance 'u_core.g_sm\[1\].u_fifo.g_word\[3\].u_gate' are not connected- add it to IGNORE_DISCONNECTED_MODULES if this is intentional`.
+  The count was two, one critical. The netlist really lost the FIFO gate's
+  CLK input between detailed placement and CTS. The input was already
+  absent before the guide editor. No exception was added.
+* The sizing planner then stopped in strength.py line 67 with
+  `ValueError: Expected units, a corner and three libraries`. The
+  provisional directory was temporary. Its metrics and the outer log
+  survived, but the temporary database and timing reports did not.
+  A subsequent failed probe now keeps its directory. No final timing
+  or sign-off from this attempt.
+
+15:35–15:40. Reported both errors. Verified the image, PDK and
+[step 36 placement checkpoint](../experiments/two_crc/evidence/dev4/pilot-36.sha256).
+Replayed CTS alone with `none` and 50 overflow iterations configured.
+It lost exactly the same input. Nine clock leaves had four gates each,
+and clknet_leaf_2_clk had three. The added gate check restores the
+missing input only for a unique vacancy. It checks all 40 paths through
+non-inverting buffers to clk and compares the original signal connections.
+The netlist diff contained one added line, `.CLK(clknet_leaf_2_clk),`.
+The unchanged disconnected-pin step reported two pins, one critical,
+before the repair and one pin, zero critical, after it.
+
+15:36–15:43. Independently ran dev4 post-route STA on the saved
+reference. The log echoes define_corners but prints library messages
+instead of read_liberty commands. There is no resolved.sdc per corner.
+The [dev4 adaptation](../experiments/two_crc/dev4/postcts.patch) checks
+the slow corner, three library paths and constraint path against the
+step configuration and reuses the corner's Tcl environment and base
+constraints. It retains the 0.0002 ns reproduction check. The sizing
+replay reproduced −2.9301362166 ns as −2.930136 ns on the reference.
+A second run traced the 57 proposed changes. The diagnostic estimate
+after repeated cell swaps was −7.645994 ns, while the last selected
+worst path reported −0.761119 ns. These two queries disagreed on the
+modified graph. The estimate does not select changes or supply a final
+result. Require fresh extraction on the rerouted design.
+
+For disk space, compressed the preliminary 50% run and the diagnostic
+runs separately. Checked each archive against its files and retained
+checksums. The first duplicate cleanup hit read-only directories and
+sudo was unavailable. Rechecked the remaining files and used their
+owning container for cleanup. The pilot's earlier steps and stop47
+remain available. The second failed attempt is saved in stop-strength.
+
+### LibreLane 3.1.0.dev4 · restarted 50% pilot
+
+15:43:17. Restarted from the last intact placement, step 36, on tree
+`aac85515`, without repeating placement. The original run had exited.
+The only resolved differences are `CTS_APPLY_NDR="none"` and the added
+gate check after CTS. `GRT_OVERFLOW_ITERS=50`. Keep `DEV4_CLOCK=none`
+for this pilot's reconstruction and extra hold pass. The old pilot
+instructions above apply only to the failed run.
+
+15:44. Steps 37 and 38 completed. Both netlist hashes match their
+respective isolated replays. The new clock connection is the only
+change, and the corrected state entered step 39. All 43 unchanged
+layout tests, four new clock and sizing tests and 213 archive,
+measurement and dev4 tests passed. The gate check and timing reader
+also apply to C2 and the double store where they use the same flow
+and clock structure. No other density released.

@@ -1,0 +1,189 @@
+diff --git a/flow/clock_gates.tcl b/flow/clock_gates.tcl
+new file mode 100644
+index 0000000000000000000000000000000000000000..e171d90025a59515d10641fa568de13bc9cd1584
+--- /dev/null
++++ b/flow/clock_gates.tcl
+@@ -0,0 +1,36 @@
++# Repair only the single missing gated-clock input seen with dev4.
++source $::env(SCRIPTS_DIR)/openroad/common/io.tcl
++read_current_odb
++set missing {}
++set leaves {}
++foreach inst [$::block getInsts] {
++    if {[[$inst getMaster] getName] ne "sg13cmos5l_lgcp_1"} { continue }
++    set pin [$inst findITerm CLK]
++    set net [$pin getNet]
++    if {$net eq "NULL"} {
++        lappend missing $pin
++    } else {
++        dict incr leaves [$net getName]
++    }
++}
++if {[llength $missing]} {
++    # Expect ten leaves of four gate clocks, with exactly one vacancy.
++    set vacancies {}
++    dict for {name count} $leaves {
++        if {![regexp {^clknet_leaf_[0-9]+_clk$} $name] || $count ni {3 4}} {
++            error "Unexpected clock leaf $name with $count gates"
++        }
++        if {$count == 3} { lappend vacancies $name }
++    }
++    if {[llength $missing] != 1 || [dict size $leaves] != 10 || [llength $vacancies] != 1} {
++        error "Cannot identify a unique missing clock connection"
++    }
++    set pin [lindex $missing 0]
++    set leaf [$::block findNet [lindex $vacancies 0]]
++    if {[$leaf getSigType] ne "CLOCK" || [llength [$leaf getITerms]] != 4} {
++        error "Unexpected load on clock leaf $vacancies"
++    }
++    puts "Restoring [[$pin getInst] getName]/CLK to [$leaf getName]"
++    $pin connect $leaf
++}
++write_views
+diff --git a/librelane_plugin_mimic.py b/librelane_plugin_mimic.py
+index a7a4f3b6cf4a9cebba13e7092d01f82aaf6ffa42..7730ae92711386a740762bf90b04eed0d081f7e6 100644
+--- a/librelane_plugin_mimic.py
++++ b/librelane_plugin_mimic.py
+@@ -37 +37,22 @@ class CheckPowerGrid(OpenROADStep):
+             metrics_updates, {"design__power_grid_violation__count": (0, lambda x: sum(x))})
++
++
++@Step.factory.register()
++class CheckClockGates(OpenROADStep):
++    """Restore a dropped gate clock only when the leaf is unambiguous."""
++
++    id = "Mimic.CheckClockGates"
++    name = "Check all gated clocks after clock tree synthesis"
++
++    def get_script_path(self):
++        return str(FLOW / "clock_gates.tcl")
++
++    def run(self, state_in, **kwargs):
++        from librelane.state import DesignFormat
++        from verif.layout.clock_gates import verify
++
++        views, metrics = super().run(state_in, **kwargs)
++        before = Path(state_in[DesignFormat.NETLIST]).read_text()
++        after = Path(views[DesignFormat.NETLIST]).read_text()
++        verify(before, after)
++        return views, metrics
+diff --git a/src/config.json b/src/config.json
+index 13122030558fce2c6b6492460a6d7488bb9c6827..47d9ee501458d4a1c40336bc59e3f539c893508e 100644
+--- a/src/config.json
++++ b/src/config.json
+@@ -213,2 +213,3 @@
+       "+Project.ExtendPowerStripes": "Mimic.CheckPowerGrid",
++      "+OpenROAD.CTS": "Mimic.CheckClockGates",
+       "-OpenROAD.DetailedRouting": "Project.RepairRouting"
+diff --git a/src/librelane_plugin_mimic_repair.py b/src/librelane_plugin_mimic_repair.py
+index 5503fdd6485c559dc150712dce3ea81b7c444ff2..bfb8d7812907d2b31631c0109163efad0b92d4b4 100644
+--- a/src/librelane_plugin_mimic_repair.py
++++ b/src/librelane_plugin_mimic_repair.py
+@@ -4,3 +4,5 @@ import json
+ from pathlib import Path
+-from tempfile import TemporaryDirectory
++from contextlib import contextmanager
++from shutil import rmtree
++from tempfile import mkdtemp
+
+@@ -49,2 +51,10 @@ class AvoidSRAM(OdbpyStep):
+
++@contextmanager
++def probe_directory(output):
++    # Preserve the exact paths and state on failure for diagnosis or replay.
++    scratch = mkdtemp(dir=output)
++    yield scratch
++    rmtree(scratch)
++
++
+ @Step.factory.register()
+@@ -78,3 +88,3 @@ class RepairRouting(Step):
+         adjusted = guides.start(toolbox=self.toolbox, step_dir=str(output / "guides"))
+-        with TemporaryDirectory(dir=output) as scratch:
++        with probe_directory(output) as scratch:
+             build = Path(scratch)
+diff --git a/verif/layout/clock_gates.py b/verif/layout/clock_gates.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..7f547ded1a6765cc33ac7669f4b68224d5c13577
+--- /dev/null
++++ b/verif/layout/clock_gates.py
+@@ -0,0 +1,36 @@
++"""Check every signal pin and trace gated clocks back to the top-level clock."""
++import re
++from .electrical import cells
++
++
++def verify(before, after):
++    old = {inst: (kind, pins) for inst, kind, pins in cells(before)}
++    new = {inst: (kind, pins) for inst, kind, pins in cells(after)}
++    gates = [inst for inst, (kind, _) in old.items() if kind == "sg13cmos5l_lgcp_1"]
++    missing = [inst for inst in gates if "CLK" not in old[inst][1]]
++    if len(gates) != 40 or len(missing) > 1:
++        raise ValueError("Unexpected clock gate count or multiple opens")
++    if missing:
++        inst, = missing
++        leaf = new[inst][1]["CLK"]
++        if not re.fullmatch(r"clknet_leaf_\d+_clk", leaf) or sum(
++                new[g][1].get("CLK") == leaf for g in gates) != 4:
++            raise ValueError("Not a four-gate clock leaf")
++        old[inst][1]["CLK"] = leaf
++    if old != new:
++        raise ValueError("Unexpected cell or connection change after CTS")
++    drivers = {}
++    for kind, pins in new.values():
++        if re.fullmatch(r"sg13cmos5l_buf_\d+", kind) and "X" in pins:
++            if pins["X"] in drivers:
++                raise ValueError("Duplicate buffer output")
++            drivers[pins["X"]] = pins["A"]
++    for inst in gates:
++        net = new[inst][1]["CLK"]
++        seen = set()
++        while net != "clk":
++            if net in seen or net not in drivers:
++                raise ValueError(f"{inst}/CLK does not trace to clk")
++            seen.add(net)
++            net = drivers[net]
++    return missing
+diff --git a/verif/layout/strength.py b/verif/layout/strength.py
+index 440f1821f85d7c9bd91e946afb003589e5938ac1..14d8a59153514c15ed350a2882313b1a64951644 100644
+--- a/verif/layout/strength.py
++++ b/verif/layout/strength.py
+@@ -63,11 +63,31 @@ def choose(build, follow=False):
+     log = report(slow / "sta.log")
+-    setup = [line[2:] for line in log.splitlines()
+-             if line.startswith(("+ set_cmd_units ", "+ define_corners ", "+ read_liberty "))]
+-    if len(setup) != 5:
+-        raise ValueError("Expected units, a corner and three libraries")
+-    commands = "\n".join(setup) + f"""
++    # dev4 logs the libraries as messages and uses base.sdc with the
++    # corner's Tcl environment. Replay its inputs, never a rounded SDC.
++    config = json.loads((stage / "config.json").read_text())
++    env, = slow.glob("_env*.tcl")
++    sdc = config["FALLBACK_SDC"]
++    macro, = config["MACROS"].values()
++    corner = slow.name
++    pattern = "*" + corner.removeprefix("nom")
++    libraries = [lib for lib, in (config["CELL_LIBS"][pattern],
++                                 config["PAD_LIBS"][pattern], macro["lib"][corner])]
++    if (config["meta"]["librelane_version"] != "3.1.0.dev4" or
++            not re.fullmatch(r"nom_slow_\w+", corner) or
++            log.splitlines()[0] != f"+ define_corners {corner}" or
++            re.findall(r"^Reading cell library for the '([^']+)' corner at '([^']+)'", log, re.M)
++            != [(corner, lib) for lib in libraries] or
++            re.findall(r"^Reading design constraints file at '([^']+)'", log, re.M) != [sdc] or
++            config.get("EXTRA_LIBS") or len(set(libraries)) != 3):
++        raise ValueError("Expected the dev4 slow corner, its three libraries and constraints")
++    commands = f"""source {{{env}}}
++set_cmd_units -time ns -capacitance pF -current mA -voltage V -resistance kOhm -distance um
++define_corners {corner}
++"""
++    for lib in libraries:
++        commands += f"read_liberty -corner {corner} {{{lib}}}\n"
++    commands += f"""
+ read_verilog {{{nl}}}
+ link_design {{{nl.name.split('.')[0]}}}
+-read_sdc {{{slow/'resolved.sdc'}}}
+-read_spef {{{spef}}}
++read_sdc {{{sdc}}}
++read_spef -corner {corner} {{{spef}}}
+ """ + """

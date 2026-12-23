@@ -35,6 +35,7 @@ jobs:
           python3 -B experiments/two_crc/dev4/test_overlaps.py
           python3 -B experiments/two_crc/dev4/test_clock_report.py
           python3 -B experiments/design3/stage.py --variant two-dev4 check-rim
+          python3 -B experiments/two_crc/dev4/check_clocks.py check-rim
           python3 -B experiments/two_crc/dev4/check_reader.py check-rim/verif/layout/obstacle.py
           python3 -B experiments/two_crc/guides/check_pins.py check-rim/verif/layout/obstacle.py experiments/two_crc/evidence/50-guides.json
           python3 -B -m unittest discover -s check-rim/verif/layout

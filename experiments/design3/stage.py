@@ -54,7 +54,9 @@ def create(path, variant="b1"):
     if "variants/immediate.patch" in s["patches"]:
         allowed.add("sw/mimic/debugger.py")
     if variant == "two-dev4":
-        allowed.update({"src/config.json", "librelane_plugin_mimic.py", "flow/check_power_grid.tcl"})
+        allowed.update({"src/config.json", "librelane_plugin_mimic.py", "flow/check_power_grid.tcl",
+                        "flow/clock_gates.tcl", "verif/layout/clock_gates.py", "verif/layout/strength.py",
+                        "src/librelane_plugin_mimic_repair.py"})
     if variant in ("two-rim", "two-dev4"):
         allowed.add("verif/layout/obstacle.py")
     if variant in ("two", "two-rim", "two-dev4"):

@@ -12,7 +12,8 @@ VERSION = "3.1.0.dev4"
 MACRO = "RM_IHPSG13_1P_1024x16_c2_bm_bist"
 PDK = "ihp-sg13cmos5l"
 BASE = {"+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes",
-        "+Project.ExtendPowerStripes": "Mimic.CheckPowerGrid"}
+        "+Project.ExtendPowerStripes": "Mimic.CheckPowerGrid",
+        "+OpenROAD.CTS": "Mimic.CheckClockGates"}
 ROUTE = {"-OpenROAD.DetailedRouting": "Project.RepairRouting"}
 HOLD = {"-OpenROAD.DetailedRouting": "Project.RestoreObstructions",
         "+Project.RestoreObstructions": "Project.HoldReserve"}
@@ -75,6 +76,8 @@ def verify(folder):
         completed(run, "Project.ExtendPowerStripes")
         grid = completed(run, "Mimic.CheckPowerGrid", lef)
         require(grid["metrics"]["design__power_grid_violation__count"] == 0, "Post-stripe grid")
+        completed(run, "OpenROAD.CTS")
+        completed(run, "Mimic.CheckClockGates")
         completed(run, "Project.RepairRouting")
         repair, = run.glob("*-project-repairrouting")
         read(repair/"guides/state_out.json")

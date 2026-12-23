@@ -1,0 +1,63 @@
+{
+  "pilot": "50% dev4, failed after probe",
+  "end": "2026-12-23T14:47:45Z",
+  "exit_code": 1,
+  "settings": {
+    "CTS_APPLY_NDR": "half",
+    "GRT_OVERFLOW_ITERS": 50
+  },
+  "error": "ValueError: Expected units, a corner and three libraries",
+  "disconnect": "Some inputs of instance 'u_core.g_sm\\[1\\].u_fifo.g_word\\[3\\].u_gate' are not connected- add it to IGNORE_DISCONNECTED_MODULES if this is intentional",
+  "trial_sha256": "5a49a9ff9da3a8585d1c1c562a47cc5194f782a40da865d480186051dd36bf72",
+  "probe_only": {
+    "antenna__violating__nets": 0,
+    "antenna__violating__pins": 0,
+    "route__drc_errors": 0,
+    "design__disconnected_pin__count": 2,
+    "design__critical_disconnected_pin__count": 1
+  },
+  "placed": {
+    "netlist_sha256": "714d018a7c85d52e15059d87f8143f82e4fbc707b49a029ee98369ca22318b60",
+    "gate": ".GATE(\\u_core.g_sm[1].u_fifo.g_word[3].we ),\n    .CLK(clk),\n    .GCLK(\\u_core.g_sm[1].u_fifo.g_word[3].word_clk )"
+  },
+  "half": {
+    "netlist_sha256": "cc35ec794446ac414a7edfdd9980b85d9a32a0768d865b85d41267734f0ac321",
+    "gate": ".GATE(\\u_core.g_sm[1].u_fifo.g_word[3].we ),\n    .GCLK(\\u_core.g_sm[1].u_fifo.g_word[3].word_clk )"
+  },
+  "none": {
+    "netlist_sha256": "cc35ec794446ac414a7edfdd9980b85d9a32a0768d865b85d41267734f0ac321",
+    "gate": ".GATE(\\u_core.g_sm[1].u_fifo.g_word[3].we ),\n    .GCLK(\\u_core.g_sm[1].u_fifo.g_word[3].word_clk )"
+  },
+  "after_repair": {
+    "netlist_sha256": "ae1df4e0a097c6808f86dac89461715fdd120a776c31af0106f36f321f6b8e7b",
+    "gate": ".GATE(\\u_core.g_sm[1].u_fifo.g_word[3].we ),\n    .CLK(clknet_leaf_2_clk),\n    .GCLK(\\u_core.g_sm[1].u_fifo.g_word[3].word_clk )"
+  },
+  "none_before": {
+    "state": "e89b43a6b71397c028065fdc89568babcb17cd96a3c3979fefeea5f3ad3bcdb7",
+    "design__disconnected_pin__count": 2,
+    "design__critical_disconnected_pin__count": 1
+  },
+  "none_after": {
+    "state": "55098a0b17f946a2a4f7370dbbcd8f317780d38541e17bc47baad6cc1413ece1",
+    "design__disconnected_pin__count": 1,
+    "design__critical_disconnected_pin__count": 0
+  },
+  "reference_only": {
+    "state_sha256": "24756d93d9d769b2ef35618f20ad2d931234d824fa86bcd03f29a1057225b2b8",
+    "slow_setup_ns": -2.930136216597413,
+    "reproduced_ns": -2.930136,
+    "drive_changes": 57
+  },
+  "pilot_restart": {
+    "settings": {
+      "CTS_APPLY_NDR": "none",
+      "GRT_OVERFLOW_ITERS": 50
+    },
+    "start": "2026-12-23T15:43:17Z",
+    "tree": "aac855150d4c0f20f20f4ae2196ce728a148b772",
+    "after_cts": "cc35ec794446ac414a7edfdd9980b85d9a32a0768d865b85d41267734f0ac321",
+    "after_check": "ae1df4e0a097c6808f86dac89461715fdd120a776c31af0106f36f321f6b8e7b",
+    "after_check_odb": "a6d7d09dd1e40556f4c5c51db61b5b4961df6fe54a6f6947732613f9e7b459ae",
+    "state_out": "56678dc874f91aa488219b5c193f32dafb069139801a271e4dafa3f8fee77929"
+  }
+}

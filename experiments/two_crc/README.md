@@ -66,12 +66,18 @@ python3 -B experiments/two_crc/dev4/verify.py trial > trial/evidence/dev4.json
 
 New dev4 layouts set `CTS_APPLY_NDR="none"` and retain 50 overflow
 iterations. The build script records the override alongside the density
-in the merged configuration. Use `DEV4_CLOCK=pilot` only to reconstruct
-the existing 50% pilot with `PREPARE_ONLY=1` or to prepare its hold pass.
-Its routed database already carries the original `half` rule. If final
-timing regresses, use `DEV4_CLOCK=half5` for the retry at that density.
+in the merged configuration. The restarted 50% pilot and its hold pass
+use the same default as the other densities. The original `half` pilot
+failed and cannot supply a hold pass. If final timing regresses, use
+`DEV4_CLOCK=half5` for the retry at that density.
 This restores the default rule and sets `GRT_OVERFLOW_ITERS=5`. Use the
 same profile when restoring an archive or preparing a hold pass.
+
+After CTS, `Mimic.CheckClockGates` checks all 40 gate clocks back to
+the primary input. It can restore one lost gate clock when exactly one
+of the ten four-gate leaves has a vacancy. It verifies every original
+connection after writing the netlist. A failed provisional route or
+sizing pass leaves its temporary files under the repair step for replay.
 
 Read `clock_report` in `dev4.json` for the actual settings and signed
 setup and hold skew alongside both slacks at all three extracted corners.
