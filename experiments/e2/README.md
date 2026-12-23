@@ -180,6 +180,19 @@ compares every original placement and connection after the new route.
 This is an optional attempt. Only measured, independently checked
 outputs may enter qualify.py.
 
+To retain a reviewed layout, package the four prechecked files, the
+timed database and parasitics, the final views and the supporting reports.
+Keep the output ZIP in the local workspace. The second command checks
+every member against its manifest and verifies the ZIP's external digest.
+
+```sh
+python3 -B "$lab/bundle.py" "$work/pilot.zip" --work "$work/pilot" > "$work/pilot.json"
+hash=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["zip_sha256"])' "$work/pilot.json")
+python3 -B "$lab/bundle.py" "$work/pilot.zip" --sha256 "$hash"
+```
+Packaging a single route does not qualify a three-density set. The ZIP
+is a local build record. It does not initiate submission or external checks.
+
 For supplemental checks on the reviewed nets, stage the command tree
 once and use the same PDK_ROOT and HDL tool paths as in the digital run.
 The logic suite compares both fills and requires a changed gate to fail.

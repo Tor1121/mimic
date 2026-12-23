@@ -1,0 +1,123 @@
+{
+  "source": "e57f70a0cd533becad3c9eda1d380e5ad992ac46",
+  "comparisons": [
+    {
+      "cases": 10000,
+      "instructions": 1194029,
+      "mismatches": 0,
+      "endings": {
+        "limit": 5659,
+        "known:iffull-without-autopush": 1013,
+        "known:ifempty-without-autopull": 728,
+        "known:out-stall-pc": 555,
+        "known:autopull-race": 538,
+        "known:mov-pindirs": 487,
+        "known:wait-jmppin": 251,
+        "known:pull-barrier": 212,
+        "deadlock": 161,
+        "known:out-exec-32": 158,
+        "known:pin30-31": 113,
+        "starved": 79,
+        "known:out-stall-sideset": 46
+      },
+      "corrections": {
+        "out32": 8789,
+        "exec16": 30629
+      }
+    },
+    {
+      "cases": 3400,
+      "instructions": 609513,
+      "mismatches": 0,
+      "endings": {
+        "limit": 2840,
+        "starved": 184,
+        "deadlock": 102,
+        "known:pull-barrier": 73,
+        "known:autopull-race": 67,
+        "known:out-stall-sideset": 45,
+        "known:pin30-31": 44,
+        "known:out-stall-pc": 25,
+        "known:ifempty-without-autopull": 19,
+        "known:wait-jmppin": 1
+      },
+      "corrections": {
+        "out32": 3535,
+        "exec16": 1
+      }
+    },
+    {
+      "cases": 3000,
+      "instructions": 500226,
+      "mismatches": 0,
+      "endings": {
+        "limit": 2443,
+        "known:out-stall-pc": 347,
+        "known:autopull-race": 88,
+        "known:pull-barrier": 45,
+        "known:out-stall-sideset": 36,
+        "starved": 20,
+        "known:pin30-31": 14,
+        "known:wait-jmppin": 5,
+        "known:mov-pindirs": 1,
+        "deadlock": 1
+      },
+      "corrections": {
+        "out32": 641,
+        "exec16": 2
+      }
+    }
+  ],
+  "assembler": 70,
+  "example_programs": [
+    34,
+    22
+  ],
+  "watchdog": {
+    "tests": 35,
+    "models": 727,
+    "clocks": 542272,
+    "original_passed": 35,
+    "detections": 34,
+    "changed_module_sha256": "cf5c67fa248ed2c49c011b95147cdcc8ab8b94b2c92053e6d06b4475d1b7d4ac",
+    "first_disagreement_by_test": [
+      527,
+      430,
+      331,
+      235,
+      235,
+      272,
+      296,
+      344,
+      430,
+      430,
+      480,
+      480,
+      531,
+      531,
+      633,
+      633,
+      383,
+      333,
+      367,
+      402,
+      437,
+      472,
+      507,
+      577,
+      414,
+      433,
+      822,
+      857,
+      1522,
+      397,
+      3622,
+      648,
+      948,
+      272
+    ]
+  },
+  "simulator_sha256": "95f1b5aeef3f901f44eafab9b30934802464f8adff19c022eaace6d9dd67d2ee",
+  "example_log_sha256": "f8f31b4011b2e3ecf4c06e8bf37231a2fafbe9d499b47e0c9cf401226ecf78f0",
+  "fault_log_sha256": "2ce7460eb475aeb1fc576713efd67943b14cb634d9b901e120ca032b622fc237"
+}

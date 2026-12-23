@@ -42,6 +42,7 @@ def check_inputs(work):
             select["src"] == previous["source"] == spec["src"], "Different source")
     config = load(meta / "config_merged.json")
     require(select["request"] == previous["requested"] == config["PL_TARGET_DENSITY_PCT"], "Placement")
+    require(previous["initial"] == select["request"], "Different initial placement density")
     for name in ("selection.json", "reserve-pins.txt", "reserve.json"):
         require(digest(chip / name) == digest(meta / name), name)
     for name in ("reserve.tcl", "librelane_plugin_reserve.py"):
@@ -67,6 +68,10 @@ def check_final(work):
     selected = load(meta / "selection.json")
     require(compare == load(meta / "compare.json") and compare["pins_checked"] == selected["selected"] > 0,
             "Unverified hold change")
+    require(compare["positions_checked"] == compare["original_cells_checked"] > 0 and compare["added"],
+            "Missing delay cells")
+    require(load(meta / "verified.json")["verified_sha256"]["sdc"] == selected["inputs_sha256"]["sdc"],
+            "New timing constraints")
     return dict(comparison=compare, original=selected["inputs_sha256"], pins=selected["selection_sha256"],
                 guard_ns=selected["guard_ns"], reset_guard_ns=selected["reset_guard_ns"])
 

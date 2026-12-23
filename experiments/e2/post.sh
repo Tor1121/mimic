@@ -21,6 +21,10 @@ test "$(cat "$meta/exit.code")" = 0
 test ! -e runs/grid
 test ! -e grid-input
 python3 -B "$here/physical.py" "$work" source
+read -r version revision < "$meta/selection.txt"
+test "$version" = 3.1.0.dev4
+test "$revision" = "$pdk_ref"
+printf '%s\n' "$revision" > "$meta/pdk.txt"
 python3 -B "$layout/grid.py" prepare runs/wokwi grid-input
 mkdir runs/grid
 configuration=src/config_merged.json

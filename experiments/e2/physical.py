@@ -6,7 +6,6 @@ import json
 import math
 import os
 from pathlib import Path
-import runpy
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -93,7 +92,10 @@ def views(work):
     src = source(work)
     stage = load(HERE / "identity.json")["layers"][-1][2]
     # Include the original field names consumed by the frozen delay selector.
+    measured = load(meta / "measure.json")
+    require(measured["request"] == config["PL_TARGET_DENSITY_PCT"] == measured["initial"], "Placement")
     return dict(src=src, source=src, staged_tree=stage, variant="e2-dual", verified_sha256=files,
+                initial=measured["initial"],
                 reported_views=files,
                 synth_sha256=digest(synthesis(work / "chip")),
                 requested=config["PL_TARGET_DENSITY_PCT"], clock_ns=config["CLOCK_PERIOD"],
@@ -145,22 +147,28 @@ def reread(chip, report):
 
 
 def check_extraction(chip, power):
-    """Also run the original dev4 reader on the live extraction inputs."""
+    """Also run both original dev4 readers on the live steps and extraction inputs."""
     ref = load(HERE / "identity.json")["source_commit"]
-    data = subprocess.check_output(["git", "show", ref + ":experiments/two_crc/dev4/overlaps.py"],
-                                   cwd=HERE)
-    expected = "a834633a60a01fd207b59f116ce8551cd0a8417d18d2dfadfe66a3d6a8a92c95"
-    require(hashlib.sha256(data).hexdigest() == expected, "Different dev4 feedback reader")
+    readers = {
+        "overlaps.py": "a834633a60a01fd207b59f116ce8551cd0a8417d18d2dfadfe66a3d6a8a92c95",
+        "verify.py": "a34fe9aa39bb931e96d1fbcd2314608815c653cef6be7c740ca7c70200b7e362",
+    }
     with TemporaryDirectory() as temp:
-        path = Path(temp) / "overlaps.py"
-        path.write_bytes(data)
-        record = runpy.run_path(str(path))["inspect"](chip, chip / "runs/wokwi")
+        for name, expected in readers.items():
+            data = subprocess.check_output(["git", "show", ref + ":experiments/two_crc/dev4/" + name], cwd=HERE)
+            require(hashlib.sha256(data).hexdigest() == expected, "Different dev4 reader " + name)
+            (Path(temp) / name).write_bytes(data)
+        result = json.loads(subprocess.check_output([sys.executable, "-B", Path(temp) / "verify.py", chip.parent]))
+    require(result["librelane"] == dev4.VERSION and result["pdk"] == dev4.identify()["pdk"] and
+            result["lef"] == power["raw_lef"] and result["held"] == power["resumed"] and
+            result["odb"] == power["grid"]["odb_sha256"], "Different dev4 physical inputs")
+    record = result["overlaps"]
     checked = power["overlap_review"]
     for key in ("entries", "stretches", "def_sha256", "map_sha256", "feedback_sha256"):
         require(checked[key] == record[key], "Feedback mismatch for " + key)
     require(record["extraction_sha256"] == power["step_sha256"]["magic-spiceextraction"],
             "Different extraction step")
-    return dict(**record, reader_sha256=expected)
+    return dict(**record, reader_sha256=readers)
 
 
 def check_stream(work, verified):

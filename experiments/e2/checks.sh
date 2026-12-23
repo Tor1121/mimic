@@ -71,9 +71,10 @@ FST=-none python3 -B "$here/../design3/checks/pins.py" "$work/base" "$work/core-
     lockstep edges two issue measured outputs order
 (cd "$work/base/test" && make COCOTB_TEST_MODULES=dual_crc_pins)
 export REPLAY_SIM="$work/base/verif/replay/obj_dir/Vreplay_top"
-make -C "$work/base/verif/replay" check
+make -C "$work/base/verif/replay" check 2>&1 | tee "$work/mutant.log"
 bash "$here/../design3/checks/digital.sh" "$work/e1" "$work/pinned" device "${DECODERS:?pinned decoder prefix}"
 for suite in common heldout; do
     bash "$here/../design3/checks/replay.sh" "$work/e1" "$work/$suite" "$suite" "${DECODERS:?pinned decoder prefix}"
 done
 bash "$here/../design3/checks/digital.sh" "$work/base" "$work/oracle" examples
+python3 -B "$here/examples.py" "$work" | tee "$work/example-results.json"
