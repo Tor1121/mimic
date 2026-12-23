@@ -367,3 +367,10 @@ file and Hz from the record with the same Java 21 command.
 ```sh
 java -jar "$IRP_JAR" decode --strict --keep-defaulted --protocol "$name" --frequency "$hz" --input "$file"
 ```
+
+## Second attempts, not blind
+
+The [separate checks](../verif/heldout/second4/README.md) recovered all
+three seeded presses each for Epson, Xiaomi and Humax 4Phase. The changed
+programs lost every expected reading. The registered score stays **1 of 4**
+for infrared and **4 of 8** across the two rounds.

@@ -1,0 +1,54 @@
+; One tick per us. Keep the wire high between frames.
+.program pxx1
+    set pins, 1
+    set pindirs, 1 [31]
+.wrap_target
+    pull
+    out y, 8               ; number of stuffed body bits minus one
+    set x, 5
+    set pins, 0 [7]        ; opening zero
+    set pins, 1 [7]
+sync:
+    set pins, 0 [15]       ; six ones
+    set pins, 1 [6]
+    jmp x-- sync
+    set pins, 0 [7]
+    set pins, 1 [7]
+bitloop:
+    set pins, 0 [5]
+    out x, 1
+    jmp !x high
+    nop [7]
+high:
+    set pins, 1 [6]
+    jmp y-- bitloop
+    set pins, 0 [6]        ; closing zero
+    set x, 5
+    set pins, 1 [7]
+tail:
+    set pins, 0 [15]
+    set pins, 1 [6]
+    jmp x-- tail
+    set pins, 0 [7]
+    set pins, 1 [7]
+    out null, 32           ; discard padding before blocking
+.wrap
+
+; Loopback receiver. Sample 12 us into each low-starting symbol.
+; Count the samples in !X so the host can trim only the last push.
+.program pxx1_rx
+    mov x, !null
+    wait 1 pin 0
+.wrap_target
+nextbit:
+    wait 0 pin 0 [11]
+    in pins, 1
+    wait 1 pin 0
+    jmp x-- nextbit
+.wrap
+public timeout:
+    push
+    mov isr, !x
+    push
+done:
+    jmp done

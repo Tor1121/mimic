@@ -286,3 +286,11 @@ For a capture byte `0x05` (binary `00000101`), channels 0 and 2 are
 high and the other six are low for one model clock. [The adapter](../verif/heldout/capture4.c#L53-L65)
 packs successive samples of each channel together. Only the decoder
 can say whether they form a valid message.
+
+## Second attempts, not blind
+
+With the missing table from the pinned source, the decoder read pxx1
+model IDs 55, 22 and 62. The changed program gave 0 for each.
+The [separate checks](../verif/heldout/second4/README.md#pxx1) preserve
+a closing-flag warning after ID 62's correct CRC. The registered score
+stays **3 of 4** for wire and **4 of 8** across the two rounds.

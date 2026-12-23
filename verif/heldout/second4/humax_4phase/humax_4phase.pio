@@ -1,0 +1,76 @@
+; SM0. IRQ 5 is the envelope. 5 us/tick, 21 ticks/unit.
+; OUT PC selects by dibit. The leader uses the 11 path without consuming
+; any bits. Each second level includes three ticks for MORE, OUT and JMP
+; (or MORE and OUT Y at the end of the frame).
+.program humax_tx
+    jmp sym00
+    jmp sym01
+    jmp sym10
+    jmp sym11
+public start:
+    set x, 1
+frame:
+    pull block
+sym11:                      ; +42 -42
+    irq set 5   [31]
+    nop         [9]
+    irq clear 5 [31]
+    jmp more    [6]
+sym00:                      ; -42 +42
+    irq clear 5 [31]
+    nop         [9]
+    irq set 5   [31]
+    jmp more    [6]
+sym01:                      ; -63 +21
+    irq clear 5 [31]
+    nop         [30]
+    irq set 5   [16]
+    jmp more
+sym10:                      ; +21 -63
+    irq set 5   [20]
+    irq clear 5 [31]
+    nop         [26]
+    jmp more
+dispatch:
+    out pc, 2
+more:
+    jmp !osre dispatch
+    out y, 10   [1]         ; low ten bits of frame word = 561
+    irq clear 5 [5]         ; 6 + 562*32 + 2 ticks to next leader or DONE
+gap:
+    jmp y-- gap [31]
+    jmp x-- frame
+    nop                     ; balances second PULL
+done:
+    irq set 7
+    jmp done
+
+; SM1. Free-running square wave, one half-period per tick.
+.program humax_clock
+    irq set 6
+    irq clear 6
+
+; SM2. Read IRQs 5..7 together, with CRC disabled (pins 24/25 zero).
+; Drive [done, gated carrier, envelope] atomically every two clocks.
+.program humax_gate
+.side_set 3 opt
+    jmp sample side 0
+    jmp sample side 1
+    jmp sample side 0
+    jmp sample side 3
+    jmp sample side 4
+    jmp sample side 4
+    jmp sample side 4
+    jmp sample side 4
+public sample:
+    mov pc, pins
+
+; SM3. Active-high demodulator input, 15 us/tick. Capture all 48 units,
+; including leader, as two left-shifted words. Reacquire on each frame.
+.program humax_rx
+    set x, 23
+    wait 1 pin 0 [2]
+pair:
+    in pins, 1   [6]
+    in pins, 1   [5]
+    jmp x-- pair
