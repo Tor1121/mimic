@@ -1,0 +1,60 @@
+--- a/src/mimic_core.v
++++ b/src/mimic_core.v
+@@ -48,7 +48,7 @@
+     wire        st_imem;                 // the engine writes a program word, to its own place
+     wire [4:0]  st_ptr;
+     // Keep the store and SPI status byte four-wide. The extra machine has
+-    // its own program and uses the full 32-bit register port.
++    // a second read port on SM3 and uses the full 32-bit register port.
+     localparam SLOTS = N_SM + 1;
+     reg fifth;
+     wire [N_SM-1:0] st_mask, st_hold, st_pages_en;
+@@ -180,6 +180,7 @@
+                                        ? {fifth & bus_wdata[14], bus_wdata[CTRL_CLKDIV_RESTART_LSB +: N_SM]}
+                                        : {SLOTS{1'b0}};
+ 
++    wire [16*IMEM_SIZE-1:0] shared_program;
+     genvar g;
+     generate
+         for (g = 0; g < SLOTS; g = g + 1) begin : g_sm
+@@ -246,11 +247,15 @@
+             // this machine's instruction memory
+             wire [16*IMEM_SIZE-1:0] mem;
+             genvar w;
+-            for (w = 0; w < IMEM_SIZE; w = w + 1) begin : g_word
++            if (g == N_SM-1) assign shared_program = mem;
++            if (g == N_SM) assign mem = shared_program;
++            // Either host mask bit selects the common bank.
++            wire selected = iw_mask[g] | ((g == N_SM-1) & iw_mask[N_SM]);
++            for (w = 0; w < (g == N_SM ? 0 : IMEM_SIZE); w = w + 1) begin : g_word
+                 mimic_cfg #(.W(16), .LATCH(LATCH)) u_word (
+                     .clk(clk), .rst_n(rst_n), .d(sw_data[15:0]), .q(mem[16*w +: 16]),
+-                    .setup(sw_setup & sw_imem & iw_mask[g] & (iw_addr == w)),
+-                    .go(sw_go & sw_imem & iw_mask[g] & (iw_addr == w)));
++                    .setup(sw_setup & sw_imem & selected & (iw_addr == w)),
++                    .go(sw_go & sw_imem & selected & (iw_addr == w)));
+             end
+             wire [15:0] mem_instr = mem[16*pc +: 16];
+             if (g < N_SM) begin : g_width
+--- a/sw/mimic/model.py
++++ b/sw/mimic/model.py
+@@ -570,7 +570,7 @@
+         if host.get("fifth") and not self.fifth:
+             self.fifth = True
+             self.sm.append(SM(4))
+-            self.imem.append([0] * self.imem_size)
++            self.imem.append(self.imem[3])
+             self.fifo.append(FifoPair(self.fifo_depth))
+             self.last = effects + [None]
+         if "sm_enable" in host:
+--- a/sw/mimic/host.py
++++ b/sw/mimic/host.py
+@@ -169,7 +169,7 @@
+     def load_program(self, prog, sm=None, offset=0):
+         """Write a program into the instruction memory of machine `sm` (a
+         number, several, or None for all of them, which is how PIO's single
+-        shared memory looks). Each machine has 32 words of its own."""
++        shared memory looks). SM3 and SM4 alias the same 32 words."""
+         words = prog.instructions if hasattr(prog, "instructions") else list(prog)
+         if offset + len(words) > R.IMEM_WORDS:
+             raise ValueError(f"{len(words)} instructions at {offset} do not fit in {R.IMEM_WORDS} words")

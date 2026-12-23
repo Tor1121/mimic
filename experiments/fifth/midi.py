@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Five MIDI Program Changes on separate cables, with no host refill."""
-from decimal import Decimal
+from fractions import Fraction
 import os
 
 import cocotb
@@ -13,7 +13,7 @@ from mimic.host import SMConfig
 
 @cocotb.test()
 async def scene(dut):
-    chip.CLK_NS = Decimal("20.834")  # nearest even ps
+    chip.CLK_NS = Fraction("20.834")  # nearest even ps
     _, _, host = await chip.start(dut)
     shape = os.environ["SHAPE"]
     n = 4 if shape == "control" else 5
