@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 360" role="img" aria-labelledby="title desc">
+<title id="title">One pulse late on a humidity sensor</title>
+<desc id="desc">Nine pulse widths measured at one megahertz. Sampling the first eight gives 02. Starting with pulse two gives 05.</desc>
+<rect width="1020" height="360" rx="16" fill="#f6f8fc"/>
+<g font-family="sans-serif" fill="#172a43">
+<text x="38" y="38" font-size="21" font-weight="bold">A humidity sensor replies</text>
+<text x="978" y="38" text-anchor="end" font-size="16">Recording 17  /  1 sample per µs</text>
+<text x="38" y="70" font-size="15">Time high in µs</text>
+<rect x="70" y="78" width="81" height="176" fill="#f9dfce"/>
+<text x="137" y="101" text-anchor="middle" font-size="16">27</text>
+<text x="110" y="220" text-anchor="middle" fill="#006657" font-size="23" font-weight="bold">0</text>
+<text x="218" y="101" text-anchor="middle" font-size="16">26</text>
+<text x="191" y="220" text-anchor="middle" fill="#006657" font-size="23" font-weight="bold">0</text>
+<text x="191" y="276" text-anchor="middle" fill="#9d3709" font-size="23" font-weight="bold">0</text>
+<text x="298" y="101" text-anchor="middle" font-size="16">27</text>
+<text x="271" y="220" text-anchor="middle" fill="#006657" font-size="23" font-weight="bold">0</text>
+<text x="271" y="276" text-anchor="middle" fill="#9d3709" font-size="23" font-weight="bold">0</text>
+<text x="378" y="101" text-anchor="middle" font-size="16">27</text>
+<text x="352" y="220" text-anchor="middle" fill="#006657" font-size="23" font-weight="bold">0</text>
+<text x="352" y="276" text-anchor="middle" fill="#9d3709" font-size="23" font-weight="bold">0</text>
+<text x="459" y="101" text-anchor="middle" font-size="16">27</text>
+<text x="432" y="220" text-anchor="middle" fill="#006657" font-size="23" font-weight="bold">0</text>
+<text x="432" y="276" text-anchor="middle" fill="#9d3709" font-size="23" font-weight="bold">0</text>
+<text x="539" y="101" text-anchor="middle" font-size="16">27</text>
+<text x="513" y="220" text-anchor="middle" fill="#006657" font-size="23" font-weight="bold">0</text>
+<text x="513" y="276" text-anchor="middle" fill="#9d3709" font-size="23" font-weight="bold">0</text>
+<text x="643" y="101" text-anchor="middle" font-size="16">73</text>
+<text x="616" y="220" text-anchor="middle" fill="#006657" font-size="23" font-weight="bold">1</text>
+<text x="616" y="276" text-anchor="middle" fill="#9d3709" font-size="23" font-weight="bold">1</text>
+<text x="747" y="101" text-anchor="middle" font-size="16">26</text>
+<text x="720" y="220" text-anchor="middle" fill="#006657" font-size="23" font-weight="bold">0</text>
+<text x="720" y="276" text-anchor="middle" fill="#9d3709" font-size="23" font-weight="bold">0</text>
+<text x="864" y="101" text-anchor="middle" font-size="16">74</text>
+<text x="830" y="276" text-anchor="middle" fill="#9d3709" font-size="23" font-weight="bold">1</text>
+<path d="M 36 112 H 70 V 169 H 124 V 112 H 151 V 169 H 205 V 112 H 231 V 169 H 285 V 112 H 312 V 169 H 365 V 112 H 392 V 169 H 446 V 112 H 473 V 169 H 526 V 112 H 553 V 169 H 607 V 112 H 680 V 169 H 734 V 112 H 760 V 169 H 827 V 112 H 901 V 169 H 960" stroke="#233f68" fill="none" stroke-width="3"/>
+<path d="M 70 224 v 7 H 760 v -7" stroke="#006657" fill="none" stroke-width="2"/>
+<path d="M 151 280 v 7 H 901 v -7" stroke="#9d3709" fill="none" stroke-width="2"/>
+<text x="980" y="222" font-size="18" text-anchor="end" fill="#006657">Wire  02</text>
+<text x="980" y="274" font-size="18" text-anchor="end" fill="#9d3709">Mimic  05</text>
+<text x="38" y="332" font-size="17">The first low begins at sample 24,530. Mimic skips the shaded bit and takes the ninth bit instead.</text>
+</g></svg>
