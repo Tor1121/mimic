@@ -548,3 +548,60 @@ layout tests, four new clock and sizing tests and 213 archive,
 measurement and dev4 tests passed. The gate check and timing reader
 also apply to C2 and the double store where they use the same flow
 and clock structure. No other density released.
+
+### Dec 23 · dev4 timing records for the repair planner
+
+The first 50% run (half, 50 iterations) already exited 1 at 14:47:45 UTC
+with `ValueError: Expected units, a corner and three libraries`. The
+15:43:17 restart (none, 50 iterations, tree `aac85515`) was in step 46
+when the fix arrived. It has the earlier independent reader. I left
+the process and its files alone. Neither run contains `92d4f51b`.
+
+Cherry-picked `92d4f51b` as `ec2593d`. The staged plugin has an extra
+import for the guide step, so the original three-line context failed a
+dry application at line 9. Applied the same changes with one line of
+context and pinned the resulting layer in the two-dev4 manifest. Only
+the provisional post-route STA step receives the new Tcl file.
+The planner retains the independent library, constraint and reference
+slack checks. Existing tests and circuit files are unchanged.
+
+Prepared 50%, 51% and 52% without launching a layout. Each copy has
+tree `8f7d250614b55d226028803a5e8a6d4927174c02` and src
+`30f0f43d0247a458f899fb45de223dbbc2b2fd90`. Only the repair plugin,
+`corner.tcl` and its new test differ from the running tree. Checked the
+reverse patch on each copy, compared circuit files and verified that
+the merged configuration differs from the pilot only by density.
+All 25 checkout layout tests and all 44 layout tests in each staged
+copy passed. The clock, guide and pin checks and 213 further tests
+passed as well.
+
+First use of the recorder was an isolated timing replay in
+`corner-stage`. The initial attempt at 16:25:35 failed before timing
+with `Path provided for variable 'FP_DEF_TEMPLATE' is invalid`.
+Linked the required template directory and reran on the saved
+extraction from 16:25:55 to 16:29:21 UTC. Exit 0. Each of the three
+corners logged the units, corner and three matching library paths,
+and wrote an 8,384-byte `resolved.sdc` with the clock constraint.
+
+In the pinned dev4 image I exercised the staged plugin's configuration
+logic with all nine tool calls stubbed. Only `OpenROAD.STAPostPNR`
+received `STA_EXTRA_CORNER_TCL_FILE`. The caller's configuration was
+unchanged. The real timing replay above used that setting directly.
+The original staged reader from `c7cbc277` consumed the recorded
+commands and SDC and reproduced the saved slow setup value of
+−2.9301362166 ns as −2.930170 ns, within the unchanged 0.0002 ns
+tolerance. This is a diagnostic reference, separate from pilot timing.
+The current staged reader reproduced −2.930136 ns. Both selected
+the same 57 changes (sorted JSON SHA-256
+`75af0701c49834087b38564a22e59332e64ab753ea403c54655752beef507ec5`).
+Saved `corner-timing.tar.zst` and its checksum. A second archive
+comparison under another user namespace reported different ownership.
+Rechecked in the original namespace and matched every file by SHA-256
+before removing duplicate replay outputs.
+
+At 16:32 UTC the 50% restart was still active in step 46. No full
+layout has started with the recorder. Record the first actual run
+with the fix separately from this diagnostic. Use the pinned layer
+for every new copy. Keep the running pilot's original identity for
+evidence checks. The hold flow replaces the repair step. The 51% and
+52% releases still depend on a complete, checked pilot.

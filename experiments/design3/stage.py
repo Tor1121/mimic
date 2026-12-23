@@ -56,6 +56,7 @@ def create(path, variant="b1"):
     if variant == "two-dev4":
         allowed.update({"src/config.json", "librelane_plugin_mimic.py", "flow/check_power_grid.tcl",
                         "flow/clock_gates.tcl", "verif/layout/clock_gates.py", "verif/layout/strength.py",
+                        "verif/layout/corner.tcl", "verif/layout/test_corner.py",
                         "src/librelane_plugin_mimic_repair.py"})
     if variant in ("two-rim", "two-dev4"):
         allowed.add("verif/layout/obstacle.py")
