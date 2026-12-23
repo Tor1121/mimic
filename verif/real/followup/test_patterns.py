@@ -73,6 +73,12 @@ class Patterns(unittest.TestCase):
         values=[96,25,98,48]
         self.assertEqual(packets('spi',spi(values,4,4,0),40000000),values)
 
+    def test_spi_partial_select(self):
+        # 799 begins partway through a byte. Deselect without another
+        # clock must discard the partial value before the next byte.
+        spans=[(0,10),(2,10),(0,24)]+spi([0x5a,0x5a],10,10,0)
+        self.assertEqual(packets('spi',spans,40000000),[0x5a,0x5a])
+
     def test_spi_clock_already_high(self):
         # 126 and 939 begin with SCK high at selection.
         values=[3,0,0,0,255]
