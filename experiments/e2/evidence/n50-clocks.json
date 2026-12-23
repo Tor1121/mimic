@@ -1,0 +1,110 @@
+{
+  "scope": "Through clock tree and post-CTS repair only. No final timing comparison.",
+  "normalized": "work directory only",
+  "resolved_count": 430,
+  "differences": [
+    "CTS_APPLY_NDR"
+  ],
+  "same_input_state": true,
+  "same_views": {
+    "chip/runs/wokwi/31-odb-writeverilogheader/tt_um_tor1121_mimic.vh": "d12584ed0b8d9e34efc680688541cc02890ddba7c287ffe3c8b786a105c4b9f8",
+    "chip/runs/wokwi/36-openroad-detailedplacement/tt_um_tor1121_mimic.def": "1f1c586d33e9b7aa886ea64cdb71e8c5f58f389bd481953f8f8cfcc5c80e7cb0",
+    "chip/runs/wokwi/36-openroad-detailedplacement/tt_um_tor1121_mimic.nl.v": "0f0ab5b8d8190d30220953daa34b8e9636026e56bc53548583c436b2da1883bd",
+    "chip/runs/wokwi/36-openroad-detailedplacement/tt_um_tor1121_mimic.odb": "2e6dba21e54c7635d75549209f932d92f5de6cae839d21d725df5f706fb7b104",
+    "chip/runs/wokwi/36-openroad-detailedplacement/tt_um_tor1121_mimic.pnl.v": "df849494123c7133227b0f98860277ca65380c50e226fd48f4c9ff7476c1aa4f",
+    "chip/runs/wokwi/36-openroad-detailedplacement/tt_um_tor1121_mimic.sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6"
+  },
+  "same_grt_config": true,
+  "first": {
+    "clock_rule": {
+      "CTS_APPLY_NDR": "half",
+      "GRT_OVERFLOW_ITERS": 50
+    },
+    "resolved": "395281bf13dd1960a7bcacd9f74967fa361e4e5b2ab8be7c3380fbe8688062a1",
+    "source": "df4052752426b278fd5a6907bd4e18918d613d2bd8011f8c1dcd72d93fe34f0a",
+    "before_cts": "bfb357f900766031a538031e094a162d9d23ce6a9cedc4f163dce44302a3db92",
+    "after_cts": "a3e8aa9710e62261dd3269e4cae738e9f093871a989c25a565fed23d625d43be",
+    "pre_route": {
+      "corner": "nom_typ_1p20V_25C",
+      "setup_ns": 5.343272198160605,
+      "hold_ns": 0.5641197668664809,
+      "skew": {
+        "setup_ns": 0.6861334472570219,
+        "hold_ns": -0.4754669015306534,
+        "latency": {
+          "rise-rise": {
+            "min_ns": 0.676252,
+            "max_ns": 4.13503,
+            "spread_ns": 3.458777
+          },
+          "rise-fall": {
+            "min_ns": 0.738425,
+            "max_ns": 3.740183,
+            "spread_ns": 3.001758
+          },
+          "fall-rise": {
+            "min_ns": 0.735468,
+            "max_ns": 0.833442,
+            "spread_ns": 0.097974
+          },
+          "fall-fall": {
+            "min_ns": 0.637252,
+            "max_ns": 0.85216,
+            "spread_ns": 0.214908
+          }
+        },
+        "sha256": {
+          "skew.max.rpt": "0a58809eb0bf9e24bd8980304ffea4af15c25b72cd74d75a915c4a14d2d27f3b",
+          "skew.min.rpt": "a0373c59234cce90d877cdec86a66d4ecba9df371dffc78faa3d19b8cc300058",
+          "clock.rpt": "a06888cd4f7f98fd732328bcbff07ab7f6009229881f68308dbf3f12c6b25454"
+        }
+      }
+    }
+  },
+  "second": {
+    "clock_rule": {
+      "CTS_APPLY_NDR": "none",
+      "GRT_OVERFLOW_ITERS": 50
+    },
+    "resolved": "e0ecf5182ede68dbea3feb0c78524c91babe524b83b726b092ad5e3f2093dc4e",
+    "source": "00e4e9e69170ff28988290f68955de38dab66929c9aad4f012a4c6887a802b54",
+    "before_cts": "ba3a3c63fd6c263707eed0ef188dcb8f423690074e22cc0484b8d9214b251e76",
+    "after_cts": "4cc2a23418ef33eab4b30a5b18864074fdfaa6b882b8222dfeadb8421eb3c540",
+    "pre_route": {
+      "corner": "nom_typ_1p20V_25C",
+      "setup_ns": 5.343272198160605,
+      "hold_ns": 0.5641197668664809,
+      "skew": {
+        "setup_ns": 0.6861334472570219,
+        "hold_ns": -0.4754669015306534,
+        "latency": {
+          "rise-rise": {
+            "min_ns": 0.676252,
+            "max_ns": 4.13503,
+            "spread_ns": 3.458777
+          },
+          "rise-fall": {
+            "min_ns": 0.738425,
+            "max_ns": 3.740183,
+            "spread_ns": 3.001758
+          },
+          "fall-rise": {
+            "min_ns": 0.735468,
+            "max_ns": 0.833442,
+            "spread_ns": 0.097974
+          },
+          "fall-fall": {
+            "min_ns": 0.637252,
+            "max_ns": 0.85216,
+            "spread_ns": 0.214908
+          }
+        },
+        "sha256": {
+          "skew.max.rpt": "0a58809eb0bf9e24bd8980304ffea4af15c25b72cd74d75a915c4a14d2d27f3b",
+          "skew.min.rpt": "a0373c59234cce90d877cdec86a66d4ecba9df371dffc78faa3d19b8cc300058",
+          "clock.rpt": "a06888cd4f7f98fd732328bcbff07ab7f6009229881f68308dbf3f12c6b25454"
+        }
+      }
+    }
+  }
+}

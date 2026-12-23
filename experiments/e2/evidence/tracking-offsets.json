@@ -1,0 +1,23 @@
+{
+  "single": {
+    "tests": 482,
+    "clocks": 4526658,
+    "tsv_sha256": "19afc0fcb37acff9ce0dcaf988cf2cf903b7ee072f0d11b94edbcce09a53dba8",
+    "first_ethernet": 116,
+    "ethernet": 391,
+    "usb": 91,
+    "released": 0
+  },
+  "dual": {
+    "tests": 482,
+    "clocks": 4534174,
+    "tsv_sha256": "796433628185c2d8372f73640646fbe9ad28145cd6c58c7d6e6ac412210c9fa9",
+    "first_ethernet": 25,
+    "ethernet": 482,
+    "usb": 482,
+    "released": 482
+  },
+  "e1_simulator": "0964638323b3bf09b242e7de2a28d6072a80af7f62dc8e491aa65a5428375a79",
+  "base_simulator": "95f1b5aeef3f901f44eafab9b30934802464f8adff19c022eaace6d9dd67d2ee",
+  "paired_reader": "2f6d223bce9f1a3600de67a3233b32f5448958fb1590fd1ab216301404858f08"
+}
