@@ -11,13 +11,14 @@ sys.path.insert(0, str(HERE.parents[1]))
 from experiments.design3.stage import create, git, require
 
 
-def stage(path, layout=False, command=False):
+def stage(path, layout=False, command=False, reply=False, board=False):
     spec = json.loads((HERE / "identity.json").read_bytes())
     create(path, "e1")
     require(git(path, "write-tree", "--prefix=src/"), spec["parent"])
     layers = spec["layers"][:2 if layout else 1]
-    if command:
-        firmware = json.loads((HERE / "command.json").read_bytes())
+    depth = 3 if board else 2 if reply else 1 if command else 0
+    for name in ("command", "reply", "board")[:depth]:
+        firmware = json.loads((HERE / (name + ".json")).read_bytes())
         require(layers[-1][2], firmware["parent"])
         layers.append(firmware["layer"])
     for name, digest, tree in layers:
@@ -36,5 +37,7 @@ if __name__ == "__main__":
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--layout", action="store_true")
     group.add_argument("--command", action="store_true")
+    group.add_argument("--reply", action="store_true")
+    group.add_argument("--board", action="store_true")
     args = parser.parse_args()
-    stage(args.path.resolve(), args.layout, args.command)
+    stage(args.path.resolve(), args.layout, args.command, args.reply, args.board)

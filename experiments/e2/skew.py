@@ -12,16 +12,16 @@ RATES = sorted({sign*r for sign in (1, -1) for r in (0, 100, 250, 500, 750, 1000
 PHASES = tuple(range(1, 32, 2))
 
 
-def verify(work):
-    _, result = read(work, "skew", 480)
-    source = (work / "skew.log").read_text()
+def verify(work, filename="skew"):
+    _, result = read(work, filename, 480)
+    source = (work / (filename+".log")).read_text()
     if not re.search(r"^480 passed in ", source, re.M):
         raise ValueError("No complete skew test")
     entries = [tuple(map(int, r)) for r in re.findall(
         r"^\.*SKEW (\d+) ([01]) (-?\d+) (-?\d+) (-?\d+)$", source, re.M)]
     if [r[:3] for r in entries] != list(product(PHASES, (0, 1), RATES)):
         raise ValueError("Missing, duplicate or reordered stimuli")
-    raw = (work / "skew.tsv").read_text().splitlines()
+    raw = (work / (filename+".tsv")).read_text().splitlines()
     accepted = {rate: [] for rate in RATES}
     launches = set()
     for (phase, damage, rate, ack, sent), row in zip(entries, raw, strict=True):

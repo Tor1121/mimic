@@ -1,0 +1,24 @@
+diff --git a/sw/mimic/drivers/e2_command.py b/sw/mimic/drivers/e2_command.py
+index e6bf80599dbbd4f87b2746b7e29c6bb39e9a74e4..38f8e4e8d04039e74b9d6282258e44c74c5afb85 100644
+--- a/sw/mimic/drivers/e2_command.py
++++ b/sw/mimic/drivers/e2_command.py
+@@ -73,13 +73,16 @@ def arm(host, image):
+ 
+ 
+ def accepted_frame(host):
+-    """After the job, return the complete accepted Ethernet frame or None."""
++    """After the job, read the frame once with a plain Host, or return None."""
+     read = host.bus.read
+     if read(R.IRQ) & (1 << 5) or read(R.sm_reg(0, R.SM_ADDR)) >= 2:
+         return None
+     if read(R.sm_reg(0, R.SM_DBG_X)) or not read(R.sm_reg(0, R.SM_DBG_OSR)) & 64:
+         return None
+-    if host.stream_left(rx=True)[0] != 1:
++    # RX stream still armed, limit 37, exactly 36 words written by SM0.
++    # Use the board bus directly. No dependency on the simulator's StoreHost.
++    if read(R.STREAM_RX) != (1 << 31) | (37 << 16) | 36:
+         return None
+     host.bus.write(R.STREAM_RX, 0)
+-    return b"".join(w.to_bytes(2, "little") for w in host.store_read(0, 34))
++    host.bus.write(R.STORE_PTR, 0)
++    return b"".join(read(R.STORE_DATA).to_bytes(2, "little") for _ in range(34))

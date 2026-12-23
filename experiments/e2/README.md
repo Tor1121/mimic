@@ -3,8 +3,9 @@
 See the [dated notebook](../../docs/e2.md) for the scope of each result.
 Use a complete checkout. Keep work directories outside the checkout.
 The two base patches preserve their original bytes, including blank diff
-context lines. The third patch is optional firmware. The older design3
-variant called e2 is unrelated.
+context lines. The optional software layers preserve the first command
+image, its two-clock reply correction and the board readback routine.
+The older design3 variant called e2 is unrelated.
 
 ## Digital
 
@@ -74,6 +75,13 @@ Every output and read is checked. The skew test separately resamples the
 USB sender on a rational time grid and counts valid commands lost at
 each tested rate and phase.
 
+The saved waveforms use the original firmware. For the guarded reply
+`guarded.py` changes just one instruction and the two USB output
+timelines. It repeats both sweeps and compares coverage and the times
+of all planted failures. `turnaround.py` compares two full clock sweeps.
+The first enabled J is not the start of the ACK. The timestamps run from
+the peer's final SE0 to J transition to the first driven K.
+
 ```sh
 root=$lab/evidence/traces
 for form in flop latch; do
@@ -112,37 +120,50 @@ and the original split-fixture order have different expected results.
 
 ## Running the one-shot job
 
-Stage the example outside the branch. Generate the four programs for
-the board interpreter from the same source used in the RTL tests.
+Stage the example outside the branch. `--board` applies the three
+software layers in order. Generate the four programs for the board
+interpreter from the same source used in the RTL tests.
 
 ```sh
-python3 -B "$lab/stage.py" --command "$work/portable"
-(cd "$work/portable/sw" && python3 -B -m mimic.asm examples/e2_command.pio -f py) >"$work/image.py"
+python3 -B "$lab/stage.py" --board "$work/board"
+(cd "$work/board/sw" && python3 -B -m mimic.asm examples/e2_command.pio -f py) >"$work/image.py"
 ```
 
-Use the staged host library and generated image with a fresh E2 and
-a store-capable host. Reserve the scratch store. With the 48 MHz clock
+Use the staged host library and generated image with a fresh E2.
+Reserve the scratch store. With the 48 MHz clock
 running, present idle J on pins 2/3 (D− low and D+ high) and low on
 pin 6. Leave output 8 unloaded or connected to a digital serial
 receiver. Use the appropriate physical interfaces for both links.
+Supply the board's mode-0 SPI exchange routine as `xfer`.
 
 ```python
 import image
 from mimic.drivers import e2_command
+from mimic.host import Host
+from mimic.spi import SpiBus
 
+host = Host(SpiBus(xfer))
 e2_command.arm(host, image)
 ```
 
 Wait at least 24 chip clocks. Send one 68-byte Ethernet frame including
 FCS on pin 6 and a full-speed OUT to address 44 endpoint 1 followed
 by a 64-byte DATA0 on pins 2/3. Leave SPI idle for the whole exchange.
-See `check_image.py` for exact tested sizes and relative start clocks.
+See `check_reply.py` for exact tested sizes and relative start clocks.
 After both checks pass, output 8 transmits the USB bytes at 6 Mbaud,
 8N1. A gap after every four bytes is expected. Only after the transfer,
 `e2_command.accepted_frame(host)` reads back an accepted Ethernet
-frame. The USB ACK alone does not signal serial release. The design
+frame once. The USB ACK alone does not signal serial release. The design
 uses a single packet, no authentication and no retry. Reset before
 another job. It does not implement enumeration or a full USB stack.
+
+Use closely matched clocks for this experiment. A four-times sample
+clock can lose clean packets as phase drifts. See the
+[measured window](evidence/turnaround.json). The archived `--command`
+image starts some replies too early. `--reply` corrects that timing
+and retains the simulator's store interface. `--board` has the same
+four programs and reads through the plain host bus. The board
+interpreter test uses a recorded SPI peer. No board hardware is needed.
 
 ## Local layout only
 
@@ -228,15 +249,16 @@ python3 -B "$lab/bundle.py" "$work/pilot.zip" --sha256 "$hash"
 Packaging a single route does not qualify a three-density set. The ZIP
 is a local build record. It does not initiate submission or external checks.
 
-For supplemental checks on the reviewed nets, stage the command tree
+For supplemental checks on the reviewed nets, stage the board tree
 once and use the same PDK_ROOT and HDL tool paths as in the digital run.
 The logic suite compares both fills and requires a changed gate to fail.
 The gate suite verifies 64 original cases. The commands suite checks two
 simultaneous words, a busy reset and four cold-loaded command jobs.
+The reply suite measures the first K at the output with the board driver.
 Each suite checks the routed netlist digest and rereads its own outputs.
 
 ```sh
-for suite in logic gate commands; do
+for suite in logic gate commands reply; do
     bash "$lab/routed.sh" "$work/pilot" "$suite"
 done
 ```

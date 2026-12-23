@@ -38,6 +38,8 @@ for name in e1 base; do
     )
 done
 python3 -B "$here/stage.py" --command "$work/portable"
+python3 -B "$here/stage.py" --reply "$work/reply"
+python3 -B "$here/stage.py" --board "$work/board"
 (
     chip=$work/portable
     export PYTHONPATH="$here:$here/../design3/overlap:$PWD:$chip/sw:$chip/sw/tests:$chip/verif/replay"
@@ -51,6 +53,32 @@ python3 -B "$here/stage.py" --command "$work/portable"
     python3 -B "$here/skew.py" "$work" | tee "$work/skew.json"
     (cd "$chip/test" && make FST=-none COCOTB_TEST_MODULES=image_pins) | tee "$work/portable.pins.log"
 )
+for name in e1 reply board; do
+    chip=$work/$name
+    sim=$work/base
+    if [[ $name == e1 ]]; then sim=$chip; fi
+    (
+        export PYTHONPATH="$here:$here/../design3/overlap:$PWD:$chip/sw:$chip/sw/tests:$sim/verif/replay"
+        export REPLAY_SIM="$sim/verif/replay/obj_dir/Vreplay_top"
+        REPLAY_LOG="$work/$name-guard.tsv" python3 -B -m pytest -qx -s -p recorder experiments/e2/check_reply.py \
+            | tee "$work/$name-guard.log"
+        if [[ $name == reply ]]; then
+            REPLAY_LOG="$work/guarded.tsv" python3 -B -m pytest -qx -s -p recorder experiments/e2/check_skew.py \
+                | tee "$work/guarded.log"
+            python3 -B "$here/turnaround.py" "$work" | tee "$work/turnaround.json"
+            python3 -B "$here/guarded.py" "$work" | tee "$work/guarded-direct.json"
+            python3 -B "$here/reply_timing.py" "$work" "$work/timing" | tee "$work/timing.json"
+            python3 -B "$here/board_check.py" "$work" "$work/board-port" | tee "$work/board-port.json"
+            (cd "$chip/test" && make FST=-none COCOTB_TEST_MODULES=reply_pins COCOTB_RESULTS_FILE=reply.xml) \
+                | tee "$work/reply-pins.log"
+        elif [[ $name == board ]]; then
+            cmp "$work/reply-guard.tsv" "$work/board-guard.tsv"
+            (cd "$chip/test" && make FST=-none COCOTB_TEST_MODULES=reply_pins COCOTB_RESULTS_FILE=board.xml) \
+                | tee "$work/board-pins.log"
+        fi
+    )
+done
+python3 -B "$here/routed.py" "$work" rtl | tee "$work/reply-pins.json"
 python3 -B "$here/sweep.py" "$work" | tee "$work/sweep.json"
 (cd "$work/base/sw" && PYTHONPATH=../verif/replay:.:tests REPLAY_LOG="$work/focused.tsv" \
     python3 -B -m pytest -q -p recorder tests/test_{crc_seed_paths,dual_crc}.py)

@@ -38,7 +38,7 @@ def move(saved, wave, reply, offset):
     return data
 
 
-def sweep(chip):
+def sweep(chip, *, reply_guard=None):
     check_input(chip, "base")
     sim = chip / "verif/replay/obj_dir/Vreplay_top"
     result = dict(simulator_sha256=digest(sim), first=25, last=506, cases={})
@@ -50,6 +50,8 @@ def sweep(chip):
         history = sha256()
         for offset in range(25, 507):
             trace = move(saved, wave, reply, offset)
+            if reply_guard:
+                trace = reply_guard(trace)
             run = subprocess.run([sim], input=trace, stdout=subprocess.PIPE)
             need(run.returncode == 0 and run.stdout == f"{clocks} clocks identical\n".encode(),
                  f"{name} USB offset {offset} failed with {run.stdout!r}")

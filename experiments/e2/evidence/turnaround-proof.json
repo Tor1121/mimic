@@ -1,0 +1,29 @@
+{
+  "tree": "0b2b8e2c5b9c25a9f534456829f6a140b526c000",
+  "patch": "a7865cf14436f80105a07de7e043d637265841d08daf1747ffa7c3ff5b280c88",
+  "words_changed": [
+    [
+      "forward",
+      0,
+      14529,
+      15041
+    ]
+  ],
+  "machine": "f2b48c8f187b5c9510e3b451a7ed57fd26d12b978412039c808f6adbeb914904",
+  "harness": "c7e0d3a3f54f237c0c2a201919eb9502c687eaa5427ad71b7bffa0f552019414",
+  "depth": 42,
+  "reply": {
+    "firmware": "969890b55b179b643860f7224bdbcd7adc484b4c71d7c2d21bb9df9d19032248",
+    "delay": 2,
+    "bmc": "passed",
+    "covered": 18
+  },
+  "portable": {
+    "firmware": "9704f64f728cd187053131d272072c686ad0ba78444b66866f1ae8d7f32d008d",
+    "delay": 0,
+    "bmc": "early reply",
+    "first_idle_sample": 8,
+    "pc15": 3,
+    "first_k_after_idle": 7
+  }
+}

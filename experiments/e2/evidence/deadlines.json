@@ -1,0 +1,33 @@
+{
+  "tree": "42da2a23bbc94c41e45693db9f15b66cc2c42ab7",
+  "src": "e57f70a0cd533becad3c9eda1d380e5ad992ac46",
+  "upstream": "2a3971311c746654b84a7ee40ae9feb8de5b9982",
+  "inputs": {
+    "docs/what-each-addition-buys.md": "ced251e21de2ce21ca161b9f93d002f16e536f6e",
+    "sw/tests/test_deadlines.py": "30b986e8962bfa73efb0ad34c15e018d601f4433"
+  },
+  "simulator_sha256": "95f1b5aeef3f901f44eafab9b30934802464f8adff19c022eaace6d9dd67d2ee",
+  "summary": {
+    "can_ack": {
+      "tests": 9,
+      "models": 432,
+      "clocks": 2028696
+    },
+    "usb_ack": {
+      "tests": 12,
+      "models": 384,
+      "clocks": 2339712
+    },
+    "usb_other_address": {
+      "tests": 4,
+      "models": 4,
+      "clocks": 23914
+    },
+    "deadline_numbers": {
+      "tests": 1,
+      "models": 0,
+      "clocks": 0
+    }
+  },
+  "recorder": "a52cd7e087df8d3ae2a4c2d7d897072d423e741d0408191942dd6ed7706d2f64"
+}

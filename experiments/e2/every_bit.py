@@ -87,7 +87,7 @@ def pins(trace, ethernet, packet, case):
     return job, len(wave)
 
 
-def check(chip):
+def check(chip, *, reply=None):
     check_input(chip, "base")
     binary = chip / "verif/replay/obj_dir/Vreplay_top"
     traces = templates()
@@ -99,7 +99,9 @@ def check(chip):
     need(clean == traces["clean"] and n == len(original), "Changed stimulus")
     report = dict(simulator_sha256=digest(binary), silent_clocks=SIZE, rejected_controls={})
 
-    def simulate(data, test, *, reject=False):
+    def simulate(data, test, *, reject=False, track=None):
+        if reply:
+            data = reply(data)
         run = subprocess.run([binary], input=data, stdout=subprocess.PIPE, text=False)
         clocks = len(data)//16
         if reject:
@@ -108,6 +110,8 @@ def check(chip):
         else:
             need(not run.returncode and run.stdout == f"{clocks} clocks identical\n".encode(),
                  f"{test} failed at {run.stdout.decode().strip()}")
+            if track is not None:
+                track.update(data)
         return clocks
 
     for name, saved in traces.items():
@@ -145,8 +149,7 @@ def check(chip):
                 need(usb.crc(packet[8:-16], 16, 0x8005) != packet[-16:], "Still valid USB")
             job, length = pins(traces[name], raw, packet, frame.case)
             lengths[length] += 1
-            history.update(job)
-            clocks += simulate(job, f"{name}[{i}]")
+            clocks += simulate(job, f"{name}[{i}]", track=history)
         need(tested == [set(range(544)) if name != "usb" else set(),
                         set(range(528)) if name != "eth" else set()], "Missing flips")
         report[name] = dict(jobs=count, clocks=clocks, locations=list(map(len, tested)),

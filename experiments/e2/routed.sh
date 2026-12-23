@@ -5,7 +5,7 @@ set -euo pipefail
 here=$(realpath "$(dirname "$0")")
 lab="$here/../design3"
 work=$(realpath "${1:?layout}")
-suite=${2:?logic, gate, or commands}
+suite=${2:?logic, gate, commands, or reply}
 export PDK=ihp-sg13cmos5l PYTHONDONTWRITEBYTECODE=1 FST=-none
 : "${PDK_ROOT:?}"
 meta=$work/evidence
@@ -16,19 +16,31 @@ case "$suite" in
     logic|gate)
         bash "$lab/layout/post.sh" "$work" "$suite" "$out"
         ;;
-    commands)
+    commands|reply)
         # A clean checkout with the staged command driver. The test Makefile
         # takes the gate netlist from the reviewed layout, with no re-synthesis.
-        cmd=$work/command-chip
+        firmware=command
+        modules=dual_crc_pins,reset_pins,image_pins
+        if [[ $suite == reply ]]; then
+            firmware=board
+            modules=reply_pins
+        fi
+        cmd=$work/$firmware-chip
         mkdir "$out" "$cmd"
-        read -r tree source < <(python3 -B - "$here" <<'PY'
+        read -r tree source < <(python3 -B - "$here" "$firmware" <<'PY'
 from pathlib import Path
 import json, hashlib, sys
 root = Path(sys.argv[1])
-firmware = json.loads((root / "command.json").read_text())
-part, digest, tree = firmware["layer"]
-if digest != hashlib.sha256((root/part).read_bytes()).hexdigest():
-    sys.exit("Changed firmware")
+tree = json.loads((root / "identity.json").read_text())["layers"][0][2]
+for recipe in ("command", "reply", "board"):
+    firmware = json.loads((root / (recipe+".json")).read_text())
+    if firmware["parent"] != tree:
+        sys.exit("Changed firmware input")
+    part, digest, tree = firmware["layer"]
+    if digest != hashlib.sha256((root/part).read_bytes()).hexdigest():
+        sys.exit("Changed firmware")
+    if recipe == sys.argv[2]:
+        break
 print(tree, json.loads((root / "identity.json").read_text())["src"])
 PY
 )
@@ -42,7 +54,7 @@ PY
         export PYTHONPATH="$here:$lab/overlap:$here/../..:$cmd/sw/tests"
         unset COCOTB_TEST_FILTER COCOTB_TESTCASE TESTCASE MODULE VERILOG_SOURCES COMPILE_ARGS
         make SIM=icarus GATES=yes WAVES=0 COCOTB_RESULTS_FILE="$out/tests.xml" \
-            COCOTB_TEST_MODULES=dual_crc_pins,reset_pins,image_pins 2>&1 | tee "$out/gates.log"
+            COCOTB_TEST_MODULES="$modules" 2>&1 | tee "$out/gates.log"
         sha256sum --check "$out/netlist.sha256"
         echo "$suite" >"$out/finished"
         ;;

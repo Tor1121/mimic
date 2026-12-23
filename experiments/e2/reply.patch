@@ -1,0 +1,13 @@
+diff --git a/sw/examples/e2_command.pio b/sw/examples/e2_command.pio
+index 80083344b9c93fca3b724b0e222f48b5866db48f..adda58a877de56aef1e8f01757bb96bdb701a05b 100644
+--- a/sw/examples/e2_command.pio
++++ b/sw/examples/e2_command.pio
+@@ -128,7 +128,7 @@ stop:
+ ; 64 bytes to a 6 Mbaud 8N1 output only after the Ethernet FCS passes.
+ .program forward
+ .side_set 1 opt
+-    wait 1 irq 1 side 1
++    wait 1 irq 1 side 1 [2]    ; guard the full-speed reply interval
+     set pindirs, 3
+ ack:
+     out pins, 2 [2]

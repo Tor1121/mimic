@@ -1,0 +1,36 @@
+{
+  "tree": "08b21253d2faee69f88c174722c97e57b90f5687",
+  "image_sha256": "35112f2e2ce29bf98efd76a6414a73383d8417b6ee3aed1f3b70884b8861113d",
+  "rtl_simulator": "95f1b5aeef3f901f44eafab9b30934802464f8adff19c022eaace6d9dd67d2ee",
+  "jobs": {
+    "clean": {
+      "transfers": 239,
+      "wire_bytes": 987,
+      "frame": "02004d696d633c22fb1122330800450000320007400040014c79a9fe4d01a9fe4d4d0800d7a61234000c5455565758595a5b5c5d5e5f60616263646566676869c571486e",
+      "clocks": 9382,
+      "register_trace_sha256": "722b58036c4716976307c698ad390b684b35769f9c1415f41341d9dd3e258a5b"
+    },
+    "eth": {
+      "transfers": 200,
+      "wire_bytes": 792,
+      "frame": "none",
+      "clocks": 9308,
+      "register_trace_sha256": "4d533c5949924efceb9d9508df84cc8a286fc67e05bfac3ea5ec7c4e4fcdbb50"
+    },
+    "usb": {
+      "transfers": 237,
+      "wire_bytes": 977,
+      "frame": "02004d696d633c22fb1122330800450000320007400040014c79a9fe4d01a9fe4d4d0800d7a61234000c5455565758595a5b5c5d5e5f60616263646566676869c571486e",
+      "clocks": 9380,
+      "register_trace_sha256": "65b4e6c449a5af3add2052bac200ef95a18f0a6a78eae0d342b76872650b5a00"
+    },
+    "both": {
+      "transfers": 200,
+      "wire_bytes": 792,
+      "frame": "none",
+      "clocks": 9308,
+      "register_trace_sha256": "4d533c5949924efceb9d9508df84cc8a286fc67e05bfac3ea5ec7c4e4fcdbb50"
+    }
+  },
+  "control": "AttributeError: 'Host' object has no attribute 'stream_left'"
+}

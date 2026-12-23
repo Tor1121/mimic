@@ -12,6 +12,39 @@ import pins
 
 CASES = sorted(["dual_crc_pins.simultaneous_words", "reset_pins.busy_reset", "image_pins.command",
                 "image_pins.wrong_length", "image_pins.bad_ethernet", "image_pins.bad_usb"])
+REPLY_CASES = sorted("reply_pins." + k for k in ["early_control", "guarded", "independent_ack", "no_ack"])
+REPLIES = [
+    "REPLY delay=0 phase=23 ppm=-750 fault=clean eop_ps=55991043 gap_ps=146170 serial=64",
+    "REPLY delay=2 phase=23 ppm=-750 fault=clean eop_ps=55991043 gap_ps=187838 serial=64",
+    "REPLY delay=2 phase=9 ppm=750 fault=eth eop_ps=55908426 gap_ps=249621 serial=0",
+    "REPLY delay=2 phase=23 ppm=-750 fault=usb eop_ps=55991043 gap_ps=None serial=0",
+]
+
+
+def messages_in(log, suite):
+    labels = ("COMMAND size=", "RESET both") if suite == "commands" else ("REPLY delay=",)
+    messages = [s.split("cocotb.tb", 1)[1].strip() for s in log.read_text().splitlines()
+                if "cocotb.tb " in s and any(tag in s for tag in labels)]
+    require(len(messages) == (5 if suite == "commands" else 4), "Missing job or reset trace")
+    if suite == "reply":
+        messages = [m.replace(".0 serial=", " serial=") for m in messages]
+        require(messages == REPLIES, "Wrong K edge, response or serial release")
+    else:
+        reference = (HERE/"evidence/portable-pins.txt").read_text().splitlines()[:4]
+        reset = "RESET both owners busy, mask=0, auxiliary=0, SM1 primary=0xe3ef"
+        require(messages == [reset, *reference], "Reset or complete command differs from RTL")
+    return messages
+
+
+def compare_pins(work):
+    checks = {}
+    for version in ("reply", "board"):
+        run = pins.receipt(work/version/"test"/(version+".xml"), REPLY_CASES)
+        require(run["duration_ns"] > 0, "No simulated time")
+        run["messages"] = messages_in(work/(version+"-pins.log"), "reply")
+        checks[version] = run
+    require(checks["reply"] == checks["board"], "Plain Host changed the wire job")
+    return checks
 
 
 def check(work, suite):
@@ -23,15 +56,14 @@ def check(work, suite):
     folder = meta / suite
     require((folder / "finished").read_text().strip() == suite, "Incomplete suite")
     result = dict(netlist=nl, suite=suite)
-    if suite == "commands":
+    if suite in ("commands", "reply"):
+        tree = "command-chip" if suite == "commands" else "board-chip"
         require((folder / "netlist.sha256").read_text().split() == [nl, "gate_level_netlist.v"],
                 "Wrong netlist")
-        require(digest(work / "command-chip/test/gate_level_netlist.v") == nl, "Changed gates")
-        run = pins.receipt(folder / "tests.xml", CASES)
+        require(digest(work / tree / "test/gate_level_netlist.v") == nl, "Changed gates")
+        run = pins.receipt(folder / "tests.xml", CASES if suite == "commands" else REPLY_CASES)
         require(run["duration_ns"] > 0, "Empty gate test")
-        messages = [s.split("cocotb.tb", 1)[1].strip() for s in (folder / "gates.log").read_text().splitlines()
-                    if "cocotb.tb " in s and ("COMMAND size=" in s or "RESET both" in s)]
-        require(len(messages) == 5, "Missing job or reset trace")
+        messages = messages_in(folder / "gates.log", suite)
         result.update(run, messages=messages, xml=digest(folder / "tests.xml"))
     elif suite == "gate":
         require(load(folder / "verified.json") == record, "Different gate input")
@@ -70,6 +102,7 @@ def check(work, suite):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("work", type=Path)
-    parser.add_argument("suite", choices=["gate", "logic", "commands"])
+    parser.add_argument("suite", choices=["gate", "logic", "commands", "reply", "rtl"])
     a = parser.parse_args()
-    print(json.dumps(check(a.work.resolve(), a.suite), indent=2))
+    result = compare_pins(a.work.resolve()) if a.suite == "rtl" else check(a.work.resolve(), a.suite)
+    print(json.dumps(result, indent=2))
