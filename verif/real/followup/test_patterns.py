@@ -96,6 +96,13 @@ class Patterns(unittest.TestCase):
             spans.extend([(bit,180),(bit|2,100)])
         self.assertEqual(packets('caliper',spans+[(0,30000)],2000000),['-123.45mm'])
 
+    def test_dmx_clipped_slot(self):
+        # 189 starts 27 us before the tail of an incomplete low slot.
+        # Ignore subsequent levels until a break and start code are seen.
+        spans=[(0,54),(1,16)] + [(0,72),(1,16)]*5
+        spans += [(0,380),(1,42),(0,72),(1,16)] + uart(0x55,24)
+        self.assertEqual(packets('dmx512',spans,2000000),[0x55])
+
     def test_pd_empty_timeout(self):
         # 1331 has an isolated boundary edge between packets. A single
         # marker contains no bits. Keep the CRC error on a real packet.
