@@ -80,7 +80,24 @@ def physical(chip, post):
                 ir_sha256=digest(ir), lvs_sha256=digest(netgen))
 
 
-def read(work, name, *, finished=False):
+def probe_metrics(folder):
+    """The custom step retains only the metrics from its temporary extraction."""
+    path=folder/"trial-metrics.json"
+    metrics=load(path)
+    drc=metrics["route__drc_errors"]
+    length=metrics["route__wirelength"]
+    require(type(drc) is int and drc>=0 and type(length) is int and length>0,
+            "Missing detailed route measurements")
+    corners=clock_compare.corner_metrics(metrics)
+    # No raw skew pairs survive the temporary directory. Do not infer them.
+    limits=clock_compare.limiting(corners)
+    return dict(probe_sha256=digest(path), drc=drc, wire_um=length,
+                corners=corners, limiting=limits, skew_pins={c:{} for c in corners},
+                setup_ns=limits["setup_ns"]["value"], hold_ns=limits["hold_ns"]["value"])
+
+
+def read(work, name, *, finished=False, probe=False):
+    require(not (finished and probe),"A routing probe is never a finished layout")
     chip=work/"chip"
     placement=grt_read.local(work,[name])
     run=chip/"runs"/name
@@ -88,20 +105,28 @@ def read(work, name, *, finished=False):
     require(placement==load(run.with_name(name+"-post.measurement.json")),"Changed router inputs")
     cfg = load(post/"resolved.json")
     require(cfg==load(run/"resolved.json"),"Changed constraints after GRT")
-    join(grt_read.step(run,"globalrouting"),post,grt_read.step(post,"stapostpnr"))
-    routed=grt_read.step(post,"detailedrouting")
-    require((routed/"state_out.json").is_file() and (routed/"runtime.txt").is_file(),"No detailed route")
+    through=power.step(post,"project-repairrouting") if probe else grt_read.step(post,"stapostpnr")
+    join(grt_read.step(run,"globalrouting"),post,through)
     repair=grt_read.repair_calls(post,name)
     require("step_seconds" in repair,"Repair routing did not finish")
-    sta = clock_compare.read_sta(post)
-    timing=load(grt_read.step(post,"stapostpnr")/"state_in.json")
+    record=dict(profile=name,src=placement["src"],requested=49,version=dev4.VERSION,pdk=placement["pdk"],
+                clock_ns=cfg["CLOCK_PERIOD"],placed_sha256=placement["placed_sha256"],
+                merged=load(chip/"src"/("config_"+name+".json")),
+                flow_inputs=dev4.fingerprint(chip),resolved=cfg,
+                repair_router_seconds=[c["router_seconds"] for c in repair["completed"]])
+    require(record["flow_inputs"]==load(work/"evidence/flow-inputs.json"),"Changed flow inputs")
+    if probe:
+        guides=through/"guides"
+        grt_read.handover(through/"state_in.json",guides/"state_in.json")
+        return dict(**record,probe_inputs_sha256=grt_read.state(guides/"state_out.json"),
+                    **probe_metrics(through))
+    routed=grt_read.step(post,"detailedrouting")
+    require((routed/"state_out.json").is_file() and (routed/"runtime.txt").is_file(),"No detailed route")
+    sta=clock_compare.read_sta(post)
+    timing=load(through/"state_in.json")
     hashes={k:digest(Path(timing[k])) for k in ("odb","def","sdc","nl")}
     checks=physical(chip,post) if finished else None
-    return dict(profile=name,src=placement["src"],requested=49,version=dev4.VERSION,pdk=placement["pdk"],
-                clock_ns=cfg["CLOCK_PERIOD"],placed_sha256=placement["placed_sha256"],
-                views_sha256=hashes,merged=load(chip/"src"/("config_"+name+".json")),
-                flow_inputs=dev4.fingerprint(chip),resolved=cfg,checks=checks,
-                repair_router_seconds=[c["router_seconds"] for c in repair["completed"]],**sta)
+    return dict(**record,views_sha256=hashes,checks=checks,**sta)
 
 
 if __name__=="__main__":
@@ -109,13 +134,17 @@ if __name__=="__main__":
     p.add_argument("work",type=Path)
     p.add_argument("name",choices=list(grt_profile.OPTIONS))
     p.add_argument("--default",action="store_true",help="Compare against the full 50-iteration clock rule")
-    p.add_argument("--finished",action="store_true",help="Also check completed local physical steps")
+    mode=p.add_mutually_exclusive_group()
+    mode.add_argument("--finished",action="store_true",help="Also check completed local physical steps")
+    mode.add_argument("--probe",action="store_true",help="Only the first detailed route before repairs")
     a=p.parse_args()
-    trial=read(a.work,a.name,finished=a.finished)
-    result=dict(scope="Local post-route measurement, no hosted qualification",
+    trial=read(a.work,a.name,finished=a.finished,probe=a.probe)
+    scope=("Local provisional detailed route before repairs, metrics only, no qualification" if a.probe
+           else "Local post-route measurement, no hosted qualification")
+    result=dict(scope=scope,
                 trial=clock_compare.public(trial))
     if a.default:
-        reference=read(a.work,"original",finished=a.finished)
+        reference=read(a.work,"original",finished=a.finished,probe=a.probe)
         result.update(reference=clock_compare.public(reference),
                       comparison=clock_compare.compare(reference,trial))
     print(json.dumps(result,indent=2,allow_nan=False))

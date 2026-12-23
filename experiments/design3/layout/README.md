@@ -203,6 +203,17 @@ later step stops. It requires a continuous sequence of states
 starting at global routing. A local measurement cannot certify a
 hosted layout or substitute for its precheck.
 
+There are **two detailed routes**. The first, inside
+`Project.RepairRouting`, supplies extracted delays for choosing
+repairs. To diagnose it locally, use
+`python3 -B clock_local.py "$work" ndr-none --probe`. The step saves
+`trial-metrics.json` and discards its temporary reports. The reader
+requires the routed wire length, DRC count and all 12 signed
+measurements in the three named corners. It leaves the clock pins
+unknown. With `--default` the reference must be at the same stage.
+These results can show what triggered a repair. Only the second
+route has the final timing, skew reports and physical checks.
+
 For a stopped pilot, the reports and diagnostics are separate
 ZIPs. Supply [the diagnostic reader](partial_grt.py) a two-row
 [archive manifest](../checks/archives.py) with the exact job's

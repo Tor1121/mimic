@@ -16,6 +16,21 @@ NUM = r"([+-]?\d+(?:\.\d+)?(?:[eE][+\-]?\d+)?)"
 FIELDS = ("setup_ns", "hold_ns", "setup_skew_ns", "hold_skew_ns")
 
 
+def corner_metrics(values):
+    """Keep signs and use only the measurements qualified by process corner."""
+    rows = {c:{} for c in CORNERS}
+    for arc in ("setup","hold"):
+        for field,prefix in ((arc+"_ns",f"timing__{arc}__ws__corner:"),
+                             (arc+"_skew_ns",f"clock__skew__worst_{arc}__corner:")):
+            require({k.removeprefix(prefix) for k in values if k.startswith(prefix)}==set(CORNERS),
+                    "Incomplete or unexpected corners for "+field)
+            for c in CORNERS:
+                value = values[prefix+c]
+                require(type(value) in (int,float) and math.isfinite(value), "Nonfinite timing")
+                rows[c][field] = value
+    return rows
+
+
 def limiting(corners):
     """Use the three named corners. The unqualified skew entry can be less severe."""
     require(set(corners)==set(CORNERS), "Incomplete set of clock corners")
@@ -68,17 +83,16 @@ def read_sta(path, *, old=False):
             "No nominal extraction")
     for k in ("nl","sdc","odb","def","spef"):
         require(entering[k] and entering[k]==timed[k], "STA input mismatch for "+k)
-    result, terms, pins = {}, {}, {}
+    terms, pins = {}, {}
     values = timed["metrics"]
+    result = corner_metrics(values)
     for corner in CORNERS:
-        row = {}
+        row = result[corner]
         terms[corner] = {}
         pins[corner] = {}
         for arc, mode in (("setup","max"),("hold","min")):
-            slack = values[f"timing__{arc}__ws__corner:{corner}"]
-            skew = values[f"clock__skew__worst_{arc}__corner:{corner}"]
-            require(all(type(x) in (int,float) and math.isfinite(x) for x in (slack,skew)),
-                    "Nonfinite timing")
+            slack = row[arc+"_ns"]
+            skew = row[arc+"_skew_ns"]
             root = sta/corner
             ws = (root/("ws."+mode+".rpt")).read_text()
             require(f"Worst Slack ({arc.title()})" in ws and
@@ -90,9 +104,6 @@ def read_sta(path, *, old=False):
                 require(abs(skew-parts["skew"])<=0.00000051, "Clock skew differs")
                 terms[corner][arc] = parts
                 pins[corner][arc] = clock_pins(raw)
-            row[arc+"_ns"] = slack
-            row[arc+"_skew_ns"] = skew
-        result[corner] = row
     require(values["route__drc_errors"]==entering["metrics"]["route__drc_errors"],
             "Different routing count")
     return dict(corners=result, terms_ns=terms, skew_pins=pins, limiting=limiting(result),
@@ -137,6 +148,7 @@ def read(path):
 
 def compare(before,after):
     require(before["profile"]=="original" and after["profile"]=="ndr-none","Expected half then none")
+    require(("probe_sha256" in before)==("probe_sha256" in after),"Different stages of detailed routing")
     for k in ("version","pdk","src","requested","clock_ns","flow_inputs"):
         require(before[k]==after[k],"Different "+k)
     require(before["merged"]|{"CTS_APPLY_NDR":"none"}==after["merged"],"Different merged inputs")
