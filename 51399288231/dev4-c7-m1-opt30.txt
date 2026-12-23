@@ -57,7 +57,11 @@
  56 odb-cellfrequencytables                done            + 168.5 min
  57 openroad-rcx                           done            + 168.7 min
  58 openroad-stapostpnr                    done            + 170.1 min
- 59 openroad-irdropreport                  RUNNING/FAILED  + 170.1 min
+ 59 openroad-irdropreport                  done            + 171.5 min
+ 60 magic-streamout                        done            + 172.6 min
+ 61 klayout-streamout                      done            + 172.6 min
+ 62 klayout-render                         done            + 172.7 min
+ 63 magic-writelef                         RUNNING/FAILED  + 173.2 min
 
 ## Area
 synthesis: 455,569 um^2
@@ -560,28 +564,28 @@ Violator List
 ============================================================================
 
 ## Tail of the flow log
-008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_
-25C.lib'…                                                                       
-Reading timing library for the 'nom_typ_1p20V_25C' corner at                    
-'/home/runner/.ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6
-008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lib/sg13cmos5l_io_typ_1p2V_3p3V_25C.li
-b'…                                                                             
-Reading timing library for the 'nom_typ_1p20V_25C' corner at                    
-'/home/runner/.ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6
-008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x16_c2_bm_bist
-_typ_1p20V_25C.lib'…                                                            
-Reading OpenROAD database at                                                    
-'/home/runner/work/mimic/mimic/runs/wokwi/56-odb-cellfrequencytables/tt_um_tor11
-21_mimic.odb'…                                                                  
-Reading design constraints file at                                              
-'/nix/store/qs4izsy8n6gxz4zr31bjpwcq83nq2422-python3-3.13.13-env/lib/python3.13/
-site-packages/librelane/scripts/base.sdc'…                                      
-[INFO] Using clock clk…                                                         
-[INFO] Setting output delay to: 4.1666666                                       
-[INFO] Setting input delay to: 4.1666666                                        
-[INFO] Setting load to: 0.006                                                   
-[INFO] Setting clock uncertainty to: 0.25                                       
-[INFO] Setting clock transition to: 0.15                                        
-[INFO] Setting timing derate to: 5.0%                                           
-[INFO] Using voltage extracted from lib (1.2V) for power nets and 0V for ground 
-nets…
+No such file or directory                                                       
+Creating new cell                                                               
+> def read                                                                      
+/home/runner/work/mimic/mimic/runs/wokwi/56-odb-cellfrequencytables/tt_um_tor112
+1_mimic.def -noblockage                                                         
+Reading DEF data from file                                                      
+/home/runner/work/mimic/mimic/runs/wokwi/56-odb-cellfrequencytables/tt_um_tor112
+1_mimic.def.                                                                    
+This action cannot be undone.                                                   
+  Processed 3 vias total.                                                       
+  Processed 97863 subcell instances total.                                      
+  Processed 45 pins total.                                                      
+  Processed 2 special nets total.                                               
+  Processed 40815 nets total.                                                   
+DEF read: Processed 994105 lines.                                               
+[INFO] Ignoring 'VPWR VGND'                                                     
+[INFO] Writing abstract LEF…                                                    
+[INFO] Specifying -pinonly (nets connected to pins on the same layer are        
+declared as obstructions)…                                                      
+Generating LEF output                                                           
+/home/runner/work/mimic/mimic/runs/wokwi/63-magic-writelef/tt_um_tor1121_mimic.l
+ef for cell tt_um_tor1121_mimic:                                                
+Diagnostic:  Write LEF header for cell tt_um_tor1121_mimic                      
+Diagnostic:  Writing LEF output for cell tt_um_tor1121_mimic                    
+Diagnostic:  Scale value is 0.005000
