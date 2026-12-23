@@ -123,28 +123,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2600
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-  Metal1    136330                                                              
-  Metal2    172438                                                              
-  Metal3     57940                                                              
+  Metal1    136333                                                              
+  Metal2    172378                                                              
+  Metal3     58084                                                              
   Metal4         0                                                              
 ------------------                                                              
-        366708                                                                  
+        366795                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 6th optimization iteration.                               
-    Completing 10% with 3413 violations.                                        
-    elapsed time = 00:00:03, memory = 2111.83 (MB).                             
-    Completing 20% with 3413 violations.                                        
-    elapsed time = 00:00:19, memory = 2147.66 (MB).                             
-    Completing 30% with 3230 violations.                                        
-    elapsed time = 00:00:50, memory = 2111.83 (MB).                             
-    Completing 40% with 3230 violations.                                        
-    elapsed time = 00:01:05, memory = 2178.73 (MB).                             
-    Completing 50% with 3230 violations.                                        
-    elapsed time = 00:01:26, memory = 2114.20 (MB).                             
-    Completing 60% with 3166 violations.                                        
-    elapsed time = 00:01:49, memory = 2130.07 (MB).                             
-    Completing 70% with 3166 violations.                                        
-    elapsed time = 00:02:11, memory = 2135.66 (MB).                             
-    Completing 80% with 2708 violations.                                        
-    elapsed time = 00:03:35, memory = 2083.65 (MB).
+[INFO DRT-0195] Start 7th optimization iteration.                               
+    Completing 10% with 2328 violations.                                        
+    elapsed time = 00:00:00, memory = 2107.52 (MB).                             
+    Completing 20% with 2328 violations.                                        
+    elapsed time = 00:00:04, memory = 2107.52 (MB).                             
+    Completing 30% with 2297 violations.                                        
+    elapsed time = 00:00:42, memory = 2107.52 (MB).                             
+    Completing 40% with 2297 violations.                                        
+    elapsed time = 00:00:57, memory = 2169.30 (MB).                             
+    Completing 50% with 2297 violations.                                        
+    elapsed time = 00:01:10, memory = 2111.07 (MB).                             
+    Completing 60% with 2264 violations.                                        
+    elapsed time = 00:01:45, memory = 2111.07 (MB).                             
+    Completing 70% with 2264 violations.                                        
+    elapsed time = 00:02:23, memory = 2179.18 (MB).                             
+    Completing 80% with 2167 violations.                                        
+    elapsed time = 00:03:19, memory = 2083.65 (MB).
