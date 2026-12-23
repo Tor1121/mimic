@@ -86,6 +86,33 @@ openroad -no_init -no_splash -exit -python ../pin_guides.py
 python3 -B ../connections.py "$work/chip/runs/ndr-none-post"
 ```
 
+## Inside the first detailed route
+
+The ordinary [local log excerpt](e1-49-ndr-none-probe2.log.gz)
+is from the first invocation of the repair probe. The first
+three steps in the [router strategy](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/drt/src/dr/FlexDR.cpp#L1570-L1581)
+request a full rip-up. Iteration 3 starts targeted repairs.
+Count the marker summary after each iteration, including
+rechecks. The progress line at 100% precedes a connectivity
+check and can have a different number.
+
+| Iteration | Wall time | CPU time | Metal2 | Metal3 | Other layers | Total markers |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | 48 min 55 s | 2 h 24 min 23 s | 43,237 | 22,367 | 2,765 | 68,369 |
+| 1 | 42 min 01 s | 1 h 59 min 37 s | 29,730 | 8,690 | 794 | 39,214 |
+| 2 | 42 min 57 s | 2 h 01 min 58 s | 27,625 | 8,203 | 830 | 36,658 |
+
+The [reader](iterations.py) sums each table twice, by category
+and by layer. It keeps the probe, the final detailed route and
+any antenna reroutes separate. It reports an open iteration
+without guessing its count or its duration. Even an iteration
+with zero markers cannot certify the layout.
+
+```sh
+python3 -B iterations.py e1-49-ndr-none-probe2.log.gz --all
+python3 -B iterations.py "$work/chip/runs/ndr-none-post.log"
+```
+
 ## Input to both clock trees
 
 The [synthesis report](e1-49-synthesis.rpt.gz) contains 31,553
@@ -185,6 +212,17 @@ the positive differences in the database can lose a unit of
 overflow when the other direction has spare capacity. Use the log
 value for comparisons and the map to locate congested regions.
 
+Select **Ordinary · 50 before and after repair** and **8+**.
+With ordinary spacing the first route had 63 cells at this level.
+The [last route after timing repair](e1-49-ndr-none-resized-metal3.json.gz)
+had 91, with only five cells in common. The maximum fell from 17
+to 15 tracks. The number at ten or more increased from 18 to 32.
+The last map has 10,768 cells over capacity with 32,149 excess
+units in total. The router reported 32,151. Grid, SRAM and track
+capacities match at every cell. Use the timing repair database
+before the SRAM guide step to reproduce the last map. Neither
+map counts the rule violations found by detailed routing.
+
 To rebuild the interactive plot offline, run these in this directory.
 The browser check needs Playwright. It reads back the colour of every
 cell, checks the threshold control and tests wide and narrow screens.
@@ -192,6 +230,7 @@ cell, checks the threshold control and tests wide and narrow screens.
 ```sh
 python3 -B metal3.py map.html
 python3 -B check_map.py map.html screenshots --chromium /usr/bin/chromium
+python3 -B check_resized.py map.html --chromium /usr/bin/chromium
 ```
 
 To repeat a map extraction, expose the same files inside the dev4
@@ -355,4 +394,54 @@ the command below for the same two pairs of `ROUTE_ODB` and
 ```sh
 openroad -no_init -no_splash -exit -python branches.py
 python3 -B -m pytest -q ../check_branches.py
+```
+
+## Would a different placement help?
+
+These local diagnostics reuse the exact design, constraints and
+database entering global placement at 49%. The question is
+whether both the busiest cut and total excess improve. Sum the
+number of nets beyond the ideal budget of 1,100 at each of the
+238 coordinates. This is before clock tree synthesis. A net can
+cross several cuts. No route or timing result follows from this
+test. The new placements ran at reduced priority.
+
+| dev4 placement | Step seconds | CPU seconds | Cells including SRAM | Standard cell µm² | Peak | Peak x (µm) | Cuts above 1,100 | Sum of excess | All crossings |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Original](e1-49-place-base.json) | 136.301 | 301.149 | 36,176 | 516,431 | 1,417 | 568.8 | 103 | 15,036 | 215,125 |
+| [Retain changes later](e1-49-place-retain.json) | 374.282 | 351.939 | 36,208 | 516,679 | 1,460 | 590.4 | 86 | 11,641 | 204,915 |
+| [Check congestion later](e1-49-place-later.json) | 486.636 | 350.990 | 36,199 | 516,598 | 1,442 | 568.8 | 90 | 13,395 | 211,984 |
+| [Use router estimates](e1-49-place-grt.json) | 277.412 | 216.789 | 36,180 | 516,460 | 1,508 | 604.8 | 111 | 18,124 | 218,368 |
+
+**Retain changes later** kept timing feedback and delayed
+committing the resized cells until placement overflow fell below
+0.30. This cut aggregate excess by 22.6%. The busiest cut
+needed 43 more crossings. **Check congestion later** kept the
+original buffer policy and measured congestion at 0.21 instead
+of 0.30. It had the same tradeoff. The last option used the
+router during placement and made both measures worse. Keep
+the original placement for the clock comparison.
+
+All four [commands and logs](../check_placement_inputs.py)
+have independent readback checks. The extra flag in the
+[last diagnostic](router_place.py) is an OpenROAD placement
+option absent from the public dev4 configuration. Run on a
+copy of the original step inputs. Only the name of the step
+and that option change. The saved grid has the same 23,422
+cell capacities and 1,691 horizontal tracks. The [reader](place_read.py)
+verifies that grid before it counts any pins.
+
+From this directory, after measuring the ordinary profile,
+run the first two screens with the existing dev4 toolchain.
+For the last one mount the working paths in the same image.
+Use an empty output directory and start in the prepared chip
+directory with the measurement scripts and the two reference
+JSON files together in `$out/measure`.
+
+```sh
+bash place.sh "$work" retain
+bash place.sh "$work" later
+cd "$work/chip"
+python3 -B "$out/measure/router_place.py" "$out"
+openroad -no_init -no_splash -exit -python "$out/measure/place_read.py"
 ```

@@ -1,0 +1,19 @@
+{
+  "def_sha256": "45d6a13f37856dcb89e7474b828248e9579ee681606c781e707a79b77e058ac5",
+  "grid": {
+    "VGND": 0,
+    "VPWR": 0,
+    "grid": 0
+  },
+  "ir_sha256": "e4f690c788835f7fdea56776e8430b45fdcd5dadf221126b8f95b3aeb982947b",
+  "lef": "a3eb8384eb52222fddc36d042a2fef81deb6f048fd7b825ad91e3cae00179d0a",
+  "odb_sha256": "6282240058e100dc85f0f259ddc234ff1513af278a64801ab20dc83ca0d8c507",
+  "original_layout": "C2 40% request, 48% start, 3.1.0rc1",
+  "pdk": "89d42ee6d2fd9b50b86a1aada6fee6673c3e6008",
+  "scope": "Supply checks only. Imported C2 DEF, no new placement or timing.",
+  "sdc_sha256": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6",
+  "spef_sha256": {
+    "nom_*": "44365e843da1db966f5566b254c08764bcbc43aa3f4d97783c35c195426193b0"
+  },
+  "verification": "3.1.0.dev4"
+}

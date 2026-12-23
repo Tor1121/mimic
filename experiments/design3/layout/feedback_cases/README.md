@@ -1,5 +1,41 @@
 # Extraction feedback on the SRAM stripes
 
+## Can dev4 read both supplies?
+
+The [control](c2-supply-control/control.json) uses the existing
+C2 physical archive from the 40% request, 48% actual start. The
+layout itself is historical 3.1.0rc1. Only verification ran
+again. The inputs are its original routed DEF and constraints.
+No historical database or parasitics are needed.
+
+[Read the DEF](c2-supply-control/mimic-readarchiveddef.log)
+with the unmodified LEFs in the 3.1.0.dev4 kit. Both rails
+[passed the grid check](c2-supply-control/mimic-checkpowergrid.log)
+with zero inherited counters. Both error files were empty.
+[OpenRCX](c2-supply-control/rcx.log) extracted a fresh nominal
+SPEF from the DEF. A [separate read](c2-supply-control/pins.json)
+matched 144,529 terminals on 43,771 connected nets and checked
+continuity through 270,084 resistors. The remaining signal net
+is the unused input `ena`.
+
+The [native IR report](c2-supply-control/irdrop.rpt) at nominal
+1.2 V and 25 °C showed a worst drop of **0.193 mV** on VPWR
+and a worst rise of **0.175 mV** on VGND. No package source
+locations were supplied. Keep the [tool warning](c2-supply-control/warning.log)
+and [unedited transcript](c2-supply-control/supply.log.gz) with
+the numbers. They exercise the reader and cannot establish
+the packaged chip's voltage margins. E1 requires its own checks.
+
+To repeat inside dev4, use the same prepared C2 directory and
+physical artifact as below. Copy only the SDC from the matching
+database artifact. Use a new output path. The SPEF can include
+its generation date, so the [archive check](../check_supply_control.py)
+matches the SPEF digest to the one from the same run.
+
+```sh
+python3 -B "$here/check_rails.py" "$PDK_ROOT" "$physical"/def/*.def "$sdc" "$work/rails"
+```
+
 ## Fresh extraction of the archived C2 DEF
 
 The [new raw feedback](c2-dev4-feedback.txt) has **12 entries on

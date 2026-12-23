@@ -83,6 +83,33 @@ def records(root=HERE):
     return rows
 
 
+def resized(rows,root=HERE):
+    """Check the last router call against its own log and database."""
+    result=[]
+    for row in rows:
+        profile=row["id"]
+        base="e1-49-"+profile
+        tiles=root/(base+"-resized-metal3.json.gz")
+        if not tiles.exists():
+            continue
+        repair=load(root/(base+"-repair.json"))
+        log=gzip.decompress((root/(base+"-repair.log.gz")).read_bytes())
+        require(sha256(log).hexdigest()==repair["log_sha256"],"Wrong repair log")
+        observed=grt_read.repair_log(log.decode(),profile,finished=True)
+        require(all(repair[k]==v for k,v in observed.items()),"Different repair route")
+        earlier=json.loads(gzip.decompress((root/(base+"-metal3.json.gz")).read_bytes()))
+        later=json.loads(gzip.decompress(tiles.read_bytes()))
+        require(earlier["odb"]==row["database"] and
+                later["odb"]==repair["output_sha256"]["odb"]!=earlier["odb"],"Wrong repair database")
+        require(earlier["capacity"]==later["capacity"],"Metal3 capacity changed")
+        route=observed["completed"][-1]
+        result.append(dict(id=profile+"-resized",name=row["name"]+" · resized",
+                           m3=route["layers"]["Metal3"]["overflow"],
+                           total=route["layers"]["Total"]["overflow"],database=later["odb"],
+                           **read_map(later)))
+    return result
+
+
 def projections(root=HERE):
     prefix = "e1-49-ndr-none"
     trial = load(root/(prefix+".json"))["trials"]["ndr-none"]
@@ -132,13 +159,15 @@ def branch_stats(stage,record,db):
 
 def render(rows):
     payload=json.dumps(rows,separators=(",",":"),allow_nan=False)
+    later=json.dumps(resized(rows),separators=(",",":"),allow_nan=False)
     data=projections()
     for stage,name in zip(data,("ndr-none","resized"),strict=True):
         db=load(HERE/f"e1-49-{name}-cuts.json")["odb_sha256"]
         stage["branches"]=branch_stats(stage,load(HERE/f"e1-49-{name}-branches.json"),db)
     profiles=json.dumps(data,separators=(",",":"),allow_nan=False)
-    require("<" not in payload+profiles,"Unexpected input")
-    return (HERE/"metal3.html.in").read_text().replace("%%DATA%%",payload).replace("%%CUTS%%",profiles)
+    require("<" not in payload+profiles+later,"Unexpected input")
+    return ((HERE/"metal3.html.in").read_text().replace("%%DATA%%",payload)
+            .replace("%%CUTS%%",profiles).replace("%%RESIZED%%",later))
 
 
 if __name__=="__main__":

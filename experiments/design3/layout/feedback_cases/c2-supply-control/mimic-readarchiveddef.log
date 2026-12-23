@@ -1,0 +1,16 @@
+Reading technology LEF file at '/workspace/d3/dev4-env/pdks/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_tech.lef'…
+[INFO ODB-0227] LEF file: /workspace/d3/dev4-env/pdks/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_tech.lef, created 15 layers, 52 vias
+Reading cell LEF file at '/workspace/d3/dev4-env/pdks/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_stdcell.lef'…
+[INFO ODB-0227] LEF file: /workspace/d3/dev4-env/pdks/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_stdcell.lef, created 84 library cells
+Reading macro LEF file at '/workspace/d3/dev4-env/pdks/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_1024x16_c2_bm_bist.lef'…
+[INFO ODB-0227] LEF file: /workspace/d3/dev4-env/pdks/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_1024x16_c2_bm_bist.lef, created 1 library cells
+Reading gpio pad LEF file at '/workspace/d3/dev4-env/pdks/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lef/sg13cmos5l_io.lef'…
+[INFO ODB-0227] LEF file: /workspace/d3/dev4-env/pdks/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lef/sg13cmos5l_io.lef, created 22 library cells
+[INFO ODB-0127] Reading DEF file: /workspace/d3/grt/local/rails-1/c2.def
+[INFO ODB-0128] Design: tt_um_tor1121_mimic
+[INFO ODB-0094] 		Created 100000 Insts
+[INFO ODB-0130]     Created 45 pins.
+[INFO ODB-0131]     Created 104229 components and 352961 component-terminals.
+[INFO ODB-0132]     Created 2 special nets and 208459 connections.
+[INFO ODB-0133]     Created 43772 nets and 144487 connections.
+[INFO ODB-0134] Finished DEF file: /workspace/d3/grt/local/rails-1/c2.def

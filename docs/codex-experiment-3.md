@@ -7161,3 +7161,207 @@ All 690 layout tests, 99 verification tests, 73 selection tests
 and actionlint passed. Root tests and documentation for `5ef9cf27`
 are green. Its verification jobs are still queued. The live raw
 step log has since confirmed the first 41 spacing reductions.
+
+#### 09:14 UTC · Local routing and next physical choices
+
+* The ordinary 49% dev4 routing probe completed iteration 2 in
+  42 min 57 s wall, 2 h 01 min 58 s CPU. The first three
+  iterations took 2 h 13 min 53 s. The count fell by just 2,556
+  to 36,658. Metal2 had 27,625, Metal3 had 8,203, Metal4 had
+  828 and Via2 and Via3 had one each. Neither the hosted pilot
+  nor either local comparison has extracted slack yet. The
+  buffered step log matches the first 46 names in the hosted
+  default's clock cost reductions.
+* Read the [last global routing grid](../experiments/design3/layout/routing/e1-49-ndr-none-resized-metal3.json.gz)
+  before the SRAM detour. Of 63 grid cells needing eight or
+  more extra tracks at first and 91 at the end only five were
+  in both sets. Added a comparison to the map. The original
+  three maps and all 23,422 bins of the extra one passed in
+  the offline browser, including the threshold counts and
+  reset on a narrow screen. Use the router's 32,151 for the
+  last overflow. The cells sum to 32,149.
+* In a scratch copy only, prepared the 10-iteration option at
+  49% for the hosted pilot. The bundled interpreter lacked
+  PyYAML. Used the system copy. Verified the job condition and
+  single router selection were the only semantic differences.
+  Actionlint passed. The merged input and the independent
+  result from the saved run matched byte for byte. No dispatch.
+
+Ranked options for the same 49% request, before any new trial.
+Keep the ordinary and default comparison running and keep **all**
+checks. The other densities remain on hold.
+
+1. **Delay placement buffer retention.** The first timing pass
+   at 0.632 overflow retained 4,627 extra cells. At 0.193 the
+   placer deleted 4,630 and created 4,626. With ordinary clock
+   spacing, test retaining changes only below 0.30. Timing
+   feedback remains on. Let the placer work on wire congestion
+   before it commits that early buffer tree. A judge could see
+   the same design complete routing with less horizontal wire.
+   Cost one global placement first, about 37 MB of local data,
+   then compare pin crossings at the same 238 cuts. A poor
+   result stops here. No claim of timing from a placement.
+2. **Change when the placer measures congestion.** If necessary,
+   measure it closer to the finished placement. Keep the initial
+   49%, normal spacing and the original buffer settings. One
+   more placement. The same pin comparison measures how much
+   the physical distribution changes.
+3. **Use ten routing iterations.** Already measured on the
+   unmodified placement. It had the smallest peak excess at
+   seven but removed only 334 units of Metal3 overflow at an
+   extra 25 min 54 s of router time on the first call. That is
+   a weak reason to spend a whole hosted job while almost all
+   crossings at the peak are ordinary signals.
+
+A useful physical change should reduce both the peak and the
+sum of excess crossings. Signoff still needs a whole build from
+source. These tests do not change the circuit, adjust the track
+reserve or provide a way around a checker.
+
+#### 09:22 UTC · What changed after the first three routing iterations
+
+* Checked the [strategy](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/drt/src/dr/FlexDR.cpp#L1570-L1581)
+  in the pinned source. The first three request full rip-up.
+  Iteration 3 switches to repairing violations. The [new reader](../experiments/design3/layout/routing/iterations.py)
+  checks the layer and category totals separately. The
+  [local excerpt](../experiments/design3/layout/routing/e1-49-ndr-none-probe2.log.gz)
+  includes the whole earlier excerpt and ends at the start
+  of iteration 3. Verified ten tests including the incomplete
+  tail, extra rechecks and a return to iteration zero.
+* **3.1.0rc1 control only.** In four C2 archives, iteration 2
+  to 3 of the initial probe went from 24,617 to 2,611 at a
+  48% start, 26,556 to 2,360 at 49%, 25,296 to 2,281 at
+  50% and 25,209 to 2,312 at 51%. Read all 132 summaries
+  from 16 invocations. Each invocation ended at zero.
+  Some skipped iteration numbers. Do not infer that E1
+  will see the same reduction.
+* **3.1.0.dev4 only.** Confirmed equal results for the
+  [original placement](../experiments/design3/layout/routing/e1-49-place-base.json)
+  on the 238-cut reference before testing any change. At
+  09:15:43 started the [retention test](../experiments/design3/layout/routing/place.sh)
+  from the checked output of step 29. Kept E1 at 49%, used
+  ordinary clock spacing and changed one resolved value from
+  unset to 0.30. The input to the placer matched byte for
+  byte and the same large clock fanout warning occurred. The
+  minimum congestion estimate improved from 1.3410 to 1.2092.
+  After the second timing pass the **final** estimate instead
+  rose from 1.2993 to 1.3071. A lower interim score can mislead.
+* At 09:22:04 [the pin count](../experiments/design3/layout/routing/e1-49-place-retain.json)
+  confirmed 11,641 excess crossings against the earlier
+  15,036, a 22.6% reduction. Peak 1,460 at 590.4 µm, up
+  from 1,417. The 86 cuts over 1,100 compare with 103.
+  Cells increased by 32 and cell area by 248 µm². The step
+  took 374.282 s wall and 351.939 s CPU with low priority.
+  No further steps on this placement. At 09:22:12 started
+  the second diagnostic at the same density, resetting the
+  buffer control and asking for a congestion check at 0.21.
+  That number controls when to measure, leaving the reserved
+  tracks and the 49% placement target unchanged. All eight
+  new map and reference tests passed.
+
+#### 09:25 UTC · One different approach to placement
+
+1. **Ask the router where to spread cells.** The present
+   estimate can improve while the busiest cut worsens.
+   OpenROAD [accepts a placement flag](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/gpl/src/replace.tcl#L19-L27)
+   to use its global router for the in-placement estimates.
+   The [implementation](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/gpl/src/routeBase.cpp#L305-L319)
+   does a first assignment at each check. A judge would see
+   the same chip if that reduces the demand for horizontal
+   wires enough to route within the job limit. It costs a
+   series of estimates during placement. It does not change
+   how many iterations the subsequent real router may run.
+   Test the one option locally after the 0.21 screen. Keep the
+   original 49%, all timing feedback, and the 30% reserve.
+   Use one subclass of the dev4 step because the option is
+   absent from its public configuration. Verify its Tcl against
+   the installed version and the one expected option. Leave
+   both active flows and the normal build unchanged.
+2. **Stay with the original placement.** No added step.
+   Prefer this if it completes with the required margins and
+   the first option does not measurably reduce crossing demand.
+   A measurement of congestion is still far from a timing result.
+
+#### 09:34 UTC · Second placement and a check on an archived DEF
+
+* At 09:30:30 the [later congestion test](../experiments/design3/layout/routing/e1-49-place-later.json)
+  finished. Minimum 1.3118, final 1.3128, 36,199 instances,
+  516,598 µm² excluding the macro. The 238 cuts required
+  211,984 crossings, 13,395 above the ideal track budget.
+  The peak at 568.8 µm rose by 25 to 1,442. Its 486.636 s
+  step took 350.990 s CPU. No further steps. Confirmed the
+  only difference to its actual placement command was
+  `-routability_check_overflow 0.21`.
+* Loaded the exact dev4 placement command file with SHA-256
+  `b293515d3bf5ac4bdd45498f9de9d842926f16eeb078c78ec48bfc683dffb547`.
+  The [router-feedback screen](../experiments/design3/layout/routing/router_place.py)
+  uses a new file with one extra argument. Confirmed the same
+  step input and every setting on the original 49% placement.
+  Started it locally at 09:30:34.
+* Rank a further check ahead of any new build. Use the same
+  archived C2 DEF as for the extraction feedback control. Read
+  that file with the unmodified dev4 LEFs. Check the imported
+  grid with empty initial metrics. Extract a new SPEF directly
+  from the DEF in dev4 and use it to test both rails with its
+  native IR reader. Cost a local conversion, RC extraction and
+  grid analyses. No new placement or route. This can find a
+  reader or supply failure before waiting for a new GDS.
+  The step needs a routed file. Neither an unrouted E1
+  database nor a historical SPEF supplies these inputs.
+  Confirmed selection of the native steps, original C2 source
+  and exact DEF and SDC digests at 09:33:54. E1 still needs
+  its own extraction.
+
+#### 09:35 UTC · Feedback from the router during placement
+
+* The experimental dev4 placement step returned the exact
+  same settings and input state apart from its step name. It
+  took 277.412 s in the process report, 216.789 s CPU. The
+  Tcl copy SHA-256 was
+  `027bdf78177a72f93f505b120d6654b801f048d527d68d25f422166f76c09691`.
+* The separate crossing reader stopped at
+  `ValueError: Different grid or die`. Reported it before any
+  further layout. The older reader expected the placer to leave
+  no routing grid. The new step left one in its output. No
+  change to any placement or check. Inspected the saved
+  database and required 239 × 98 coordinates, all 23,422
+  capacities, 1,691 tracks, the same scale and die and
+  placements on every instance. All matched. Used the actual
+  grid for the read. That included 36,179 placed cells and
+  one fixed macro. The reader now handles this case.
+* [Router feedback](../experiments/design3/layout/routing/e1-49-place-grt.json)
+  increased both counts. The peak grew to 1,508 crossing nets
+  at 604.8 µm, excess to 18,124. There were 111 cuts above
+  1,100. The step used 516,460 µm² of standard cells. Stop
+  here. The original placement remains the only one in the
+  routing comparison. The three extra controls used only the
+  global placement stage. All 20 focused tests passed.
+* At 09:35:44 started the archived C2 supply control. Its
+  def-to-database conversion completed with the selected LEFs.
+  The archived database and SPEF were absent from the input
+  directory. This is independent of the frozen E1 builds.
+
+#### 09:41 UTC · Native IR reader checked with the previous DEF
+
+* [Fresh dev4 read](../experiments/design3/layout/feedback_cases/#can-dev4-read-both-supplies)
+  of the same existing C2 layout used for the Magic check.
+  Loaded its DEF and constraints, with digests checked against
+  its old receipt. The two power checks had no inherited
+  counters and no errors. Native RCX extracted 43,772 nets.
+  The unused `ena` has one pin. Matched every other pin
+  and the full resistor connectivity separately, 43,771 nets,
+  144,529 terminals and 270,084 resistors. The new SPEF and
+  database hashes differ from the historic copies.
+* The dev4 IR step returned zero with both rails connected.
+  At nominal 1.2 V and 25 °C the worst drops in the report
+  were 0.193 mV for VPWR and 0.175 mV for VGND. Program
+  [warning retained](../experiments/design3/layout/feedback_cases/c2-supply-control/warning.log).
+  No source locations were provided, so the values can be
+  inaccurate in a packaged part. The control took 5 min
+  27.563 s at reduced priority. The grid, RCX and IR steps
+  took 91.647, 45.279 and 181.152 s. No new C2 layout and
+  no inferred E1 result.
+* The 710 layout, 99 verification and 73 decision tests and
+  actionlint all passed. Two more tests passed on the control
+  report and its inputs. The live default step had matched the
+  first 50 names in the original hosted warning list.

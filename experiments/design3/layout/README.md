@@ -33,7 +33,7 @@ flow runs the following steps.
    check](grid.py) on the exact final database and constraints.
    [Read back the evidence](power.py) including hashes of the
    reports, supply inputs, step outputs, image and SRAM LEF.
-5. On the [49% pilot](https://github.com/Tor1121/mimic/actions/runs/51189364602),
+5. On the [ordinary-spacing 49% pilot](https://github.com/Tor1121/mimic/actions/runs/51269938222),
    restore those exact files in two independent jobs. The physical
    check rereads the feedback, geometry and rule reports. Precheck
    uses the final GDS, LEF and netlist. This early review cannot

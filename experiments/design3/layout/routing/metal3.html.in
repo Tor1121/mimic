@@ -76,6 +76,8 @@ code{word-break:break-all}
 </div>
 <div class="pair" id="maps"></div>
 <div class="row under"><div id="location"></div><span>Move the pointer, tap, or use the arrow keys on either map.</span></div>
+<div class="row under"><div class="tools" id="repairs"></div><strong id="common"></strong></div>
+<p class="under" id="repair-note" hidden>Resized shows the last global route after timing repair, before the SRAM detour and detailed routing. The table below always shows the first global route.</p>
 <h2>First global route</h2>
 <div class="scroll" role="region" aria-label="Global routing results" tabindex="0">
 <table><thead><tr><th>Clock rule<br>and cap</th><th>Router<br>min / s</th><th>Step<br>s</th><th>CPU<br>s</th><th>Sequences</th><th>Total<br>iterations</th><th>Metal3<br>overflow</th><th>All layers<br>overflow</th><th>Cells<br>above 0</th><th>Cells<br>at least 8</th><th>Cost<br>reductions</th></tr></thead><tbody id="rows"></tbody></table>
@@ -130,6 +132,7 @@ code{word-break:break-all}
 <script>
 "use strict";
 const data=%%DATA%%;
+const resized=%%RESIZED%%;
 const by=id=>document.getElementById(id);
 const fmt=x=>x.toLocaleString("en-US");
 const labels=["0","1","2–3","4–5","6–7","8–11","12+"];
@@ -148,6 +151,18 @@ for(const r of data){
  by("rows").insertAdjacentHTML("beforeend","<tr><th>"+r.name+"</th><td>"+cols.join("</td><td>")+"</td></tr>");
  by("hashes").insertAdjacentHTML("beforeend","<p><b>"+r.name+"</b> · cell sum "+fmt(r.sum)+" · reported "+fmt(r.m3)+" · rules kept "+r.assigned+"<br><code>"+r.database+"</code></p>");
 }
+for(const r of resized){
+ const base=data.findIndex(q=>q.id+"-resized"===r.id);
+ const button=document.createElement("button");
+ button.textContent=data[base].name+" before and after repair";
+ const index=data.length;
+ button.onclick=()=>{choice[0]=base;choice[1]=index;draw()};
+ by("repairs").append(button);
+ r.grid=Uint8Array.from(atob(r.excess),ch=>ch.charCodeAt(0));
+ data.push(r);
+ by("hashes").insertAdjacentHTML("beforeend","<p><b>"+r.name+"</b> · cell sum "+fmt(r.sum)+" · reported "+fmt(r.m3)+" · all layers "+fmt(r.total)+"<br><code>"+r.database+"</code></p>");
+}
+by("cut").max=Math.max(...data.map(r=>r.peak));
 function show(){
  const [x0,x1]=range(x,W,DX),[y0,y1]=range(y,H,DY);
  const dim=v=>(v/1000).toFixed(2);
@@ -179,6 +194,11 @@ function draw(){
   s.total.textContent=fmt(r.m3)+" Metal3 overflow";
   s.canvas.setAttribute("aria-label",r.name+". "+s.count.textContent+". Use arrow keys to inspect.");
  }
+ const [a,b]=choice.map(i=>data[i]);
+ let shared=0;
+ for(let i=0;i<W*H;i++)if(a.grid[i]>=cut&&b.grid[i]>=cut)shared++;
+ by("common").textContent=fmt(shared)+(shared===1?" cell":" cells")+" at "+cut+"+ in both maps";
+ by("repair-note").hidden=![a,b].some(r=>r.id.endsWith("-resized"));
  show();
 }
 for(let id=0;id<2;id++){
