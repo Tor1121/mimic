@@ -36,7 +36,7 @@ def gather(work):
     top = load(run / "resolved.json")["DESIGN_NAME"]
     need(set(files) == {"layout/info.yaml", *(f"layout/{top}.{s}" for s in ("gds", "lef", "v"))},
          "Unexpected submission contents")
-    for name in ("identity.json", "guide_api.json", "stage.txt", "source.sha256",
+    for name in ("identity.json", "guide_api.json", "sta_api.json", "stage.txt", "source.sha256",
                  "before-clock.json", "config_merged.json",
                  "image.txt", "selection.txt", "pdk.txt", "toolchain.json", "kit.json", "flow-inputs.json",
                  "start", "end", "exit.code", "collection.json", "final-hashes.json", "timed-hashes.json",
@@ -141,8 +141,10 @@ def verify_layout(path, hashes):
         need(all(data[k] == v for k, v in inputs.items()), "Different verified views")
         design = json.loads(z.read("evidence/identity.json"))
         adapter = json.loads(z.read("evidence/guide_api.json"))
+        timing = json.loads(z.read("evidence/sta_api.json"))
         need(design["src"] == data["src"] and design["layers"][-1][2] == adapter["parent"] and
-             adapter["layer"][2] == data["staged_tree"], "Different staged chip")
+             adapter["layer"][2] == timing["parent"] and timing["layer"][2] == data["staged_tree"],
+             "Different staged chip")
         verify_clock(data, json.loads(z.read("route/resolved.json")),
                      json.loads(z.read("route/final/metrics.json")), hashes)
         need(data["extraction"]["feedback_sha256"] == hashes["evidence/physical/feedback.txt"],

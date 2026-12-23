@@ -1,0 +1,51 @@
+{
+  "scope": "Replayed provisional extraction only. Before gate sizing and final routing.",
+  "settings": {
+    "CTS_APPLY_NDR": "none",
+    "GRT_OVERFLOW_ITERS": 50
+  },
+  "archive": "1e43b04775fa6d09463957a47b6f5dd8858546ebd76dd2c5b24562513777c7ad",
+  "metrics_sha256": "d47ff592e59e6af3302317dd4973014833dc6d630749b67b2748cd019be215df",
+  "replayed_metrics_sha256": "d47ff592e59e6af3302317dd4973014833dc6d630749b67b2748cd019be215df",
+  "matched_metrics": 202,
+  "original_and_replayed": {
+    "nom_fast_1p32V_m40C": {
+      "setup_ns": 6.109487755294404,
+      "setup_skew_ns": 0.8948918526170011,
+      "hold_ns": 0.18442203841616023,
+      "hold_skew_ns": -0.6949599981081799
+    },
+    "nom_slow_1p08V_125C": {
+      "setup_ns": -2.387176746067229,
+      "setup_skew_ns": 1.4084906972744802,
+      "hold_ns": 1.0650232108783209,
+      "hold_skew_ns": -0.9435871240326765
+    },
+    "nom_typ_1p20V_25C": {
+      "setup_ns": 5.739370030572212,
+      "setup_skew_ns": 1.0709234913095624,
+      "hold_ns": 0.4901116318180602,
+      "hold_skew_ns": -0.7846459259976382
+    }
+  },
+  "matched_reports": {
+    "nom_fast_1p32V_m40C/ws.max.rpt": "7e1f4d4986f51950df9a4bf4c92c6d67cc19894e4a767dca9ddddf944dc47586",
+    "nom_fast_1p32V_m40C/ws.min.rpt": "b4ad6208ac9325c571d93ec305219a2f51468fe84fca70a560be805677934e31",
+    "nom_slow_1p08V_125C/ws.max.rpt": "5e71059766312d3349f4a38d3d37c4c5516a30b469a9f56fb54d1b1bdd60ff7a",
+    "nom_slow_1p08V_125C/ws.min.rpt": "1086b080d3e786f49a1ad04e8223a029ebb29cd32a52c83af7528e33e78fc79d",
+    "nom_typ_1p20V_25C/ws.max.rpt": "d00c38fb1cfe8211de2cfcabc3481808f253dbb5e920f7aa2049e88c3d66c403",
+    "nom_typ_1p20V_25C/ws.min.rpt": "72accd05aa1dd2168e1932e7dda0c0ec9d93a74e3604a5d20a5b0b91dc65f0ee",
+    "nom_fast_1p32V_m40C/skew.max.rpt": "51dad56c28c979567d39b18646108b13fa6ab231c5528d2ea25470131084f650",
+    "nom_fast_1p32V_m40C/skew.min.rpt": "8a5099c1e3bbc64f08eae5bad4c38784b5254bbb015032aec676ffc62862ac7b",
+    "nom_slow_1p08V_125C/skew.max.rpt": "168a7871b12a6554c1ca0eb88535484dc5149a528e381dbf717d242518735424",
+    "nom_slow_1p08V_125C/skew.min.rpt": "2a4394e9e0bd1fcd4bb8260d088d0883e7652647163b740591baf3b97d297352",
+    "nom_typ_1p20V_25C/skew.max.rpt": "f4f027ebf790e3a92e61169f348d188b4596a675d4c39fcf227e65fb1ad2b231",
+    "nom_typ_1p20V_25C/skew.min.rpt": "1c82e54ecd440c6251fab7594683998767a54de8e5f1999a6567afa65b45e57c",
+    "nom_fast_1p32V_m40C/clock.rpt": "54502a74141b4669c6777d072cab7ff894ba6ad6379229b2a47fd797c4c60942",
+    "nom_slow_1p08V_125C/clock.rpt": "c1f13697e6dcfc23d6450dd6dbdcaead1e64582c44b53528252771f3cbdf4105",
+    "nom_typ_1p20V_25C/clock.rpt": "a217f374f5191d9ca24ef9967ed8aceefa238c19f25f4e72926ff54e7f2b7915",
+    "nom_fast_1p32V_m40C/sta.log": "b3c3307376ab0b2b8b17f9379e0a6a428dca3e6edea309102380730a9689d20c",
+    "nom_slow_1p08V_125C/sta.log": "bd49fe1b89a566d8f16706b6313a6530f9af710350f8663ea04fba18bd523fd8",
+    "nom_typ_1p20V_25C/sta.log": "f5228750ee1320a201056eee1bdb361f82b663f9ac7a7a5a1f09cf18392a7573"
+  }
+}

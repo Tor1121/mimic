@@ -1,0 +1,81 @@
+diff --git a/verif/layout/strength.py b/verif/layout/strength.py
+index 440f182..d072250 100644
+--- a/verif/layout/strength.py
++++ b/verif/layout/strength.py
+@@ -4,6 +4,7 @@ This is a selection heuristic. Moving cells and routing them again changes
+ the loads. Check the new extracted design at all corners before using it.
+ """
+ 
++import hashlib
+ import json
+ from pathlib import Path
+ import re
+@@ -53,6 +54,43 @@ def follow_changes(output, netlist, chosen):
+     return found
+ 
+ 
++def timing_inputs(stage, slow, log):
++    """Recover dev4's actual commands when STA no longer echoes them."""
++    config = json.loads((stage / "config.json").read_bytes())
++    corner = slow.name
++    if (config["meta"]["librelane_version"] != "3.1.0.dev4" or
++            corner != "nom_slow_1p08V_125C" or config["PDK"] != "ihp-sg13cmos5l"):
++        raise ValueError("Unknown timing flow")
++    sdc = Path(config["FALLBACK_SDC"])
++    script = sdc.parent / "openroad/sta/corner.tcl"
++    for path, digest in (
++        (sdc, "34c8f331c366db51a78ed8a0d2a7bbac3b6c1cfe0277a04c6aca9ba4948e7f78"),
++        (script, "e0096884c1929ed80506366ecc3e809c78c8493180e366fc095e2b09f5c36f53"),
++    ):
++        if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
++            raise ValueError("Unexpected timing script")
++    units, = re.findall(r"^set_cmd_units.*?um$", script.read_text(), re.S | re.M)
++    base = Path(config["PDK_ROOT"]) / config["PDK"] / "libs.ref"
++    libs = [base / path for path in (
++        "sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_slow_1p08V_125C.lib",
++        "sg13cmos5l_io/lib/sg13cmos5l_io_slow_1p08V_3p0V_125C.lib",
++        "sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x16_c2_bm_bist_slow_1p08V_125C.lib",
++    )]
++    header = log.split("%OL_CREATE_REPORT", 1)[0].splitlines()
++    observed = [s for s in header if s.startswith(("+ define_corners", "Reading cell library ",
++                                                   "Reading extra timing library ", "Reading design constraints "))]
++    expected = [f"+ define_corners {corner}",
++                *(f"Reading cell library for the '{corner}' corner at '{p}'…" for p in libs),
++                f"Reading design constraints file at '{sdc}'…"]
++    if observed != expected or not all(p.is_file() for p in libs):
++        raise ValueError("Expected the slow corner, all three libraries and the original constraints")
++    env, = slow.glob("_env_*.tcl")
++    if any(c in str(p) for p in (sdc, env, *libs) for c in "{}\r\n"):
++        raise ValueError("Unexpected path")
++    return [units, f"define_corners {corner}", *(f"read_liberty -corner {corner} {{{p}}}" for p in libs),
++            f"source {{{env}}}"], sdc
++
++
+ def choose(build, follow=False):
+     """Try drive changes with OpenSTA before placement and rerouting."""
+     run = build / "runs/wokwi"
+@@ -61,14 +99,11 @@ def choose(build, follow=False):
+     nl, = (run / "final/nl").glob("*.nl.v")
+     spef, = (run / "final/spef/nom").glob("*.spef*")
+     log = report(slow / "sta.log")
+-    setup = [line[2:] for line in log.splitlines()
+-             if line.startswith(("+ set_cmd_units ", "+ define_corners ", "+ read_liberty "))]
+-    if len(setup) != 5:
+-        raise ValueError("Expected units, a corner and three libraries")
++    setup, sdc = timing_inputs(stage, slow, log)
+     commands = "\n".join(setup) + f"""
+ read_verilog {{{nl}}}
+ link_design {{{nl.name.split('.')[0]}}}
+-read_sdc {{{slow/'resolved.sdc'}}}
++read_sdc {{{sdc}}}
+ read_spef {{{spef}}}
+ """ + """
+ proc slack {} { return [sta::format_time [sta::worst_slack_cmd max] 6] }
+@@ -108,6 +143,7 @@ proc consider {inst old new} {
+     measured = json.loads((stage / "state_out.json").read_text())["metrics"]
+     if abs(reference - measured[f"timing__setup__ws__corner:{slow.name}"]) > .0002:
+         raise ValueError("Could not reproduce the reference setup slack")
++    print(f"Reproduced slow setup {reference:.6f} ns before changing any gate", flush=True)
+     selected = re.findall(r"^Strengthen (\S+) (\S+) (\S+)$", output, re.M)
+     if any(edit not in options for edit in selected):
+         raise ValueError("Unexpected change in the original pass")

@@ -34,17 +34,22 @@ def source(work):
     api = load(HERE / "guide_api.json")
     require(load(meta / "guide_api.json") == api and api["parent"] == spec["layers"][-1][2],
             "Unexpected guide adapter")
-    tree = api["layer"][2]
-    for name, sha, _ in (*spec["layers"], api["layer"]):
+    guide = api["layer"][2]
+    timing = load(HERE / "sta_api.json")
+    require(load(meta / "sta_api.json") == timing and timing["parent"] == guide, "Unexpected timing reader")
+    tree = timing["layer"][2]
+    for name, sha, _ in (*spec["layers"], api["layer"], timing["layer"]):
         require(digest(HERE / name) == sha, name)
     def git(*args):
         return subprocess.check_output(["git", *args], cwd=HERE)
     script = "verif/layout/obstacle.py"
     old = git("show", api["parent"] + ":" + script)
-    require(git("diff", "--name-only", api["parent"], tree).decode().splitlines() == [script] and
+    require(git("diff", "--name-only", api["parent"], guide).decode().splitlines() == [script] and
             old.count(b"block.getDb()") == 1 and
-            old.replace(b"block.getDb()", b"block.getDataBase()") == git("show", tree + ":" + script),
+            old.replace(b"block.getDb()", b"block.getDataBase()") == git("show", guide + ":" + script),
             "Guide adapter must change only the database accessor")
+    require(git("diff", "--name-only", guide, tree).decode().splitlines() == ["verif/layout/strength.py"],
+            "Timing reader changed other inputs")
     require(git("rev-parse", tree + ":src").decode().strip() == spec["src"], "Wrong RTL")
     paths = subprocess.check_output(["git", "ls-tree", "-r", "--name-only", tree, "src",
                                      "verif/layout", "verif/netlist", "info.yaml"],
@@ -102,7 +107,7 @@ def views(work):
     require(detail == corners.extract(run) and detail["sta_sha256"] == digest(sta), "Different STA")
     config = load(run / "resolved.json")
     src = source(work)
-    stage = load(HERE / "guide_api.json")["layer"][2]
+    stage = load(HERE / "sta_api.json")["layer"][2]
     # Include the original field names consumed by the frozen delay selector.
     measured = load(meta / "measure.json")
     require(measured["request"] == config["PL_TARGET_DENSITY_PCT"] == measured["initial"], "Placement")

@@ -11,13 +11,13 @@ sys.path.insert(0, str(HERE.parents[1]))
 from experiments.design3.stage import create, git, require
 
 
-def stage(path, layout=False, command=False, reply=False, board=False, tracking=False):
+def stage(path, layout=False, command=False, reply=False, board=False, tracking=False, guides=False):
     spec = json.loads((HERE / "identity.json").read_bytes())
     create(path, "e1")
     require(git(path, "write-tree", "--prefix=src/"), spec["parent"])
-    layers = spec["layers"][:2 if layout else 1]
-    if layout:
-        api = json.loads((HERE / "guide_api.json").read_bytes())
+    layers = spec["layers"][:2 if layout or guides else 1]
+    for adapter in ("guide_api", "sta_api")[:2 if layout else 1 if guides else 0]:
+        api = json.loads((HERE / (adapter + ".json")).read_bytes())
         require(layers[-1][2], api["parent"])
         layers.append(api["layer"])
     depth = 4 if tracking else 3 if board else 2 if reply else 1 if command else 0
@@ -40,9 +40,10 @@ if __name__ == "__main__":
     parser.add_argument("path", type=Path)
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--layout", action="store_true")
+    group.add_argument("--guides", action="store_true", help="Recreate the earlier dev4 guide checkpoint")
     group.add_argument("--command", action="store_true")
     group.add_argument("--reply", action="store_true")
     group.add_argument("--board", action="store_true")
     group.add_argument("--tracking", action="store_true")
     args = parser.parse_args()
-    stage(args.path.resolve(), args.layout, args.command, args.reply, args.board, args.tracking)
+    stage(args.path.resolve(), args.layout, args.command, args.reply, args.board, args.tracking, args.guides)
