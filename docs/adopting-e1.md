@@ -250,6 +250,7 @@ python3 -B "$D/measured/equivalent.py" c2 "$out/c2" --separate
 python3 -B verif/silicon/replay_e1.py ../d3 "$out/recordings"
 python3 verif/mutation/e1.py
 python3 -B verif/mutation/main_e1.py ../d3 "$out/mainfaults"
+python3 -B verif/mutation/settle/verify.py
 # Materialize the C2 source object for the change inventory only.
 python3 "$D/stage.py" ../c2 --variant c2
 python3 -B "$D/faults/e1/worker.py" "$out/faults"
@@ -330,31 +331,48 @@ counterexamples where required.
   Verilog, including the header. See [all 417 edits](../verif/mutation/e1-results.tsv).
   There were 325 known-value mismatches, nine build rejections (six
   nonconstant resets, one undriven bank and two loop limits), and 83
-  with no external difference on this trace. These are open results.
+  with no external difference on this trace. The follow-up settles all 83.
   The external check observes the bus, levels, enables, interrupt and
   FIFO indications. It cannot see every internal change. In developing
   the stimulus, a different variant's immediate-force example failed.
   The E1 check issues on the next clock and verifies that a lower
   four-bit write preserves the upper nibble.
 
-| File | Planted | Detected | Build rejected | No difference |
-| --- | ---: | ---: | ---: | ---: |
-| mimic_core.v | 91 | 66 | 5 | 20 |
-| mimic_mrx.v | 103 | 67 | 0 | 36 |
-| mimic_regs.vh | 6 | 5 | 0 | 1 |
-| mimic_sm.v | 188 | 162 | 2 | 24 |
-| mimic_store.v | 29 | 25 | 2 | 2 |
+| File | Planted | First trace detections | New pin detections | Proved equivalent | Build rejected | Open |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| mimic_core.v | 91 | 66 | 17 | 3 | 5 | 0 |
+| mimic_mrx.v | 103 | 67 | 31 | 5 | 0 | 0 |
+| mimic_regs.vh | 6 | 5 | 0 | 1 | 0 | 0 |
+| mimic_sm.v | 188 | 162 | 20 | 4 | 2 | 0 |
+| mimic_store.v | 29 | 25 | 2 | 0 | 2 | 0 |
+| **Total** | **417** | **325** | **70** | **13** | **9** | **0** |
 
+**395 detected, 13 proved equivalent after reset, nine build rejections.
+No edits remain open.** The [per-edit results](../verif/mutation/settle/results.tsv)
+use the same IDs as the original trace. See the
+[tests and proofs](../verif/mutation/settle/README.md) for reproduction.
+
+- All 70 pin tests passed on clean E1 and failed with the corresponding
+  single edit. There were 41 SPI MISO mismatches and 29 GPIO12 mismatches.
+  The tests used flip-flops in 58 cases and process latch models in 12.
+- Induction proved receiver edits 92, 134, 143, 157 and 194 equivalent.
+  For both storage implementations, the reset and induction checks
+  proved edits 6, 72, 76 and 320–323 equivalent. Header edit 200 gave
+  identical logic in both. Both negative controls found counterexamples
+  as required. These proofs cover digital operation from reset with
+  one edit at a time.
 - The independent E1 fault campaign uses the byte-identical staged RTL,
   changing one expression per build relative to C2. Clean replay passed
-  11,671 clocks. Of 120 edits, 117 caused known-value mismatches. Edits
-  2 and 79 failed compilation checks on nonconstant resets. Edit 80
-  changed wait_index reset from 0 to 1 and survived the external trace.
-  The separate internal lockstep detected that exact edit at reset
-  (348 in the main comparison).
-  The directed campaign detected six of six including that repeat,
-  spanning core, machine, receiver, store and header. Do not add the
-  counts across campaigns or call the survivor equivalent.
+  11,671 clocks. Of 120 edits, 117 caused known-value mismatches on that
+  trace. Edits 2 and 79 failed compilation checks on nonconstant resets.
+  Edit 80 changed wait_index reset from 0 to 1. Internal lockstep caught
+  it at reset. The new pin test for the same edit (348 here) deliberately
+  switches into measured mode during a live legacy IRQ WAIT 1, exercising
+  the [documented stale-index hazard](#pio-options). SPI reads PC 1 on
+  clean E1 and 0 with the edit. That brings this separate campaign to
+  118 detected and two build rejections. The directed campaign detected
+  six of six including that repeat, spanning core, machine, receiver,
+  store and header. Do not add the counts across campaigns.
 - Setup failures included an incompatible simulator runtime and no USB
   directory for offline decoding. Used the native simulator executable
   with system libraries and an empty USB directory for the decoder.
