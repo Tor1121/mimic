@@ -5032,3 +5032,59 @@ from the programmed symbols, before either package ran.
   passed 11,671 clocks. Logs for individual edits are separate.
   The flip-flop suite has started. Only the pilot can receive layout
   credit. Its job was still queued at 00:58 UTC.
+
+#### 01:06 UTC · One controlled comparison, 3.1.0rc1 only
+
+* The read-only archive [job](https://github.com/Tor1121/mimic/actions/runs/51170874373)
+  verified the original control ZIP and returned the requested reports.
+  The local fair ZIP was still in its original download directory.
+  Verified its digest before linking it into the archive cache.
+  Both sides confirm a 46% start and identical settings on the
+  preliminary pass. All 433 resolved settings matched after
+  substituting only the two checkout and PDK roots. Both use kit
+  `e73adb40`. Only the arbiter option differs in RTL.
+* Across the **whole** chip, the extracted preliminary fair route
+  adds 298 µm² (+0.0485%) of standard cells and one sequential
+  cell. It saves 26,975 µm of wire. Slow setup falls by 1.019650 ns
+  to −1.831028 ns. Fast hold rises 0.047802 ns to +0.177702 ns.
+  Both estimates fail setup before repair. Neither is final timing.
+  The fair trial subsequently failed. No dev4 timing in this pair.
+* Verified 58 original flip-flop tests in the ninth E1 digital
+  archive. The package suite was running. The single dev4 pilot
+  was still queued at 01:05.
+* **1.** Preserve the ten actual intermediate reports and both
+  resolved configurations in a small compressed file. Recompute all
+  24 fields and differences offline without the transient control
+  commit or access to a half-gigabyte ZIP. Reject mismatched steps,
+  source digests and altered settings. No design change.
+* **2.** Give a judge control of the last six clocks of the IN token.
+  Reuse the paired 130-trial sweep to show what leaves the pins on
+  each side of the cutoff and why a write can delay a NAK. No new
+  simulation cost, one offline view, no hardware change.
+
+#### 01:08 UTC · One clock changes the network output
+
+* The [two-chip sweep](../experiments/design3/boot/direct#what-if-the-report-misses-the-poll-by-one-clock)
+  passed all 130 choices at 48 MHz. Publishing the report on
+  1,248,468 still produced DATA0, ACK and a valid Ethernet frame.
+  Publishing on 1,248,469 gave a NAK and no frame. The last good
+  write was six clocks before the host released IN. Each of two
+  payloads produced 35 full transfers, then 30 NAKs. All 70 frames
+  overlapped the USB ACK by 62 clocks. Publication on the same
+  edge as the decision was too late. The device still had time to
+  answer with a complete NAK, even with two clocks of OUT stall.
+* The 260 exact continuation records compress from 201,472,960
+  bytes to 42,352. The independent reader matched both ends of
+  all 130 trials, compared 65 internal observations with the
+  bus calculation and rejected all 25 altered observations.
+  The original seven controls, one typed input and all 22
+  altered versions also passed their checks. The
+  [measurements](../experiments/design3/boot/direct/edges)
+  use two connected digital simulations with register access.
+  Package pins are a separate trial.
+* The [paired route replay](../experiments/design3/fair#whole-chip-cost-before-repair-on-librelane-310rc1)
+  verified all 24 measurements on both archival routes. The 19 KiB
+  bundle contains the unmodified text of ten step reports and both
+  resolved configurations. The three archive readers passed 16 tests
+  including the seven new changes to real inputs and results.
+  The 16 idle-host witnesses on E1 also passed.

@@ -98,3 +98,73 @@ python3 -B "$pair/reopen.py" --controls
 python3 -B "$pair/run.py" "$work/build/wire" "$work/set" --suite
 python3 -B "$pair/audit.py" "$work/set" | cmp - "$pair/receipt.json"
 ```
+
+## What if the report misses the poll by one clock?
+
+The last usable IRQ5 write was **1,248,468**. Write on the next
+edge and the device answers NAK. It sends no partial report. The
+host leaves the network pins idle. The application can miss this
+poll **while the host is still driving IN**.
+
+| IRQ5 write | Result for each of the two reports | ACK and Ethernet |
+| ---: | --- | --- |
+| 1,248,434–1,248,468 | 35 complete DATA0 responses | 62 clocks together |
+| 1,248,469–1,248,498 | 30 complete NAK responses | Neither |
+
+The [sweep](edges/edges.json) moves all nine register writes by
+one clock per trial. It tests `7fc3ff018000a601` and
+`ffffffffffffffff` at each of the 65 edges. The host releases
+the USB pair just after edge 1,248,474. Both peers first sample
+that release at 1,248,475. All intervals above include both
+endpoints. The last usable write comes six clocks before the
+host releases the pair. This boundary belongs to this
+program, clock phase and token.
+
+For the first report the [internal recording](edges/sm3.txt.gz)
+also covers the 115 clocks around each decision. At 1,248,469
+machine 3 executes `MOV X, STATUS` at PC 7, reading IRQ5 **before**
+that edge's write takes effect. PC 8 branches to 9 with data
+or 24 without it. The data path looks up words 1017–1023.
+The NAK path reads word 0, which can take longer if the new
+report is still being written.
+
+| Take FIFO request | Fetch word 0 | Return to FIFO | NAK turnaround | Trials per report |
+| ---: | ---: | ---: | ---: | ---: |
+| +7 | +8 | +9 | 10 | 18 |
+| +7 | +9 | +10 | 11 | 6 |
+| +8 | +9 | +10 | 11 | 1 |
+| +7 | +10 | +11 | 12 | 5 |
+
+The first three columns count clocks from the status read. The
+[calculation](cause.py) starts with the command times alone.
+IRQ_FORCE occupies the shared register bus. A write to STORE_DATA
+and its read-ahead occupy the SRAM on successive clocks. They
+can overlap a FIFO access. At PC 27 the OUT instruction waits
+zero, one or two extra clocks. Only the initial J is longer.
+Turnaround counts clocks from the start of the final J of the
+IN token to the first K of the reply, sampling both before the
+edge. The second report has the same timings at the pins. Its
+internal signals were not recorded.
+
+### Reproduce the boundary
+
+The first command alone checks the saved data with Python 3.10+
+and no simulator. The rest use the build and seven-case set from
+above. The optional internal replay uses Verilator's generated
+signal names for this build.
+
+```sh
+python3 -B "$pair/records.py"
+python3 -B "$pair/window.py" "$work/build/wire" "$work/sweep"
+python3 -B "$pair/edges.py" "$work/sweep" "$work/set" | cmp - "$pair/edges/edges.json"
+bash "$pair/observe.sh" "$work/e1" "$work/sweep" "$work/inside"
+python3 -B "$pair/cause.py" "$work/inside/trace.txt" "$pair/edges/edges.json" | cmp - "$pair/edges/cause.json"
+```
+
+The [lossless archive](edges/tails.xz) holds all 260 continuations,
+host then device, in [trial order](window.py). The reader compares
+the recorded command, input, output and enable bits on every clock.
+It accepts the exact good report or the independently decoded
+empty answer with at most two more J clocks before SYNC. It checks
+the internal signals, then changes 10 internal samples and 15
+bus or pin samples to check that the comparisons fail.
