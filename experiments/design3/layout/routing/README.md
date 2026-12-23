@@ -51,6 +51,26 @@ These figures describe the first pass. The timing repair runs
 global routing twice more. Clock skew, setup and hold comparisons
 require detailed routing and RC extraction.
 
+## What changed in the first antenna repair?
+
+The first three rows share a placement, netlist and clock tree.
+The fourth uses the grouped placement with Metal1 enabled at
+global routing. Each [stored log and count](e1-49-global-antennas.json.gz)
+belongs to the first global route at 49% on dev4.
+
+| Route | Violating nets | Violating pins | Jumpers | Diodes | Diode area µm² | Recheck nets / pins |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Default | 127 | 132 | 28 | 144 | 783.821 | 0 / 0 |
+| Ordinary | 66 | 67 | 21 | 61 | 332.035 | 0 / 0 |
+| Half, 10 iterations | 105 | 107 | 24 | 108 | 587.866 | 0 / 0 |
+| Grouped input, Metal1 guides | 82 | 82 | 34 | 90 | 489.888 | 0 / 0 |
+
+Ordinary spacing saved 83 diodes and 451.786 µm² against
+the default here. The [test](../check_global_antennas.py)
+checks the input hashes, both antenna reports and the
+individual repair rounds. Detailed routing can change the
+antenna ratios. Signoff still requires its own checks.
+
 ## Timing repair and the guide step
 
 The ordinary trial made three complete calls to the router.
@@ -100,9 +120,37 @@ openroad -no_init -no_splash -exit -python ../pin_guides.py
 python3 -B ../connections.py "$work/chip/runs/ndr-none-post"
 ```
 
+## A control before detailed routing
+
+These estimates are from the typical corner at 1.20 V and
+25 °C. There is no SPEF at these steps. They cannot establish
+the timing margins, the effect of clock spacing on the routed
+chip or a submission result. The clock reports include
+uncertainty and clock reconvergence pessimism removal (CRPR).
+
+| Local dev4 at 49%, typical estimates | Setup ns | Hold ns | Setup skew ns | Hold skew ns |
+| --- | ---: | ---: | ---: | ---: |
+| [Default before global routing](e1-49-original-after-cts.json) | +5.511657 | +0.562118 | +0.717237 | −0.486071 |
+| [Ordinary before global routing](e1-49-ndr-none-after-cts.json) | +5.511657 | +0.562118 | +0.717237 | −0.486071 |
+| [Ordinary after global routing and repair](e1-49-ndr-none-after-global.json) | +5.895324 | +0.437723 | +0.827083 | −0.893729 |
+
+Before routing, the two clock rules produced byte-identical
+slack and skew reports. The estimate after ordinary routing
+has a different limiting hold pair. Its source is the SRAM
+clock pin. The source-minus-target latency is −0.564751 ns
+before adding −0.250000 ns uncertainty and −0.078977 ns CRPR.
+The [test](../check_estimates.py) ties the reports back to
+the corresponding ODB, netlist and SDC and verifies that
+the three-corner comparison rejects these measurements.
+
+Read the reports made by the step itself. Its cumulative
+`state_out.json` can also contain slow and fast corner metrics
+inherited from **before** placement. The extracted comparison
+uses the reports that follow RC extraction for each corner.
+
 ## Inside the first detailed route
 
-The ordinary [local log excerpt](e1-49-ndr-none-probe9.log.gz)
+The ordinary [local log excerpt](e1-49-ndr-none-probe14.log.gz)
 is from the first invocation of the repair probe. The first
 three steps in the [router strategy](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/drt/src/dr/FlexDR.cpp#L1570-L1581)
 request a full rip-up. Iteration 3 starts targeted repairs.
@@ -122,10 +170,15 @@ check and can have a different number.
 | 7 | 29 min 53 s | 1 h 00 min 24 s | 3,182 | 1,127 | 191 | 4,500 |
 | 8 | 24 min 57 s | 52 min 40 s | 2,988 | 1,007 | 166 | 4,161 |
 | 9 | 27 min 04 s | 54 min 34 s | 2,730 | 828 | 142 | 3,700 |
+| 10 | 16 min 20 s | 33 min 13 s | 1,936 | 556 | 141 | 2,633 |
+| 11 | 12 min 41 s | 25 min 56 s | 1,563 | 419 | 122 | 2,104 |
+| 12 | 13 min 04 s | 23 min 58 s | 1,296 | 328 | 98 | 1,722 |
+| 13 | 12 min 42 s | 24 min 53 s | 1,099 | 351 | 80 | 1,530 |
+| 14 | 13 min 50 s | 21 min 32 s | 947 | 285 | 50 | 1,282 |
 
-These ten iterations alone took 5 h 52 min 38 s of wall
-time and 14 h 28 min 25 s of CPU. Iteration 9 ended with
-2,725 shorts and 975 spacing markers. The repair probe has
+These 15 iterations took 7 h 01 min 15 s of wall
+time and 16 h 37 min 57 s of CPU. Iteration 14 ended with
+910 shorts and 372 spacing markers. The repair probe has
 to finish before the main flow can run its own detailed route.
 
 The [reader](iterations.py) sums each table twice, by category
@@ -135,7 +188,7 @@ without guessing its count or its duration. Even an iteration
 with zero markers cannot certify the layout.
 
 ```sh
-python3 -B iterations.py e1-49-ndr-none-probe9.log.gz --all
+python3 -B iterations.py e1-49-ndr-none-probe14.log.gz --all
 python3 -B iterations.py "$work/chip/runs/ndr-none-post.log"
 ```
 
@@ -229,6 +282,52 @@ nets. The last difference is between the SM1 FIFO clocks for
 words 1 and 2. The default warning list is the union of both.
 It kept all 57 affected assignments too. The assignment by itself
 cannot establish the spacing achieved during detailed routing.
+
+## How far do the clock guides run?
+
+Match all 598 clock nets on the identical placement. For
+each net sum the grid intervals along its guides, including
+overlaps. A box across three cells contributes two intervals,
+a via in one cell contributes none. Compare the
+[default guides](e1-49-original-clock-guides.json.gz) with
+[ordinary spacing](e1-49-ndr-none-clock-guides.json.gz)
+at the end of the first global route on dev4.
+
+| Clock nets by default cost | Nets | Default intervals | Ordinary intervals | Shorter | Equal | Longer |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Reduced | 57 | 2,655 | 2,911 | 15 | 13 | 29 |
+| Kept higher | 34 | 407 | 384 | 5 | 27 | 2 |
+| No rule assigned | 507 | 10,384 | 10,722 | 129 | 205 | 173 |
+| All | 598 | 13,446 | 14,017 | 149 | 245 | 204 |
+
+Ordinary spacing increased the interval total by 4.25%.
+Metal2 fell by 391, Metal3 grew by 59, and Metal4 grew by
+903. No interval ran along Metal1. Only 121 clocks kept
+exactly the same boxes, allowing for reordering. The last
+branch feeding the SRAM had two intervals on Metal2 and
+eight on Metal3 in both runs. Its vertical turn moved
+14.4 µm to the left. Neither the count nor the location
+establishes clock delay or skew.
+
+[Recount](clock_spans.py) from the stored boxes, or pass
+the directory containing the two local runs to check both
+original file hashes. The [tests](../check_clock_spans.py)
+also compare all four layers against the counts from OpenDB.
+
+```sh
+python3 -B clock_spans.py
+python3 -B clock_spans.py --source "$work"
+```
+
+At the [last global call for ordinary spacing](e1-49-ndr-none-resized-clocks.json.gz)
+all 598 clock names remained. The sum rose from 14,017 to
+14,353. Compared with the first ordinary call, 304 counts,
+283 per-layer totals and 158 sets of boxes were unchanged.
+One register changed drive strength from 1 to 2. To replay
+use `python3 -B clock_spans.py --resized ndr-none`. To check
+the raw files too, add `--source "$work" --counts "$json"`
+using [layer_use.py](layer_use.py) on the database output
+from `OpenROAD.ResizerTimingPostGRT`.
 
 ## Where is congestion concentrated?
 
@@ -355,8 +454,10 @@ count and wire length matched the local result. The hosted
 first call was 22.4 times faster than the hosted default.
 
 The [repair probe](e1-49-hosted-ndr-none-drt.log.gz) used
-4 h 49 min 32 s in 15 completed iterations. The first ten
-marker tables match the local ones by layer and by category.
+4 h 49 min 32 s in 15 completed iterations. Every entry
+in the 15 marker tables and all per-layer wire lengths and
+via counts [match the local probe](../check_shared_iterations.py).
+After iteration 14 both had 3,548,968 µm of wire and 425,738 vias.
 Iteration 14 left 1,282 markers, including 910 shorts and 372
 spacing violations. Of these, 947 were on Metal2, 285 on Metal3
 and 50 on Metal4. The count of 1,270 near the end of the
@@ -925,8 +1026,9 @@ same 238 horizontal positions and 1,100-track reference.
 | [257-pin cutoff](e1-49-init257-cuts.json) | 1,451 | 91 | 14,975 | 238,034 |
 | [Metal1 available](e1-49-signal-m1-cuts.json) | 1,499 | 124 | 23,511 | 233,102 |
 | [Eight groups](e1-49-groups8-cuts.json) | 1,277 | 79 | 4,874 | 220,132 |
+| [Strips by area](e1-49-strips8-cuts.json) | 1,356 | 83 | 7,701 | 222,197 |
 
-The grouped trial kept the lowest peak at each stage.
+The equal-width groups have the lowest peak after timing repair.
 The peak rose from 1,234 to 1,254 at legal positions,
 then 1,271 after the clock tree. The timing step inserted
 4,681 hold buffers. The peak rose by just six more nets,
@@ -986,6 +1088,23 @@ peak fell by 56 nets compared with the equal-width start.
 There were two more cuts over 1,100, but the sum of excess
 fell by 693. These figures justified continuing to clock
 synthesis and routing.
+
+After legalization the peak was 1,197 and after clocks it
+was 1,214, both at 892.8 µm. Timing repair inserted 4,804
+hold buffers. The busiest cut shifted to 1,288.8 µm where
+the number of signal nets crossing rose from 1,081 to 1,334.
+The number of clock nets crossing stayed at 22. The earlier
+peak at 892.8 µm grew by only 16. The new peak of 1,356 and
+sum of excess 7,701 both exceed the equal-width placement.
+That fails the first criterion for a second reroute on Metal1.
+
+Counting [buffer branches](e1-49-strips8-branches.json.gz)
+at 1,288.8 µm explains the increase of 253. The count
+from sources to their original endpoints rose by 142.
+Extra branches on those connections added another 91 and
+local connections added 25. Five more crossings fit inside
+buffer cells, so subtract five. The [test](../check_strips_timing.py)
+checks that identity on every cut before and after repair.
 
 To create an independent set of starting positions from the
 same archived partition, run

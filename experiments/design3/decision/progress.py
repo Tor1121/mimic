@@ -42,7 +42,7 @@ def snapshot(work=None,probe=False):
     stopped["global_seconds"]=int(ordinary["completed_router_seconds"])
     return dict(preview=True,reference=TAG,main=MAIN,board=current_measurements(),
                 groups=refs+[dict(name="E1",rows=[],checked=False,eligible=False)],
-                stops=stopped, placements=metal3.placed_routes(),
+                stops=stopped, placements=metal3.placed_routes(), fixed=metal3.fixed_routes(),
                 trials=trials,repair=repair,timings=timings,probe=probe)
 
 
@@ -101,9 +101,13 @@ class Progress(Page):
                   9.8,False,MUTED,limit=R-L)
         other="     ·     ".join(f'{p["name"]}   {p["m3"]:,} / {p["total"]:,}'
                                for p in self.doc["placements"])
-        self.text(L,self.top+25,"Other local placements   /   First global route, Metal3 / total overflow      "+other,
+        self.text(L,self.top+25,"Other starts   /   First global route, Metal3 / total overflow      "+other,
                   9.8,True,INK,limit=R-L)
-        self.top+=25
+        fixed="     ·     ".join(f'{p["label"]}   {p["m3"]:,} / {p["total"]:,}   (peak {p["peak"]})'
+                                for p in self.doc["fixed"])
+        self.text(L,self.top+38,"Metal1 added after clock synthesis   /   Same pins, Metal3 / total overflow      "+fixed,
+                  9.8,True,INK,limit=R-L)
+        self.top+=38
 
     def draw(self,asof):
         self.bar(L,19,37,4,ACCENT)
@@ -124,8 +128,7 @@ class Progress(Page):
             "A submission requires every check at three starts, at least +0.50 ns setup and +0.15 ns hold. The preferred hold margin is +0.30 ns. Historical results cannot qualify.",
             "Router time excludes later calls. First DRT uses extracted delays before repairs. Skew uses the largest setup and smallest hold values. A dash means unmeasured.",
             "Slow, typical and fast use 1.08 V at 125 °C, 1.20 V at 25 °C and 1.32 V at -40 °C. Best % is density at minimum congestion. Repair counts include antenna diodes.",
-            "The 1,036 comparisons include 300 inferred matches. Unattended means supported programs with no host intervention. E1 differs on two host cases and 23 oversized counts.",
-            "IRQ WAIT asserts side-set once on the Pico and in E1. Repeating it can override another machine on a shared pin. The 20 follow-up differences use unsupported counts 6 and 7.",
+            "The 1,036 comparisons include 300 inferred matches. Without host intervention, IRQ WAIT asserts side-set once on the Pico and E1. A repeat can override a shared pin.",
             "All options start off. A prior host duplicate can take 496 clocks. USB ACK overlaps Ethernet TX for 78 clocks. The count of lost issues on restart and timing on silicon remain open."
         ]
         for j,line in enumerate(lines):

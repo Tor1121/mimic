@@ -102,7 +102,9 @@ reference layouts and the complete measurement ledger. It
 also verifies the [local routing measurements](../layout/routing)
 at 49%. The four clock rows share one input placement.
 The hosted stops and other local placements appear below
-those rows. The hosted marker count uses the last complete
+those rows. A separate line adds Metal1 at the first router call
+while preserving the pin positions in each comparison.
+The hosted marker count uses the last complete
 iteration at the time of the stop. The sheet leaves missing
 measurements blank and cannot issue a certificate.
 

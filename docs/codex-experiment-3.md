@@ -8423,3 +8423,232 @@ two copies of the flow log matched.
   timing repair. It is a local measurement along with the
   separate start from synthesis. Neither substitutes for
   completed detailed routing, extraction and signoff.
+
+#### 13:13 UTC · Separate the clock control from extracted timing
+
+* Joined each native mid-flow timing step to the preceding and
+  following states. Before the first global route the four
+  slack and signed skew reports were byte-identical between
+  clock rules. The typical hold skew after three ordinary
+  routing calls was −0.893729 ns. Its source is now the
+  memory clock. All [four numbers](../experiments/design3/layout/routing/README.md#a-control-before-detailed-routing)
+  are estimates. These steps use one timing corner. Entries
+  for the other two in cumulative state can date from before
+  placement. Read the step reports and its own metrics. The
+  three-corner reader rejects all three single-corner records.
+  Forty-eight focused tests passed.
+* Compressed 18 more unused local copies from 445 to 72 MiB.
+  Each expanded hash matched. The two live reference runs
+  and their input database files stayed in place.
+
+#### 13:17 UTC · Independent build inputs, antenna and reference checks
+
+* Verified the fresh build's resolved configuration against
+  the ordinary experiment's base. Only the planned profile
+  and root of the checkout differ. Compared all 11 Verilog
+  files, the template and the power-grid configuration by
+  hash. The original memory LEF and GDS hashes match.
+* The fixed grouped route reported 82, 76, 24, 6, 2 and zero
+  antenna violations during its first repair. Inserted 6,
+  26 and 2 jumpers and 79 then 11 diodes. Detailed routing can
+  create new violations. The later check remains necessary.
+* Rechecked the remote references without updating them.
+  Candidate-A still resolves to `773f7fb7`. The comparison
+  of `6034bc5c` and `96fb3bd7` lists 52 main commits and 286
+  changed files, none in `src` or `verif/layout`. Kept the
+  original measured revision on the page. Added the two
+  fixed-placement results, regenerated the one-page interim
+  review and checked both rendering and text, including the
+  separation of dev4 trials from historical rc1 rows.
+* Three subsequent Linux checks passed with the same RTL,
+  harness and workflow. After the old replay job finished,
+  requested only the Linux test on `1279f224` again for an
+  independent run. Retain the original loss of reply 2.
+
+#### 13:19 UTC · Check the old failure against a fresh runner
+
+* The [Linux job on the same commit](https://github.com/Tor1121/mimic/actions/runs/51323789488/job/158614699565)
+  passed. The three ping counts were 5 of 5, 5 of 5 with IPv6
+  traffic and 4 of 4. All five socket datagrams arrived.
+  All six verification jobs on that revision have now passed.
+  This does not rule out a lost reply on a slower simulation.
+* Added a mutually exclusive `--strips` input to the diagnostic
+  reader for a possible second comparison. Re-read the actual
+  ordinary reroute with the updated script. Its bytes matched
+  the archive. Thirty-nine focused tests passed. No reroute
+  of the proportional strips has been started.
+
+#### 13:26 UTC · The better starting positions did not survive timing repair
+
+* [Strips by area](../experiments/design3/layout/routing/e1-49-strips8-cuts.json)
+  stayed ahead through legalization and clocks, with peaks of
+  1,197 and 1,214 at 892.8 µm. Then 4,804 hold buffers and
+  legalization moved the peak to 1,288.8 µm. Peak 1,356, 83
+  positions above the line, 7,701 excess, 222,197 total.
+  The equal-width peak was 1,277 with 4,874 excess. Do not
+  launch the second signal layer range for strips.
+* Projected both measured databases again after folding
+  buffers and delays. At the new peak, signal crossings rose
+  from 1,081 to 1,334 with clocks fixed at 22. The
+  [four changes](../experiments/design3/layout/routing/e1-49-strips8-branches.json.gz)
+  are +142 connections by original endpoints, +91 extra
+  branches, +25 excursions and −5 through cells. The first
+  helper had a quoting error (`grep: Unmatched [, [^, [:, [., or [=`).
+  The corrected expression confirmed the final log count.
+  A shell substitution inside the first analysis wrapper also
+  failed to parse. Used the directory basename and read
+  the original files. Thirty-one tests passed, including both
+  sets of 238 cuts. The map passed 16 stage comparisons and
+  both matched layer comparisons at two screen widths.
+
+* With the criterion missed, removed the unused `--strips`
+  reroute option before committing. Kept the proportional
+  placement data, the original route in progress and the
+  diagnostic explaining the outcome.
+
+#### 13:33 UTC · Extend the matched ordinary clock run
+
+* The [first 13 completed local iterations](../experiments/design3/layout/routing/e1-49-ndr-none-probe12.log.gz)
+  agree with the hosted run in every layer and category.
+  Their times total 23,683 s locally and 16,558 s hosted.
+  At iteration 12 the router counted 1,722 markers, with
+  1,239 shorts and 483 spacing violations. No RC result.
+* The fresh suites passed 862 layout, 99 verification,
+  73 decision and 231 documentation tests. Actionlint
+  and whitespace checks passed. No new layout on push.
+
+#### 13:38 UTC · Independent build through power and I/O
+
+* The native `groups8-m1` experiment mapped 31,553 instances
+  to 482,798.610 µm² at synthesis, with zero unmapped.
+  The synthesized netlist is byte-identical to the control
+  with SHA-256 `8eb6d66f7e3e765f9fe63b8c039b4e67414367eec6b87338d8e0c76f71f1e1c0`.
+  Both the DEF and database from ExtendPowerStripes also
+  matched exactly. There are 44 supply and 43 ground stripes.
+  The next step was Mimic.CheckPowerGrid with the unmodified
+  LEF. Reread both rail reports and metrics. All three counts
+  were zero. Verified the handovers through step 28.
+  These checks precede placement. The final grid, IR drop,
+  extraction, feedback, DRC, antenna and LVS remain open.
+
+* Step 30 reproduced the exact grouped seed file and
+  [position receipt](../experiments/design3/layout/routing/e1-49-seeds.json).
+  Native placement reported `Odb location = 31552`, with
+  zero starts at the core or region centre. The only fixed
+  macro is the SRAM.
+
+#### 13:41 UTC · Compare the first antenna repairs
+
+* Read back the initial and repeat reports for the
+  [four global antenna repairs](../experiments/design3/layout/routing/e1-49-global-antennas.json.gz).
+  Verified the configuration, input hashes, inter-step handovers,
+  instance changes, diode area, jumpers and zero pins and nets
+  on each repeat. All four replay tests passed.
+* With this placement held fixed, ordinary spacing needed
+  61 diodes and 21 jumpers against 144 and 28 with the default.
+  That saves 451.786 µm² of diode area at this step. Ten
+  iterations needed 108 and 24. The different grouped
+  placement needed 90 and 34 with Metal1 available. Final
+  counts and extracted clock comparisons remain open.
+
+#### 13:44 UTC · Is the clock tree taking the detours?
+
+1. First keep the tools working on actual routing and extraction.
+   Read the two existing guide files against each other. The
+   control established identical clock connections and positions
+   going in. Compare the 57 clock nets whose costs changed in
+   the default router, the other 34 assigned nets and the
+   remaining clocks. Use spans of whole guide intervals. Check
+   against both databases. This costs a few seconds of CPU
+   time and requires no additional layout.
+2. Check the same clock map after ordinary timing repair. An
+   early attempt to read the saved map before the writer exited
+   gave `JSONDecodeError: Expecting value: line 1 column 1 (char 0)`.
+   Read again after exit 0. The same 598 clock names remain, but
+   one register on `clknet_leaf_8_clk_regs` has changed from
+   `dfrbpq_1` to `dfrbpq_2`. Keep those results separate.
+3. A third job using half spacing on a different placement would
+   compete with the two controls and change the experiment. Give
+   the original pair priority. Final skew is measured in time
+   after detailed routing and extraction, never inferred from
+   guide boxes.
+
+#### 13:45 UTC · The guide lengths changed even beyond the 91 clocks
+
+* Matched 598 clock nets in the two first global routes.
+  [Read the rectangles](../experiments/design3/layout/routing/clock_spans.py)
+  directly and matched the layer totals from each database.
+  Thirteen tests passed. With ordinary spacing 149 clocks
+  had a smaller span sum, 245 the same and 204 a larger one.
+  Only 121 kept identical boxes up to reordering. The two
+  SRAM branches have the same interval counts, but the last
+  turn on `delaynet_8_clk` moved from x = 165.6 to 151.2 µm
+  measured by its left edge. Of the 507 clocks with no NDR
+  assignment, 302 changed their interval counts.
+* The default has 13,446 clock intervals, ordinary spacing
+  14,017. The difference of 571 includes an increase of 903
+  on Metal4. These are guide spans. No clock delay or timing
+  margin follows from them.
+
+#### 13:48 UTC · Read the last ordinary global clock guides
+
+* Replayed the raw guide file on all 44,189 routed nets and
+  compared the 598 clocks with a separate OpenDB reading.
+  The [final global call for ordinary spacing](../experiments/design3/layout/routing/e1-49-ndr-none-resized-clocks.json.gz)
+  had 14,353 intervals. The SRAM leaf still used two
+  intervals on Metal2 and eight on Metal3. Against the first
+  ordinary call 304 nets kept their total, 283 their per-layer
+  totals and just 158 their exact boxes. Added a fourteenth
+  clock test for the repaired data and the one change of
+  drive strength. All 14 passed.
+* The container's process-list command failed with
+  `runc did not terminate successfully: exit status 1: unable to get all container pids`.
+  Reading its own process counters confirmed that all six
+  active local OpenROAD processes continued. No layout failed.
+
+#### 13:56 UTC · All 15 completed ordinary iterations reproduced
+
+* The [local probe through iteration 14](../experiments/design3/layout/routing/e1-49-ndr-none-probe14.log.gz)
+  agrees with [the stopped hosted pilot](../experiments/design3/layout/routing/e1-49-hosted-ndr-none-drt.log.gz)
+  on 15 of 15 iterations by layer, category, iteration type
+  and number. The final count in both was 947 on Metal2,
+  285 on Metal3 and 50 on Metal4. In all there were 910 shorts
+  and 372 spacing violations. The local route took 25,275 s
+  of elapsed time and 59,877 CPU seconds, the hosted route
+  17,372 s and 63,895 CPU seconds. Iteration 15 is open.
+  The real detailed router must finish before extraction.
+* The first native grouped timing iteration landed on the same
+  244th step as the grouped placement with Metal2–4. Matching
+  half-perimeter wire length of 1,636,168,680 nm and 5,596
+  inserted buffers. The first congestion estimates then
+  diverged at 1.3551 for Metal1–4 and 1.4660 for Metal2–4.
+  The placement engine selected minima 1.2122 and 1.2942.
+  This is a different placement from the 1,064 fixed result.
+* All 95 large temporary simulation and old layout files were
+  compressed and verified by SHA-256. Recovered 461 MiB.
+  Fresh suite 16 passed 879 layout, 99 verification and
+  73 decision tests. The documentation run passed 231.
+  Added the post-resizer clock test during that suite.
+  Run all tests again before the next push.
+
+#### 13:59 UTC · Native placement and the comparison checkpoint
+
+* The combined native placement used 1,268 iterations.
+  The last congestion estimate was 1.2086. The step took
+  1,230.212 s. At 849.6 µm the busiest cut needed 1,239
+  crossings against 1,422 with Metal1 alone and 1,234 with
+  groups alone. Summed across 238 positions, 199,983
+  crossings and 1,875 over budget in 34 positions. Keep
+  measuring through the clock tree and the three router
+  calls. Stage 33 passed the grid check.
+* Verified the matrix of individual counts for all 15
+  iterations of the ordinary pilot as well as **every**
+  wire length and via count by layer. The new test passed.
+  Iteration 14 finished with 3,548,968 µm of wire and 425,738
+  vias. The 40% progress line of iteration 15 agrees too,
+  at 1,270. The new 49% hosted pilot continues. Its six
+  independent verification jobs have all passed.
+* Suite 17 passed 880 layout tests. The additional full-table
+  test passed separately. Also passed 99 verification,
+  73 decision and 231 documentation tests, actionlint and
+  whitespace checks. This checkpoint will trigger no layouts.

@@ -229,8 +229,7 @@ def fixed_routes(root=HERE):
     """Reroute the exact same positions, netlist and constraints with a lower signal layer."""
     rows = []
     for key,base,label in (("signal-floor","ndr-none","Original"),
-                           ("groups-floor","groups8","Connected groups"),
-                           ("strips-floor","strips8","Strips by area")):
+                           ("groups-floor","groups8","Connected groups")):
         tiles = root/f"e1-49-{key}-metal3.json.gz"
         if not tiles.exists():
             continue
