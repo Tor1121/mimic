@@ -4757,3 +4757,34 @@ required. The machine source and the register include have distinct
 E1 digests. The FIFO, store and sequencer match. Rechecked every
 input digest. These results use the default options and the
 [specified queue configuration](../experiments/design3/learn/waveforms).
+
+#### 00:15 UTC · First E1 latch results and live wire inputs
+
+The [latch job](https://github.com/Tor1121/mimic/actions/runs/51158753845/job/157998133970)
+passed. Reopened artifact 17609293459 and all 24 available digital
+archives. E1 has six verified suites. The latch results contain
+36 edge cases, 15 lockstep comparisons, four two-machine cases and
+one each for the order, output and measured-mode checks. No exclusions.
+
+For the direct two-chip test, the late peripheral run queues its
+report at 1,206,569, after the final control ACK at 1,206,039.
+Extract register commands only through the preceding clock.
+Allow no recorded pin inputs and no bus command for the host during
+service. Start each independent trial at this point. A new report
+needs nine peripheral writes over 31 clocks. Set its CRC on the
+peripheral side and release that bus as well. Test a wrong CRC and
+a missing report as separate controls. This creates new input data
+after startup without changing any chip state by hand.
+
+#### 00:18 UTC · Earlier D2 fault campaign closed
+
+The [raw and portable checks](../experiments/design3/faults) agree
+on 226 single edits over 157 changed lines. There were 212 detected
+changes at observable outputs, seven build rejections and seven
+equivalent edits under the stated reset and digital assumptions.
+The initial 2,191 clocks caught 210. Two watchdog errors required a
+67-clock follow-up with different stimulus. Five deliberate changes
+to the records failed their checks. All [attempts and individual
+outcomes](../experiments/design3/faults/attempts.md) are retained.
+This work uses local RTL only. It supplies no E1 coverage and no
+new D2 layout.

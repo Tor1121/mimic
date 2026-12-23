@@ -205,5 +205,14 @@
     "bytes": 19468,
     "sha256": "3350247290c92793ba8bf467ca3eb595f36e575549f212eb172db5577591881a",
     "folder": "e1-heldout"
+  },
+  {
+    "run": 51158753845,
+    "head": "92d012cda69c9a63072b8fd37188e5b512e21ba8",
+    "id": 17609293459,
+    "name": "e1-latch-checks",
+    "bytes": 16527,
+    "sha256": "6253837042ffa6cedd3a4253df5f58910c8319d9202865d101aaa464ab816228",
+    "folder": "e1-latch"
   }
 ]
