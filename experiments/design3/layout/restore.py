@@ -72,6 +72,10 @@ def profile(fresh, old):
         require(image == data["image"], "Different layout image")
         require((fresh/"flow-inputs.json").read_bytes() == (old/"flow-inputs.json").read_bytes(),
                 "Different flow inputs")
+        if dev4.CORNER in load(fresh/"flow-inputs.json"):
+            for key in ("corner.json","flow-inputs-before-corner.json"):
+                require((fresh/key).read_bytes()==(old/key).read_bytes(),"Different "+key)
+            require(load(fresh/"corner.json")==dev4.corner_receipt(),"Unexpected corner patch")
         return data
     require(image == IMAGE, "Different layout image")
     return None

@@ -218,7 +218,7 @@ until detailed routes and the extracted clocks are available.
 
 ## Inside the first detailed route
 
-The ordinary [local log excerpt](e1-49-ndr-none-probe22.log.gz)
+The ordinary [local log excerpt](e1-49-ndr-none-probe27.log.gz)
 is from the first invocation of the repair probe. The first
 three steps in the [router strategy](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/drt/src/dr/FlexDR.cpp#L1570-L1581)
 request a full rip-up. Iteration 3 starts targeted repairs.
@@ -255,10 +255,15 @@ check and can have a different number.
 | 20 | 6 min 08 s | 11 min 46 s | 601 | 132 | 34 | 767 |
 | 21 | 5 min 48 s | 10 min 38 s | 468 | 83 | 22 | 573 |
 | 22 | 6 min 57 s | 10 min 11 s | 357 | 41 | 16 | 414 |
+| 23 | 24 min 36 s | 39 min 07 s | 352 | 41 | 15 | 408 |
+| 24 | 5 min 31 s | 7 min 19 s | 296 | 19 | 11 | 326 |
+| 25 | 9 min 16 s | 16 min 20 s | 480 | 200 | 16 | 696 |
+| 26 | 9 min 26 s | 12 min 51 s | 445 | 125 | 24 | 594 |
+| 27 | 5 min 47 s | 7 min 51 s | 372 | 68 | 22 | 462 |
 
-These 23 iterations took 8 h 39 min 56 s of wall
-time and 19 h 39 min 21 s of CPU. Iteration 22 ended with
-278 shorts and 136 spacing markers. The repair probe has
+These 28 iterations took 9 h 34 min 32 s of wall
+time and 21 h 02 min 49 s of CPU. Iteration 27 ended with
+354 shorts and 108 spacing markers. The repair probe has
 to finish before the main flow can run its own detailed route.
 
 The [reader](iterations.py) sums each table twice, by category
@@ -268,7 +273,7 @@ without guessing its count or its duration. Even an iteration
 with zero markers cannot certify the layout.
 
 ```sh
-python3 -B iterations.py e1-49-ndr-none-probe22.log.gz --all
+python3 -B iterations.py e1-49-ndr-none-probe27.log.gz --all
 python3 -B iterations.py "$work/chip/runs/ndr-none-post.log"
 ```
 
@@ -1183,6 +1188,58 @@ record 82 setup violations. The [reader failure](e1-49-hosted-signal-m1-logs-err
 ended the job before repair. This cannot stand in for the
 local ordinary spacing trial, which keeps the original layers
 and shares placement with the default.
+
+### How many loads can a clock drive?
+
+The library limit on these clock buffers is eight. In the
+Metal1 trial, 109 of 110 fanout violations were on clock nets.
+The planner only splits internal data signals. On the
+[ordinary](e1-49-clock-loads-ndr-none.json.gz) and
+[grouped](e1-49-clock-loads-groups8-m1.json.gz) databases
+after global repair, 106 clock nets still exceeded eight.
+The planner rejected the first with
+`expected a routed internal signal on clknet_leaf_0_clk_regs`.
+This is a read-only check of a saved clock, before detailed
+routing. No clock was reclassified or ignored.
+
+The automatic choice reports a clustering size of eight.
+The same log also says that buffer capacitance determines
+the actual group. Setting `CTS_SINK_CLUSTERING_SIZE` explicitly
+switches to a pin count. These diagnostics start from the same
+49% placement, with ordinary spacing, eight placement groups
+and Metal1 enabled from placement. All have 42 roots and
+2,820 sinks. Each link includes per-net counts, the independent
+OpenSTA report, input and output hashes and typical timing.
+
+| E1 dev4 after CTS | Buffers inserted | Cells | Standard area µm² | Clock nets | Worst load | At eight | Over eight |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Automatic](e1-49-clock-loads-auto.json.gz) | 506 | 38,741 | 561,751 | 556 | 18 | 45 | 106 |
+| [Explicit 8](e1-49-clock-loads-s8.json.gz) | 696 | 38,962 | 567,735 | 745 | 8 | 173 | 0 |
+| [Explicit 7](e1-49-clock-loads-s7.json.gz) | 714 | 39,011 | 568,609 | 763 | 8 | 42 | 0 |
+
+| E1 dev4 typical estimate in ns, before hold repair | Setup | Hold | Setup skew | Hold skew |
+| --- | ---: | ---: | ---: | ---: |
+| Automatic | +5.722700 | −0.492691 | +0.687332 | −0.483156 |
+| Explicit 8 | +5.714804 | −0.494897 | +0.689545 | −0.515502 |
+| Explicit 7 | +5.707157 | −0.498198 | +0.686036 | −0.515409 |
+
+Of the nets named `clknet_leaf_`, 133 are at the limit with
+size eight. With seven, two are at the limit. Later antenna
+diodes count as loads. The additional 874 µm² at size seven
+buys room for those loads on more branches. Recheck after
+routing. This comparison uses only the fresh typical report
+from the first STA after clock synthesis. Fast and slow values
+in the cumulative state can come from an earlier step.
+
+To measure a saved step in the pinned image, pass the build
+copy and the complete step directory. The [reader](clock_loads.py)
+loads the original database, counts every clock input and
+compares driver names and fanouts with a separate timing run.
+
+```sh
+python3 -B clock_loads.py "$chip" "$step" clock-counts.json.gz
+python3 -B -m pytest -q ../check_clock_loads.py
+```
 
 Use the grouping controls on the [offline map](metal3.html.in)
 to compare the two first routes and each repaired grid with its

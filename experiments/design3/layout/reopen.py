@@ -31,6 +31,8 @@ def staging_tree(work):
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=source, text=True).strip()
     subprocess.run(["git", "checkout", "--quiet", "--detach", commit], cwd=clone, check=True)
     layout = clone/HERE.relative_to(source)
+    for key in (dev4.PLUGIN,*dev4.CORNER_FILES):
+        require(digest(source/key)==digest(clone/key),"The restoration needs committed "+key)
     for name in ("../stage.py", "../identity.json", "unpack.sh", "build.sh", "toolchain.sh",
                  "restore.py", "dev4.py", "metrics.py", "foundry.py", "foundry.tcl",
                  "macro_feedback.py", "power.py", "grid.py", "grt_profile.py", "strength_setup.py",

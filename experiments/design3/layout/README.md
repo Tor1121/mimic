@@ -39,6 +39,45 @@ flow runs the following steps.
    uses the final GDS, LEF and netlist. This early review cannot
    qualify a layout for submission. That requires all twelve suites.
 
+### Which timing setup reaches the sizing search?
+
+The provisional route runs its own extraction and STA. On dev4
+the standard log no longer includes the units, three library
+commands or a resolved SDC. [The corner script](../../../verif/layout/corner.tcl)
+in `92d4f51b` supplies them through `STA_EXTRA_CORNER_TCL_FILE`
+on that timing step alone. The original sizing search still
+rejects a missing command or a reference off by over 0.0002 ns.
+
+The immutable index for E1 predates the fix. [build.sh](build.sh)
+installs both plugin changes and both new files on every build
+copy, including copies prepared for restoration or a hold pass.
+Copying the entire plugin from the branch would remove the
+candidate's SRAM guide step and hold reserve. Instead the staged
+plugin must match the hash of the two hunks applied to that
+candidate. Check `evidence/corner.json`, the two flow input
+manifests and the staged files with `dev4.check_corner`.
+The earlier independent reader remains available for evidence
+from runs already in flight. New runs never combine the readers.
+
+On the [saved C2 control](feedback_cases/c2-supply-control/corner.json)
+the dev4 probe constructor recorded all five commands at each
+corner. The three resolved SDCs were identical after the timestamp
+header. The constraint writer prints the 20.833333 ns clock as
+20.8333 ns. The original search replayed +1.356066 ns against
++1.356101 ns measured. The difference of 0.000035 ns passed the
+existing tolerance. Both readers chose the same four edits. The
+search predicted +1.571849 ns with those edits. No cells were
+changed or routed in this control. Its purpose is to exercise
+the reader. It gives no new timing result for E1.
+
+Run these from the repository root after a fresh preparation.
+
+```sh
+python3 -B -m pytest -q verif/layout
+(cd "$new/chip" && python3 -B -m pytest -q verif/layout)
+(cd experiments/design3/layout && python3 -B -m pytest -q check_staged_corner.py check_corner_control.py)
+```
+
 To repeat the two checks on the pilot's downloaded results, use
 the locally restored pilot record and the **two separate** result
 directories. Each directory contains its own `results/` tree.
@@ -137,6 +176,12 @@ clock insertion and routing follow. Keep signals on Metal2–4.
 The budget stays at 60 iterations. The [power and step
 reader](power.py) verifies both handovers, the seed receipt
 and the arguments the native placer actually used.
+
+Use `groups8-m1` for the same eight groups with Metal1 available
+from placement. The separate `groups8-m1-s7` and `groups8-m1-s8`
+profiles set only the clock sink group size on top of this.
+Both keep the library fanout limit. See the [measurements of
+the clock loads](routing#how-many-loads-can-a-clock-drive).
 
 The following commands use a new work directory. They stop after
 the indicated steps so the three measurements can share inputs.

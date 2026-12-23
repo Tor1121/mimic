@@ -21,6 +21,17 @@ STRENGTH = "verif/layout/strength.py"
 SETUP = "verif/layout/strength_setup.py"
 STRENGTH_SOURCE = "e5d9510159ed410e9efb81aa97bf7a5645455be500b522f0d540587db38933a8"
 STRENGTH_DEV4 = "2112021632cc0deec825fbeb535cbefce2a42de31020e32fd452acc0e03097bb"
+CORNER_COMMIT = "92d4f51b2362857a611aae35357acd9bb60b0630"
+PLUGIN = "src/librelane_plugin_mimic_repair.py"
+PLUGIN_BASE = "2f6a846c008f7c9bcdb46e0c68d898c844a17f2434b70adaa8f94e7d862a3386"
+PLUGIN_PICK = "4a87e29fc6ef292f0b25e2d9bd484807870b169d6acbbc23e4c02e8d7c9a50ea"
+# Result of applying the two plugin hunks to the candidate's SRAM-aware plugin.
+PLUGIN_STAGED = "0c3def0daa2683e062a3083b9c86b91dbffff06ca2e9f5449d0688818d832697"
+CORNER = "verif/layout/corner.tcl"
+CORNER_FILES = {
+    CORNER:"247b38656fb49bbe85851fc1478b947e15bcec0ffab95b5bfeed90cf562878f9",
+    "verif/layout/test_corner.py":"f2e5d17f583a670354865f7be7c5eb849762c4f68d8c252d6cd08808ad66f7ae",
+}
 STRIPES = "+OpenROAD.GeneratePDN"
 SUPPLY = "+Project.ExtendPowerStripes"
 REPAIR = "-OpenROAD.DetailedRouting"
@@ -88,14 +99,19 @@ def validate(config, *, resolved=False, resume=False, classify=False):
     require(config["meta"]["flow"] == "Classic", "Different flow")
     steps=RESUME if resume else STEPS
     if config.get("PL_SKIP_INITIAL_PLACEMENT"):
-        from grt_profile import GROUPS, SEED, identify as router
+        from grt_profile import GROUPS, SEED, SEEDED, CLUSTERS, identify as router
         require(classify and all(config.get(k)==v and type(config[k]) is type(v) for k,v in GROUPS.items())
                 and config["PL_TIMING_DRIVEN"] is True and config["DRT_OPT_ITERS"]==60,
                 "Unexpected placement group control")
         profile=router(config,resolved=resolved)
-        require(profile in ("groups8","groups8-m1"),"Different group profile")
+        require(profile in SEEDED,"Different group profile")
         if resolved:
-            wanted=("Metal1","Metal2") if profile=="groups8-m1" else ("Metal2",None)
+            wanted=("Metal2",None) if profile=="groups8" else ("Metal1","Metal2")
+            if profile in CLUSTERS:
+                require(config.get("CTS_SINK_CLUSTERING_ENABLE") is True and
+                        config.get("MAX_FANOUT_CONSTRAINT")==10 and
+                        config.get("CTS_SINK_CLUSTERING_MAX_DIAMETER") is None,
+                        "Unexpected sink configuration or fanout constraint")
             require(config["PL_ROUTABILITY_DRIVEN"] is True and
                     (config["RT_MIN_LAYER"],config["RT_CLOCK_MIN_LAYER"])==wanted and
                     config["RT_MAX_LAYER"]=="Metal4" and config["RT_CLOCK_MAX_LAYER"] is None,
@@ -136,7 +152,14 @@ def fingerprint(chip):
         require(current in (GUIDE_SOURCE, GUIDE_DEV4), "Changed guide planner")
         if current == GUIDE_DEV4:
             files[GUIDE] = current
-    if (chip/SETUP).exists() or ((chip/STRENGTH).exists() and digest(chip/STRENGTH)==STRENGTH_DEV4):
+    if files[PLUGIN]==PLUGIN_STAGED or any((chip/k).exists() for k in CORNER_FILES):
+        require(files[PLUGIN]==PLUGIN_STAGED and not (chip/SETUP).exists(),
+                "Different plugin or mixed timing readers")
+        for key,sha in (CORNER_FILES|{STRENGTH:STRENGTH_SOURCE}).items():
+            require((chip/key).is_file() and digest(chip/key)==sha,"Changed timing input "+key)
+            files[key]=sha
+    elif (chip/SETUP).exists() or ((chip/STRENGTH).exists() and digest(chip/STRENGTH)==STRENGTH_DEV4):
+        # Historical runs that started before 92d4f51b. Never layer the two readers.
         require(digest(chip/STRENGTH)==STRENGTH_DEV4 and
                 digest(chip/SETUP)==digest(HERE/"strength_setup.py"), "Different STA reader")
         files[STRENGTH]=STRENGTH_DEV4
@@ -187,6 +210,64 @@ def adapt_guides(chip, evidence):
     dump(evidence / "flow-inputs.json", after)
 
 
+def corner_bytes(plugin):
+    """Use both changes from 92d4f51b while retaining AvoidSRAM and the hold reserve."""
+    picked=HERE.parents[2]/PLUGIN
+    require(digest(picked)==PLUGIN_PICK and digest(plugin)==PLUGIN_BASE,
+            "Unexpected input to the corner patch")
+    donor=picked.read_bytes()
+    raw=plugin.read_bytes()
+    anchor=b"from verif.layout.repair import plan, settings, verify_buffers\n"
+    old=b"            step = cls(self.config, state)\n"
+    start=donor.index(b"            config = self.config\n")
+    end=donor.index(b"            directory = run /",start)
+    result=raw.replace(anchor,b"import verif.layout.repair\n"+anchor).replace(old,donor[start:end])
+    require(hashlib.sha256(result).hexdigest()==PLUGIN_STAGED,"Incorrect staged corner patch")
+    return result
+
+
+def corner_receipt():
+    return dict(commit=CORNER_COMMIT,original=PLUGIN_BASE,staged=PLUGIN_STAGED,
+                strength=STRENGTH_SOURCE,files=CORNER_FILES)
+
+
+def check_corner(chip,evidence):
+    before=load(evidence/"flow-inputs-before-corner.json")
+    require(before.get(PLUGIN)==PLUGIN_BASE and not ({*CORNER_FILES,STRENGTH,SETUP}&before.keys()),
+            "Different inputs before the corner patch")
+    expected=before|CORNER_FILES|{PLUGIN:PLUGIN_STAGED,STRENGTH:STRENGTH_SOURCE}
+    require(load(evidence/"corner.json")==corner_receipt() and
+            load(evidence/"flow-inputs.json")==fingerprint(chip)==expected,
+            "Different staged corner patch")
+
+
+def add_corner(chip,evidence):
+    before=fingerprint(chip)
+    old=evidence/"flow-inputs-before-corner.json"
+    receipt=evidence/"corner.json"
+    require(before==load(evidence/"flow-inputs.json") and not old.exists() and not receipt.exists(),
+            "Different or already adapted build")
+    require(not (chip/SETUP).exists() and digest(chip/STRENGTH)==STRENGTH_SOURCE,
+            "Need the original candidate sizing search")
+    patched=corner_bytes(chip/PLUGIN)
+    for key,sha in CORNER_FILES.items():
+        require(not (chip/key).exists() and digest(HERE.parents[2]/key)==sha,
+                "Different corner file "+key)
+    tmp=chip/(PLUGIN+".new")
+    with tmp.open("xb") as f:
+        f.write(patched)
+    for key in CORNER_FILES:
+        shutil.copyfile(HERE.parents[2]/key,chip/key)
+    tmp.replace(chip/PLUGIN)
+    after=fingerprint(chip)
+    require(after==before|CORNER_FILES|{PLUGIN:PLUGIN_STAGED,STRENGTH:STRENGTH_SOURCE},
+            "Other layout input changed")
+    (evidence/"flow-inputs.json").rename(old)
+    dump(evidence/"flow-inputs.json",after)
+    dump(receipt,corner_receipt())
+    check_corner(chip,evidence)
+
+
 def strength_bytes(path):
     """Only replace preparation of the original standalone STA session."""
     src=path.read_bytes()
@@ -207,6 +288,7 @@ def strength_bytes(path):
 def adapt_strength(chip,evidence):
     """Keep the original search, reference-slack assertion, chosen repairs and checks."""
     before=fingerprint(chip)
+    require(CORNER not in before,"Do not mix the two timing readers")
     require(load(evidence/"flow-inputs.json")==before,"Different earlier inputs")
     old=evidence/"flow-inputs-before-strength.json"
     require(not old.exists() and not (chip/SETUP).exists(),"Existing STA preparation")
@@ -253,6 +335,8 @@ def verify(work, *, require_feedback=False):
     evidence = work / "evidence"
     require(load(evidence / "toolchain.json") == identify(), "Different toolchain")
     require(load(evidence / "flow-inputs.json") == fingerprint(work / "chip"), "Altered flow input")
+    if CORNER in load(evidence/"flow-inputs.json") or (evidence/"corner.json").exists():
+        check_corner(work/"chip",evidence)
     config = load(evidence / "config_merged.json")
     require(bool(config.get("PL_SKIP_INITIAL_PLACEMENT"))==
             ("librelane_plugin_groups.py" in load(evidence/"flow-inputs.json")),
@@ -270,7 +354,7 @@ def verify(work, *, require_feedback=False):
 
 if __name__ == "__main__":
     p = ArgumentParser(description=__doc__)
-    p.add_argument("action", choices=("adapt","guides","pins","kit","verify","config","groups","strength"))
+    p.add_argument("action", choices=("adapt","guides","pins","kit","verify","config","groups","corner"))
     p.add_argument("path", nargs="?", type=Path)
     p.add_argument("--evidence", type=Path)
     a = p.parse_args()
@@ -285,8 +369,8 @@ if __name__ == "__main__":
         adapt_guides(a.path, a.evidence)
     elif a.action=="groups":
         add_groups(a.path,a.evidence)
-    elif a.action=="strength":
-        adapt_strength(a.path,a.evidence)
+    elif a.action=="corner":
+        add_corner(a.path,a.evidence)
     elif a.action == "verify":
         verify(a.path, require_feedback=True)
     else:

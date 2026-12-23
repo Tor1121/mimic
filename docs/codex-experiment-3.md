@@ -9151,3 +9151,180 @@ two copies of the flow log matched.
   dev4, PDK `89d42ee6`, stock LEF, all checks. The staged
   configuration hash `eff7cc083cc7` matches the local
   grouped screen. The 337-minute build limit still applies.
+
+#### 16:09–16:12 UTC · Check clock loads before another full layout
+
+* Pushed `8cb8d099`. Run 51377657190, job 158738802423, is
+  the only new layout, E1 49% grouped from synthesis. All
+  other layout jobs were skipped. The draft is still open.
+  Reduced row height on the interim sheet and inspected
+  the new hosted row, margins and one-page PDF. The 12
+  historical rows stay separate. Recompressed the second
+  compatibility control's reports, 311 to 39 MiB. All twelve
+  expanded hashes match.
+* The previous trial's log has **109 clock fanout violations**
+  and one on a signal. In a read-only examination of two
+  saved databases after resizing, the ordinary and grouped
+  controls each have **106** clocks above eight loads. The
+  worst had 19 and 18 loads respectively. A separate slow
+  OpenSTA report on each netlist with the original constraints
+  showed 106 fanout violations. No parasitics are needed to
+  count pins. The eight-input limit comes from the library.
+* Replayed the existing guard on the first clock. Both returned
+  `expected a routed internal signal on clknet_leaf_0_clk_regs`.
+  In the grouped case it has 14 loads. The first condition
+  rejects a CLOCK even before checking the presence of a wire.
+  Reported this before another experiment. It predicts a
+  failure if those loads remain on clocks in the detailed
+  probe. Do not infer the hosted run's outcome. Keep all
+  active routes and the post-route captures.
+* The pinned CTS log describes a best **size eight** but
+  also says `Sinks will be clustered based on buffer max cap.`
+  In this version an explicit cluster size disables that
+  selection by capacitance. Looking for the upstream CTS
+  script as `cts.tcl` returned HTTP 404. The option
+  dispatch is in `TritonCTS.tcl` and `CtsOptions.h`.
+
+Ranked experiments, all with frozen E1 at 49% on dev4.
+
+1. Reopen the identical detailed placement in a separate
+   folder. Set just `CTS_SINK_CLUSTERING_SIZE=8`. Check
+   actual fanout, clock area, sinks, buffers and legality.
+   This costs one clock-tree pass. Fix the violation before
+   any clock reaches a repair intended for data signals.
+2. If eight fails or leaves no room for added diode loads,
+   reserve one load in each cluster. Compare the cost of
+   size seven against the new distribution. Only continue
+   from a clock tree that clears the library check to
+   investigate routing congestion and timing.
+3. Keep clock splitting, fanout overrides and clock filters
+   out of the repair. Only a complete run with the original
+   electrical limits and all checks can qualify.
+
+#### 16:12–16:18 UTC · Check explicit clock sizes on one placement
+
+* Copied the compressed input views of step 38 into a
+  separate directory. All expanded hashes match the earlier
+  log. The original and new STA netlists, DEF, physical
+  netlist, DB and constraints at entry are identical. The
+  original output of detailed placement equals the original
+  input of CTS. Only paths to the four expanded copies move.
+  The clock input database begins `b0d8920a5cf1`.
+* Clock size eight completed locally in 64 seconds including
+  flow overhead. Clock size seven took 143 on the same four
+  shared CPUs. Kept every check in the configuration. These
+  short diagnostics stop after clock synthesis and its
+  first timing step. The separate slow fanout reader agrees
+  with the database on every violating clock. The dev4
+  typical timing step confirmed zero fanout errors at both
+  sizes, versus 106 with automatic clustering.
+* All three controls have 42 roots and 2,820 sinks as
+  counted by CTS. The count in parentheses below is the
+  number of `clknet_leaf_` nets exactly at eight loads.
+  Areas are standard cells at this stage, before hold repair.
+
+| E1 49% dev4, eight placement groups | Inserted clock buffers | Cells | Area µm² | Clocks | Worst load | At eight | Over eight |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Automatic | 506 | 38,741 | 561,751 | 556 | 18 | 45 (5) | 106 |
+| Size 8 | 696 | 38,962 | 567,735 | 745 | 8 | 173 (133) | 0 |
+| Size 7 | 714 | 39,011 | 568,609 | 763 | 8 | 42 (2) | 0 |
+
+| E1 49% dev4, typical placement estimate in ns | Setup | Hold | Setup skew | Hold skew |
+|---|---:|---:|---:|---:|
+| Automatic | +5.722700 | −0.492691 | +0.687332 | −0.483156 |
+| Size 8 | +5.714804 | −0.494897 | +0.689545 | −0.515502 |
+| Size 7 | +5.707157 | −0.498198 | +0.686036 | −0.515409 |
+
+* These are early estimates before the normal sizing and
+  hold stages. Only the typical corner is new in this step.
+  Continue **size seven** through CTS timing repair and the
+  first global route. Compared with eight, it leaves 131
+  fewer leaf nets at the load limit for 49 more cells and
+  874 µm². The separate hold estimate is 0.003302 ns lower.
+  If the resulting route has poor congestion, measure the
+  smaller tree as a second option.
+* On the original local ordinary trial the [26 completed
+  iterations](../experiments/design3/layout/routing/e1-49-ndr-none-probe25.log.gz)
+  took 9 h 19 min 19 s and 20 h 42 min 7 s of CPU. Iteration
+  25 increased the remaining count from 326 to 696, with
+  530 shorts and 166 spacing markers. Preserve the increase
+  as well as the reductions. Verified 32 more compressed
+  copies of inactive final views, 513 to 69 MiB.
+
+#### 16:20–16:26 UTC · Install the supplied dev4 corner recorder
+
+* Fetched `build/librelane-dev4` and cherry-picked
+  `92d4f51b2362857a611aae35357acd9bb60b0630` as
+  `4e4a4fbc`. The exact [stopped run](../experiments/design3/layout/routing/e1-49-hosted-signal-m1-logs-errors.log)
+  was 51334817332. **51377657190 started before this pick**
+  and uses the earlier independent replay. The two local
+  clock controls were already running too. Leave these jobs
+  in place to collect their first routes.
+* The frozen build starts from a separate index. Replacing
+  the whole plugin there would lose `Mimic.AvoidSRAM` and
+  `reserve=True`. Applied the actual three-file diff with
+  one line of context to a separate copy of the candidate.
+  The [staging code](../experiments/design3/layout/dev4.py)
+  must now reproduce that plugin byte for byte, SHA-256
+  `0c3def0daa2683e062a3083b9c86b91dbffff06ca2e9f5449d0688818d832697`.
+  It installs both new files in every physical copy and
+  preserves the candidate's original `strength.py`. Removed
+  the previous replay from the new layout command. The
+  checks reject a mixture. The first edit to the restore
+  guard used the wrong local variable name, `inner` instead
+  of `clone`, and failed to apply. Corrected it before staging.
+* The first fresh preparation with the pick was E1 at 49%
+  with eight groups, Metal1 and clock size seven. The
+  configuration remains `fcb447d1f953`. E1 source remains
+  `7239f6f4`. Also prepared ordinary E1 and the C2 fallback.
+  All three plugin files match the separate application of
+  the diff. These are **preparations only**. No new layout
+  or density was started for these tests.
+* Ran both pytest and unittest discovery in `verif/layout`.
+  All **25** tests passed in the branch. All **44** tests
+  and **42** subtests passed in each prepared chip. The
+  first new test fixture applying the candidate's hold patch
+  separately failed with `error: patch failed: src/librelane_plugin_mimic_repair.py:66`
+  and `error: src/librelane_plugin_mimic_repair.py: patch does not apply`.
+  The two neighbouring lines were already changed by its
+  guide patch. Rebuilt the fixture using the single matched
+  reserve edit and asserted the full candidate hash. All 33
+  recorder and earlier-reader tests passed.
+* The first use of the supplied code was an isolated control
+  on saved data at 16:22:45, with the exact provisional STA
+  constructor from the new E1 copy on dev4. Each of three
+  corners wrote a resolved SDC and five setup commands,
+  including all three libraries. Test the sizing search on
+  the result. Keep this control separate from any layout run.
+
+### 23 December 16:28–16:31 UTC · the unchanged sizing search on dev4
+
+* The provisional timing constructor with `92d4f51b` took
+  340.391 seconds for the [saved control](../experiments/design3/layout/feedback_cases/c2-supply-control/corner.json).
+  It used the imported DEF, new dev4 database and nominal
+  parasitics from the earlier grid check. The three SDCs are
+  identical after the four-line timestamp header. Each includes
+  a propagated clock, 0.25 ns uncertainty and a 20.8333 ns
+  period. The input period is 20.833333 ns.
+* The original `strength.choose` with follow-up enabled replayed
+  +1.356066 ns against +1.356101048 ns measured. The gap of
+  0.000035048 ns passes the existing 0.0002 ns check. The search
+  picked the same four edits as the independent reader and
+  estimated +1.571849 ns. No edits were applied. This checks
+  dev4 compatibility on C2, without qualifying any placement.
+  The 13 recorder, staging and replay tests passed.
+* Run 51377657190 started before the supplied fix. It and both
+  local controls keep their existing readers. The first copy
+  prepared with this fix was the seven-sink E1 copy, followed
+  by C2 and the ordinary E1 control. No full layout has used it
+  yet. The first control above was timing only.
+* One of 231 documentation checks failed when a failed upstream
+  filename lookup looked like a repository link. Kept the cause
+  and corrected the reference. All 231 passed on rerun.
+  Before adding the three replay checks, 991 layout checks, 99
+  functional checks and 73 comparison checks passed.
+* The [ordinary E1 route](../experiments/design3/layout/routing/e1-49-ndr-none-probe27.log.gz)
+  finished iterations 26 and 27 with 594 and 462 markers.
+  The latter were 354 shorts and 108 spacing violations.
+  Its 28 complete iterations took 9 h 34 min 32 s locally.
+  Detailed routing and the default control continue.

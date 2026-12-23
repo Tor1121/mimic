@@ -1,0 +1,148 @@
+{
+  "clock_period": 20.833333,
+  "config": {
+    "librelane_version": "3.1.0.dev4",
+    "step": "OpenROAD.STAPostPNR"
+  },
+  "corners": {
+    "nom_fast_1p32V_m40C": {
+      "clock": [
+        "create_clock -name clk -period 20.8333 [get_ports {clk}]",
+        "set_clock_uncertainty 0.2500 clk",
+        "set_propagated_clock [get_clocks {clk}]"
+      ],
+      "commands": [
+        "define_corners nom_fast_1p32V_m40C",
+        "set_cmd_units -time ns -capacitance pF -current mA -voltage V -resistance kOhm -distance um",
+        "read_liberty -corner nom_fast_1p32V_m40C sg13cmos5l_stdcell_fast_1p32V_m40C.lib",
+        "read_liberty -corner nom_fast_1p32V_m40C sg13cmos5l_io_fast_1p32V_3p6V_m40C.lib",
+        "read_liberty -corner nom_fast_1p32V_m40C RM_IHPSG13_1P_1024x16_c2_bm_bist_fast_1p32V_m55C.lib"
+      ],
+      "libs": [
+        {
+          "file": "sg13cmos5l_stdcell_fast_1p32V_m40C.lib",
+          "sha256": "af12d75a72d19648fa690027d29843fbae550aa91f4e40dd3339c7116d6e425d"
+        },
+        {
+          "file": "sg13cmos5l_io_fast_1p32V_3p6V_m40C.lib",
+          "sha256": "5c4176e1c7cb5cffbb76aced29a57a45971b38567e37c5e552a2acc73020da68"
+        },
+        {
+          "file": "RM_IHPSG13_1P_1024x16_c2_bm_bist_fast_1p32V_m55C.lib",
+          "sha256": "a7940b1526a7ac6c91e2c3111a0f4e144b0728a2cce4e26a584c4d06aa35920c"
+        }
+      ],
+      "sdc_body_sha256": "f0badb941382d8ce4ad0e7683d7b9a6274b8f1d4e7ab89047dbd8c6258a48cdb",
+      "sdc_sha256": "d0831aab37565916e6f0226925f06c8913fbfdc187fe7cb9379fa0085bf314ed"
+    },
+    "nom_slow_1p08V_125C": {
+      "clock": [
+        "create_clock -name clk -period 20.8333 [get_ports {clk}]",
+        "set_clock_uncertainty 0.2500 clk",
+        "set_propagated_clock [get_clocks {clk}]"
+      ],
+      "commands": [
+        "define_corners nom_slow_1p08V_125C",
+        "set_cmd_units -time ns -capacitance pF -current mA -voltage V -resistance kOhm -distance um",
+        "read_liberty -corner nom_slow_1p08V_125C sg13cmos5l_stdcell_slow_1p08V_125C.lib",
+        "read_liberty -corner nom_slow_1p08V_125C sg13cmos5l_io_slow_1p08V_3p0V_125C.lib",
+        "read_liberty -corner nom_slow_1p08V_125C RM_IHPSG13_1P_1024x16_c2_bm_bist_slow_1p08V_125C.lib"
+      ],
+      "libs": [
+        {
+          "file": "sg13cmos5l_stdcell_slow_1p08V_125C.lib",
+          "sha256": "3ee222c580ba33acb2131ac2bf224ff8ee9700751835b73aaec72b670bb31d3c"
+        },
+        {
+          "file": "sg13cmos5l_io_slow_1p08V_3p0V_125C.lib",
+          "sha256": "77ed504bcf52862811d3eff8382b5f4f5a38a386f161a82722e4f3832d61af0b"
+        },
+        {
+          "file": "RM_IHPSG13_1P_1024x16_c2_bm_bist_slow_1p08V_125C.lib",
+          "sha256": "9a732262065fa4b7ef48e1cbe41897cd3c8256356d2cc5255aed5517ea1e4bef"
+        }
+      ],
+      "sdc_body_sha256": "f0badb941382d8ce4ad0e7683d7b9a6274b8f1d4e7ab89047dbd8c6258a48cdb",
+      "sdc_sha256": "485499afa276383e981a8a2e5b268a7b6e48ee360ee3afe60823a694fd576c7d"
+    },
+    "nom_typ_1p20V_25C": {
+      "clock": [
+        "create_clock -name clk -period 20.8333 [get_ports {clk}]",
+        "set_clock_uncertainty 0.2500 clk",
+        "set_propagated_clock [get_clocks {clk}]"
+      ],
+      "commands": [
+        "define_corners nom_typ_1p20V_25C",
+        "set_cmd_units -time ns -capacitance pF -current mA -voltage V -resistance kOhm -distance um",
+        "read_liberty -corner nom_typ_1p20V_25C sg13cmos5l_stdcell_typ_1p20V_25C.lib",
+        "read_liberty -corner nom_typ_1p20V_25C sg13cmos5l_io_typ_1p2V_3p3V_25C.lib",
+        "read_liberty -corner nom_typ_1p20V_25C RM_IHPSG13_1P_1024x16_c2_bm_bist_typ_1p20V_25C.lib"
+      ],
+      "libs": [
+        {
+          "file": "sg13cmos5l_stdcell_typ_1p20V_25C.lib",
+          "sha256": "34163f3e7de9f854afac57332ba06f1739b78e7ac35660a8a5ddd39c570124ad"
+        },
+        {
+          "file": "sg13cmos5l_io_typ_1p2V_3p3V_25C.lib",
+          "sha256": "024eb5be8858aca1416cf7bdccb91b25e5b1951a5ea5b242968047a2bd26d9f3"
+        },
+        {
+          "file": "RM_IHPSG13_1P_1024x16_c2_bm_bist_typ_1p20V_25C.lib",
+          "sha256": "af68a5c69ee9210504dc625717ccb6a315a958f0452450536a0c4674266fd691"
+        }
+      ],
+      "sdc_body_sha256": "f0badb941382d8ce4ad0e7683d7b9a6274b8f1d4e7ab89047dbd8c6258a48cdb",
+      "sdc_sha256": "b45b35d5ef0ea52419512370dce0e97c5f2e85561cfc9928e4b139812d2e5b9d"
+    }
+  },
+  "follow": true,
+  "hook": {
+    "commit": "92d4f51b2362857a611aae35357acd9bb60b0630",
+    "files": {
+      "verif/layout/corner.tcl": "247b38656fb49bbe85851fc1478b947e15bcec0ffab95b5bfeed90cf562878f9",
+      "verif/layout/test_corner.py": "f2e5d17f583a670354865f7be7c5eb849762c4f68d8c252d6cd08808ad66f7ae"
+    },
+    "original": "2f6a846c008f7c9bcdb46e0c68d898c844a17f2434b70adaa8f94e7d862a3386",
+    "staged": "0c3def0daa2683e062a3083b9c86b91dbffff06ca2e9f5449d0688818d832697",
+    "strength": "e5d9510159ed410e9efb81aa97bf7a5645455be500b522f0d540587db38933a8"
+  },
+  "independent_selection_sha256": "286a866a7d3aaa33fa0e21b41726fa47973446a6d4a4cb9ab9f4de536d19bb98",
+  "inputs": {
+    "def": "45d6a13f37856dcb89e7474b828248e9579ee681606c781e707a79b77e058ac5",
+    "nl": "ec567f0470370ff32ff41c126bd263e6efa2fb5d3792fa8a9e4144843e09eae8",
+    "odb": "6282240058e100dc85f0f259ddc234ff1513af278a64801ab20dc83ca0d8c507",
+    "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6",
+    "spef": "44365e843da1db966f5566b254c08764bcbc43aa3f4d97783c35c195426193b0"
+  },
+  "pdk": "89d42ee6d2fd9b50b86a1aada6fee6673c3e6008",
+  "scope": "Sizing reader control on the imported C2 DEF, new extraction. No layout result.",
+  "search": [
+    "Reference 1.356066",
+    "Strengthen place14107 sg13cmos5l_buf_1 sg13cmos5l_buf_2",
+    "Strengthen _33785_ sg13cmos5l_mux2_1 sg13cmos5l_mux2_2",
+    "Strengthen _34284_ sg13cmos5l_a21o_1 sg13cmos5l_a21o_2",
+    "Strengthen place13142 sg13cmos5l_buf_1 sg13cmos5l_buf_2",
+    "Estimate 1.571849"
+  ],
+  "selection": {
+    "_33785_": [
+      "sg13cmos5l_mux2_1",
+      "sg13cmos5l_mux2_2"
+    ],
+    "_34284_": [
+      "sg13cmos5l_a21o_1",
+      "sg13cmos5l_a21o_2"
+    ],
+    "place13142": [
+      "sg13cmos5l_buf_1",
+      "sg13cmos5l_buf_2"
+    ],
+    "place14107": [
+      "sg13cmos5l_buf_1",
+      "sg13cmos5l_buf_2"
+    ]
+  },
+  "selection_sha256": "286a866a7d3aaa33fa0e21b41726fa47973446a6d4a4cb9ab9f4de536d19bb98",
+  "slow_setup_ns": 1.3561010476175779
+}

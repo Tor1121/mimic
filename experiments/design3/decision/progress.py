@@ -3,12 +3,31 @@
 from argparse import ArgumentParser
 from datetime import date
 import gzip
+from hashlib import sha256
+import json
 from pathlib import Path
 
 from compare import CURRENT, INPUTS, MAIN, TAG, assess, baseline, current_measurements, group, require
 from page import Page, fonts, L, R, H, INK, MUTED, RULE, MINT, ACCENT, BRASS, PALE, CLOUD
 from routing import iterations, metal3
 import clock_local
+
+
+def hosted_metal1():
+    """Keep the pre-repair probe independent of the common placement."""
+    prefix="e1-49-hosted-signal-m1-logs"
+    meta=metal3.load(metal3.HERE/(prefix+".json"))
+    require(meta["version"]==CURRENT and meta["profile"]=="signal-m1-logs"
+            and meta["requested"]==49 and meta["tool_exit"]==1 and
+            meta["source"]==assess.IDENTITY["variants"]["e1"]["src"] and
+            meta["last_step"]=="47-project-repairrouting","Unexpected hosted Metal1 trial")
+    raw=gzip.decompress((metal3.HERE/(prefix+"-trial-metrics.json.gz")).read_bytes())
+    require(sha256(raw).hexdigest()=="50b2608bfe0e426ff202513218321d2f7f0b09ed317e0c64ca797e6c199f0e14",
+            "Different Metal1 timing")
+    metrics=json.loads(raw)
+    clocks=clock_local.clock_compare
+    return dict(limits=clocks.limiting(clocks.corner_metrics(metrics)),
+                violations=metrics["timing__setup_vio__count"])
 
 
 def snapshot(work=None,probe=False):
@@ -46,12 +65,12 @@ def snapshot(work=None,probe=False):
     return dict(preview=True,reference=TAG,main=MAIN,board=current_measurements(),
                 groups=refs+[dict(name="E1",rows=[],checked=False,eligible=False)],
                 stops=stopped, placements=metal3.placed_routes()+[native], fixed=metal3.fixed_routes(),
-                trials=trials,repair=repair,timings=timings,probe=probe)
+                trials=trials,repair=repair,timings=timings,probe=probe,metal1=hosted_metal1())
 
 
 class Progress(Page):
     def section(self,left,right):
-        self.top+=16
+        self.top+=14
         self.text(L,self.top,left,11.5,True)
         self.text(R,self.top,right,10.5,True,MUTED,"right")
 
@@ -65,16 +84,16 @@ class Progress(Page):
                  ("Setup skew ns",103),("Hold skew ns",103)]
         def line(items,color,header=False):
             require(len(items)==len(columns),"Missing trial field")
-            self.bar(L,self.top,R-L,16,color)
+            self.bar(L,self.top,R-L,14.5,color)
             x=L
             total=sum(w for _,w in columns)
             for i,((_,units),value) in enumerate(zip(columns,items)):
                 w=units*(R-L)/total
-                self.text(x+w/2 if i else x+5,self.top+11.3,value,9.7,
+                self.text(x+w/2 if i else x+5,self.top+10.7,value,9.7,
                           header or not i,MUTED if header or value=="—" else INK,
                           "center" if i else "left",w-6)
                 x+=w
-            self.top+=16
+            self.top+=14.5
         line([t for t,_ in columns],PALE,True)
         for k,label,cap in (("original","Default · half",50),("ndr-none","Ordinary · none",50),
                             ("iters5","Half",5),("iters10","Half",10)):
@@ -98,10 +117,17 @@ class Progress(Page):
         row=self.doc["stops"]
         minutes,seconds=divmod(row["global_seconds"],60)
         self.text(L,self.top+12,
-                  "Hosted pilots   /   Both reached 337 min. Default stopped in global routing. "
+                  "Hosted at 49%   /   Both clock trials hit 337 min. Default stopped in global routing. "
                   f"Ordinary finished all three calls in {minutes} min {seconds} s and left "
                   f'{row["last"]:,} markers after {row["completed"]} detailed routing iterations.',
                   9.8,False,MUTED,limit=R-L)
+        trial=self.doc["metal1"]
+        s,h,ss,hs=(trial["limits"][k]["value"] for k in clock_local.clock_compare.FIELDS)
+        self.text(L,self.top+25,
+                  f'Hosted at 49% with Metal1   /   First DRT    Setup {s:+.6f} ns    Hold {h:+.6f} ns'
+                  f'    Skew {ss:+.6f} / {hs:+.6f} ns    ·    {trial["violations"]} setup violations.'
+                  ' A reader error stopped repair.',9.8,True,BRASS,limit=R-L)
+        self.top+=13
         other="   ·   ".join(f'{p["name"]}  {p["m3"]:,} / {p["total"]:,}'
                             for p in self.doc["placements"])
         self.text(L,self.top+25,"Placement trials   /   Metal3 and total overflow      "+other,
@@ -131,7 +157,7 @@ class Progress(Page):
         self.top+=1
         self.section("Historical layouts   /   LibreLane 3.1.0rc1","Setup (S) and hold (H) in ns     ·     original repair deltas below")
         self.measures()
-        y=self.top+15
+        y=self.top+13
         lines=[
             "A submission requires every check at three starts, at least +0.50 ns setup and +0.15 ns hold. The preferred hold margin is +0.30 ns. Historical results cannot qualify.",
             "Router time excludes later calls. First DRT uses extracted delays before repairs. Skew uses the largest setup and smallest hold values. A dash means unmeasured.",

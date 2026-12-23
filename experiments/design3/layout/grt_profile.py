@@ -9,6 +9,8 @@ DEFAULTS = {"GRT_OVERFLOW_ITERS":50, "CTS_APPLY_NDR":"half"}
 FLOOR = {"RT_MIN_LAYER":"Metal1","RT_CLOCK_MIN_LAYER":"Metal2"}
 SEED = {"+Odb.ApplyDEFTemplate":"Mimic.SeedGroups"}
 GROUPS = {"CTS_APPLY_NDR":"none","PL_SKIP_INITIAL_PLACEMENT":True,"DRT_SAVE_DRC_REPORT_ITERS":5}
+CLUSTERS = {f"groups8-m1-s{n}":n for n in (7,8)}
+SEEDED = {"groups8","groups8-m1",*CLUSTERS}
 OPTIONS = {
     "original": {},
     "iters5": {"GRT_OVERFLOW_ITERS":5},
@@ -18,6 +20,7 @@ OPTIONS = {
     "signal-m1-logs": {"CTS_APPLY_NDR":"none",**FLOOR,"DRT_SAVE_DRC_REPORT_ITERS":5},
     "groups8": GROUPS,
     "groups8-m1": {**GROUPS,**FLOOR},
+    **{k:{**GROUPS,**FLOOR,"CTS_SINK_CLUSTERING_SIZE":n} for k,n in CLUSTERS.items()},
 }
 
 
@@ -26,6 +29,12 @@ def identify(config, *, resolved=False):
     layers = {k:config[k] for k in FLOOR if k in config}
     if not (resolved and layers=={"RT_MIN_LAYER":"Metal2","RT_CLOCK_MIN_LAYER":None}):
         observed.update(layers)
+    size=config.get("CTS_SINK_CLUSTERING_SIZE")
+    if size is not None:
+        observed["CTS_SINK_CLUSTERING_SIZE"]=size
+        if (config.get("CTS_SINK_CLUSTERING_ENABLE",True) is not True or
+            config.get("CTS_SINK_CLUSTERING_MAX_DIAMETER") is not None):
+            raise ValueError("Different cluster controls")
     steps=config.get("meta",{}).get("substituting_steps",{})
     seeded=all(steps.get(k)==v for k,v in SEED.items())
     if seeded or config.get("PL_SKIP_INITIAL_PLACEMENT"):
@@ -50,7 +59,7 @@ def prepare(source, name, dest=None):
     if name not in OPTIONS:
         raise ValueError("Unknown router trial")
     target=cfg|OPTIONS[name]
-    if name in ("groups8","groups8-m1"):
+    if name in SEEDED:
         meta=cfg["meta"]
         target["meta"]=dict(meta,substituting_steps=meta["substituting_steps"]|SEED)
     if name!="original":
