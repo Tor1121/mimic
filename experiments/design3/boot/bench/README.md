@@ -93,6 +93,11 @@ set -- ../clocks/evidence/slower ../clocks/evidence/slower-5ns \
 node signals.cjs "$work/inputs.json" "$@"
 node check.cjs "$work/inputs.json" --inspect "$@"
 node check.cjs "$work/inputs.json" "$model" "$@"
+node check.cjs "$work/inputs.json" "$model" \
+    ../clocks/evidence/{slower,faster}{,-5ns} \
+    ../stream/evidence/{slower,faster}{,-5ns} evidence/checksum \
+    >"$work/nine.json"
+cmp "$work/nine.json" evidence/nine.json
 python3 -BS page.py "$model" "$work/bench.html"
 cmp "$work/bench.html" bench.html
 python3 -B browser.py "$work/bench.html" "$work/pictures" --compare evidence/checksum
@@ -105,6 +110,9 @@ only serial commands, clock settings and the new network stimuli.
 Both compare against the complete Verilog recording on both chips.
 The [other four cold starts](evidence/other.json) exercise the
 remaining three clock and cable settings and the checksum case.
+The [combined replay](evidence/nine.json) repeats those five and
+adds the four opposite ACK decisions, for 39,261,190 clock samples
+across both packages. Each of the nine trials sends two reports.
 The [browser checks](evidence/browser-stream.txt) include downloads
 from a live run, as does the [three-pair test](../stream/evidence/browser.txt)
 with 132 USB packets. Both run offline at widths from 320 to 1,280

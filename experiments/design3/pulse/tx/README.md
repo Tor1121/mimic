@@ -45,6 +45,43 @@ data. The [six core replays](evidence/core/checked.tsv) cover
 transmissions match their core traces, from the first falling
 edge to the end of the final high, without a resampled clock.
 
+### One boot and all 63 identifiers
+
+In a separate [capture](evidence/series/receipt.json), the sender
+received all 63 identifiers in order with changing channel values.
+The extra activity after the first 648 SPI transactions came from
+the five data and strobe pins. At 48 MHz the package ran 27,428,236
+clocks and emitted 10,165 pulses, including 85 inserted zeros.
+The latest closing flag ended 169,682 clocks into a 432,000-clock
+slot, leaving 70,318 clocks before the receiver's scheduled service
+at 240,000. Model 2 took longest. The capture includes 20 messages
+with no inserted zero and one with eight.
+
+The [native reader](evidence/series/native.txt) found all 63 opening
+flags, model IDs and checks. It agreed on every one of the 1,134
+body and check bytes. It reported 61 closing flags and two errors.
+The two again line up with checks
+ending in five ones, `269F` on model 28 and `E79F` on model 63.
+The remaining frames after 28 still decode. The [series check](check_series.py)
+reads all five sampled bytes of every clock, including the quiet
+intervals and every returned SPI byte.
+
+The channel labels disagree in all 63 messages. On channels 1,
+3, 5 and 7 the decoder swaps the low byte's two nibbles. In the
+first message, `01 20 00` represents channels 1 and 2 with
+values 1 and 2. The native reader prints 16 and 2. The original
+all-1024 examples hid the difference because their low bytes
+are zero.
+
+The reference in `pulses/pxx1.cpp`, lines 130–134, sends the
+low byte of the first channel intact, then four bits from each
+channel, then the upper eight bits of the second. The reader in
+`pxx1/pd.py`, lines 231–232, reverses the first two groups of
+four bits when it prints the first value of each pair. This
+predicts all 233 differing labels out of 504 (57, 58, 58 and
+60 respectively). Every even channel agrees. The test preserves
+each disagreement and compares the raw bytes separately.
+
 ### A disagreement at the closing flag
 
 The decoder reports **Header error** after reading the ID 62
@@ -139,6 +176,10 @@ do
         --save "$work/$name-checked" --wire "$work/$name-wire"
     cmp "$work/$name-checked/receipt.json" "evidence/$name/receipt.json"
 done
+python3 -BS run_pins.py "$work/tx/Vpackage" "$work/series" --sweep
+python3 -BS read_pins.py "$work/series" --save "$work/series-checked" --wire "$work/series-wire"
+cmp "$work/series-checked/receipt.json" evidence/series/receipt.json
+python3 -B -m pytest -q check_series.py
 ```
 
 Each `pins.gz` expands to five bytes per clock, sampled immediately
@@ -166,6 +207,9 @@ do
 done
 (cd "$work/judge" && sh build4b.sh)
 PULSE_CAPTURE="$work/judge/capture4" python3 -B -m pytest -q fresh.py
+"$work/judge/capture4" "$work/judge/dsview/libsigrokdecode4DSL/decoders" pxx1 pxx1 48000000 \
+    <"$work/series-wire.bin" >"$work/series-native.txt"
+cmp "$work/series-native.txt" evidence/series/native.txt
 ```
 
 This covers ordinary lower-bank pulse messages on digital package
