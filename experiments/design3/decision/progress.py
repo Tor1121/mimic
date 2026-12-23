@@ -35,6 +35,9 @@ def snapshot(work=None,probe=False):
     logs=(metal3.HERE/"e1-49-hosted-ndr-none-drt.log.gz").read_bytes()
     completed,=iterations.read(gzip.decompress(logs).decode())
     stopped=iterations.totals(completed)
+    grouped=metal3.combined_routes()
+    native,=[r for r in grouped if r["id"]=="groups8-m1"]
+    repair.update({r["pair"]:r for r in grouped if r["id"].endswith("-resized")})
     require(default["last_step"].endswith("-resizertimingpostgrt") and
             default["version"]==ordinary["version"]==CURRENT and
             ordinary["exit_code"] is None and stopped["open_iteration"] is not None,
@@ -42,7 +45,7 @@ def snapshot(work=None,probe=False):
     stopped["global_seconds"]=int(ordinary["completed_router_seconds"])
     return dict(preview=True,reference=TAG,main=MAIN,board=current_measurements(),
                 groups=refs+[dict(name="E1",rows=[],checked=False,eligible=False)],
-                stops=stopped, placements=metal3.placed_routes(), fixed=metal3.fixed_routes(),
+                stops=stopped, placements=metal3.placed_routes()+[native], fixed=metal3.fixed_routes(),
                 trials=trials,repair=repair,timings=timings,probe=probe)
 
 
@@ -99,13 +102,18 @@ class Progress(Page):
                   f"Ordinary finished all three calls in {minutes} min {seconds} s and left "
                   f'{row["last"]:,} markers after {row["completed"]} detailed routing iterations.',
                   9.8,False,MUTED,limit=R-L)
-        other="     ·     ".join(f'{p["name"]}   {p["m3"]:,} / {p["total"]:,}'
-                               for p in self.doc["placements"])
-        self.text(L,self.top+25,"Other starts   /   First global route, Metal3 / total overflow      "+other,
+        other="   ·   ".join(f'{p["name"]}  {p["m3"]:,} / {p["total"]:,}'
+                            for p in self.doc["placements"])
+        self.text(L,self.top+25,"Placement trials   /   Metal3 and total overflow      "+other,
                   9.8,True,INK,limit=R-L)
-        fixed="     ·     ".join(f'{p["label"]}   {p["m3"]:,} / {p["total"]:,}   (peak {p["peak"]})'
-                                for p in self.doc["fixed"])
-        self.text(L,self.top+38,"Metal1 added after clock synthesis   /   Same pins, Metal3 / total overflow      "+fixed,
+        fixed="    ·    ".join(f'{p["label"]}   {p["m3"]:,} / {p["total"]:,}'
+                               for p in self.doc["fixed"])
+        repaired="    ·    ".join(f'{label}  {self.doc["repair"][key]["m3"]:,}'
+                                  for key,label in (("groups-floor","Late"),("groups8-m1","Early"))
+                                  if key in self.doc["repair"])
+        if repaired:
+            fixed+="        Groups after repair   /   Metal3 overflow      "+repaired
+        self.text(L,self.top+38,"Metal1 added after clock synthesis   /   Metal3 and total overflow      "+fixed,
                   9.8,True,INK,limit=R-L)
         self.top+=38
 

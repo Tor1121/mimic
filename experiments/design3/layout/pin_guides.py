@@ -45,10 +45,17 @@ def inspect(source):
         for guide in net.getGuides():
             shapes[guide.getLayer().getName()].append(guide.getBox())
         terms={t.getInst().getName()+"/"+t.getMTerm().getName():t for t in net.getITerms()}
+        ports={b.getName():b for b in net.getBTerms()}
         for pin in sorted(pins):
-            if pin not in terms:
+            if pin in terms and pin in ports:
+                raise ValueError("Ambiguous terminal "+pin)
+            if pin in terms:
+                geometries=terms[pin].getGeometries()
+            elif pin in ports:
+                geometries=[(r.getTechLayer(),r) for p in ports[pin].getBPins() for r in p.getBoxes()]
+            else:
                 raise ValueError("Missing terminal "+pin)
-            hits={layer.getName() for layer,rect in terms[pin].getGeometries()
+            hits={layer.getName() for layer,rect in geometries
                   if any(overlap(rect,guide) for guide in shapes[layer.getName()])}
             if not hits:
                 missing.append([name,pin])

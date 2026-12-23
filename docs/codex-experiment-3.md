@@ -8652,3 +8652,281 @@ two copies of the flow log matched.
   test passed separately. Also passed 99 verification,
   73 decision and 231 documentation tests, actionlint and
   whitespace checks. This checkpoint will trigger no layouts.
+
+#### 14:08 UTC · The proportional strips miss both thresholds
+
+* At [the first global route](../experiments/design3/layout/routing/e1-49-strips8-route.json),
+  2,397 s in the router, 2,413.673 s elapsed and 755.800 CPU
+  seconds for the step. It used 5,043,636 µm of estimated
+  wire on 43,861 nets. Overflow was 0, 190, 12,275 and 309
+  respectively on Metal1 to Metal4, 12,774 in total. Logged
+  `[GRT-0115] Global routing finished with congestion. Check the congestion regions in the DRC Viewer.`
+  The [grid](../experiments/design3/layout/routing/e1-49-strips8-metal3.json.gz)
+  has 5,924 cells over on Metal3. Peak 13, 43 cells at eight
+  or more, 17 at ten or more. Rechecked the raw guide file on
+  all 578 clocks. None has a multi-cell span on Metal1.
+* With the same signal layers, the earlier placement with
+  equal widths won by 3,449 overflow units and 8,561 µm of
+  wire. Stopped at the planned measurement. There is no
+  timing result or further layout planned for the strips.
+* For the combined native run the legalized peak is 1,247 at
+  849.6 µm. There are 38 cuts over 1,100 and 2,324 excess.
+  Clock synthesis is next.
+
+#### 14:15 UTC · Check the changes after the clock tree
+
+* The measured combined placement had a peak of 1,263 at
+  849.6 µm after CTS. There were 56 positions over 1,100
+  for 3,324 excess. Total 208,025 crossings. The equal-width
+  start without Metal1 had 1,271 peak and 3,028 excess.
+  Both are well below the single Metal1 change with 1,468
+  peak and 19,767 excess. Preserve the two combined options
+  separately through timing repair.
+* In the fixed grouped placement, the second router call,
+  after antenna repair and before timing changes, took
+  3,393 s. Overflow rose to 296, 14, 1,362 and 19 across
+  Metal1–4, total 1,691. Estimated wire 4,770,237 µm.
+  The ordinary placement without either change had
+  34,670 at the same step. An initial log query with
+  `rg -E` returned `unknown encoding`. Reread with
+  the regular expression as the pattern.
+* Checked the enlarged interactive map. All four shared
+  clock routes, four alternative placements, the two matches
+  on identical inputs and all 16 comparisons of 238 cuts
+  passed at desktop and phone widths. The 29 archived
+  intermediate files for the strips compressed from 458
+  to 62 MiB, all hashes verified.
+
+#### 14:26 UTC · Count real hold cells for the area comparison
+
+1. The grouped placement with Metal1 enabled just for routing
+   has a positive estimated setup margin before the third call.
+   One upsizing raised +1.032 ns to +1.310 ns. The hold resizer
+   reached its +0.250 ns target from +0.050 ns. Its log
+   reports 18 insertions, after reporting 1,007 endpoints below
+   target. The ordinary control reported two but its instance
+   count grew by 300. Check both database transitions before
+   comparing costs.
+2. Read the two DEF component lists and both Verilog netlists,
+   then use dimensions from the dev4 cell LEF for the difference.
+   This takes seconds with the files already in the workspace,
+   no new layout. The pinned [hold repair code](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/rsz/src/RepairHold.cc#L641-L659)
+   sets the running insertion counter to zero upon a rollback.
+   Report the log counter and actual changes separately.
+* A first probe with exactly one space after each cell name
+  missed escaped names. Allowing extra whitespace left just
+  61 antenna cells missing from the **input** Verilog, which
+  still refers to the netlist from before antenna insertion.
+  All 44,302 instances match after the step. Count the antenna
+  cells only once. The raw DEF on the input already includes
+  them. A separate text search included a suffixless path
+  by mistake. Repeated it on the existing Markdown files.
+
+#### 14:27 UTC · Recount actual post-global changes
+
+* Six after-CTS counts all agree with DEF. The unchanged
+  placement with either spacing added 4,763 delay cells.
+  The other counts were 4,681 with groups, 4,804 with
+  proportional strips, 4,746 with Metal1 from placement and
+  4,602 with the 257-pin cutoff.
+* In contrast, the [ordinary post-global step](../experiments/design3/layout/routing/e1-49-ndr-none-repair-cells.json.gz)
+  has 287 added delay cells and 13 buffers despite its
+  reported hold count of two. A further 26 retained
+  instances changed cell type. Total 2,693 additional
+  standard cell sites at 1.8144 µm², or 4,886.1792 µm².
+  The rounded design areas grew by 4,887 µm². The resizer
+  tool reported 28 resizing operations on the way there.
+* The lookup under the global route did not find an
+  output Verilog file. Followed the actual input state to
+  the post-CTS Verilog. Identified the one changed clocked
+  register as `_50698_`, the CRC set-bit register on
+  `clknet_leaf_8_clk_regs`, now drive 2. All 12 tests of
+  the [area reader](../experiments/design3/layout/routing/repair_cells.py)
+  passed. Kept all tool settings unchanged.
+
+#### 14:35 UTC · Combined placement through clock repair
+
+* [Actual placement](../experiments/design3/layout/routing/e1-49-groups8-m1.json)
+  and [three subsequent snapshots](../experiments/design3/layout/routing/e1-49-groups8-m1-cuts.json)
+  from the new build. Verified the unseeded inputs byte for
+  byte against the original, the seed positions and the
+  continuous handovers through step 40. The first reader tried
+  to find `identity.json` relative to an unresolved path.
+  Repeated using the absolute parent directory after
+  `FileNotFoundError`. All four databases checked.
+* The post-CTS resizer retained every instance and type and
+  inserted 4,843 delay cells. 43,585 instances in all. The
+  peak rose 12 to 1,275 after timing repair, with 71 cuts over
+  the reference and 5,076 excess, 215,028 summed crossings.
+  The peak is 224 lower than Metal1 alone. Compared to equal
+  groups without Metal1 the peak is two lower and excess 202
+  higher. No post-route slack yet.
+* Five tests of those snapshots and the 12 cell accounting
+  tests passed. Checked the new interactive chart at two
+  widths across 20 comparisons of all 238 positions, including
+  both peaks. The four clock-map checks passed too. Regenerated
+  and inspected the interim one-page view with the strips
+  result and verified the tool versions on each row.
+
+#### 14:38 UTC · Bound what the timing estimates tell us
+
+* Read the actual placement estimates for all six starts
+  from `OpenROAD.STAMidPNR`. Checked the two handovers
+  around each step, its timing corner and the ODB, Verilog
+  and SDC hashes. Decompressed the retained 257-pin and
+  Metal1 inputs to calculate their hashes directly.
+  [All 24 figures](../experiments/design3/layout/routing/#what-can-the-placement-tell-us-about-timing)
+  match the archived reports. A test rejects feeding these
+  single-corner estimates to the three-corner comparison.
+* The grouped placement with Metal1 after post-CTS repair
+  estimates +5.528406 ns setup, +0.565843 ns hold, +0.687315 ns
+  setup skew and −0.483156 ns hold skew. All **before**
+  global routing at the typical corner. The difference of
+  0.011303 ns from highest to lowest estimated hold across
+  the six placements is less than the change of 0.124395 ns
+  on ordinary clocks alone after global routing. Keep the
+  extracted comparison as the criterion.
+
+#### 14:42 UTC · Maintain room for the real routes and extraction
+
+* The remaining space was 2.0 GiB during global routing.
+  Compressed 24 completed timing reports, logs and old
+  diagnostic files. They occupied 424 MiB before and 59 MiB
+  afterwards. Verified each by digest after decompression.
+  Left the current routing inputs and all active output
+  directories intact. The 49% hosted job is still running.
+
+#### 14:47 UTC · The shorter clock-rule sequence lost the Metal3 lead
+
+* The ten-iteration cap completed its second router call at
+  low priority in 4 h 25 min 16 s. It took 226 visible
+  iterations in 25 sequences, with 56 net cost reductions.
+  On 43,889 routed nets estimated wire was 4,608,439 µm.
+  The four overflows were 0, 241, 33,897 and 195. Total
+  34,333. Ordinary spacing at this point had 33,661 on
+  Metal3 and 34,670 total. The ten-iteration run is now
+  236 above ordinary on Metal3, having been 334 lower in
+  the first call. These local wall times include CPU
+  contention and the low scheduling priority. Keep the
+  third call as a test of whether the gain survives.
+
+#### 14:57 UTC · Do not extrapolate the first 17 iterations
+
+* The ordinary [first detailed route](../experiments/design3/layout/routing/e1-49-ndr-none-probe17.log.gz)
+  fell to 957 markers at iteration 16 and returned to
+  2,749 at iteration 17. On that iteration dev4's
+  [router](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/drt/src/dr/FlexDR.cpp#L1590-L1596)
+  switches from targeted rip-up back to `RipUpMode::ALL`.
+  Metal2 went from 755 to 1,781, Metal3 from 169 to 789,
+  Metal4 from 33 to 179. The 18 complete iterations cost
+  28,764 s of wall time and 66,734 s of CPU time.
+* Ten iterations per global sequence now reached estimated
+  setup +1.250 ns and hold +0.246 ns against the final
+  resizer's +1.20 and +0.25 ns targets. The last hold row
+  lists zero insertions. A zero counter suppresses
+  `RSZ-0032`, so the area reader requires an explicit zero
+  in the tool metrics if that message is absent. The 13
+  area tests and full marker-table check passed.
+
+#### Before the next measurement · Rank the choices at 49%
+
+1. Preserve both local clock controls through real routing
+   and keep the sole hosted Metal1 pilot going. Neither the
+   placement estimates nor its antenna counts can supply
+   the required timing. Only the existing 49% run can yet
+   demonstrate that the full flow fits on the runner.
+2. If the combined start remains ahead of Metal1 alone after
+   the first global route, continue its exact state through
+   the antenna and timing steps. Recheck all handovers,
+   both subsequent global calls and their CPU and wall times.
+   Budget two router calls, roughly 1,200 CPU seconds and
+   about 200 MiB. Compare it to the fixed grouped result at
+   the identical point. Prefer the simpler native flow if
+   both keep the repaired congestion low. Preserve full
+   checks for the eventual detailed route.
+3. If both placements become crowded again, locate where the
+   additional demand originates. If the hosted pilot finishes,
+   compare the real wall time, margins and checks before
+   selecting any next trial. Do not change density, circuit,
+   reserves or checks.
+
+#### 14:59 UTC · New grouped placement with Metal1 from synthesis
+
+* Verified all 42 step handovers against the pinned source
+  and kit, checked clock settings and read the post-stripe
+  [grid report](../experiments/design3/layout/routing/e1-49-groups8-m1-grid.log.gz).
+  The earlier generator warned `Grid check for VPWR failed: PSM-0069`
+  and `Grid check for VGND failed: PSM-0069` before stripe
+  extension. The required check after it passed with zero
+  on both rails. Verified the generic fallback SDC and
+  the unmodified LEF. A wildcard query for a PSM file
+  found no such filename. Read both reports and the step log.
+* [First router](../experiments/design3/layout/routing/e1-49-groups8-m1-route.json)
+  1,233 s. The step took 1,240.308 s with 483.048 CPU seconds.
+  Cumulative 6,710 s on this shared machine. Overflow by layer
+  241, 16, 999 and 44. Total 1,300 compared with 7,173 for
+  Metal1 alone. Wire 4,563,972 µm for 43,528 nets. The
+  [grid](../experiments/design3/layout/routing/e1-49-groups8-m1-metal3.json.gz)
+  has 941 over on Metal3. Only 58 need two extra tracks,
+  none more. The fixed grouped case had 788 over, peak three,
+  with 85 cells in common. Still `GRT-0704` and `GRT-0115`.
+  Kept the reserve. The initial high fanout warning about
+  clk precedes the clock tree.
+* Confirmed the [95 leaf clock nets](../experiments/design3/layout/routing/e1-49-groups8-m1-layers.json.gz)
+  using Metal1 out of 556. These feed 752 register clock inputs
+  and the SRAM clock. Replayed all spans against the independent
+  guide file. This is the same comparison as for the earlier
+  runs. Continued this exact global state through antenna
+  and timing repair at 14:58 UTC with all settings unchanged.
+  No other density or hosted run started.
+
+- 15:03 UTC, 49% dev4, grouped with Metal1 throughout.
+  Antenna repair after the first global route reduced 71
+  violating nets and 73 pins to zero. The rounds reported
+  71, 66, 19, 3 and 0. They inserted 5 and 17 jumpers and
+  75 and 3 diodes, for 424.570 µm² of diode area. Verified
+  all three [logs](../experiments/design3/layout/routing/e1-49-groups8-m1-antenna.json.gz),
+  the state handoffs and the recheck. This is before the
+  timing resizer. The final antenna check is still required.
+  A quoting error in a separate compression command stopped
+  before reading any layouts. Limited the corrected list to
+  unused intermediate placement files and copies, excluding
+  every path in the active states.
+
+#### 15:04 UTC · Check the grouped control after timing repair
+
+* The late Metal1 control finished the [resizer](../experiments/design3/layout/routing/e1-49-groups-floor-repair.json).
+  It used 6,407.214 wall seconds and 1,908.059 CPU seconds
+  at low priority. The two extra router calls took 3,393
+  and 2,462 s. First, middle and last Metal3 overflows
+  were 878, 1,362 and 1,082. Total overflow was 1,064,
+  1,691 and 1,380. Compared with the ordinary run after
+  repairs, Metal3 overflow fell 96.6%.
+* The resizer estimated setup +1.032 to +1.310 ns and hold
+  +0.050 to +0.250 ns in separate passes. These are internal
+  estimates before detailed routing. Its log reported 18 hold
+  additions. [DEF and the netlists](../experiments/design3/layout/routing/e1-49-groups-floor-repair-cells.json.gz)
+  show 336 new delay cells and one larger NOR, 5,494.0032 µm²
+  in all. The estimate of area agrees with the change from
+  723,163 to 728,657 µm² to the precision of the database.
+* The 1,000 recorded `EST-0026` messages cover 23 SRAM pins
+  and 14 top level ports, including the SRAM clock. Extended
+  the read-only pin inspection to boundary terminals. All 37
+  had [guides on their own layers](../experiments/design3/layout/routing/e1-49-groups-floor-guides.json).
+  This leaves connectivity, suppressed warnings, detailed
+  routing, extracted delays and all final checks open.
+* The [grid](../experiments/design3/layout/routing/e1-49-groups-floor-resized-metal3.json.gz)
+  has 948 cells over capacity, two with peak excess four.
+  Only 298 of those 948 were over before resizing. The first
+  browser test exposed an overlong selection at 390 pixels.
+  Shortened the label and constrained the selector. All
+  23,422 cells, keyboard controls and the grouped comparisons
+  passed at both widths. Verified all 50 recompressed files
+  byte for byte, 536 to 92 MiB.
+
+* At 15:08 UTC the fresh suites passed 914 layout, 99
+  functional, 73 decision and 231 documentation tests.
+  The workflow linter passed. Checked the three controls
+  in the map, the four alternate placements, 20 comparisons
+  at 238 cuts each and the one-page interim comparison.
+  No circuit, check, density or job selection changed.

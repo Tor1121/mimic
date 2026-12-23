@@ -98,7 +98,8 @@ def resized(rows,root=HERE):
         repair=load(root/(base+"-repair.json"))
         log=gzip.decompress((root/(base+"-repair.log.gz")).read_bytes())
         require(sha256(log).hexdigest()==repair["log_sha256"],"Wrong repair log")
-        observed=grt_read.repair_log(log.decode(),profile,finished=True)
+        rule="signal-m1" if profile=="groups-floor" else profile
+        observed=grt_read.repair_log(log.decode(),rule,finished=True)
         require(all(repair[k]==v for k,v in observed.items()),"Different repair route")
         earlier=json.loads(gzip.decompress((root/(base+"-metal3.json.gz")).read_bytes()))
         later=json.loads(gzip.decompress(tiles.read_bytes()))
@@ -107,6 +108,7 @@ def resized(rows,root=HERE):
         require(earlier["capacity"]==later["capacity"],"Metal3 capacity changed")
         route=observed["completed"][-1]
         result.append(dict(id=profile+"-resized",name=row["name"]+" · resized",
+                           seconds=route["router_seconds"],m1=route["layers"]["Metal1"]["overflow"],
                            m3=route["layers"]["Metal3"]["overflow"],
                            total=route["layers"]["Total"]["overflow"],database=later["odb"],
                            **read_map(later)))
@@ -167,7 +169,7 @@ def placement_profiles(root=HERE):
     stages=load(root/"e1-49-cut-history.json")["positions"]
     require(stages["globalplacement"]==base["placement"],"Different placement baseline")
     series={}
-    for key in ("place-base","groups8","init257","signal-m1","strips8"):
+    for key in ("place-base","groups8","init257","signal-m1","strips8","groups8-m1"):
         doc=load(root/f"e1-49-{key}.json")
         require(all(doc[k]==base[k] for k in ("src","pdk","grid","requested","previous","version"))
                 and doc["grid"]==frame["odb_sha256"],"Different starting design")
@@ -177,6 +179,12 @@ def placement_profiles(root=HERE):
             data=load(past)
             require(set(data)==set(stages)-{"globalplacement"},"Missing placement stage")
             values.update(data)
+        if key=="groups8-m1":
+            require(doc["profile"]==key and doc["overrides"]==grt_profile.OPTIONS[key] and
+                    doc["seed_positions"]==load(root/"e1-49-seeds.json"),"Different grouped inputs")
+            require(set(values)==set(stages)==set(doc["outputs"]) and
+                    all(v["odb_sha256"]==doc["outputs"][s]["odb"] for s,v in values.items()),
+                    "Wrong grouped placement database")
         series[key]={}
         for name,row in values.items():
             pair=row["crossings"]
@@ -268,6 +276,49 @@ def fixed_routes(root=HERE):
     return rows
 
 
+def combined_routes(root=HERE):
+    """Compare when the signal layer becomes available, then compare each repair to its input."""
+    key="groups8-m1"
+    first=load(root/("e1-49-"+key+".json"))
+    doc=load(root/("e1-49-"+key+"-route.json"))
+    route=doc["global_route"]
+    require(doc["placement"]==first["profile"]==key and doc["step_count"]==42 and
+            all(doc[k]==first[k] for k in ("version","pdk","src","requested")) and
+            doc["grid"]==dict(grid=0,VPWR=0,VGND=0) and
+            doc["seed_positions"]==sha256((root/"e1-49-seeds.json").read_bytes()).hexdigest(),
+            "Different native run")
+    require(doc["placement_outputs"]==first["outputs"]["globalplacement"] and
+            doc["input_sha256"]==first["outputs"]["resizertimingpostcts"] and
+            doc["placement_runtime"]["log_sha256"]==first["log_sha256"],
+            "Different native placement")
+    log=gzip.decompress((root/("e1-49-"+key+"-route.log.gz")).read_bytes())
+    require(sha256(log).hexdigest()==route["evidence"]["openroad-globalrouting.log"] and
+            all(route[k]==v for k,v in grt_read.log_metrics(log.decode(),key).items()),
+            "Unexpected native routing log")
+    tiles=json.loads(gzip.decompress((root/("e1-49-"+key+"-metal3.json.gz")).read_bytes()))
+    clocks=json.loads(gzip.decompress((root/("e1-49-"+key+"-layers.json.gz")).read_bytes()))
+    fixed=json.loads(gzip.decompress((root/"e1-49-groups-floor-metal3.json.gz").read_bytes()))
+    require(tiles["odb"]==doc["output_sha256"]["odb"]==clocks["odb"]!=fixed["odb"] and
+            tiles["capacity"]==fixed["capacity"] and
+            clocks["layers"]==dict(CLOCK=[2,4],SIGNAL=[1,4]),"Different capacity or layer limits")
+    affected=sum(c["first"]>0 for c in clocks["clocks"].values())
+    require(affected==clocks["guides"]["CLOCK"]["Metal1_nets"] and
+            sum(r["nets"] for r in clocks["guides"].values())==route["nets"],"Guide mismatch")
+    layers=route["layers"]
+    native=dict(id=key, name="Groups with Metal1", label="Metal1 at route or from the start",
+                pair="groups-floor", changed=True, seconds=route["router_seconds"],
+                affected=affected, clock_nets=len(clocks["clocks"]), database=tiles["odb"],
+                total=layers["Total"]["overflow"],m3=layers["Metal3"]["overflow"],
+                m1=layers["Metal1"]["overflow"], **read_map(tiles))
+    grouped, = [r for r in fixed_routes(root) if r["id"]=="groups-floor"]
+    rows=[native]
+    for before,label in ((grouped,"Metal1 at route"),(native,"Metal1 throughout")):
+        for after in resized([before],root):
+            rows.append(dict(after, pair=before["id"], changed=True,
+                             name=label+" · resized", label=label+" before and after repair"))
+    return rows
+
+
 def render(rows):
     payload=json.dumps(rows,separators=(",",":"),allow_nan=False)
     later=json.dumps(resized(rows),separators=(",",":"),allow_nan=False)
@@ -279,10 +330,12 @@ def render(rows):
     starts=json.dumps(placement_profiles(),separators=(",",":"),allow_nan=False)
     placed=json.dumps(placed_routes(),separators=(",",":"),allow_nan=False)
     fixed=json.dumps(fixed_routes(),separators=(",",":"),allow_nan=False)
-    require("<" not in payload+profiles+later+starts+placed+fixed,"Unexpected input")
+    grouped=json.dumps(combined_routes(),separators=(",",":"),allow_nan=False)
+    require("<" not in payload+profiles+later+starts+placed+fixed+grouped,"Unexpected input")
     return ((HERE/"metal3.html.in").read_text().replace("%%DATA%%",payload)
             .replace("%%PLACED%%",placed)
             .replace("%%FIXED%%",fixed)
+            .replace("%%GROUPED%%",grouped)
             .replace("%%STARTS%%",starts)
             .replace("%%CUTS%%",profiles).replace("%%RESIZED%%",later))
 

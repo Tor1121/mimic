@@ -55,8 +55,9 @@ require detailed routing and RC extraction.
 
 The first three rows share a placement, netlist and clock tree.
 The fourth uses the grouped placement with Metal1 enabled at
-global routing. Each [stored log and count](e1-49-global-antennas.json.gz)
-belongs to the first global route at 49% on dev4.
+global routing. The fifth uses it throughout. The [first four logs](e1-49-global-antennas.json.gz)
+and the [fifth](e1-49-groups8-m1-antenna.json.gz) cover antenna
+repair after the first global route at 49% on dev4.
 
 | Route | Violating nets | Violating pins | Jumpers | Diodes | Diode area µm² | Recheck nets / pins |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -64,10 +65,11 @@ belongs to the first global route at 49% on dev4.
 | Ordinary | 66 | 67 | 21 | 61 | 332.035 | 0 / 0 |
 | Half, 10 iterations | 105 | 107 | 24 | 108 | 587.866 | 0 / 0 |
 | Grouped input, Metal1 guides | 82 | 82 | 34 | 90 | 489.888 | 0 / 0 |
+| Grouped input, Metal1 throughout | 71 | 73 | 22 | 78 | 424.570 | 0 / 0 |
 
 Ordinary spacing saved 83 diodes and 451.786 µm² against
-the default here. The [test](../check_global_antennas.py)
-checks the input hashes, both antenna reports and the
+the default here. The tests for [the first four runs](../check_global_antennas.py)
+and [the fifth](../check_native_antenna.py) check the input hashes, both antenna reports and the
 individual repair rounds. Detailed routing can change the
 antenna ratios. Signoff still requires its own checks.
 
@@ -120,6 +122,49 @@ openroad -no_init -no_splash -exit -python ../pin_guides.py
 python3 -B ../connections.py "$work/chip/runs/ndr-none-post"
 ```
 
+## What did the timing resizer add?
+
+Compare the input and output of `OpenROAD.ResizerTimingPostGRT`
+at 49% on dev4. Count each new instance and each retained
+instance whose cell type changed. Both counts exclude the
+earlier antenna repair. The area change is for standard cells.
+
+| Route | Hold count in log | Delay cells added | Other cells added | Retained cells resized | Added area µm² |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Ordinary](e1-49-ndr-none-repair-cells.json.gz) | 2 | 287 | 13 | 26 | 4,886.1792 |
+| [Grouped, Metal1 at routing](e1-49-groups-floor-repair-cells.json.gz) | 18 | 336 | 0 | 1 | 5,494.0032 |
+
+The [hold repair code](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/rsz/src/RepairHold.cc#L641-L659)
+can set its counter back to zero when it rolls back a single
+trial change. The [log and metric](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/rsz/src/RepairHold.cc#L453-L470)
+both read this counter. In the ordinary run the DEF count
+rose from 44,002 to 44,302. The input DEF already included 61
+antenna cells. The Verilog at the input came from before
+antenna insertion. At the output all instance names and types
+agree between DEF and Verilog. The 287 new delay cells added
+4,686.5952 µm². Thirteen buffers added 94.3488 µm². Changes
+in drive strength added 105.2352 µm². This is an intermediate
+measurement before either detailed route.
+
+For the grouped control the same comparison gave 336 delay
+cells and one three-input NOR gate that grew by four sites.
+The count rose from 43,835 to 44,171 with 90 antenna cells
+already present. The measured growth was 607.8240 µm² larger
+than in the ordinary run despite the smaller output count.
+
+[Recompute](repair_cells.py) with the directory containing the
+fourth step of the continuation and the dev4 standard cell LEF.
+Each site is 0.48 × 3.78 µm. The [tests](../check_repair_cells.py)
+check each area sum and the hashes against the two adjacent
+stages. The rounded total instance areas can differ by up to
+1 µm² from the difference of the exact sums.
+
+```sh
+python3 -B repair_cells.py "$work/chip/runs/ndr-none-post" ndr-none \
+    "$PDK_ROOT/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_stdcell.lef" \
+    "$new_output.json.gz"
+```
+
 ## A control before detailed routing
 
 These estimates are from the typical corner at 1.20 V and
@@ -148,12 +193,39 @@ Read the reports made by the step itself. Its cumulative
 inherited from **before** placement. The extracted comparison
 uses the reports that follow RC extraction for each corner.
 
+### What can the placement tell us about timing?
+
+These are **estimates before the first global route** with
+ordinary spacing at 49% on dev4, typical corner only.
+Each row uses its own placement after the post-CTS repair.
+The clock uncertainties are the same as in the control.
+
+| Placement | Setup ns | Hold ns | Setup skew ns | Hold skew ns |
+| --- | ---: | ---: | ---: | ---: |
+| [Original](e1-49-ndr-none-after-cts.json) | +5.511657 | +0.562118 | +0.717237 | −0.486071 |
+| [257-pin cutoff](e1-49-init257-after-cts.json) | +5.629044 | +0.569774 | +0.713569 | −0.495282 |
+| [Metal1 available](e1-49-signal-m1-after-cts.json) | +5.444855 | +0.573421 | +0.701609 | −0.478063 |
+| [Eight groups](e1-49-groups8-after-cts.json) | +5.539153 | +0.566502 | +0.707094 | −0.485514 |
+| [Strips by area](e1-49-strips8-after-cts.json) | +5.552432 | +0.568118 | +0.706146 | −0.481079 |
+| [Eight groups with Metal1](e1-49-groups8-m1-after-cts.json) | +5.528406 | +0.565843 | +0.687315 | −0.483156 |
+
+The [readback](../check_placement_estimates.py) recovers all
+24 entries from the original report texts. Estimated hold
+slack differs by just 0.011303 ns between the highest and
+lowest values. The original placement alone moved by
+0.124395 ns after global routing. Keep the choice open
+until detailed routes and the extracted clocks are available.
+
 ## Inside the first detailed route
 
-The ordinary [local log excerpt](e1-49-ndr-none-probe14.log.gz)
+The ordinary [local log excerpt](e1-49-ndr-none-probe17.log.gz)
 is from the first invocation of the repair probe. The first
 three steps in the [router strategy](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/drt/src/dr/FlexDR.cpp#L1570-L1581)
 request a full rip-up. Iteration 3 starts targeted repairs.
+The [strategy at iteration 17](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/drt/src/dr/FlexDR.cpp#L1590-L1596)
+uses `RipUpMode::ALL` again. The marker total rose from
+957 to 2,749 in that iteration. A falling trend cannot
+give a reliable time to completion.
 Count the marker summary after each iteration, including
 rechecks. The progress line at 100% precedes a connectivity
 check and can have a different number.
@@ -175,10 +247,13 @@ check and can have a different number.
 | 12 | 13 min 04 s | 23 min 58 s | 1,296 | 328 | 98 | 1,722 |
 | 13 | 12 min 42 s | 24 min 53 s | 1,099 | 351 | 80 | 1,530 |
 | 14 | 13 min 50 s | 21 min 32 s | 947 | 285 | 50 | 1,282 |
+| 15 | 14 min 40 s | 24 min 27 s | 840 | 216 | 41 | 1,097 |
+| 16 | 11 min 08 s | 22 min 05 s | 755 | 169 | 33 | 957 |
+| 17 | 32 min 21 s | 1 h 07 min 45 s | 1,781 | 789 | 179 | 2,749 |
 
-These 15 iterations took 7 h 01 min 15 s of wall
-time and 16 h 37 min 57 s of CPU. Iteration 14 ended with
-910 shorts and 372 spacing markers. The repair probe has
+These 18 iterations took 7 h 59 min 24 s of wall
+time and 18 h 32 min 14 s of CPU. Iteration 17 ended with
+2,109 shorts and 640 spacing markers. The repair probe has
 to finish before the main flow can run its own detailed route.
 
 The [reader](iterations.py) sums each table twice, by category
@@ -188,7 +263,7 @@ without guessing its count or its duration. Even an iteration
 with zero markers cannot certify the layout.
 
 ```sh
-python3 -B iterations.py e1-49-ndr-none-probe14.log.gz --all
+python3 -B iterations.py e1-49-ndr-none-probe17.log.gz --all
 python3 -B iterations.py "$work/chip/runs/ndr-none-post.log"
 ```
 
@@ -870,6 +945,7 @@ three columns are counts from each output database on Metal3.
 | [257-pin cutoff](e1-49-init257-metal3.json.gz) | 0 | 533 | 20,070 | 399 | 21,002 | 8,538 | 54 | 13 |
 | [Metal1 available](e1-49-signal-m1-metal3.json.gz) | 1,281 | 87 | 5,618 | 187 | 7,173 | 3,356 | 6 | 11 |
 | [Eight groups](e1-49-groups8-metal3.json.gz) | 0 | 44 | 9,165 | 116 | 9,325 | 5,498 | 4 | 13 |
+| [Strips by area](e1-49-strips8-metal3.json.gz) | 0 | 190 | 12,275 | 309 | 12,774 | 5,924 | 43 | 13 |
 
 The new Metal1 placement reduced total overflow by 77.8%
 relative to the original. Only one cell on Metal3 needed at
@@ -910,9 +986,11 @@ including overlaps. They cannot give the final wire length.
 | [Default](e1-49-original-layers.json.gz) | 598 | 0 | 0 | 0 | 0 |
 | [Ordinary](e1-49-ndr-none-layers.json.gz) | 598 | 0 | 0 | 0 | 0 |
 | [Eight groups](e1-49-groups8-layers.json.gz) | 579 | 0 | 0 | 0 | 0 |
+| [Strips by area](e1-49-strips8-layers.json.gz) | 578 | 0 | 0 | 0 | 0 |
 | [Ordinary input, Metal1 guides](e1-49-signal-floor-layers.json.gz) | 598 | 61 | 213 | 562 | 1 |
 | [Metal1 from placement](e1-49-signal-m1-layers.json.gz) | 558 | 81 | 255 | 682 | 1 |
 | [Grouped input, Metal1 guides](e1-49-groups-floor-layers.json.gz) | 579 | 81 | 253 | 740 | 1 |
+| [Eight groups with Metal1 from the start](e1-49-groups8-m1-layers.json.gz) | 556 | 95 | 228 | 752 | 1 |
 
 In each trial with 81 affected nets, the SRAM has its own
 branch. The other 80 feed flip-flops. Even without Metal1
@@ -962,6 +1040,81 @@ directory. This measures a change at global routing only.
 The separate `groups8-m1` trial starts at synthesis so that
 the placer can respond to the extra layer as well.
 
+## When should Metal1 become available?
+
+Start each placement with the same 31,552 movable cells at
+the [same positions](e1-49-seeds.json). In the first row,
+add Metal1 just before global routing. In the second, let
+the placer see it from the start. Both use ordinary clock
+spacing, 50 iterations, a 30% reserve and a 49% start on
+dev4. The placements and clock trees differ.
+
+| First global route | Metal1 | Metal2 | Metal3 | Metal4 | Total overflow | Metal3 cells over | Peak | Wire estimate µm |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [At routing](e1-49-groups-floor-metal3.json.gz) | 163 | 8 | 878 | 15 | 1,064 | 788 | 3 | 4,620,412 |
+| [From the start](e1-49-groups8-m1-metal3.json.gz) | 241 | 16 | 999 | 44 | 1,300 | 941 | 2 | 4,563,972 |
+
+The [native run](e1-49-groups8-m1-route.json) went through
+all 42 steps from synthesis to global routing in 1 h 51 min
+50 s on shared CPUs. The [router](e1-49-groups8-m1-route.log.gz)
+took 1,233 s to assign 43,528 nets. The step took 1,240.308 s
+including 483.048 CPU seconds. Compared with Metal1 alone,
+total overflow fell 81.9% and Metal3 overflow fell 82.2%.
+There are 9,517 signal nets and 95 clocks with Metal1 spans.
+
+Only 85 Metal3 cells are over capacity in both grouped runs.
+Allowing Metal1 earlier cost 236 more units of overflow but
+cut the peak by one track and the wire estimate by 56,440 µm.
+In the map, use **Metal1 at route or from the start** to
+compare the two grids. The normal flow can reproduce the
+second row from synthesis using `groups8-m1`.
+
+The initial PDN generation raised `PSM-0038`, `PSM-0039` and
+`PSM-0069` before the custom stripe step. The [grid check](e1-49-groups8-m1-grid.log.gz)
+immediately after stripe extension reported all shapes on
+VPWR and VGND connected using the original LEF. The router
+still reported `GRT-0704` and `GRT-0115`. There is no final
+grid, detailed route or extracted timing result in these rows.
+
+### Does the reduction survive timing repair?
+
+The grouped control first allowed Metal1 at global routing.
+All three router calls used ordinary clock spacing, a
+50-iteration cap and the same layer limits.
+
+| Grouped control at 49% | Router | Metal3 overflow | All layers | Nets |
+| --- | ---: | ---: | ---: | ---: |
+| [First route](e1-49-groups-floor.json) | 1,498 s | 878 | 1,064 | 43,692 |
+| [Before resizing](e1-49-groups-floor-repair.json) | 3,393 s | 1,362 | 1,691 | 43,692 |
+| [After resizing](e1-49-groups-floor-repair.log.gz) | 2,462 s | 1,082 | 1,380 | 44,028 |
+
+The repair step took 6,407.214 wall seconds and 1,908.059
+CPU seconds, including the two later calls. Its setup estimate
+rose from +1.032 ns to +1.310 ns. Its separate hold estimate
+rose from +0.050 ns to +0.250 ns. These values come from
+different points inside the resizer, before extraction.
+The ordinary run had 32,151 Metal3 overflow after resizing.
+Grouping and adding Metal1 reduced that by 96.6% here.
+
+The [last grid](e1-49-groups-floor-resized-metal3.json.gz)
+has 948 cells over capacity. Only 298 were over in the
+first grid too. The peak rose from three tracks to four.
+The estimator issued 1,000 missing-route warnings before
+logging stopped. The [37 distinct pins](e1-49-groups-floor-guides.json)
+include 23 on the SRAM and 14 at the boundary. All have a
+guide overlapping their own metal. This check cannot establish
+connectivity after detailed routing or cover suppressed messages.
+
+Use the grouping controls on the [offline map](metal3.html.in)
+to compare the two first routes and each repaired grid with its
+own initial state. To verify these selections after generating
+`map.html`, run the following from this directory.
+
+```sh
+python3 -B check_fixed.py map.html --chromium /usr/bin/chromium
+python3 -B check_grouped.py map.html --chromium /usr/bin/chromium
+```
+
 ## Can a better starting point help?
 
 An additional diagnostic keeps the 49% target and the same
@@ -1002,6 +1155,7 @@ replaced. The placer can move any cell out of its strip.
 | [Metal1 available](e1-49-signal-m1.json) | 1,422 | 568.8 µm | 103 | 14,275 |
 | [Eight groups](e1-49-groups8.json) | 1,234 | 878.4 µm | 26 | 1,841 |
 | [Strips by area](e1-49-strips8.json) | 1,178 | 892.8 µm | 28 | 1,148 |
+| [Eight groups with Metal1](e1-49-groups8-m1.json) | 1,239 | 849.6 µm | 34 | 1,875 |
 
 The [grouped placement](e1-49-groups8.log.gz) took 769.113 s
 with 297.528 CPU seconds. It reduced excess over the same
@@ -1009,14 +1163,14 @@ with 297.528 CPU seconds. It reduced excess over the same
 contributes at every cut it spans. The sum measures repeated
 pressure across the die. It cannot predict the exact global
 overflow or a detailed router's violation count.
-In the [interactive map](metal3.py), compare the five starts
+In the [interactive map](metal3.py), compare the six starts
 on the same grid. Each later stage becomes available only
 when the input files include measurements for that stage.
 
 ### How much survives the clock tree?
 
-These placements use ordinary clock spacing. The layers
-for signals only change in the Metal1 trial. Counts at the
+These placements use ordinary clock spacing. Both rows
+marked Metal1 allow that layer for signals. Counts at the
 end of the timing repair after clock synthesis use the
 same 238 horizontal positions and 1,100-track reference.
 
@@ -1027,14 +1181,28 @@ same 238 horizontal positions and 1,100-track reference.
 | [Metal1 available](e1-49-signal-m1-cuts.json) | 1,499 | 124 | 23,511 | 233,102 |
 | [Eight groups](e1-49-groups8-cuts.json) | 1,277 | 79 | 4,874 | 220,132 |
 | [Strips by area](e1-49-strips8-cuts.json) | 1,356 | 83 | 7,701 | 222,197 |
+| [Eight groups with Metal1](e1-49-groups8-m1-cuts.json) | 1,275 | 71 | 5,076 | 215,028 |
 
-The equal-width groups have the lowest peak after timing repair.
-The peak rose from 1,234 to 1,254 at legal positions,
+With equal-width groups and signals restricted to Metal2–4,
+the peak rose from 1,234 to 1,254 at legal positions,
 then 1,271 after the clock tree. The timing step inserted
 4,681 hold buffers. The peak rose by just six more nets,
 but the number of cuts above the line grew from 45 to 79.
 The sum of excess was 82.3% below the original after repair.
 These are physical net crossings before global routing.
+
+With the same eight groups and Metal1 enabled from the start,
+the [placement step](e1-49-groups8-m1-place.log.gz) selected
+65.58% effective density during optimization. It reported
+1.2122 when selecting the density and 1.2086 at the end.
+Every peak was at 849.6 µm. It rose from 1,239 to 1,247
+after legalization, to 1,263 with the clock tree and to
+1,275 after [timing repair](e1-49-groups8-m1-hold.log.gz).
+All 38,742 cells from clock synthesis remained. Another
+4,843 delay cells brought the count to 43,585. The peak
+was two crossings below the other equal-width start and
+the sum of excess was 202 higher. This comparison excludes
+any contribution from Metal1 to the available tracks.
 
 For a build, the [dev4 step](groups_plugin.py) reads the
 [stored partition](e1-49-bands.part.gz) and [recomputes](hints.py)
@@ -1097,6 +1265,16 @@ The number of clock nets crossing stayed at 22. The earlier
 peak at 892.8 µm grew by only 16. The new peak of 1,356 and
 sum of excess 7,701 both exceed the equal-width placement.
 That fails the first criterion for a second reroute on Metal1.
+
+The [first global route](e1-49-strips8-route.json) also
+missed the second criterion. It took 2,397 s and routed
+43,861 nets. The step ran for 2,413.673 s on shared CPUs,
+using 755.800 s of CPU time. Estimated wire was 5,043,636 µm.
+Against equal-width groups, the [router](e1-49-strips8-route.log.gz)
+reported 3,449 more units of overflow and 8,561 µm more
+wire. There were 43 Metal3 cells needing at least eight
+extra tracks, up from four. The cell sum on that layer was
+12,274 against the router's directional count of 12,275.
 
 Counting [buffer branches](e1-49-strips8-branches.json.gz)
 at 1,288.8 µm explains the increase of 253. The count

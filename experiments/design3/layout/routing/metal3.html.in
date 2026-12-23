@@ -27,6 +27,8 @@ output{width:1rem;color:var(--ink);font-weight:bold}
 .letter{background:var(--fg);color:white;font-weight:700;padding:.25rem .55rem;border-radius:.22rem}
 .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.3rem}
 #maps{margin:.9rem 0 .4rem}
+#maps label{min-width:0;max-width:100%}
+#maps select{min-width:0;text-overflow:ellipsis}
 .view{position:relative;margin-top:.5rem;background:#0b172a}
 canvas{display:block;width:100%;image-rendering:pixelated;cursor:crosshair;touch-action:pan-y}
 .ram{position:absolute;pointer-events:none;left:.195%;bottom:.532%;width:13.734%;height:47.346%;color:#edf5fc;border:1px dashed #c0d0d0;display:grid;place-items:center;font:600 .7rem ui-monospace,monospace}
@@ -94,6 +96,7 @@ code{word-break:break-all}
 <div class="row under"><div class="tools" id="repairs"></div><strong id="common"></strong></div>
 <div class="tools under" id="alternatives"><b>Compare a new placement with ordinary spacing</b></div>
 <div class="tools under" id="fixed"><b>Add Metal1 after placement and clock synthesis</b></div>
+<div class="tools under" id="grouped"><b>Eight groups at 49%</b></div>
 <p class="under" id="placement-note" hidden></p>
 <p class="under" id="repair-note" hidden>Resized shows the last global route after timing repair, before the SRAM detour and detailed routing. The table below always shows the first global route.</p>
 <h2>First global route on the original placement</h2>
@@ -204,11 +207,12 @@ for(const r of resized){
  data.push(r);
  by("hashes").insertAdjacentHTML("beforeend","<p><b>"+r.name+"</b> · cell sum "+fmt(r.sum)+" · reported "+fmt(r.m3)+" · all layers "+fmt(r.total)+"<br><code>"+r.database+"</code></p>");
 }
-for(const r of [...%%PLACED%%,...%%FIXED%%]){
+for(const r of [...%%PLACED%%,...%%FIXED%%,...%%GROUPED%%]){
  const button=document.createElement("button"),index=data.length;
  button.textContent=r.label||r.name;
- button.onclick=()=>{choice[0]=r.base?data.findIndex(item=>item.id===r.base):0;choice[1]=index;draw()};
- by(r.base?"fixed":"alternatives").append(button);
+ const previous=r.pair||r.base;
+ button.onclick=()=>{choice[0]=previous?data.findIndex(item=>item.id===previous):0;choice[1]=index;draw()};
+ by(r.pair?"grouped":r.base?"fixed":"alternatives").append(button);
  r.grid=Uint8Array.from(atob(r.excess),ch=>ch.charCodeAt(0));
  data.push(r);
  by("hashes").insertAdjacentHTML("beforeend","<p><b>"+r.name+"</b> · cell sum "+fmt(r.sum)+" · reported "+fmt(r.m3)+" · all layers "+fmt(r.total)+"<br><code>"+r.database+"</code></p>");
@@ -253,8 +257,9 @@ function draw(){
  const changed=[a,b].filter(r=>r.changed);
  by("placement-note").hidden=!changed.length;
  by("placement-note").textContent=changed.map(r=>{
+  if(r.id.endsWith("-resized"))return r.name+" shows the last global route, "+fmt(r.seconds)+" s and "+fmt(r.total)+" overflow across all layers, including "+fmt(r.m1)+" on Metal1.";
   const start=r.base?r.name+" reuses the entire "+r.label.toLowerCase()+" placement.":r.name+" uses ordinary spacing on a different placement.";
-  const clocks=r.base?" Metal1 spans occur on "+r.affected+" of "+r.clock_nets+" clock nets.":"";
+  const clocks=r.clock_nets?" Metal1 spans occur on "+r.affected+" of "+r.clock_nets+" clock nets.":"";
   return start+" First global route "+fmt(r.seconds)+" s, overflow "+fmt(r.total)+" across all layers, including "+fmt(r.m1)+" on Metal1. "+fmt(r.eight)+" Metal3 cells need eight or more extra tracks."+clocks;
  }).join(" ");
  if(changed.some(r=>r.id==="signal-m1")) by("placement-note").textContent+=" The clock minimum applies to non-leaf branches. Of 558 clock nets, 81 have Metal1 guides spanning multiple grid cells.";
@@ -340,7 +345,7 @@ graph.onkeydown=e=>{
 };
 drawCuts(true);
 const starts=%%STARTS%%;
-const variants={groups8:"Connected groups",init257:"257-pin cutoff","signal-m1":"Metal1 available",strips8:"Strips by area"};
+const variants={groups8:"Connected groups","groups8-m1":"Groups with Metal1",init257:"257-pin cutoff","signal-m1":"Metal1 available",strips8:"Strips by area"};
 const phases={globalplacement:"Placement",detailedplacement:"Legal positions",cts:"Clock tree",resizertimingpostcts:"Timing repair"};
 let variant="groups8",phase="globalplacement",probe=0;
 const screen=by("start-profile"),peers=()=>[starts["place-base"][phase],starts[variant][phase]];
