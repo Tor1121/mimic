@@ -679,3 +679,48 @@ The explicit size is a candidate for a retry if the pilot stops.
 The test ended before routing. It establishes neither extracted
 timing nor final electrical closure. No production setting changed
 and no new long layout started.
+
+### Dec 23 · 50% dev4 repair stopped on a routed clock
+
+19:56:59 UTC. The automatic clustering run (none, 50 iterations)
+exited 1 at step 48. The exact error was
+`Error: mimic_repair.tcl, 266 expected a routed internal signal on clknet_leaf_0_clk_regs`.
+I reported the failure before starting the retry.
+
+The independent timing reader completed. I matched the 145 nets in
+`repairs.json` to the actual pre-fill database supplied to the split
+step. Of those nets, 112 were clocks and 33 were data signals. The
+first was a clock with 12 loads, a wire, no boundary pins and no
+special wiring. The type check correctly rejected it. The provisional
+route had zero DRC errors, antenna violations and critical disconnected
+pins. There is no final timing or physical sign-off from this attempt.
+[Failure, settings and hashes](../experiments/two_crc/evidence/dev4/pilot-clock-stop.json).
+
+Kept both logs, the repair plan, trial metrics and input configuration
+in `stop-clock`. Compressed steps 37–48 including the complete provisional
+route, extraction and failed split, compared the archive with the
+originals before removing duplicate files and retained the digest
+`25a8c48c4e40ddca65212e54536a314dc40301bac97172f30b1ddba345f41469`.
+The earlier seven-sink and reference diagnostics are in a separate
+verified archive. The original placement and earlier stops are intact.
+
+### Dec 23 · 50% dev4 retry with seven sinks
+
+20:38:20 UTC. Verified the step 36 checkpoint, dev4 image, pinned PDK
+and shared rules. Restarted at CTS from the existing placement, tree
+`aac85515`. Only `CTS_SINK_CLUSTERING_SIZE` changed, from automatic to 7.
+The merged file matches the isolated replay. Kept `CTS_APPLY_NDR=none`,
+`GRT_OVERFLOW_ITERS=50`, the original LEF and all checks. No clocks
+were filtered out. Future dev4 builds use the same clustering size.
+The clock report checks it against the merged file, CTS step and
+inherited hold settings.
+
+The CTS netlist and the first post-CTS electrical report matched the
+isolated replay byte for byte. Step 38 passed. Step 39 reported zero
+fanout, capacitance and slew violations before routing.
+The 43 staged layout tests and 213 layout, archive and measurement
+tests passed. I also checked that inconsistent clustering settings
+are rejected. The 51% and 52% runs still await the full pilot checks.
+
+Added the missing notebook entry to the document index in `8593bcd`.
+All 237 tests in `sw/tests/test_docs.py` passed unchanged.

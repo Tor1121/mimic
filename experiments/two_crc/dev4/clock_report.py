@@ -5,6 +5,7 @@ import math
 
 NDR = "CTS_APPLY_NDR"
 ITERS = "GRT_OVERFLOW_ITERS"
+CLUSTER = "CTS_SINK_CLUSTERING_SIZE"
 CORNERS = ("nom_slow_1p08V_125C", "nom_typ_1p20V_25C", "nom_fast_1p32V_m40C")
 
 
@@ -21,11 +22,17 @@ def report(run, merged, ordinary=None):
     if (settings[NDR], settings[ITERS]) not in {("none", 50), ("half", 5)}:
         if settings != {NDR: "half", ITERS: 50} or merged["PL_TARGET_DENSITY_PCT"] != 50:
             raise ValueError("Unexpected clock settings outside the pilot")
+    if config.get(CLUSTER) is not None or CLUSTER in merged:
+        if config.get(CLUSTER) != 7 or merged.get(CLUSTER) != 7:
+            raise ValueError("Unexpected clock sink clustering size")
+        settings[CLUSTER] = 7
     if ordinary is None:
         for step, key in (("cts", NDR), ("globalrouting", ITERS)):
             path, = run.glob(f"[0-9]*-openroad-{step}/config.json")
             if read(path)[key] != settings[key]:
                 raise ValueError(f"{key} changed at {step}")
+            if step == "cts" and read(path).get(CLUSTER) != settings.get(CLUSTER):
+                raise ValueError("Clock sink clustering size changed at CTS")
     elif ordinary["clock_report"]["settings"] != settings:
         raise ValueError("Hold pass differs from the original CTS or global routing")
 

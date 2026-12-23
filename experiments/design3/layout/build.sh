@@ -39,19 +39,19 @@ if s.count(old) != 1 or not 35 <= d <= 65:
 new = s.replace(old, f'"PL_TARGET_DENSITY_PCT": {d},')
 assert json.loads(new) == dict(json.loads(s), PL_TARGET_DENSITY_PCT=d)
 if sys.argv[2] == "two-dev4":
-    # CTS is already in the pilot database. Only archive reconstruction
-    # and its downstream hold pass need the original merged file.
+    # Reconstruct the original half-spacing pilot only on explicit request.
     mode = os.environ.get("DEV4_CLOCK", "none")
     config = json.loads(new)
-    if "CTS_APPLY_NDR" in config or "GRT_OVERFLOW_ITERS" in config:
-        raise ValueError("Unexpected upstream clock rule or iteration limit")
+    if {"CTS_APPLY_NDR", "GRT_OVERFLOW_ITERS", "CTS_SINK_CLUSTERING_SIZE"} & config.keys():
+        raise ValueError("Unexpected upstream clock settings")
     if mode == "pilot" and d == 50 and os.environ.get("PREPARE_ONLY") == "1":
         pass
     elif mode == "none":
-        new = json.dumps(dict(config, CTS_APPLY_NDR="none"), indent=2)
+        # Automatic clustering overloaded 112 clock leaves before routing.
+        new = json.dumps(dict(config, CTS_APPLY_NDR="none", CTS_SINK_CLUSTERING_SIZE=7), indent=2)
     elif mode == "half5":
         # Fallback only after a regression in extracted timing.
-        new = json.dumps(dict(config, GRT_OVERFLOW_ITERS=5), indent=2)
+        new = json.dumps(dict(config, GRT_OVERFLOW_ITERS=5, CTS_SINK_CLUSTERING_SIZE=7), indent=2)
     else:
         raise ValueError("Invalid dev4 clock profile for this build")
 p.write_text(new)

@@ -1,0 +1,35 @@
+{
+  "end": "2026-12-23T19:56:59Z",
+  "exit_code": 1,
+  "settings": {
+    "PL_TARGET_DENSITY_PCT": 50,
+    "CTS_APPLY_NDR": "none",
+    "CTS_SINK_CLUSTERING_SIZE": null,
+    "GRT_OVERFLOW_ITERS": 50
+  },
+  "error": "Error: mimic_repair.tcl, 266 expected a routed internal signal on clknet_leaf_0_clk_regs",
+  "repairs_sha256": "cbc498b1beffc133af0249b7273f83417bcf5f2c18697f9ad17b14bad25795e9",
+  "trial_metrics_sha256": "281b298d210f16d89cd8b61c01d34864b49bb4ef99f90e7e7ed1de3052af22b8",
+  "routed_odb_sha256": "895217cdfe1c21573364e2bef120f9ef7b07d6eaf5639ba8807ea355227488c2",
+  "routed_def_sha256": "e0dac4880e26bf0f079b3d2a5f64fe9136c5a32998aa8e9672d3a36b332d4228",
+  "sta_state_sha256": "09cc364c838602de88ced0a7756818bbd5787a2150e9323b57e7d4cef63990b2",
+  "selection": {
+    "SIGNAL": 33,
+    "CLOCK": 112
+  },
+  "first_net": {
+    "name": "clknet_leaf_0_clk_regs",
+    "signal": "CLOCK",
+    "special": false,
+    "boundary_pins": 0,
+    "has_wire": true,
+    "loads": 12
+  },
+  "provisional_only": {
+    "route__drc_errors": 0,
+    "antenna__violating__nets": 0,
+    "antenna__violating__pins": 0,
+    "design__critical_disconnected_pin__count": 0,
+    "design__max_fanout_violation__count": 112
+  }
+}
