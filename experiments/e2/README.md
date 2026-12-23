@@ -73,6 +73,23 @@ verdicts and simulator digest. It accounts for the 60 extra E2 cases
 separately. Some tests never create a replayable chip, so use the
 recorder totals for RTL coverage.
 
+For an additional comparison, run the entire E1 software directory
+with its ordinary decoder environment on the E2 simulator. After
+the pinned common and device runs, check the union by test ID. This
+counts repeated cases once. Use the same board interpreter environment
+as for the pin tests.
+
+```sh
+root=$work/tests
+(
+    cd "$root/e1/sw"
+    PYTHONPATH=../verif/replay:.:tests REPLAY_LOG="$root/programs.tsv" \
+        REPLAY_SIM="$root/base/verif/replay/obj_dir/Vreplay_top" \
+        python3 -B -m pytest -q -ra -p recorder tests >"$root/programs.log"
+)
+python3 -B "$lab/stock_programs.py" "$root" "$root/pinned/device" --confirm
+```
+
 Four further comparisons use workloads that E1 archived separately.
 The page tests capture unchanged bus transactions on E1 and replay each
 on E2 with three page policies. The other three extract pinned sets of
@@ -202,7 +219,19 @@ interpreter test uses a recorded SPI peer. No board hardware is needed.
 
 Use the pinned support checkout and the unmodified dev4 kit specified
 in [the layout notes](../design3/layout/README.md). The build stages
-the edge guide patch and calls the existing adapter on the build copy.
+the edge guide patch, uses the [dev4 database accessor](guide_api.patch)
+and calls the existing adapter on the build copy. The accessor patch
+changes one call in the guide script. The source check compares the
+complete staged trees and the script bytes before accepting it.
+For the first 50% run only, [the recovery record](evidence/n50-recovery.json)
+binds the failed step to its restart. To independently count guide boxes
+inside a dev4 worker with the chip directory mounted, copy
+`audit_guides.py` there and run the following from that directory.
+
+```sh
+openroad -exit -no_splash -threads 1 -python audit_guides.py runs/wokwi guides.json
+```
+
 The density parameter changes only the initial placement target. New
 builds use `CTS_APPLY_NDR="none"` with the default 50 overflow iterations.
 The only alternate mode, `half5` as the fourth argument, is for a timing

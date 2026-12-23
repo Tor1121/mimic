@@ -1,0 +1,71 @@
+{
+  "src": "e57f70a0cd533becad3c9eda1d380e5ad992ac46",
+  "settings": {
+    "CTS_APPLY_NDR": "none",
+    "GRT_OVERFLOW_ITERS": 50
+  },
+  "initial_start": "2026-12-23T05:08:17Z",
+  "error_end": "2026-12-23T06:20:25Z",
+  "resumed": "2026-12-23T06:22:58Z",
+  "initial_exit": 1,
+  "error_log_sha256": "b74270b17e035ca36dd78ff37fc81804ec3d9f49337d28ce3c910101ec72e302",
+  "resume_step": "47-project-repairrouting",
+  "checkpoint_sha256": "ce6d9c6a665f3595202dd6898d9586be08b748d05bec72a6699a7a72cbcea5aa",
+  "inputs": 17,
+  "resolved_sha256": "e0ecf5182ede68dbea3feb0c78524c91babe524b83b726b092ad5e3f2093dc4e",
+  "adapter": {
+    "parent": "9a80fac3e0f6f6d237175e1f799455d297d6324d",
+    "layer": [
+      "guide_api.patch",
+      "e6261e74c8814de28d8df82629cfeed4ec445fe81cd3b42caf65aad54a663026",
+      "f5f943dc067213dfb4c7efbeb38d9fd7fbcd8b49"
+    ]
+  },
+  "before": "f32df2e8ff60b629c290dac5b22452e4cdab481204a151482b6d098c2740ffad",
+  "corrected": "db4df02bd41080bf057e1a1b50c8bcd065702944c6af493e6c7ca436c986fe4d",
+  "audit_sha256": "607f8da891d0f5804b914459239fe6397a25728869169554088c47c3387e9383",
+  "guide_log_sha256": "0e043330df131612cd34d95d2c2232a903c17fc2255c3502146148ae60c85e68",
+  "readback": {
+    "openroad-globalrouting": {
+      "guided": {
+        "CLOCK": 594,
+        "SIGNAL": 44835,
+        "boxes": 560488
+      },
+      "nets": 45432,
+      "sha256": "b4c5244ceb5f2c8215ecb8cfe161a51e0daeae22c30999c581aa16e4cd3ecf70",
+      "sram_interior": {
+        "net16235": 3
+      },
+      "unguided_signal_terminals": {
+        "ena": 1
+      }
+    },
+    "openroad-resizertimingpostgrt": {
+      "guided": {
+        "CLOCK": 594,
+        "SIGNAL": 45067,
+        "boxes": 558284
+      },
+      "nets": 45664,
+      "sha256": "040f007b183b4d564a8b5e9ceb5d2bf54ba4b733c846a856a4a1f0c1763af4db",
+      "sram_interior": {},
+      "unguided_signal_terminals": {
+        "ena": 1
+      }
+    },
+    "project-repairrouting/guides": {
+      "guided": {
+        "CLOCK": 594,
+        "SIGNAL": 45067,
+        "boxes": 558284
+      },
+      "nets": 45664,
+      "sha256": "040f007b183b4d564a8b5e9ceb5d2bf54ba4b733c846a856a4a1f0c1763af4db",
+      "sram_interior": {},
+      "unguided_signal_terminals": {
+        "ena": 1
+      }
+    }
+  }
+}

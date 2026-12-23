@@ -1,0 +1,13 @@
+diff --git a/verif/layout/obstacle.py b/verif/layout/obstacle.py
+index 1df3899..8dd0812 100644
+--- a/verif/layout/obstacle.py
++++ b/verif/layout/obstacle.py
+@@ -162,7 +162,7 @@ def detour(block):
+             (xs, ys) for i, c in enumerate(axis[:-1]))):
+         raise ValueError("expected a regular grid and one lower left SRAM")
+ 
+-    tech = block.getDb().getTech()
++    tech = block.getDataBase().getTech()
+     layers = {i: tech.findLayer("Metal" + str(i)) for i in (2, 3, 4)}
+ 
+     def interior(x, y, X, Y):

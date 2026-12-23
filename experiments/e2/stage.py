@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Build the dual-CRC tree. Only the layout copy receives the edge guide fix."""
+"""Build the dual-CRC tree. Only the layout copy receives the guide patches."""
 import argparse
 import hashlib
 import json
@@ -16,6 +16,10 @@ def stage(path, layout=False, command=False, reply=False, board=False, tracking=
     create(path, "e1")
     require(git(path, "write-tree", "--prefix=src/"), spec["parent"])
     layers = spec["layers"][:2 if layout else 1]
+    if layout:
+        api = json.loads((HERE / "guide_api.json").read_bytes())
+        require(layers[-1][2], api["parent"])
+        layers.append(api["layer"])
     depth = 4 if tracking else 3 if board else 2 if reply else 1 if command else 0
     for name in ("command", "reply", "board", "tracking")[:depth]:
         firmware = json.loads((HERE / (name + ".json")).read_bytes())

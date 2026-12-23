@@ -24,7 +24,7 @@ printf '%s\n' "$variant" >evidence/variant.txt
 mkdir chip
 git -C index archive "$tree" | tar -x -C chip
 git -C "$tools" archive HEAD | (mkdir chip/tt && tar -x -C chip/tt)
-cp "$here/identity.json" evidence/
+cp "$here/identity.json" "$here/guide_api.json" evidence/
 python3 -B "$lab/layout/dev4.py" adapt chip --evidence evidence
 cd chip
 ./tt/tt_tool.py --create-user-config --pdk "$pdk"
