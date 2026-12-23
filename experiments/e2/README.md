@@ -165,8 +165,12 @@ capture4 executable. IRP_JAR points to the pinned jar.
 
 ```sh
 python3 -B "$lab/later.py" "$work/tests" "$work/wire" wire --capture "$CAPTURE"
+python3 -B "$lab/later.py" "$work/tests" "$work/wire-e1" wire --capture "$CAPTURE" --circuit e1
 python3 -B "$lab/later.py" "$work/tests" "$work/infrared" infrared
 python3 -B "$lab/later.py" "$work/tests" "$work/infrared-e1" infrared --circuit e1
+for group in wire infrared; do
+    python3 -B "$lab/paired_later.py" "$work/tests" "$group" "$work/$group-e1" "$work/$group"
+done
 ```
 
 These compare the recorder logs to the archived rows byte for byte,
@@ -174,6 +178,9 @@ including the original test order where relevant. Test exit codes,
 failed node IDs and sample digests are checked separately. An identical
 failed judge is recorded as a failure. The continuous receiver replay
 and the original split-fixture order have different expected results.
+The last comparison requires distinct compiled simulators. It checks
+the delivered test files, the captured data and the assertion text
+from both runs, including lines which describe the expected values.
 
 ## Running the one-shot job
 
