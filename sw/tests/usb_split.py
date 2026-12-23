@@ -141,3 +141,37 @@ def exercise(connect, case, full, delay, ppm, registered):
         assert dev.sent(), "pending"
     assert not peer.babble and peer.turnaround, "no-reply"
     assert 2 <= min(peer.turnaround) <= max(peer.turnaround) <= (7.5 if full else 6.5), "turnaround"
+
+
+def descriptor_probe(connect, full, mask, ppm, registered):
+    """Repeat the original address-90 request. Retry a missing handshake once."""
+    request = bytes.fromhex("80 06 00 01 00 00 12 00")
+    cable = Cable(mask)
+    host = connect(cable)
+    options = {"registered_input": True} if registered else {}
+    dev = UsbDevice(host, PROGRAMS, 3 if full else 2, 48000000 if full else 24000000,
+                    addr=90, full_speed=full, **options)
+    answers = []
+
+    def script(h):
+        yield from h.idle(10)
+        for _ in range(2):
+            start = h.t
+            yield from h.send(usb.token("SETUP", 90, 0))
+            yield from h.idle(3)
+            yield from h.send(usb.data("DATA0", request))
+            answers.append((yield from h.receive()))
+            if answers[-1] == ACK:
+                break
+            yield from h.idle(round((start + 192*h.cpb - h.t)/h.cpb))
+        yield from h.idle(40)
+
+    bit = 4 if full else 16
+    peer = cable.peer = usb.Host(script, bit * (1 + ppm/1e6), bit)
+    while not peer.done:
+        host.bus.idle(32)
+    if ACK not in answers:
+        return "missed-twice"
+    if dev.request() != ("SETUP", request):
+        return "bad-delivery"
+    return "P" if len(answers) == 1 else "retry"

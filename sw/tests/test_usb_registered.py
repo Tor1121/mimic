@@ -22,3 +22,15 @@ def test_low_speed_registered_input():
 def test_default_still_exposes_the_split(full):
     with pytest.raises(AssertionError, match="out-ack"):
         exercise(connect, "out", full, 12, 0, False)
+
+
+@pytest.mark.parametrize("full", [False, True])
+def test_original_request(full):
+    from usb_split import descriptor_probe
+    assert descriptor_probe(connect, full, 12, 0, False) == "missed-twice"
+    assert descriptor_probe(connect, full, 12, 0, True) == "P"
+
+
+@pytest.mark.parametrize("full,ppm", [(True, -500), (False, 2500)])
+def test_stuff_bit_after_low_split(full, ppm):
+    exercise(connect, "out", full, 2, ppm, True)
