@@ -1,0 +1,50 @@
+    "GRT_OVERFLOW_ITERS": 50,
+    "CTS_APPLY_NDR": "half",
+2e32b18dacc107e506e8c0a086ff193c597b66b8601a5f237e764e2c0b9b2db7  runs/wokwi/45-openroad-resizertimingpostgrt/openroad-resizertimingpostgrt.log
+5e5607baf94d8a1245b1c87fa6c5ab4fbc300cadd484227c7c4c680b94a446ac  runs/wokwi/45-openroad-resizertimingpostgrt/state_out.json
+[INFO GRT-0096] Final congestion report:
+Metal2          182952        159470           87.16%             2 /  4 / 264
+Metal3          229833        239615          104.26%            18 /  0 / 28295
+Metal4          177943         72686           40.85%             1 /  3 / 203
+Total           590728        471771           79.86%            21 /  7 / 28762
+[INFO GRT-0303] Global routing runtime = 04:43:34
+[INFO RSZ-0098] No setup violations found
+[INFO RSZ-0046] Found 1151 endpoints with hold violations.
+Iteration | Resized | Buffers | Cloned Gates |   Area   |   WNS   |   TNS   | Endpoint
+    final |       0 |       0 |            0 |    +1.0% |   0.247 |   0.000 | u_core.g_sm[0].u_fifo.g_word[0].u_gate/GATE
+[WARNING RSZ-0064] Unable to repair all hold checks within margin.
+[INFO GRT-0096] Final congestion report:
+Metal2          182952        159314           87.08%             1 /  4 / 277
+Metal3          229833        238137          103.61%            24 /  0 / 27052
+Metal4          177943         70506           39.62%             1 /  2 / 176
+Total           590728        467957           79.22%            26 /  6 / 27505
+[INFO GRT-0303] Global routing runtime = 04:03:40
+u_core.u_store.u_sram (RM_IHPSG13_1P_1024x32_c2_bm_bist at 3.36, 3.78, FS): 38 supply stripes on its columns, 17 stretches of stripe over empty space
+{
+  "librelane": "3.1.0.dev4",
+  "pdk": "89d42ee6d2fd9b50b86a1aada6fee6673c3e6008",
+  "early_grid": {
+    "grid": 0,
+    "VPWR": 0,
+    "VGND": 0
+  },
+  "CTS_APPLY_NDR": "half",
+  "GRT_OVERFLOW_ITERS": 50
+}
+Accepted two pieces of one empty crossing
+Rejected box 1524 59000 1800 60000 another kind
+Rejected box 1524 68047 1800 68049 outside every macro
+Rejected box 1523 59000 1800 60000 not inside one supply stripe
+Rejected box 1524 58954 1800 60000 on a real shape
+Rejected box 1524 58955 1800 60000 on a real shape
+Rejected box missing coordinates 3 entries in the feedback file, 2 of them read
+Accepted the inner box touching the top and right edges
+Rejected left
+Rejected bottom
+Rejected right
+Rejected top
+Rejected outside
+Rejected Metal4
+Rejected M4
+Rejected incomplete count
+Rejected empty report

@@ -1,0 +1,25 @@
+LibreLane 3.1.0.dev4, CTS_APPLY_NDR half, GRT_OVERFLOW_ITERS 50
+exit 1
+66b5747618e020256f2f8c61fc4e93ae57a8df836d840e2d826bdebb8cf43afb  flow.log
+d7a9590d5bfef0030349955faaa309ebb235ad24d6910b084ac23eaf59e47031  runs/wokwi/46-openroad-stamidpnr-3/state_out.json
+d7a9590d5bfef0030349955faaa309ebb235ad24d6910b084ac23eaf59e47031  runs/wokwi/47-project-repairrouting/state_in.json
+d7a9590d5bfef0030349955faaa309ebb235ad24d6910b084ac23eaf59e47031  runs/wokwi/47-project-repairrouting/guides/state_in.json
+e630a4cb521fb6951eb4e2a3f12aacfb5949435eb8fc758b535d20a3955c67f8  runs/wokwi/47-project-repairrouting/guides/mimic-avoidsram.log
+9da3023ce52425440c76007128e79e48a0826af9dc2309d220415d3052b40065  verif/layout/obstacle.py
+  File "/workspace/ds-dev4-first/verif/layout/obstacle.py", line 173, in main
+    detour(reader.block)
+    ~~~~~~^^^^^^^^^^^^^^
+  File "/workspace/ds-dev4-first/verif/layout/obstacle.py", line 118, in detour
+    tech = block.getDb().getTech()
+           ^^^^^^^^^^^
+AttributeError: 'dbBlock' object has no attribute 'getDb'. Did you mean: 'getDft'?
+json_h  03c57e89715fe9ea2cf5d510b1262553f64b2ec06f4e703cc99c8ec0138c5387
+nl  0c61221163119117579b95a29bed19344524f396efe4d83f715568af6f0886ab
+sdf nom_fast_1p32V_m40C 590e6c123da3db0613c8179602d67ee1182d8638998a074dbb869f9ac2b544a8
+sdf nom_slow_1p08V_125C cfcd893c84bb8db2e1015caaad14b674f021b848978e99bc68c7ce9b2328b81c
+sdf nom_typ_1p20V_25C 8bc590d573656d2c64a4c7eaa13195e1acef2e89e6e6665b42729b6330ba3706
+odb  6e38d72ca9c2bf55d483d01124638fdbb121cf7eb3f348cd57a467b57ac3fe72
+def  7c1a93338a160cad3dea84c8acde7658c2026952e23c322d6eb54b469df1373f
+sdc  781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6
+pnl  258e1b6d5c1fc3a46a6922791f999ebc89fb2cafce59159cf581aa1c6b82a4e5
+vh  d12584ed0b8d9e34efc680688541cc02890ddba7c287ffe3c8b786a105c4b9f8

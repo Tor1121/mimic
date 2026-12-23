@@ -441,3 +441,29 @@ the control. Evaluate setup, hold and clock skew after detailed
 routing on otherwise matched layouts. If timing worsens, report it
 and try the default half rule with five overflow iterations. Keep
 every other setting and check unchanged.
+
+### 09:43–09:44 · dev4 pilot failed at step 47
+
+Clock settings remained `half` and 50. The two global routes inside
+[step 45](../experiments/double_store/results/dev4-step45.txt)
+took 4:43:34 and 4:03:40. The hold repair estimate ended at
++0.247 ns against a +0.250 ns margin and reported
+`[WARNING RSZ-0064] Unable to repair all hold checks within margin.`
+The last global route had 27,505 overflow units. The supply and
+marker controls passed again. There is no final timing result.
+
+At 09:44:15 the original process exited 1 in `Project.RepairRouting`.
+The `Mimic.AvoidSRAM` substep stopped at
+`verif/layout/obstacle.py:118` on `block.getDb().getTech()`.
+
+```text
+AttributeError: 'dbBlock' object has no attribute 'getDb'. Did you mean: 'getDft'?
+```
+
+[Trace and digests](../experiments/double_store/results/dev4-step47-failure.txt)
+include the original log, the last completed state and the inputs to
+both failed steps. The three state digests match. The failure was
+reported before any new run. The process outlived the session change.
+It stopped before detailed routing or extraction, so the final
+violation count, overlap audit, timing, IR, final grid, LVS, DRC and
+precheck are unavailable on this attempt. Original files retained.
