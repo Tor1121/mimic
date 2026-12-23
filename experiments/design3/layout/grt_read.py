@@ -151,6 +151,10 @@ def repair_calls(path, profile):
 
 def read_step(folder, profile, *, archived=False):
     cfg = load(folder/"config.json")
+    if profile=="signal-m1":
+        require(all(cfg[k]==v for k,v in grt_profile.FLOOR.items())
+                and cfg["RT_MAX_LAYER"]=="Metal4" and cfg["RT_CLOCK_MAX_LAYER"] is None,
+                "Incorrect signal or clock range")
     require(cfg["GRT_OVERFLOW_ITERS"]==(grt_profile.DEFAULTS|grt_profile.OPTIONS[profile])["GRT_OVERFLOW_ITERS"],
             "Different iteration cap")
     log = folder/"openroad-globalrouting.log"

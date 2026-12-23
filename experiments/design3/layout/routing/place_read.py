@@ -44,7 +44,45 @@ def measured_grid(f,frame):
     return inspect(f)
 
 
+def router_feedback(log):
+    commands=[s for s in log.splitlines() if s.startswith("+ global_placement ")]
+    if len(commands)!=1:
+        raise ValueError("Need exactly one placement command")
+    cmd=commands[0]
+    if cmd.endswith(" -routability_use_grt") and "-initial_place_max_fanout" not in cmd:
+        return True
+    if cmd.endswith(" -skip_initial_place") and "Mimic placed 31552 movable seeds with one fixed SRAM" in log:
+        return False
+    if "-routability_use_grt" not in cmd and cmd.endswith(
+            (" -initial_place_max_fanout 150"," -initial_place_max_fanout 257")):
+        return False
+    raise ValueError("Unknown placement diagnostic")
+
+
+def continuation(folder):
+    """Project the three completed placement outputs on the original E1 grid."""
+    frame=json.loads((HERE/"e1-49-ndr-none-cuts.json").read_bytes())
+    history=json.loads((HERE/"e1-49-cut-history.json").read_bytes())["positions"]
+    changes={}
+    for name in ("detailedplacement","cts","resizertimingpostcts"):
+        step,=folder.glob("*-openroad-"+name)
+        path=Path(json.loads((step/"state_out.json").read_bytes())["odb"])
+        actual,=step.glob("*.odb")
+        if path!=actual.resolve():
+            raise ValueError("Different placement step input")
+        row=inspect(path,frame)
+        print(name,totals(history[name],frame),totals(row,frame),flush=True)
+        changes[name]={k:row[k] for k in history[name]}
+    with (HERE/"positions.json").open("x") as f:
+        print(json.dumps(changes,separators=(",",":")),file=f)
+
+
 if __name__=="__main__":
+    if len(sys.argv)==2 and sys.argv[1]=="--after-clocks":
+        continuation(HERE.parent/"ordinary")
+        sys.exit(0)
+    if len(sys.argv)!=1:
+        raise ValueError("Expected just the placement, or --after-clocks")
     frame=json.loads((HERE/"e1-49-ndr-none-cuts.json").read_bytes())
     history=json.loads((HERE/"e1-49-cut-history.json").read_bytes())
     if history["frame_sha256"]!=frame["odb_sha256"]:
@@ -55,7 +93,8 @@ if __name__=="__main__":
     state=json.loads((directory/"state_out.json").read_bytes())
     if Path(state["odb"])!=f:
         raise ValueError("Different GPL database")
-    if directory.name.endswith("-mimic-routerplacement"):
+    if directory.name.endswith("-mimic-routerplacement") and router_feedback(
+            (directory/"mimic-routerplacement.log").read_text()):
         row=measured_grid(f,frame)
     else:
         row=inspect(f,frame)

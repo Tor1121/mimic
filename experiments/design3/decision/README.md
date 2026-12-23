@@ -94,3 +94,23 @@ python3 -B board.py "$out/readings.html"
 cmp "$out/readings.html" ../measured/readings.html
 python3 -B browser.py --html "$out/readings.html" --chromium /usr/bin/chromium
 ```
+
+### While the first dev4 placement is running
+
+The [interim sheet](progress.py) reads the same six archived
+reference layouts and the complete measurement ledger. It
+also verifies the [local routing measurements](../layout/routing)
+at 49%. It has no submission mode. It neither creates a
+certificate nor fills absent values from an earlier flow.
+
+```sh
+python3 -B progress.py review.pdf --as-of 2026-12-23
+```
+
+Add `--work "$work"` for extracted timing from that local
+placement. With `--probe` the reader accepts only the first
+detailed route, before repair. The page never compares
+different stages. It uses the raw temporary reports if saved,
+and validates the same clock settings as the comparison
+reader. Generate the decision page from certificates once a
+circuit has three qualifying placements.

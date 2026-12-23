@@ -96,8 +96,33 @@ def probe_metrics(folder):
                 setup_ns=limits["setup_ns"]["value"], hold_ns=limits["hold_ns"]["value"])
 
 
-def read(work, name, *, finished=False, probe=False):
+def with_reports(project):
+    """Join the probe's optional raw local copy back to its own retained metrics."""
+    post=project.parent
+    copy=post.with_name(post.name+".probe")
+    steps=sorted(p for p in copy.glob("[0-9]*-*") if p.is_dir())
+    names=[p.name.split("-",1)[1] for p in steps]
+    require(names==["openroad-detailedrouting","odb-removeroutingobstructions",
+                    "openroad-checkantennas","odb-reportdisconnectedpins","odb-reportwirelength",
+                    "openroad-fillinsertion","odb-cellfrequencytables","openroad-rcx",
+                    "openroad-stapostpnr"],"Unexpected provisional stages")
+    prev=project/"guides"
+    for n,step in enumerate(steps,1):
+        require(step.name.startswith(f"{n:02}-"),"Wrong step number")
+        grt_read.handover(prev/"state_out.json",step/"state_in.json")
+        prev=step
+    require(load(prev/"state_out.json")["metrics"]==load(project/"trial-metrics.json"),
+            "Different provisional metrics")
+    data=probe_metrics(project)
+    sta=clock_compare.read_sta(copy)
+    for key in ("corners","drc","limiting","setup_ns","hold_ns"):
+        require(sta[key]==data[key],"Probe differs at "+key)
+    return data|sta
+
+
+def read(work, name, *, finished=False, probe=False, reports=False):
     require(not (finished and probe),"A routing probe is never a finished layout")
+    require(not reports or probe,"Use --probe for the temporary reports")
     chip=work/"chip"
     placement=grt_read.local(work,[name])
     run=chip/"runs"/name
@@ -118,8 +143,9 @@ def read(work, name, *, finished=False, probe=False):
     if probe:
         guides=through/"guides"
         grt_read.handover(through/"state_in.json",guides/"state_in.json")
+        measure=with_reports if reports else probe_metrics
         return dict(**record,probe_inputs_sha256=grt_read.state(guides/"state_out.json"),
-                    **probe_metrics(through))
+                    **measure(through))
     routed=grt_read.step(post,"detailedrouting")
     require((routed/"state_out.json").is_file() and (routed/"runtime.txt").is_file(),"No detailed route")
     sta=clock_compare.read_sta(post)
@@ -137,14 +163,16 @@ if __name__=="__main__":
     mode=p.add_mutually_exclusive_group()
     mode.add_argument("--finished",action="store_true",help="Also check completed local physical steps")
     mode.add_argument("--probe",action="store_true",help="Only the first detailed route before repairs")
+    p.add_argument("--reports",action="store_true",help="Validate the raw local copy saved by probe_reports.py")
     a=p.parse_args()
-    trial=read(a.work,a.name,finished=a.finished,probe=a.probe)
-    scope=("Local provisional detailed route before repairs, metrics only, no qualification" if a.probe
+    trial=read(a.work,a.name,finished=a.finished,probe=a.probe,reports=a.reports)
+    scope=("Local provisional detailed route before repairs, raw reports, no qualification" if a.reports
+           else "Local provisional detailed route before repairs, metrics only, no qualification" if a.probe
            else "Local post-route measurement, no hosted qualification")
     result=dict(scope=scope,
                 trial=clock_compare.public(trial))
     if a.default:
-        reference=read(a.work,"original",finished=a.finished,probe=a.probe)
+        reference=read(a.work,"original",finished=a.finished,probe=a.probe,reports=a.reports)
         result.update(reference=clock_compare.public(reference),
                       comparison=clock_compare.compare(reference,trial))
     print(json.dumps(result,indent=2,allow_nan=False))

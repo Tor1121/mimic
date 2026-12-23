@@ -7419,3 +7419,356 @@ a stop before a final table and three malformed logs.
   99 verification and 73 selection tests passed. Actionlint
   passed. The routing pilot is still running on the hosted
   runner.
+
+#### 10:00 UTC · Which router should be the fallback at 49%?
+
+1. Continue ordinary spacing and the true default with full
+   timing and signoff work first. The push `782452a` kept
+   both jobs running and triggered no new layout. The one
+   draft now names the archived power checks separately.
+2. Extend the existing local ten-iteration measurement just
+   through timing repair. Its first global route had the lowest
+   Metal3 overflow and no cell eight tracks short. The most
+   crowded cells of the ordinary route moved during repair.
+   Check the same point for ten before spending a hosted job.
+   This reuses its actual complete global-route state and
+   matches both antenna steps, diodes and the timing resizer.
+   Cost two calls inside the resizer, on spare CPU at reduced
+   priority. It cannot qualify a layout or give extracted skew.
+3. Hold the five-iteration run at its current boundary. It
+   already needs 3,681 more Metal3 tracks in overflowing edges
+   than ten and has 1,485 cells short by at least eight tracks.
+   No new density, hardware, track budget, or check setting.
+
+#### 10:04 UTC · Change the start of placement, still at 49%
+
+The ten-iteration timing repair is active at low priority.
+The first placement puts the 2,048 instruction latches on
+the right. In the pre-placement DEF the two largest nets
+are reset and clock. The next four are bit zero of the four
+program counters with 219 to 226 terminals. Then come all 16
+shared instruction inputs with 152 to 164. There is a gap down
+to 134. The initial conjugate-gradient solver uses a 200-pin
+cutoff and skips at equality. This suggests two distinct tests
+of the initial conditions. Keep both timing and routability
+feedback, all 31,587 nets in the design and the rest of the
+flow intact.
+
+1. Use 150 for the first solve only. This removes the pull
+   between the banks from the shared inputs during that solve.
+2. If needed, include each machine's busiest program-counter
+   net instead by moving the cutoff to 257. Only reset and
+   clock will be above the limit.
+3. Judge both by crossings before clock synthesis. Seek a
+   reduction in both the peak and the sum above 1,100 at the
+   original 238 coordinates. Charge one placement step each.
+   A promising result would still need global and detailed
+   routing and every check. Keep priority for the original
+   clock measurements. No other hosted job or density.
+
+#### 10:08 UTC · Preserve the first route's signed clock pairs
+
+* The ten-iteration continuation started at 10:01 UTC. Its
+  starting receipt matched the earlier one byte for byte.
+  It passed the first antenna check and entered the repair
+  of antennas. The original probes retain just a summary,
+  so a separate [local reader](../experiments/design3/layout/probe_reports.py)
+  now waits for the temporary snapshot of the ordinary
+  first detailed route, without editing the run or keeping
+  its directory open. It saves state and text reports only.
+  The attempt started at 10:07:49. No provisional timing yet.
+* Queried all nine original class names and the snapshot
+  order inside dev4. Added checks for the state chain,
+  all three corner reports, and identity to the metrics
+  used by the repair. A broken join, different metrics,
+  missing report or altered skew must fail. All 56 focused
+  checks passed. These extra reads never supply a final
+  timing result.
+* Counted the pins on the actual pre-placement DEF. The
+  sixteen shared inputs each drive the corresponding 128
+  instruction latch D pins. Ran the first solve at 150 from
+  10:04:58. The solver had the same 31,552 movable cells
+  starting at the centre and a different first residual,
+  0.00371459 against 0.00368234. Verified the second command
+  at 257 without running the placement yet.
+
+#### 10:13 UTC · First reduction in both measures at 49%
+
+* The 150-pin placement finished at 10:11:33. The separate
+  placement reader initially reported `AttributeError: 'NoneType'
+  object has no attribute 'getGridX'`. It had treated the
+  name of the diagnostic step as proof the step invoked the
+  router. Reported the exact error before the second trial.
+  Use the one actual command line to distinguish the router
+  trial from both initial solvers and reject mixed commands.
+  Read the same output against the reference grid and verified
+  the two DEF and ODB hashes. No repeated placement.
+* [The 150-pin result](../experiments/design3/layout/routing/e1-49-init150.json)
+  was 393.816 s wall, 288.428 CPU, 36,198 cells and 516,594
+  µm² excluding the SRAM. The peak was 1,314 at 590.4 µm
+  instead of 1,417. Sum above the ideal 1,100 fell 48.8%
+  from 15,036 to 7,699 even though all crossings rose 1.0%.
+  Machine 2's instructions moved near the centre. Started
+  257 at 10:12 UTC. All 64 focused tests passed.
+* Next, measure the best of these two directly through its
+  first global route with ordinary clock spacing. Break ties
+  by the sum of excess, then total crossings. Use the exact
+  placement output with all intermediate steps through clock
+  synthesis and post-clock repair. Compare Metal3, total
+  overflow and time. Cost one global route at reduced
+  priority, no new hosted job or density.
+
+#### 10:18 UTC · Include all four program counters in the first solve
+
+The [257-pin log](../experiments/design3/layout/routing/e1-49-init257.log.gz)
+uses just one extra argument to global placement. The step
+took 381.768 s, 286.879 CPU, 36,192 cells and 516,554 µm² of
+standard cells. It improved every crossing measure against
+both the 150 result and the control. Peak fell from 1,417 to
+1,270. Only 60 cuts were above 1,100. The sum of excess fell
+57.2% to 6,442 and total crossings fell 0.3% to 214,448.
+The DEF now puts the instruction banks of machines 0 and
+2 in the middle and right, with machines 1 and 3 on the
+right. Verified both against the original input database.
+
+At 10:18:36 started the [local route measurement](../experiments/design3/layout/routing/initial_route.sh)
+for 257 only. The grid checker passed after the header step.
+The original trials sharing a single placement are still the
+exclusive source for the clock comparison.
+
+#### 10:24 UTC · Review the one pilot without assuming an outcome
+
+* All 733 layout checks, 99 verification checks, 73 decision
+  checks and actionlint passed. The 257-pin continuation
+  reached clock synthesis. The ten-iteration variant reached
+  the resizer after both antenna steps.
+* Made an [interim working page](../experiments/design3/decision/progress.py)
+  showing the two pinned references, observed and inferred
+  Pico rows, local E1 routing times and separate blanks for
+  results that still require extraction. It can display
+  one stage of extracted timing at a time. The separate
+  qualification command remains unchanged.
+* The CAD Python environment lacks ReportLab. System Python
+  has version 4.3.1. Its first render rejected the Unicode
+  minus sign in the temperature because the font lacks it.
+  Used the same signed temperature notation as the decision
+  page. Checked the rendered A3 page and extracted the text.
+  It has one page, a blank author, 12 historical timing and
+  repair rows, the measured Pico totals and no selection.
+
+#### 10:34 UTC · Where the time went on the first main comparison
+
+* The [first ordinary reference](../experiments/design3/layout/routing/#does-a-quick-first-route-suffice-on-main)
+  ended with `gave up after 335 minutes`, despite the green
+  wrapper. Informed the user. Checked the 20,784,551-byte
+  archive by digest. The first global route took 258 s,
+  overflow 6,319 on Metal3 and 6,551 overall. Iteration
+  52 left five shorts. Seven complete stubborn iterations
+  and an eighth still working at 80% cost at least 198
+  minutes together. No final timing. This was another
+  circuit at a different start with no post-global-route
+  resizer. No change to that branch.
+* The local E1 ordinary route completed iteration 4 in
+  30 min 57 s, down from 14,080 to 8,241 markers. It left
+  6,111 shorts and 2,130 spacing markers. Their metal-layer
+  counts were 5,756 on Metal2, 2,117 on Metal3, 365 on
+  Metal4 and three on Via2. Only in-progress routing.
+* The version pins are in the two LibreLane
+  `nix/openroad.nix` files. The initial search under the
+  dependency repository returned two 404s. Confirmed dev4's
+  `dcf36133` with its guide patch for local nets. Read
+  [the detailed router](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/drt/src/dr/FlexDR.cpp#L1101-L1162).
+  Stubborn tiles can test nine cost pairs for each expanded
+  box. A small number of markers does not bound runtime.
+  No tool, option or check changed.
+* The [257-pin placements](../experiments/design3/layout/routing/e1-49-init257-cuts.json)
+  still reduced excess by 45.6% at the input to routing.
+  The peak fell by only 3.4%, 1,502 to 1,451. Compared all
+  238 counts after placement, clock synthesis and hold repair.
+  The separate reader repeated the three measurements on the
+  same input files byte for byte. All 12 focused checks passed.
+
+#### 10:40 UTC · Ranked next steps for the six-hour limit
+
+1. Finish the ordinary and default comparisons unchanged.
+   Their initial clocks and source netlists are controlled.
+   Read the 257-pin route before drawing a conclusion about
+   the first solver. The five-iteration main trial also
+   ended with `gave up after 335 minutes`. Verified artifact
+   17652779461. The last 55 markers were 25 shorts and 30
+   spacing markers. The first global route took 1,231 s
+   with 6,653 Metal3 and 6,800 total overflow.
+2. If the 257-pin placement still has more than 10,000
+   overflow on Metal3, try a different way to supply the
+   horizontal wires. The dev4 technology LEF defines Metal1
+   as a horizontal routing layer with 1,691 tracks. The
+   original settings reserve it for cell connections and
+   power. The SRAM LEF obstructs the entire macro there.
+   Test the unused gaps between cell obstructions and rails
+   on the original ordinary route's input state, same 49%.
+   Only signal routing may start on Metal1. Keep the clock
+   range at Metal2 through Metal4, same 30% reserve, all
+   obstructions, actual power stripes and checks. Cost one
+   local global route. This estimates demand only. Risks
+   include pin access, antenna, rail spacing, min-area,
+   density and additional RC. A clean table alone would
+   not suffice for any selection.
+3. Do not retry the five-iteration case as a full layout.
+   The public reference stopped during the same phase
+   which is consuming time here. Retain the 60-iteration
+   detailed route and the original antenna budget. Inspect
+   actual violations before changing how they are repaired.
+
+#### 10:47 UTC · The new placement helped, but congestion remains
+
+* The 257-pin trial at 49% finished global routing at
+  10:46:42. The post-placement continuation took 28 min
+  7 s at low priority. The [router](../experiments/design3/layout/routing/e1-49-init257-route.json)
+  took 817 s in an 824.142 s step, with 588.580 s CPU.
+  Metal3 overflow fell 36.0% to 20,070, combined overflow
+  to 21,002. Estimated wire decreased 21,693 µm to
+  5,209,999 µm. It still reported `[GRT-0115] Global routing
+  finished with congestion. Check the congestion regions in
+  the DRC Viewer.` This is a warning. The step returned zero.
+  Reported it before the next diagnostic.
+* The continuation reader verified all 11 handovers, the
+  resolved settings, clock command, input, step log and the
+  pre-route pin counts. The 10,000 threshold for testing
+  extra tracks was exceeded. On the original ordinary input
+  the new diagnostic began at 10:46:53. A configuration
+  query had first used the old name `FP_PDN_RAIL_LAYER`.
+  The actual field `PDN_RAIL_LAYER` remains Metal1.
+  The full macro outline is obstructed on Metal1. The
+  default 30% adjustment leaves 37,612 global resources
+  there. The clocks still start at Metal2.
+* The ten-iteration reference on main also ended with
+  `gave up after 335 minutes`. Reopened artifact 17653662555,
+  checked its hash and retained the exact excerpt. The last
+  complete count was 16. At 90% of iteration 43 the log
+  reported 12. The main timing stays unknown. Reported
+  all three timeouts and tested the three archive reads.
+
+#### 10:55 UTC · Measure the full clock rule on exactly the same cells
+
+* The [local default](../experiments/design3/layout/routing/e1-49-original.json)
+  reached the end of its first global route at 10:50:46 after
+  14,379 s of routing, 14,386.290 s for the step and 14,209.150
+  CPU seconds. The end of the [flow excerpt](../experiments/design3/layout/routing/e1-49-original-tail.log.gz)
+  is 58 min 14 s past the first visible cost reduction after
+  the 1,000-message limit. At least 1,006 starts in 22 sequences.
+  The warning was `[GRT-0115] Global routing finished with congestion. Check the congestion regions in the DRC Viewer.`
+  The step returned zero. Its parsed layer totals, net count,
+  wire length, cost reductions and visible iteration sequence
+  all agreed with the hosted default.
+* The [four local trials](../experiments/design3/layout/routing#first-global-route)
+  show a 36.1-fold reduction in time and 768 less Metal3
+  overflow with ordinary spacing at the cost of 520,653 µm
+  of estimated wire. All 91 default rule assignments survived
+  the 57 cost reductions. Rebuilt and tested all four
+  congestion maps, the second ordinary map after resizing,
+  238 cuts, and the tree counts at two screen widths.
+* Started the default continuation at 10:50:52. The first
+  antenna repair went from 127 violations through 122, 21,
+  one and one to zero. It used 144 diodes and 28 jumpers.
+  The ordinary and ten-iteration runs used 61 diodes and 21
+  jumpers, and 108 diodes and 24 jumpers respectively. Both
+  reached zero. These are the global routing repairs only.
+  At 10:53:27 the default started the timing resizer, which
+  calls the router again. Gave that process the earlier
+  router's CPU. Continued the other two runs. Reversibly
+  compressed 37 inactive files and verified each expansion.
+
+#### 10:58 UTC · Rank one more way to use the 49% floor
+
+1. **Start with connected logic together.** Keep the two
+   clock trials as the first priority. Try an independent
+   starting placement at 49% while they run. The judge would
+   see the same E1 circuit, with a better chance of finishing
+   the clean layout within the available time. Cost one
+   graph partition and one timing and routability driven
+   placement. Group the existing movable cells by connectivity
+   and area. Order the groups to reduce the number of nets
+   across the busiest vertical cut. The pads and SRAM are on
+   the left. Give the placer starting coordinates only. Keep
+   all cells movable, all nets, both placement feedback loops,
+   the normal density and the 30% reserve. Risk longer wires
+   to shared control logic or no lasting change. Measure the
+   same 238 cuts. Only continue if the peak and total excess
+   both beat 257, which had 1,270 and 6,442.
+2. **Keep the cheaper starting hint.** The 257-pin solve needs
+   one Tcl option and no grouping. Prefer it if a different
+   start does not pay for itself. The Metal1 diagnostic can
+   measure extra routing resources on either placement, but
+   first test it in isolation on the original one.
+
+A scratch trace over all 31,587 signal and clock nets at the
+input to placement found 1,236 named machine 0 register outputs
+and 1,187 each for the other three. Treating the drivers as
+belonging to that machine and propagating ownership until the
+next register left many gates shared. A rough assignment from
+both directions still needed 1,333 nets between the first two
+groups and the rest. No placement used those labels. The
+[partitioner](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/par/src/TritonPart.cpp#L220-L269)
+is present in the pinned image. Two optional commands for
+writing partitions were absent. The ordinary hypergraph command
+already writes a file. The [placer](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/gpl/src/initialPlace.cpp#L158-L167)
+can start at the supplied positions.
+
+The ordinary detailed route completed iteration 5 at 10:57
+after 30 min 7 s. It left 4,473 short and 1,627 spacing markers,
+down to 6,100 total. The first six iterations cost 14,550 s
+wall and 38,455 s CPU. No RC extraction yet. The probe's
+directories are private to the container. Read the live log
+there and retained the exact flow excerpt through the start
+of iteration 6.
+
+#### 11:05 UTC · A second horizontal layer for short signals
+
+* On the original ordinary input the [Metal1 route](../experiments/design3/layout/routing/e1-49-signal-floor.json)
+  took 1,048 s in a 1,057.296 s step and used 633.190 s of CPU.
+  Compared with ordinary spacing, Metal3 overflow fell from
+  31,341 to 8,202 and total overflow from 32,291 to 10,499.
+  Metal1 itself reported 1,943. The route still warned
+  `[GRT-0115] Global routing finished with congestion. Check the congestion regions in the DRC Viewer.`
+  No failed step. Reported this warning and the new risk.
+  Re-read the identical incoming state, resolved settings,
+  SRAM obstruction, grid count and raw log. No STA yet.
+* In the separate grouping test, the partitioner read 31,552
+  vertices at 10:59:11 with 266,137 sites and 31,475 nets
+  between two or more cells. `[WARNING PAR-0003] Timing-driven mode is not supported! Disabling timing aware.`
+  applies to the **standalone graph partitioner**. It takes
+  only edges and areas and has no timing input. The actual
+  placement includes its original timing feedback. Two
+  scratch inspections assumed a script argument was a full
+  path and looked one directory too high. Repeated both at
+  the correct paths. The first 24 focused checks and 53 more
+  profile and clock checks passed. Gave the ten-iteration
+  resizer access to the CPU the Metal1 router released.
+* **Next at 49%.** Check whether allowing Metal1 during
+  placement changes the result. This costs one placement.
+  A changed placement needs its own first global route before
+  the 8,202 figure can guide any choice. If placement is
+  unchanged, favour the same settings for the next complete
+  pilot unless the new grouping shows fewer required
+  crossings. DRT still has to compete with cell pins on
+  Metal1. Keep the original 60 iterations and every check.
+  Neither clock trial nor any other density changes.
+
+#### 11:10 UTC · Check the three sets of settings independently
+
+* At 11:06:00 started `place.sh` with `signal-m1`.
+  The 50-iteration default, the two short global routing caps
+  and ordinary spacing still use Metal2 through Metal4.
+  The new signal setting has its own name in the build and
+  in the route reader. It keeps the clock minimum at Metal2
+  and the upper limit at Metal4. The archived raw first
+  route is unchanged. Only the two added settings and the
+  profile name differ in the reread. Real checks on this
+  trial await a full build.
+* The new test first looked for the incoming checksum inside
+  the route table instead of at the top level. It also
+  expected an extra colon in the lower layer message.
+  Fixed both against the untouched evidence. All 751 layout,
+  99 verification and 73 decision tests passed. Actionlint
+  passed. The hosted ordinary pilot was still in the build
+  step. No new hosted layout or other density launched.

@@ -12,6 +12,20 @@ is under test. These local measurements cannot qualify a placement.
 | [none](e1-49-ndr-none.json) | 50 | 6 min 38 s | 402.432 s | 456.918 s | 31,341 | 32,291 |
 | [half](e1-49-iters5.json) | 5 | 11 min 6 s | 671.164 s | 537.040 s | 34,688 | 35,210 |
 | [half](e1-49-iters10.json) | 10 | 32 min 32 s | 1,957.032 s | 1,601.519 s | 31,007 | 31,384 |
+| [half · default](e1-49-original.json) | 50 | 3 h 59 min 39 s | 14,386.290 s | 14,209.150 s | 32,109 | 32,453 |
+
+The [default local route](e1-49-original.log.gz) took 36.1 times
+as long as ordinary spacing on the same placement. CPU time for
+the whole step was 31.1 times as high. Both ran on shared CPUs.
+Ordinary spacing reduced Metal3 overflow by 768 and total
+overflow by 162. Estimated wire **increased** by 520,653 µm,
+or 11.1%, from 4,711,039 µm. The default reproduced the
+hosted default's layer tables, 43,889 routed nets, wire length,
+visible iteration sequence and ordered list of 57 warnings.
+Only router time differed in the readback, 14,379 s locally
+and 10,607 s hosted. The [local tail](e1-49-original-tail.log.gz)
+shows 58 min 14 s from the first clock reduction after the
+message limit through the final congestion warning.
 
 The [router log](e1-49-ndr-none.log.gz) shows one sequence with
 no spacing relaxations. It routed 43,889 nets over 5,231,692 µm.
@@ -26,7 +40,7 @@ Metal3 overflow. The [10-iteration trial](e1-49-iters10.log.gz)
 ran 25 sequences of nine iterations and one of ten. It took
 25 min 54 s longer in the router than ordinary spacing, with 334
 less Metal3 overflow and 675,072 µm less estimated wire. It
-has the lowest Metal3 overflow of these three. Ordinary spacing
+has the lowest Metal3 overflow of these four. Ordinary spacing
 has the smallest CPU cost and is first for the whole flow.
 
 The shorter caps and the default ran concurrently
@@ -88,7 +102,7 @@ python3 -B ../connections.py "$work/chip/runs/ndr-none-post"
 
 ## Inside the first detailed route
 
-The ordinary [local log excerpt](e1-49-ndr-none-probe3.log.gz)
+The ordinary [local log excerpt](e1-49-ndr-none-probe5.log.gz)
 is from the first invocation of the repair probe. The first
 three steps in the [router strategy](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/drt/src/dr/FlexDR.cpp#L1570-L1581)
 request a full rip-up. Iteration 3 starts targeted repairs.
@@ -102,6 +116,8 @@ check and can have a different number.
 | 1 | 42 min 01 s | 1 h 59 min 37 s | 29,730 | 8,690 | 794 | 39,214 |
 | 2 | 42 min 57 s | 2 h 01 min 58 s | 27,625 | 8,203 | 830 | 36,658 |
 | 3 | 47 min 33 s | 2 h 00 min 47 s | 10,089 | 3,453 | 538 | 14,080 |
+| 4 | 30 min 57 s | 1 h 11 min 33 s | 5,756 | 2,117 | 368 | 8,241 |
+| 5 | 30 min 07 s | 1 h 02 min 37 s | 4,418 | 1,448 | 234 | 6,100 |
 
 The [reader](iterations.py) sums each table twice, by category
 and by layer. It keeps the probe, the final detailed route and
@@ -110,7 +126,7 @@ without guessing its count or its duration. Even an iteration
 with zero markers cannot certify the layout.
 
 ```sh
-python3 -B iterations.py e1-49-ndr-none-probe3.log.gz --all
+python3 -B iterations.py e1-49-ndr-none-probe5.log.gz --all
 python3 -B iterations.py "$work/chip/runs/ndr-none-post.log"
 ```
 
@@ -183,11 +199,13 @@ DEF to find which rules were actually kept.
 | [none](e1-49-ndr-none-rules.json) | 50 | 0 | 0 | 0 |
 | [half](e1-49-iters5-rules.json) | 5 | 91 | 56 | 91 |
 | [half](e1-49-iters10-rules.json) | 10 | 91 | 56 | 91 |
+| [half · default](e1-49-original-rules.json) | 50 | 91 | 57 | 91 |
 
 All 56 nets in each warning list still carried the same rule at
 the output of the first global route. The two lists share 55
 nets. The last difference is between the SM1 FIFO clocks for
-words 1 and 2. The assignment by itself
+words 1 and 2. The default warning list is the union of both.
+It kept all 57 affected assignments too. The assignment by itself
 cannot establish the spacing achieved during detailed routing.
 
 ## Where is congestion concentrated?
@@ -203,6 +221,7 @@ exploration aid. The acceptance tests still apply to the whole die.
 | [none](e1-49-ndr-none-metal3.json.gz) | 50 | 10,300 | 63 | 18 | 17 | 31,340 |
 | [half](e1-49-iters5-metal3.json.gz) | 5 | 7,921 | 1,485 | 694 | 17 | 34,688 |
 | [half](e1-49-iters10-metal3.json.gz) | 10 | 12,009 | 0 | 0 | 7 | 31,007 |
+| [half · default](e1-49-original-metal3.json.gz) | 50 | 11,894 | 3 | 0 | 8 | 32,109 |
 
 The ten-iteration run spreads the excess across the largest
 number of cells. Its peak is seven tracks. The router's
@@ -470,4 +489,231 @@ bash place.sh "$work" later
 cd "$work/chip"
 python3 -B "$out/measure/router_place.py" "$out"
 openroad -no_init -no_splash -exit -python "$out/measure/place_read.py"
+```
+
+### Which wires pull the four instruction banks together?
+
+In E1 the first placement sends all 2,048 latch origins to
+the last 265 µm on the right. The initial solver has a
+[default cutoff of 200](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/gpl/include/gpl/Replace.h#L52).
+It [skips nets with at least that many pins](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/gpl/src/initialPlace.cpp#L288-L303)
+when it forms the equations for initial locations. All the
+nets still take part in placement and routing afterwards.
+
+The [initial DEF counts](e1-49-initial-banks.json) isolate
+two choices. Each of 16 shared nets reaches the 128 instruction
+latch inputs for one bit position. Each has 152–164 terminals
+in total. The least significant bit of each of the four
+program counters has 219–226 terminals. Only the clock and
+reset have more. Vary the cutoff while keeping the original
+design, target of 49%, timing feedback, routability feedback
+and entire set of 31,587 nets. The same 31,552 movable cells
+start at the core centre.
+
+| Initial cutoff · dev4 | Shared inputs in first solve | PC bit 0 in first solve | Peak | Peak x (µm) | Cuts above 1,100 | Sum of excess | All crossings |
+| ---: | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| [200](e1-49-place-base.json) | Yes | No | 1,417 | 568.8 | 103 | 15,036 | 215,125 |
+| [150](e1-49-init150.json) | No | No | 1,314 | 590.4 | 74 | 7,699 | 217,356 |
+| [257](e1-49-init257.json) | Yes | Yes | 1,270 | 612.0 | 60 | 6,442 | 214,448 |
+
+At [150](e1-49-init150.log.gz), machine 2's instruction latches
+move from x = 1,499–1,709 µm to 867–1,103 µm. The sum of
+excess drops 48.8% and total crossings increase 1.0%. This is
+a change in concentration before clock synthesis. The step
+took 393.816 s and used 288.428 CPU seconds at low priority.
+At [257](e1-49-init257.log.gz) the peak falls 10.4%, sum
+of excess falls 57.2% and total crossings fall 0.3% relative
+to the original. The step took 381.768 s and used 286.879 CPU
+seconds. Machine 0's bank moved to x = 863–1,201 µm and
+machine 2's to 863–1,321 µm. We chose this placement to
+measure overflow with ordinary clock spacing.
+
+Set `routing` to this directory. Use a new folder with the same
+five files in `measure` as for the earlier diagnostic. Use [initial.py](initial.py) on both
+the control and the new placement step. The last command runs
+outside the container with the same dev4 toolchain. It checks
+that the placement took the same input state with a verified
+power grid, then checks each subsequent handover through
+global routing. For the first diagnostic, use 150 and stop
+after reading the placement.
+
+```sh
+cd "$work/chip"
+python3 -B "$out/measure/router_place.py" "$out" --initial-pins 257
+openroad -no_init -no_splash -exit -python "$out/measure/place_read.py"
+python3 -B "$routing/initial.py" "$out"/*-mimic-routerplacement
+bash "$routing/initial_route.sh" "$work" "$out" 257
+```
+
+To repeat the [later crossing measurements](e1-49-init257-cuts.json)
+use the following command inside the same image with the same
+`measure` directory. Both columns use 49%, ordinary clock
+spacing, the original routing budget and the same 238 cuts.
+These are pin counts before routing.
+
+```sh
+openroad -no_init -no_splash -exit -python "$out/measure/place_read.py" --after-clocks
+cmp "$out/measure/positions.json" "$routing/e1-49-init257-cuts.json"
+```
+
+| Stage · dev4 | Peak · original | Peak · 257 | Sum over budget · original | Sum over budget · 257 |
+| --- | ---: | ---: | ---: | ---: |
+| Global placement | 1,417 | 1,270 | 15,036 | 6,442 |
+| Detailed placement | 1,455 | 1,312 | 17,862 | 8,175 |
+| Clock synthesis | 1,472 | 1,395 | 21,750 | 11,297 |
+| Timing repair after clock synthesis | 1,502 | 1,451 | 27,516 | 14,975 |
+
+The hold resizer added 4,602 buffers against 4,763 in the
+original. At the start of global routing there were 43,818
+instances including the SRAM against 43,941. Standard cells
+occupied 642,174 µm² against 647,371 µm². At this point the
+peak is 3.4% lower and the sum of excess is 45.6% lower.
+
+| First route · ordinary clocks · dev4 | Router | Step | CPU | Metal2 | Metal3 | Metal4 | Total overflow | Estimated wire |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Original](e1-49-ndr-none.json) | 398 s | 402.432 s | 456.918 s | 311 | 31,341 | 639 | 32,291 | 5,231,692 µm |
+| [257](e1-49-init257-route.json) | 817 s | 824.142 s | 588.580 s | 533 | 20,070 | 399 | 21,002 | 5,209,999 µm |
+
+The [257-pin route](e1-49-init257-route.log.gz) cut Metal3
+overflow 36.0%, at a cost of 131.662 additional CPU seconds.
+This low-priority diagnostic ran concurrently with both clock
+trials, so CPU times are more useful here than elapsed times.
+The router still reported `GRT-0115`. No detailed routing,
+timing claim or change to the clock comparison follows.
+
+## What if signals can use Metal1?
+
+Keep ordinary clock spacing and the exact input to the first
+global route, including the timing constraints and the power
+grid. Change the minimum layer for signals to Metal1. Explicitly
+keep clocks on Metal2–4. Preserve every cell, rail, obstruction
+and the 30% reserve. The original SRAM LEF obstructs its entire
+rectangle on Metal1. The new layer is available in gaps
+elsewhere in the design.
+
+| First route at 49% · dev4 | Router | Step | CPU | Metal1 | Metal2 | Metal3 | Metal4 | Total overflow | Estimated wire |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Metal2–4](e1-49-ndr-none.json) | 398 s | 402.432 s | 456.918 s | 0 | 311 | 31,341 | 639 | 32,291 | 5,231,692 µm |
+| [Metal1–4](e1-49-signal-floor.json) | 1,048 s | 1,057.296 s | 633.190 s | 1,943 | 106 | 8,202 | 248 | 10,499 | 5,186,858 µm |
+
+The [second run](e1-49-signal-floor.log.gz) used 31,333 of
+37,612 Metal1 resources. Total overflow fell 67.5% and Metal3
+overflow fell 73.8%. Peak horizontal Metal3 overflow in one
+place reached 13. The step still reported `GRT-0115`. The low
+priority diagnostic cost 176.272 extra CPU seconds. A guide
+does not guarantee an available track through the cell pins.
+We need the actual detailed route and checks.
+
+The following commands repeat the fixed-input measurement
+after the ordinary trial. Run the middle command with the
+pinned container and the same mounted input and kit directories.
+Save its exit status even on failure.
+
+```sh
+cd "$work/chip"
+state=$(python3 -B "$routing/signal_floor.py" "$work")
+run="$PWD/runs/signal-floor-1"
+rc=0
+python3 -m librelane --manual-pdk --pdk-root "$PDK_ROOT" --pdk ihp-sg13cmos5l \
+  --hide-progress-bar -j 4 --from OpenROAD.GlobalRouting --to OpenROAD.GlobalRouting \
+  --run-tag signal-floor-1 --force-run-dir "$run" --with-initial-state "$state" \
+  src/config_metal1.json >"$run.log" 2>&1 || rc=$?
+echo "$rc" >"$run.exit"
+python3 -B "$routing/signal_floor.py" "$work" --after "$run"
+```
+
+In a full build the placer sees the new layer range too.
+Check that separately with `bash "$routing/place.sh" "$work" signal-m1`.
+This runs the original placement step, including timing and
+congestion feedback, on the same input as the other placement
+diagnostics. Always compare clocks on the original layer range.
+
+## Can a better starting point help?
+
+An additional diagnostic keeps the 49% target and the same
+cells, nets, clock constraints, reserve and timing feedback.
+[partition.py](partition.py) reads the fixed SRAM and the
+31,552 movable instances from the placement input. It weights
+each cell by its width in placement sites, 266,137 sites in all.
+The graph contains one edge per net reaching at least two
+movable cells. The partitioner sees 31,475 such edges. It uses
+connectivity and cell area only. The standard placement step
+afterwards still uses both timing and congestion feedback.
+
+There are eight groups. To order them, put the terminals
+of the SRAM and the pads on the left. Count the nets spanning
+each boundary for **all** 31,587 nets. Minimize the busiest
+boundary, then the sum. The [tests](../check_partition.py)
+compare both results with exhaustive enumeration on small
+graphs. A boundary between groups says nothing about cuts
+inside those groups. Measure the actual crossings at all
+238 positions after placement.
+
+[seed.tcl](seed.tcl) supplies one starting point per group.
+Each cell remains movable. The first group starts above the
+fixed SRAM. The others start in approximately equal strips
+of the remaining area. Only the initial linear solve is
+replaced. The placer can move any cell out of its strip.
+
+Start with a fresh `out`, the same five inputs in `out/measure`
+as before and [seed.tcl](seed.tcl) in that directory. Run in
+the pinned image. Use the original global placement directory
+as the input even though only its incoming state is needed.
+
+```sh
+cd "$work/chip"
+python3 -B "$routing/partition.py" runs/base/*-openroad-globalplacement "$out"
+(
+    cd "$out"
+    openroad -threads 1 -no_splash -no_init -exit /dev/stdin <<'TCL'
+triton_part_hypergraph -hypergraph_file input.hgr -num_parts 8 -balance_constraint 2 -seed 42
+exit
+TCL
+)
+python3 -B "$routing/partition.py" runs/base/*-openroad-globalplacement "$out" --solve >"$out/seed.json"
+python3 -B "$out/measure/router_place.py" "$out" --seed
+openroad -no_init -no_splash -exit -python "$out/measure/place_read.py"
+```
+
+## Does a quick first route suffice on main?
+
+[Reference run](https://github.com/Tor1121/mimic/actions/runs/51246483913)
+on the other circuit, commit `d7801d52`, requested 40% and
+started at 46%. This dev4 run omitted the post-global-route
+timing resizer used by E1. Its elapsed times cannot stand in
+for a clock comparison on E1.
+
+| dev4 setting | Global router | Metal3 | Total | Completed detailed iterations | Last markers | Open iteration |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [none · 50](main-46-ndr-none-drt.log.gz) | 258 s | 6,319 | 6,551 | 53 | 5 | 53 |
+| [half · 5](main-46-iters5-drt.log.gz) | 1,231 s | 6,653 | 6,800 | 46 | 55 | 46 |
+| [half · 10](main-46-iters10-drt.log.gz) | 2,354 s | 6,140 | 6,277 | 43 | 16 | 43 |
+
+The [job](https://github.com/Tor1121/mimic/actions/runs/51246483913/job/158295198568)
+reported success, but the last line was `gave up after 335 minutes`.
+The 53 complete iterations took 14,750 seconds. Seven of those
+used 7,260 seconds on stubborn tiles. The unfinished iteration
+had spent a further 4,626 seconds on those tiles at the last
+update. Together these took at least 198 minutes. Iteration 52
+left one short on Metal2 and four on Metal4. There is no
+post-route timing measurement in this archive.
+
+The excerpt starts at the first `[INFO DRT-0194] Start detail routing.`
+in `flow.log` and ends at EOF. Original artifact 17650638061 has
+SHA-256 `88a7e26e16e414927cf6babb5368f8165654bd607257ec7be83353e0fc69c61f`.
+
+The five-iteration case had the same stop. Its last complete
+iteration left 25 shorts and 30 spacing markers. It spent
+16,265 s on completed iterations and another 1,426 s on the
+next one by 30% progress. Artifact 17652779461 has SHA-256
+`fc539025a808bef2fb719c050d8e89500a7eb13d5cd2dd8e14b609d770935c5c`.
+
+The ten-iteration cap stopped at 335 minutes too. The last
+complete count was 16, all Metal2, with 13 shorts and three
+spacing markers. Iteration 43 showed 12 at 90% progress and
+had spent 4,405 s. Artifact 17653662555 has SHA-256
+`13afb69870708d271c3089e4d37d418391c61d2cdeb3c80f5aa18851f999ca3f`.
+
+```sh
+python3 -B iterations.py main-46-ndr-none-drt.log.gz --all
 ```

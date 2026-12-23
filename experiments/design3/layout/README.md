@@ -101,6 +101,13 @@ state, including the metrics, with the initial record, and
 verify the actual `-apply_ndr` argument in the CTS command.
 The two shorter caps cannot supply a default timing measurement.
 
+The separate [signal layer diagnostic](routing#what-if-signals-can-use-metal1)
+keeps ordinary clock spacing. It sets `RT_MIN_LAYER=Metal1` and
+`RT_CLOCK_MIN_LAYER=Metal2`. The build setting is `signal-m1`.
+It is excluded from the four clock comparisons above. The grid
+steps, kit, real SRAM LEF, 60 detailed routing iterations, 6
+antenna repairs and final checks are unchanged.
+
 The following commands use a new work directory. They stop after
 the indicated steps so the three measurements can share inputs.
 All the checks stay in the configuration. The run through detailed
@@ -209,10 +216,30 @@ repairs. To diagnose it locally, use
 `python3 -B clock_local.py "$work" ndr-none --probe`. The step saves
 `trial-metrics.json` and discards its temporary reports. The reader
 requires the routed wire length, DRC count and all 12 signed
-measurements in the three named corners. It leaves the clock pins
-unknown. With `--default` the reference must be at the same stage.
+measurements in the three named corners. Metrics alone leave the
+clock pins unknown. With `--default` the reference must be at the same stage.
 These results can show what triggered a repair. Only the second
 route has the final timing, skew reports and physical checks.
+
+To keep the first route's pin pairs as well, start this one-time
+read while its detailed router is running. Run it on Linux inside
+the same container, with the same access as the build. Use
+`original` in place of `ndr-none` for the default route.
+
+```sh
+python3 -B probe_reports.py "$work"/chip/runs/ndr-none-post/*-project-repairrouting
+python3 -B clock_local.py "$work" ndr-none --probe --reports
+```
+
+The first command blocks until the step saves its temporary
+snapshot. It copies 18 state files and 12 reports to a sibling
+directory named `ndr-none-post.probe`. It makes no changes in
+the flow. The second command checks the nine handovers from
+the SRAM guides through extraction and timing. It requires
+the same metrics as the retained file and checks each setup
+and hold report and both signed skew calculations per corner.
+It cannot supply final timing. Repeat the read for both trials
+before adding `--default` to this command.
 
 For a stopped pilot, the reports and diagnostics are separate
 ZIPs. Supply [the diagnostic reader](partial_grt.py) a two-row

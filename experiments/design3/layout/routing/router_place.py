@@ -12,13 +12,27 @@ PDK="89d42ee6d2fd9b50b86a1aada6fee6673c3e6008"
 LEF="a3eb8384eb52222fddc36d042a2fef81deb6f048fd7b825ad91e3cae00179d0a"
 FLAG=b" -routability_use_grt"
 LINE=b"log_cmd global_placement {*}$arg_list"
+SEED=b"source [file join [file dirname [info script]] measure seed.tcl]\n"
+SKIP=b" -skip_initial_place"
 
 
-def script(raw):
-    if sha256(raw).hexdigest()!=SCRIPT or raw.count(LINE)!=1 or FLAG in raw:
+def extra(initial_pins=None):
+    if initial_pins is None:
+        return FLAG
+    if type(initial_pins) is not int or initial_pins not in (150,257):
+        raise ValueError("Unrecognised initial placement cutoff")
+    return f" -initial_place_max_fanout {initial_pins}".encode()
+
+
+def script(raw,initial_pins=None,seed=False):
+    if seed and initial_pins is not None:
+        raise ValueError("Choose one initial placement method")
+    flag=SKIP if seed else extra(initial_pins)
+    insert=SEED if seed else b""
+    if sha256(raw).hexdigest()!=SCRIPT or raw.count(LINE)!=1 or LINE+flag in raw:
         raise ValueError("Need the original dev4 global placement script")
-    change=raw.replace(LINE,LINE+FLAG)
-    if change.count(FLAG)!=1 or change.replace(FLAG,b"")!=raw:
+    change=raw.replace(LINE,insert+LINE+flag)
+    if change.count(LINE+flag)!=1 or change.replace(insert+LINE+flag,LINE)!=raw:
         raise ValueError("Unexpected Tcl change")
     return change
 
@@ -28,7 +42,7 @@ def same_inputs(original,other):
         raise ValueError("Different placement options")
 
 
-def measure(dest,prepare):
+def measure(dest,prepare,initial_pins=None,seed=False):
     from importlib.resources import files
     import yaml
     from librelane import __version__
@@ -53,6 +67,10 @@ def measure(dest,prepare):
                   meta=dict(step="OpenROAD.GlobalPlacement",librelane_version=LIB))
     if any(base[k]!=v for k,v in required.items()):
         raise ValueError("Unexpected settings at entry")
+    if seed and (base["PL_SKIP_INITIAL_PLACEMENT"] or
+                 sha256((dest/"seed.txt").read_bytes()).hexdigest()!=
+                 json.loads((dest/"seed.json").read_bytes())["seed"]):
+        raise ValueError("Unexpected initial positions")
     macro,=base["MACROS"].values()
     lef,=macro["lef"]
     if sha256(Path(lef).read_bytes()).hexdigest()!=LEF:
@@ -60,7 +78,7 @@ def measure(dest,prepare):
     class RouterPlacement(OpenROAD.GlobalPlacement):
         id="Mimic.RouterPlacement"
         def get_script_path(self):
-            actual=script(Path(super().get_script_path()).read_bytes())
+            actual=script(Path(super().get_script_path()).read_bytes(),initial_pins,seed)
             target=dest/"router-placement.tcl"
             if not target.exists():
                 with target.open("xb") as f:
@@ -90,6 +108,10 @@ if __name__=="__main__":
     p=ArgumentParser(description=__doc__)
     p.add_argument("output",type=Path)
     p.add_argument("--prepare",action="store_true")
+    initial=p.add_mutually_exclusive_group()
+    initial.add_argument("--seed",action="store_true",help="Use the connectivity partition")
+    initial.add_argument("--initial-pins",type=int,choices=(150,257),
+                   help="Measure the initial solve with this cutoff instead of using GRT in placement")
     a=p.parse_args()
     os.nice(12)
-    measure(a.output.resolve(),a.prepare)
+    measure(a.output.resolve(),a.prepare,a.initial_pins,a.seed)

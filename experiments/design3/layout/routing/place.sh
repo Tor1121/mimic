@@ -4,9 +4,9 @@
 set -euo pipefail
 here=$(dirname "$(realpath "$0")")
 work=$(realpath "${1:?49 percent E1 workspace}")
-trial=${2:?retain or later}
+trial=${2:?retain, later or signal-m1}
 case "$trial" in
-    retain|later) ;;
+    retain|later|signal-m1) ;;
     *) exit 2 ;;
 esac
 source "$here/../toolchain.sh"
@@ -28,6 +28,7 @@ from pathlib import Path
 import json
 sys.path.insert(0,sys.argv[1])
 import dev4
+from grt_profile import FLOOR
 from restore import load,require
 
 evidence=Path("../evidence")
@@ -47,8 +48,10 @@ require(inputs["metrics"]["design__power_grid_violation__count"]==0,"Grid not ch
 for k in ("nl","pnl","sdc","def","odb"):
     require(Path(inputs[k]).is_file(),"Missing input "+k)
 patch={"retain":{"PL_KEEP_RESIZE_BELOW_OVERFLOW":0.30},
+       "signal-m1":FLOOR,
        "later":{"PL_ROUTABILITY_OVERFLOW_THRESHOLD":0.21}}[sys.argv[2]]
-require(all(placement[k] is None and k not in a for k in patch),"Nondefault placement")
+require(all(placement[k]=={"RT_MIN_LAYER":"Metal2"}.get(k) and k not in a for k in patch),
+        "Nondefault placement")
 b=a|{"CTS_APPLY_NDR":"none"}|patch
 dev4.validate(b,classify=True)
 with Path(sys.argv[3]).open("x") as f:
@@ -96,7 +99,9 @@ dev4.validate(b,resolved=True,classify=True)
 expected=load(Path(sys.argv[3]))
 baseline=load(Path("src/config_ndr-none.json"))
 delta={k:v for k,v in expected.items() if k not in baseline}
-require(len(delta)==1 and baseline|delta==expected and a|delta==b,"Unexpected change to resolved inputs")
+from grt_profile import FLOOR
+require((len(delta)==1 or delta==FLOOR) and baseline|delta==expected and a|delta==b,
+        "Unexpected change to resolved inputs")
 print(delta)
 PY
 mkdir "$out/measure"

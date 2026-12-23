@@ -1,21 +1,26 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Single-variable global routing trials for the frozen dev4 placements."""
+"""Router settings for the frozen dev4 circuit. Compare clocks on Metal2–4 only."""
 from argparse import ArgumentParser
 import json
 from pathlib import Path
 
 # The default pair is verified explicitly in the resolved configuration.
 DEFAULTS = {"GRT_OVERFLOW_ITERS":50, "CTS_APPLY_NDR":"half"}
+FLOOR = {"RT_MIN_LAYER":"Metal1","RT_CLOCK_MIN_LAYER":"Metal2"}
 OPTIONS = {
     "original": {},
     "iters5": {"GRT_OVERFLOW_ITERS":5},
     "iters10": {"GRT_OVERFLOW_ITERS":10},
     "ndr-none": {"CTS_APPLY_NDR":"none"},
+    "signal-m1": {"CTS_APPLY_NDR":"none",**FLOOR},
 }
 
 
 def identify(config, *, resolved=False):
     observed = {k:config[k] for k in DEFAULTS if k in config}
+    layers = {k:config[k] for k in FLOOR if k in config}
+    if not (resolved and layers=={"RT_MIN_LAYER":"Metal2","RT_CLOCK_MIN_LAYER":None}):
+        observed.update(layers)
     for name,patch in OPTIONS.items():
         expected = (DEFAULTS | patch) if resolved else patch
         if observed==expected and all(type(observed[k]) is type(v) for k,v in expected.items()):
@@ -24,7 +29,7 @@ def identify(config, *, resolved=False):
 
 
 def prepare(source, name, dest=None):
-    """Add only the selected property to the merged build copy."""
+    """Apply exactly the selected settings to the merged build copy."""
     raw = source.read_bytes()
     cfg = json.loads(raw)
     if identify(cfg)!="original":
