@@ -1,0 +1,38 @@
+{
+  "source": "d369219d12dfeaa5d33544c8aad8f9f680310ed1",
+  "stimulus": "7b1f0c7a9351f63507c05f35999b32d04a915a90",
+  "circuit": "42da2a23bbc94c41e45693db9f15b66cc2c42ab7",
+  "simulator_sha256": "95f1b5aeef3f901f44eafab9b30934802464f8adff19c022eaace6d9dd67d2ee",
+  "results": {
+    "fsi": {
+      "tests": 20,
+      "models": 20,
+      "clocks": 42196,
+      "failed": [],
+      "differences": [],
+      "traces": 15,
+      "recorder_sha256": "d30f9e9ba26ffa50107f1408cee683685cb77932475fba5e02d7b52e877418f0",
+      "manifest_sha256": "1ac98f20b1a8786232d7faa5ec350aeff0de4bcd7620dfd69c0026b681792671"
+    },
+    "mipi_rffe": {
+      "tests": 9,
+      "models": 9,
+      "clocks": 123696,
+      "failed": [],
+      "differences": [],
+      "traces": 12,
+      "recorder_sha256": "a9a666bf9e6fc406540cfdb75de60e39bcc662bdbf4c7e361c2a8872911f2117",
+      "manifest_sha256": "e4f91cb4ab354723a559d2f5c8719cb76a26f97067b1ca7f67821a4564696768"
+    },
+    "iec": {
+      "tests": 12,
+      "models": 12,
+      "clocks": 2606592,
+      "failed": [],
+      "differences": [],
+      "traces": 12,
+      "recorder_sha256": "7e220e80ab412c2446c00ce08558d72d0f93df2f422aee9ae4cb578f449680af",
+      "manifest_sha256": "dd909cc76441a449cdadb06b57a5537709ca61566b83e1ba52e9ef8cd26af0ea"
+    }
+  }
+}

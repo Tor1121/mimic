@@ -11,8 +11,21 @@ TX = 8
 PROGRAM = assemble(Path(__file__).with_name("forward.pio").read_text())["forward"]
 
 
-def arm(h):
-    eth = load(h, DUAL)
+def limit_ethernet(h, eth):
+    # Only while parked, before IRQ5. Replace the six original bit-budget
+    # instructions in place. With IN right and OUT left, X gets 17 << 5.
+    h.set_enabled(1, False)
+    h.load_program([isa.encode_set(isa.SET_X, 17),
+                    isa.encode_in(isa.SRC_NULL, 5), isa.encode_in(isa.SRC_X, 5),
+                    isa.encode_mov(isa.MOVD_OSR, 0, isa.SRC_ISR),
+                    isa.encode_out(isa.OUT_X, 10),
+                    isa.encode_mov(isa.MOVD_ISR, 0, isa.SRC_NULL)], 0, offset=2)
+    eth.ROOM = 544
+    h.set_enabled(1)
+
+
+def arm(h, *, exact=False):
+    eth = load(h, DUAL, limit_ethernet if exact else None)
     h.set_enabled(15, False)
     # The original receiver has 21 words. Preserve X (frame length) and
     # OSR (verdict) for independent readback after the serial output ends.
@@ -23,7 +36,11 @@ def arm(h):
     extra = [isa.encode_mov(isa.MOVD_ISR, 0, isa.SRC_OSR),
              isa.encode_out(isa.OUT_NULL, 25), isa.encode_out(isa.OUT_Y, 1),
              isa.encode_mov(isa.MOVD_OSR, 0, isa.SRC_ISR),
-             isa.encode_jmp(isa.JMP_NOT_Y, 0), isa.encode_irq(False, False, 3)]
+             isa.encode_jmp(isa.JMP_NOT_Y, 0)]
+    if exact:
+        # A short frame leaves a positive counter. An extra bit wraps X.
+        extra += [isa.encode_jmp(isa.JMP_NOT_X, 28), isa.encode_jmp(isa.JMP_ALWAYS, 0)]
+    extra.append(isa.encode_irq(False, False, 3))
     h.load_program(extra, 0, offset=21)
     h.bus.write(reg, (cfg & ~(31 << top)) | ((20 + len(extra)) << top))
     # The ACK word and count are already in OSR and X.
@@ -41,8 +58,8 @@ def expected(payload):
             for _ in range(8)]
 
 
-def stimulus(offset, fault):
-    traffic = Traffic("bad_ethernet" if fault in ("eth", "both") else "both", Case(receive_size=68))
+def stimulus(offset, fault, size=68):
+    traffic = Traffic("bad_ethernet" if fault in ("eth", "both") else "both", Case(receive_size=size))
     payload, bits = PACKETS[offset % len(PACKETS)]
     bits = list(bits)
     if fault in ("usb", "both"):
@@ -60,7 +77,11 @@ def stimulus(offset, fault):
 @pytest.mark.parametrize("offset", [25, 113, 114, 333, 506])
 @pytest.mark.parametrize("fault", ["clean", "usb", "eth", "both"])
 def test_release(offset, fault):
-    traffic, payload, usb = stimulus(offset, fault)
+    release(offset, fault)
+
+
+def release(offset, fault, size=68, *, exact=False, image=None):
+    traffic, payload, usb = stimulus(offset, fault, size)
     events = iter(traffic.events)
     event = next(events)
     live = False
@@ -81,7 +102,12 @@ def test_release(offset, fault):
         return line() | (usb[i] if 0 <= i < len(usb) else 1 << DP)
 
     sim = Sim(pads=pads, mid=line)
-    eth = arm(sim.host)
+    if image is not None:
+        from mimic.drivers import e2_command
+        assert exact and DUAL
+        e2_command.arm(sim.host, image)
+    else:
+        eth = arm(sim.host, exact=exact)
     sim.run(24)
     base = len(sim.oe)
     live = True
@@ -110,20 +136,32 @@ def test_release(offset, fault):
     ack = [(i, v >> DM & 3) for i, (v, e) in enumerate(zip(sim.out[base:], sim.oe[base:])) if e & PAIR]
     start = offset + len(usb) + 3
     reference = list(enumerate([2] + [x for x in ACK for _ in range(4)], start))
-    raw, good = eth.poll_raw()
-    assert raw == traffic.rx
+    if image is None:
+        raw, good = eth.poll_raw()
+        assert raw == (traffic.rx[:68] if exact else traffic.rx)
+    else:
+        good = fault in ("clean", "usb") and size == 68
+        assert e2_command.accepted_frame(sim.host) == (traffic.rx if good else None)
     if DUAL:
         assert len(simultaneous) > 20
-        assert good == (fault in ("clean", "usb"))
+        if image is None:
+            assert good == (fault in ("clean", "usb") and (not exact or size <= 68))
         assert ack == (reference if fault in ("clean", "eth") else [])
-    if fault == "clean" and DUAL:
+    if fault == "clean" and DUAL and (not exact or size == 68):
         first = serial.index(0)
         assert first > traffic.rx_nominal_ps[-1] // (2*HALF)
+        if size == 68 and offset == 333:
+            assert first == 2965 + int(exact)
+            window = [pc[0] for pc in sim.pc[base+2960:base+2964]]
+            assert window == ([25, 26, 28, 0] if exact else [25, 26, 0, 1])
+        full = [1] * duration
         for i in range(64):
             idx = first + i * 81 + 2 * (i // 4)
-            assert serial[idx:idx+80] == expected(payload[i:i+1]), (i, idx)
+            full[idx:idx+80] = expected(payload[i:i+1])
+        assert serial == full
         assert all(serial[idx+80:])
         assert sim.host.tx_level(3) == sim.host.rx_level(2) == 0
     else:
         assert all(serial)
     print(offset, fault, duration, len(simultaneous), int(good), len(ack), serial.count(0))
+    return not all(serial)

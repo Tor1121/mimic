@@ -11,11 +11,16 @@ sys.path.insert(0, str(HERE.parents[1]))
 from experiments.design3.stage import create, git, require
 
 
-def stage(path, layout=False):
+def stage(path, layout=False, command=False):
     spec = json.loads((HERE / "identity.json").read_bytes())
     create(path, "e1")
     require(git(path, "write-tree", "--prefix=src/"), spec["parent"])
-    for name, digest, tree in spec["layers"][:2 if layout else 1]:
+    layers = spec["layers"][:2 if layout else 1]
+    if command:
+        firmware = json.loads((HERE / "command.json").read_bytes())
+        require(layers[-1][2], firmware["parent"])
+        layers.append(firmware["layer"])
+    for name, digest, tree in layers:
         data = (HERE / name).read_bytes()
         require(hashlib.sha256(data).hexdigest(), digest)
         git(path, "apply", "--index", "--whitespace=error", "-", data=data)
@@ -28,6 +33,8 @@ def stage(path, layout=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path", type=Path)
-    parser.add_argument("--layout", action="store_true")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--layout", action="store_true")
+    group.add_argument("--command", action="store_true")
     args = parser.parse_args()
-    stage(args.path.resolve(), args.layout)
+    stage(args.path.resolve(), args.layout, args.command)

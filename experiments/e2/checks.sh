@@ -18,16 +18,32 @@ for name in e1 base; do
     (
         export PYTHONPATH="$here/../design3/overlap:$PWD:$chip/sw:$chip/sw/tests:$chip/verif/replay"
         export REPLAY_SIM="$chip/verif/replay/obj_dir/Vreplay_top"
-        for suite in live forward channels; do
+        (cd "$chip/test" && PYTHONPATH="$here:$PYTHONPATH" make FST=-none \
+            COCOTB_TEST_MODULES=forward_pins COCOTB_RESULTS_FILE=release.xml) | tee "$work/$name.toppin.log"
+        for suite in live forward channels length; do
             REPLAY_LOG="$work/$name.$suite.tsv" python3 -B -m pytest -qx -s -p recorder \
                 "experiments/e2/check_$suite.py" | tee "$work/$name.$suite.log"
         done
         if [[ $name == base ]]; then
+            REPLAY_LOG="$work/single.tsv" python3 -B -m pytest -qx -s -p recorder \
+                experiments/e2/check_single.py | tee "$work/single.log"
             REPLAY_LOG="$work/control.tsv" python3 -B -m pytest -qx -s -p recorder \
                 experiments/e2/check_{off,damage}.py | tee "$work/control.log"
         fi
     )
 done
+python3 -B "$here/stage.py" --command "$work/portable"
+(
+    chip=$work/portable
+    export PYTHONPATH="$here:$here/../design3/overlap:$PWD:$chip/sw:$chip/sw/tests:$chip/verif/replay"
+    export REPLAY_SIM="$work/base/verif/replay/obj_dir/Vreplay_top"
+    REPLAY_LOG="$work/portable.tsv" python3 -B -m pytest -qx -s -p recorder experiments/e2/check_image.py \
+        | tee "$work/portable.log"
+    (cd "$chip/test" && make FST=-none COCOTB_TEST_MODULES=image_pins) | tee "$work/portable.pins.log"
+)
+python3 -B "$here/sweep.py" "$work" | tee "$work/sweep.json"
+(cd "$work/base/sw" && PYTHONPATH=../verif/replay:.:tests REPLAY_LOG="$work/focused.tsv" \
+    python3 -B -m pytest -q -p recorder tests/test_{crc_seed_paths,dual_crc}.py)
 bash "$here/coincident.sh" "$work/base" "$work/probe"
 python3 -B "$here/pico.py" "$work/e1" "$work/base" "$work/pico"
 for storage in flop latch; do
@@ -36,5 +52,10 @@ for storage in flop latch; do
 done
 make -C "$work/base" lockstep COCOTB_TEST_MODULES=test_lockstep,test_isa_encodings,test_watchdog_pin,dual_crc
 (cd "$work/base/test" && make COCOTB_TEST_MODULES=dual_crc_pins)
-(cd "$work/e1/sw" && PYTHONPATH=../verif/replay:.:tests REPLAY_SIM="$work/base/verif/replay/obj_dir/Vreplay_top" \
-    REPLAY_LOG="$work/programs.tsv" python3 -B -m pytest -q -ra -p recorder tests)
+export REPLAY_SIM="$work/base/verif/replay/obj_dir/Vreplay_top"
+make -C "$work/base/verif/replay" check
+bash "$here/../design3/checks/digital.sh" "$work/e1" "$work/pinned" device "${DECODERS:?pinned decoder prefix}"
+for suite in common heldout; do
+    bash "$here/../design3/checks/replay.sh" "$work/e1" "$work/$suite" "$suite" "${DECODERS:?pinned decoder prefix}"
+done
+bash "$here/../design3/checks/digital.sh" "$work/base" "$work/oracle" examples

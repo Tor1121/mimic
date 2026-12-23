@@ -60,13 +60,17 @@ def build(work):
     separate_instructions(b)
     assert a["ports"].keys() == b["ports"].keys()
     extra = sorted(trial[1].keys() - set(pairs.values()))
-    controls = set(b["netnames"]["crc_route"]["bits"] + b["netnames"]["u_aux_crc.vpin"]["bits"])
-    assert len(controls) == 7 and controls <= set(extra)
+    route = b["netnames"]["crc_route"]["bits"]
+    vpin = b["netnames"]["u_aux_crc.vpin"]["bits"]
+    assert len(route) == 4 and len(vpin) == 3
+    controls = route + [vpin[0]]
+    assert len(set(controls)) == 5 and set(controls) <= set(extra)
     activating = "(h_addr == 7'h63 && |h_wdata[3:0])"
     assert all(trial[1][q][1] == "0" for q in controls)
+    assert all(trial[1][q][1] == "0" for q in extra)
     old_reset = [gold[1][q][1] for q in pairs]
     print(len(pairs), "shared bits,", len(extra), "added,", len(controls),
-          "at reset, other extra bits unrestricted", flush=True)
+          "off controls, other extra bits unrestricted", flush=True)
     check = []
     inputs, wires, ref, rev = [], [], [], []
     for name, p in a["ports"].items():
@@ -83,22 +87,38 @@ def build(work):
             rev.append(f".{name}(new_{name})")
             check.append(f"(old_{name} == new_{name})")
     port(b, "extra", "input", extra)
-    port(b, "ctrl_next", "output", [trial[1][q][0] for q in sorted(controls)])
-    inputs += [f"input [{len(extra)-1}:0] unconstrained", "output legal",
+    port(b, "ctrl_next", "output", [trial[1][q][0] for q in controls])
+    inputs += [f"input [{len(extra)-1}:0] extra", "output legal", "output off",
+               "output guarded", "output safe_next", "output reenter",
                "output same", "output invariant", "output enable_from_reset"]
-    keep = binary(["0" if q in controls else "1" for q in extra])
-    wires.append(f"wire [{len(extra)-1}:0] extra = unconstrained & {keep};")
-    wires.append(f"wire [{len(controls)-1}:0] ctrl_next;")
+    # A zero route must imply auxiliary EN is low. SEND, SET, previous
+    # remainder, previous owner and all copy registers may be arbitrary.
+    old_pins = ", ".join(f"extra[{extra.index(q)}]" for q in reversed(controls))
+    wires += [f"wire [4:0] ctrl = {{{old_pins}}};", "wire [4:0] ctrl_next;"]
     rev.extend([".extra(extra)", ".ctrl_next(ctrl_next)"])
     top = ["module check(", ",\n".join(inputs) + ");", *wires,
            "reference a(" + ", ".join(ref) + ");",
            "variant b(" + ", ".join(rev) + ");",
-           f"assign legal = rst_n && !(h_we && ({activating}));",
+           "assign off = rst_n && (ctrl == 0);",
+           f"assign legal = off && !(h_we && ({activating}));",
+           "assign guarded = rst_n && (|ctrl[3:0] || !ctrl[4]);",
+           "assign safe_next = |ctrl_next[3:0] || !ctrl_next[4];",
+           "assign reenter = rst_n && |ctrl[3:0] && h_we && !h_re && h_addr == 7'h63",
+           f"    && h_wdata == 0 && ctrl_next == 0 && extra[{extra.index(vpin[2])}];",
            "assign same = " + " &&\n".join(check) + ";",
            "assign invariant = ctrl_next == 0;",
            f"assign enable_from_reset = rst_n && h_we && !h_re && ({activating}) &&",
            f"    h_wdata == 1 && past == {binary(old_reset)} && extra == 0;", "endmodule"]
     (work / "check.v").write_text("\n".join(top) + "\n")
+    # Keep all 240 inputs arbitrary in the route-safety proof. For the
+    # off comparison, hardwire its five hypotheses before optimization.
+    # This lets identical parts of the two circuits simplify together.
+    inactive = binary(["0" if q in controls else "1" for q in extra])
+    masked = inputs.copy()
+    masked[masked.index(f"input [{len(extra)-1}:0] extra")] = f"input [{len(extra)-1}:0] free_state"
+    comparison = [top[0], ",\n".join(masked) + ");",
+                  f"wire [{len(extra)-1}:0] extra = free_state & {inactive};", *top[2:]]
+    (work / "off.v").write_text("\n".join(comparison) + "\n")
     (work / "cores.json").write_text(json.dumps({"modules": {"reference": a, "variant": b}}))
 
 
@@ -109,20 +129,31 @@ def prove(work):
         extract(work, name, tree)
     build(work)
     for fill in ("zero", "one"):
-        run(work, f"""
-            read_json cores.json
-            read_verilog check.v
-            hierarchy -check -top check
-            proc
-            flatten
-            check -assert
-            setundef -{fill}
-            opt -full
+        def check(file, tests):
+            run(work, f"""
+                read_json cores.json
+                read_verilog {file}.v
+                hierarchy -check -top check
+                proc
+                flatten
+                check -assert
+                setundef -{fill}
+                opt -full
+                {tests}
+            """)
+
+        check("check", """
             sat -prove legal 0 -falsify
             sat -set enable_from_reset 1 -prove invariant 1 -falsify
-            sat -set legal 1 -prove invariant 1 -prove same 1 -verify
+            sat -prove reenter 0 -falsify
+            sat -set guarded 1 -prove safe_next 1 -verify
+            sat -set legal 1 -prove invariant 1 -verify
         """)
-        print(fill, "non-vacuity, enable witness and induction passed", flush=True)
+        print(fill, "enable and return witnesses, route safety and off induction passed", flush=True)
+        check("off", """
+            sat -set rst_n 1 -prove off 1 -prove same 1 -verify
+        """)
+        print(fill, "all shared transitions and outputs matched when off", flush=True)
 
 
 if __name__ == "__main__":

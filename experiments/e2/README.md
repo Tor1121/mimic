@@ -9,7 +9,9 @@ context lines. The older design3 variant called e2 is unrelated.
 
 Supply the same HDL tools, Python test dependencies, assemblers, board
 interpreter and offline decoders as the frozen tests. Set PDK_ROOT to
-the dev4 kit. Use a new output directory for each command below.
+the dev4 kit, DECODERS to the pinned decoder install prefix, and
+PIOASM, PIO_EXAMPLES and PIO_THIRD_PARTY to the original tool and
+example sets. Use a new output directory for each command below.
 
 ```sh
 set -eu
@@ -40,6 +42,57 @@ rising edge. Clocks include setup and readout. Columns in forward.txt
 count model register changes, not strobes. Even a shift can leave a
 remainder unchanged. The independent RTL strobe count is in coincident.txt.
 
+The later held-out deliveries are on the fetched main revision, outside
+the frozen test suite. Use the test interpreter, registered wire decoder,
+and checked infrared jar from the round-four reproduction notes.
+Give the wire run its own DECODERS path. CAPTURE points to the local
+capture4 executable. IRP_JAR points to the pinned jar.
+
+```sh
+python3 -B "$lab/later.py" "$work/tests" "$work/wire" wire --capture "$CAPTURE"
+python3 -B "$lab/later.py" "$work/tests" "$work/infrared" infrared
+```
+
+These compare the recorder logs to the archived rows byte for byte,
+including the original test order where relevant. Test exit codes,
+failed node IDs and sample digests are checked separately. An identical
+failed judge is recorded as a failure. The continuous receiver replay
+and the original split-fixture order have different expected results.
+
+## Running the one-shot job
+
+Stage the example outside the branch. Generate the four programs for
+the board interpreter from the same source used in the RTL tests.
+
+```sh
+python3 -B "$lab/stage.py" --command "$work/portable"
+(cd "$work/portable/sw" && python3 -B -m mimic.asm examples/e2_command.pio -f py) >"$work/image.py"
+```
+
+Use the staged host library and generated image with a fresh E2 and
+a store-capable host. Reserve the scratch store. With the 48 MHz clock
+running, present idle J on pins 2/3 (D− low and D+ high) and low on
+pin 6. Leave output 8 unloaded or connected to a digital serial
+receiver. Use the appropriate physical interfaces for both links.
+
+```python
+import image
+from mimic.drivers import e2_command
+
+e2_command.arm(host, image)
+```
+
+Wait at least 24 chip clocks. Send one 68-byte Ethernet frame including
+FCS on pin 6 and a full-speed OUT to address 44 endpoint 1 followed
+by a 64-byte DATA0 on pins 2/3. Leave SPI idle for the whole exchange.
+See `check_image.py` for exact tested sizes and relative start clocks.
+After both checks pass, output 8 transmits the USB bytes at 6 Mbaud,
+8N1. A gap after every four bytes is expected. Only after the transfer,
+`e2_command.accepted_frame(host)` reads back an accepted Ethernet
+frame. The USB ACK alone does not signal serial release. The design
+uses a single packet, no authentication and no retry. Reset before
+another job. It does not implement enumeration or a full USB stack.
+
 ## Local layout only
 
 Use the pinned support checkout and the unmodified dev4 kit specified
@@ -49,10 +102,36 @@ The density parameter changes only the initial placement target.
 
 ```sh
 bash "$lab/build.sh" "$work/pilot" "$support" 50
-bash experiments/design3/layout/grid.sh "$work/pilot"
-python3 -B experiments/design3/layout/collect.py "$work/pilot"
-python3 -B experiments/design3/layout/dev4.py verify "$work/pilot"
+PREPARE_ONLY=1 bash "$lab/build.sh" "$work/d51" "$support" 51
+PREPARE_ONLY=1 bash "$lab/build.sh" "$work/d52" "$support" 52
 ```
+
+For the independent final grid and prechecks, use a local Python
+environment with the support tools' dependencies. A single offline
+worker can keep the pinned image open if the local storage driver
+copies its full contents at every launch. The kit is read-only.
+Use the same absolute paths in the worker and shell. Check free
+space and memory between trials.
+
+```sh
+source "$lab/../design3/layout/toolchain.sh"
+worker=$(docker run -d --rm --network none -v "$PDK_ROOT:$PDK_ROOT:ro" \
+    -v "$work/pilot/chip:$work/pilot/chip" -v "$work/d51/chip:$work/d51/chip" \
+    -v "$work/d52/chip:$work/d52/chip" "$image_id" sleep infinity)
+bash "$lab/post.sh" "$work/pilot" "$worker"
+for trial in d51 d52; do
+    bash "$lab/run_prepared.sh" "$work/$trial" "$worker"
+    bash "$lab/post.sh" "$work/$trial" "$worker"
+done
+docker stop "$worker"
+python3 -B "$lab/qualify.py" "$work/pilot" "$work/d51" "$work/d52"
+```
+
+The dev4 geometry policy retains every raw obstruction marker. It
+requires the mandatory per-box supply and metal tests, a second
+independent reader and matching counts. The E2 latch census checks
+the original 2,963 and the 198 named copies against synthesis.
+All three runs must clear both timing floors at every corner.
 
 During a long step, for example 41, save the input state and every
 referenced view, with the prior output and resolved configuration.

@@ -1,0 +1,252 @@
+diff --git a/sw/examples/e2_command.pio b/sw/examples/e2_command.pio
+new file mode 100644
+index 0000000..8008334
+--- /dev/null
++++ b/sw/examples/e2_command.pio
+@@ -0,0 +1,155 @@
++; SPDX-License-Identifier: Apache-2.0
++; E2 one-shot at 48 MHz. Receive 68 bytes including FCS on SM0.
++; Do not release the serial command on a runt, extra bit or bad FCS.
++.program gate68
++.wrap_target
++park:
++    mov y, status
++    jmp !y park
++    mov isr, null            ; start with an empty input counter
++    set x, 17
++    in null, 5
++    in x, 5
++    mov osr, isr
++    out x, 10                ; X = 17 << 5 = 544
++    mov isr, null
++    irq clear 5
++public idle:
++    jmp pin idle
++start_frame:
++    jmp pin go
++    jmp start_frame
++go:
++    set pins, 1
++bits:
++    in pins, 1
++    jmp x-- bits
++drop:
++    jmp pin drop             ; an extra bit wraps X
++public end:
++    push                     ; tail, possibly empty
++    mov osr, pins            ; CRC_OK at offset 6 from input 18
++    push                     ; written word for the memory's read-ahead
++    set pins, 0
++    mov isr, osr
++    out null, 25
++    out y, 1
++    mov osr, isr
++    jmp !y park
++    jmp !x grant
++    jmp park
++grant:
++    irq 3
++.wrap
++
++; SM1. The two 16-pair windows hold the complete OUT token for 44/1.
++; Both SE0 symbols and the J at the end must match.
++.program out_match
++discard:
++    wait 1 gpio 26             ; first comparator sees SE0
++.wrap_target
++public listen:
++    mov isr, osr               ; protect second window
++    .word 0x80a1               ; PULL PEEK with EXTCTRL.TX_PEEK
++    mov y, osr
++    mov osr, isr
++    wait 1 pin 0
++    set x, 14
++head:
++    in pins, 2 [2]
++    jmp x-- head
++    in pins, 2
++    mov x, isr
++    jmp x!=y discard
++    set x, 14
++body:
++    in pins, 2 [1]
++    mov y, osr
++    jmp x-- body
++    in pins, 2
++    mov x, isr
++    jmp x!=y discard
++public count:
++    set x, 1                   ; 0..2 extra symbols and two SE0 samples
++tail:
++    in pins, 2 [2]
++    jmp x-- tail
++    jmp pin check              ; second comparator sees J in the EOP
++    jmp listen
++check:
++public align:
++    in null, 28                ; align 2..4 pairs and discard old bits
++    mov x, isr
++public suffix:
++    set y, 0                   ; exact extra pairs and both SE0s
++    jmp x!=y listen
++    irq wait 0                 ; stop listening until reset
++.wrap
++
++; SM2, one DATA0 after SM1 recognizes the entire OUT token.
++; X=14, Y=SYNC+PID, OSR=526. SE0 on pin 26 and J on pin 30.
++.program receive
++.side_set 3 opt
++    wait 1 gpio 16
++    wait 1 pin 0 [1]
++head:
++    in pins, 1
++    jmp pin stop
++    jmp x-- head [1]
++    in pins, 1
++    mov x, isr
++    jmp x!=y stop
++    mov isr, null side 5
++    in pins, 1
++    jmp pin stop
++    out x, 10 [1]
++more:
++    in pins, 1
++    jmp pin stop
++    jmp x-- more [1]
++    jmp pin low
++    jmp stop
++low:
++    mov osr, pins
++public crc:
++    out null, 26 side 0
++    out x, 1
++    jmp pin ended
++    jmp stop
++ended:
++    jmp !x stop [1]
++    nop
++    wait 1 gpio 30
++    irq 1
++stop:
++    jmp stop
++
++; SM3. Reply immediately to a good USB packet. Commit the buffered
++; 64 bytes to a 6 Mbaud 8N1 output only after the Ethernet FCS passes.
++.program forward
++.side_set 1 opt
++    wait 1 irq 1 side 1
++    set pindirs, 3
++ack:
++    out pins, 2 [2]
++    jmp x-- ack
++    set pins, 0 [7]
++    set pins, 2 [3]
++    set pindirs, 0
++    wait 1 irq 3
++word:
++    pull block
++byte_loop:
++    set y, 7 side 0 [5]
++bit_loop:
++    out x, 1
++    jmp !x bit_low
++    jmp next_bit side 1 [4]
++bit_low:
++    nop side 0 [4]
++next_bit:
++    jmp y-- bit_loop
++    nop [1]
++    nop side 1 [7]
++    jmp !osre byte_loop
++    jmp word
+diff --git a/sw/mimic/drivers/e2_command.py b/sw/mimic/drivers/e2_command.py
+new file mode 100644
+index 0000000..e6bf805
+--- /dev/null
++++ b/sw/mimic/drivers/e2_command.py
+@@ -0,0 +1,85 @@
++# SPDX-License-Identifier: Apache-2.0
++"""One command after two concurrent link checks, at 48 MHz.
++
++Use a fresh reset, empty scratch store, and idle inputs. This owns all
++four machines and both CRCs until reset. Assemble examples/e2_command.pio
++on the host and pass its dictionary (or the generated module) as image.
++Pins 2/3 are D-/D+, 6 is Manchester RX, 8 sends the command at 6 Mbaud.
++Wait for the inputs to settle before calling arm. Leave at least 24 chip
++clocks after it returns. The command is 64 bytes, DATA0, address 44,
++endpoint 1. Its USB ACK does not depend on Ethernet. An independent
++68-byte frame including its FCS releases the 8N1 output. This checks
++integrity only. There is no address filter on Ethernet or authentication.
++"""
++from .. import isa, regs as R
++from ..host import SMConfig
++
++
++def arm(host, image):
++    def program(name):
++        return image[name] if isinstance(image, dict) else getattr(image, name)
++
++    eth, match, data, send = [program(n) for n in ("gate68", "out_match", "receive", "forward")]
++    if host.bus.read(R.CTRL) & 15 or host.bus.read(R.CRC_ROUTE) or host.bus.read(R.IRQ):
++        raise ValueError("requires a fresh reset")
++    host.crc_route(4)
++    host.manchester_rx_clock(48, follow=True)
++    host.crc_config(0, 32, 0x04C11DB7, residue=0xC704DD7B, init_ones=True)
++    host.crc_config(1, 16, 0x8005, residue=0x800D, init_ones=True)
++    host.coder_config(nrzi=True, stuff=6, pair=6, manchester=True)
++    host.pin_match({2: 0, 3: 0})
++    host.pin_match({2: 0, 3: 1}, second=True)
++
++    host.load_program(eth, 0)
++    cfg = SMConfig.for_program(eth).set_jmp_pin(R.VPIN_LINE)
++    cfg.set_in_pins(18).set_set_pins(R.VPIN_CRC_LSB, 1)
++    cfg.set_in_shift(True, True, 16).set_out_shift(False, False, 32)
++    cfg.set_fifo_join("rx").set_host_width(16, rx_top=True).set_status_irq(5)
++    host.sm_init(0, cfg.set_coder().set_crc().set_watchdog(eth.public["end"], 3))
++
++    host.load_program(match, 1)
++    cfg = SMConfig.for_program(match).set_in_pins(2).set_jmp_pin(30)
++    host.sm_init(1, cfg.set_in_shift(True, False, 32).set_tx_peek(), initial_pc=match.public["listen"])
++    host.put(1, 0x6a665a56)  # second half of the serialized OUT token
++    host.sm_exec(1, isa.encode_pull())
++    host.put(1, 0x55995999)  # first half, including SYNC
++
++    host.load_program(data, 2)
++    cfg = SMConfig.for_program(data).set_in_pins(2).set_jmp_pin(26)
++    cfg.set_in_shift(True, True, 32).set_out_shift(True, False, 32)
++    cfg.set_set_pins(24, 3).set_sideset_pins(24).set_crc().set_coder()
++    host.sm_init(2, cfg)
++    host.put(2, 0xc3800000)  # SYNC and DATA0
++    host.sm_exec(2, isa.encode_pull())
++    host.sm_exec(2, isa.encode_mov(isa.MOVD_Y, 0, isa.SRC_OSR))
++    host.sm_exec(2, isa.encode_set(isa.SET_X, 14))
++    host.put(2, 526)
++    host.sm_exec(2, isa.encode_pull())
++    host.sm_set_config(2, cfg.set_fifo_join("rx"))
++
++    host.load_program(send, 3)
++    cfg = SMConfig.for_program(send).set_sideset_pins(8).set_set_pins(2, 2).set_out_pins(2, 2)
++    cfg.set_out_shift(True, False, 32).set_fifo_join("tx").set_tx_link()
++    host.sm_init(3, cfg)
++    host.sm_set_pins(3, 1 << 3, 3 << 2)  # J before the ACK begins
++    host.put(3, 0x569a5999)  # ACK, excluding EOP
++    host.sm_exec(3, isa.encode_pull())
++    host.sm_exec(3, isa.encode_set(isa.SET_X, 15))
++
++    # Allow room for the frame, the two final pushes, and one idle word.
++    host.bus.write(R.STREAM_RX, (1 << 31) | (37 << 16))
++    host.bus.write(R.IRQ_FORCE, 1 << 5)
++    host.set_enabled(15)
++
++
++def accepted_frame(host):
++    """After the job, return the complete accepted Ethernet frame or None."""
++    read = host.bus.read
++    if read(R.IRQ) & (1 << 5) or read(R.sm_reg(0, R.SM_ADDR)) >= 2:
++        return None
++    if read(R.sm_reg(0, R.SM_DBG_X)) or not read(R.sm_reg(0, R.SM_DBG_OSR)) & 64:
++        return None
++    if host.stream_left(rx=True)[0] != 1:
++        return None
++    host.bus.write(R.STREAM_RX, 0)
++    return b"".join(w.to_bytes(2, "little") for w in host.store_read(0, 34))

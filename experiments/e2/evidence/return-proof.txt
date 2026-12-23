@@ -1,0 +1,9 @@
+zero all CRC outputs and 236 next-state bits matched
+one all CRC outputs and 236 next-state bits matched
+parent ad180db5740f1706cd7bc4b5bfde29ee702a10cc
+trial e57f70a0cd533becad3c9eda1d380e5ad992ac46
+5627 shared bits, 240 added, 5 off controls, other extra bits unrestricted
+zero enable and return witnesses, route safety and off induction passed
+zero all shared transitions and outputs matched when off
+one enable and return witnesses, route safety and off induction passed
+one all shared transitions and outputs matched when off

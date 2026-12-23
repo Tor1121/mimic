@@ -29,7 +29,7 @@ class Ethernet(_Receive):
         return bool(self.host.bus.read(R.sm_reg(0, R.SM_DBG_OSR)) & (1 << 6))
 
 
-def load(h, dual):
+def load(h, dual, before_listen=None):
     eth = Ethernet(h, EXAMPLES)
     reg = R.sm_reg(0, R.SM_PINCTRL)
     h.bus.write(reg, h.bus.read(reg) ^ ((24 ^ 18) << R.PINCTRL_IN_BASE_LSB))
@@ -73,6 +73,8 @@ def load(h, dual):
     h.put(3, _pack(ACK[:-3]))
     h.sm_exec(3, isa.encode_pull())
     h.sm_exec(3, isa.encode_set(isa.SET_X, 15))
+    if before_listen:
+        before_listen(h, eth)
     eth.listen()
     h.set_enabled(14)
     return eth

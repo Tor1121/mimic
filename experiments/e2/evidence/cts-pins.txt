@@ -1,0 +1,2 @@
+                                                        ** dual_crc_pins.simultaneous_words   PASS      389275.00         106.39       3658.87  **
+                                                        ** TESTS=1 PASS=1 FAIL=0 SKIP=0                 389275.00         106.43       3657.42  **
