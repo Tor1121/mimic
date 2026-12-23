@@ -14,8 +14,7 @@
     "../two_crc/dev4/flow.patch": "132ecf023d411bf192e0d42cf7d0c68b8a3e12850101e72509429faab609e625",
     "../two_crc/dev4/overlaps.patch": "519eae6dc47f84fcaa396c0ac48f2e26235efa3578c85c93ece3aa8095bde2cb",
     "../two_crc/dev4/reader.patch": "dbf22835ef493175866fd2aaad374a687f241db07a6d660727e16b709f9ebf16",
-    "../two_crc/dev4/postcts.patch": "6ac212b8f713ee946515076fb815d1837013082eef55c843c6e6e58e0b0ef91d",
-    "../two_crc/dev4/corner.patch": "8a08d8720227809d8e8c574c1b964b6bbb14c318b0461cf29bc4da05481a5e97"
+    "../two_crc/dev4/postcts.patch": "6ac212b8f713ee946515076fb815d1837013082eef55c843c6e6e58e0b0ef91d"
   },
   "variants": {
     "b2": {
@@ -85,8 +84,8 @@
       ]
     },
     "two-dev4": {
-      "tree": "8f7d250614b55d226028803a5e8a6d4927174c02",
-      "src": "30f0f43d0247a458f899fb45de223dbbc2b2fd90",
+      "tree": "aac855150d4c0f20f20f4ae2196ce728a148b772",
+      "src": "f63d274c3f98b910c99458bb252a3d50e111cee2",
       "patches": [
         "pio/compat.patch",
         "variants/feedback.patch",
@@ -96,8 +95,7 @@
         "../two_crc/dev4/flow.patch",
         "../two_crc/dev4/overlaps.patch",
         "../two_crc/dev4/reader.patch",
-        "../two_crc/dev4/postcts.patch",
-        "../two_crc/dev4/corner.patch"
+        "../two_crc/dev4/postcts.patch"
       ]
     }
   }
