@@ -389,3 +389,30 @@ All passed. Scheduled hourly follow-up on this pilot for the next
 48 hours alongside the daily notebook task. Require its own complete
 sign-off before the 51% and 52% release. The reference checks alone
 cannot release those jobs.
+
+## December 23, 2026 · UTC
+
+### LibreLane 3.1.0rc1 · 51% preliminary, incomplete
+
+00:35–00:37. Run 51106160343, job 157813999827 finished before the
+queue check. The [51% archive](../experiments/two_crc/evidence/51-stopped.json)
+shows that repair completed. The job stopped during step 66, Magic DRC.
+The exact annotation was `The action 'Build the staged circuit at 48 MHz' has timed out after 337 minutes.`
+There is no step 66 output state or final metrics file. This run never
+completed extraction, LVS or the extra hold pass.
+
+The ordinary route's step 59 output matches the IR input. At an initial
+51% the slow setup slack was +1.524864 ns and fast hold +0.196504 ns.
+These rc1 figures are diagnostic only. With all routes finished and all
+three holds still queued, requested cancellation. Verified cancelled
+status on 158167738749 (50%), 158167738699 (51%) and 158167738854
+(52%). No rc1 rerun.
+
+### LibreLane 3.1.0.dev4 · 50% pilot
+
+00:37. Global routing finished in 1:55:46.657 and antenna repair
+completed. Step 45, post-global-route timing repair, is active.
+Step 44 output and step 45 input are byte-identical. Recorded and
+rechecked the [checkpoint hashes](../experiments/two_crc/evidence/dev4/pilot-45-input.sha256)
+for both states and all ten input files. About 3.6 GiB free.
+No pilot sign-off yet. Neither remaining density has launched.

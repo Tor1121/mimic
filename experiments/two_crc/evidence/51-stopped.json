@@ -1,0 +1,53 @@
+{
+  "archive": {
+    "run": 51106160343,
+    "job": 157813999827,
+    "artifact": 17609193667,
+    "name": "two-51-reports",
+    "archive_sha256": "da2e0becc9662c7754e7c5ef5784faeedc541a7ff4e7e4c8cd2e6b0e8044d73e"
+  },
+  "librelane": "3.1.0rc1",
+  "variant": "two",
+  "source": "eaa793b2095f5c0273dabaca43a5a32078ac0ae8",
+  "staged_tree": "c9343a0ad304a21df86a59c6b0b954764590d4d1",
+  "clock_ns": 20.833333,
+  "last_step": "66-magic-drc",
+  "phase": "incomplete",
+  "error": "The action 'Build the staged circuit at 48 MHz' has timed out after 337 minutes.",
+  "extra_hold": false,
+  "reported_checks": {
+    "measure": 0,
+    "corners": 1,
+    "completion": 1,
+    "latches": 1,
+    "supply": 1,
+    "macro_drc": 1,
+    "overlaps": 1
+  },
+  "intermediate_only": {
+    "request": 51,
+    "initial": 51.0,
+    "least_congested": 67.57,
+    "setup_ns": 1.5248638339177363,
+    "hold_ns": 0.19650392980104026,
+    "cells": 45419,
+    "area_um2": 667249,
+    "macro_um2": 79673.7,
+    "wire_um": 3306887,
+    "drc": 0,
+    "antenna": 0,
+    "antenna_pins": 0,
+    "open": 0,
+    "disconnected": 1,
+    "slew": 0,
+    "cap": 0,
+    "fanout": 0,
+    "setup_fail": 0,
+    "hold_fail": 0,
+    "grid": 0,
+    "VPWR_mV": 0.270298,
+    "VPWR_connected": true,
+    "VGND_mV": 0.232492,
+    "VGND_connected": true
+  }
+}
