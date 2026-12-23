@@ -887,6 +887,12 @@ What can go wrong, most likely first:
 - **Pings are lost now and then.** Expected: one frame at a time, and other
   traffic (the computer looking for printers and routers) gets in the way.
 
+## Two networks at once, without the Pico
+
+[two_networks/](two_networks/README.md) is a project of its own: the
+experimental version E1, Ethernet in and USB out at the same time, and
+the Pico unplugged while it runs. Rehearsed in simulation, not yet run.
+
 ## Built
 
 The project was compiled on December 7 by the project's owner with

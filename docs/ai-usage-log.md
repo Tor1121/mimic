@@ -1502,6 +1502,21 @@ old check even though it selected the wrong page. Pin tests now catch
 all ten. Codex also separated the 48 MHz build from the older trials
 and checked why the Ethernet receiver still needs a 40 MHz clock.
 
+## December 22. A bench demonstration for the frozen experiment
+
+**The owner** asked Claude to prepare the two-network demonstration for
+the FPGA board, so that January's session can start from files that have
+been tried.
+
+**Claude** wrote the [board project, both programs and the guide](../flow/fpga/de10_standard/two_networks/README.md)
+around version E1, which stays as it is. The rehearsal found three
+faults before the bench could: a library file missing from the Pico's
+folder, and two mistakes in the test bench itself. Rereading found a
+fourth: Windows needs a while to give a new device its driver. The
+rehearsal also showed a limit of the chip's program, which the guide
+states: a message right behind another short packet can be dropped and
+has to be repeated. Nothing here has met a wire yet.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second

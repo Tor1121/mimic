@@ -1,0 +1,29 @@
+; SPDX-License-Identifier: Apache-2.0
+; SM1 page 17. The first half of word 6 is the IPv4 checksum, which must
+; equal the residual in Y. The second half is the first two bytes of the
+; sender's address. The three SETs and the last one take their values from
+; the laptop's own packet (resident.py).
+.program source_word
+    out x, 16
+    jmp x!=y mismatch
+    out x, 5
+public first:
+    set y, 0
+    jmp x!=y mismatch
+    out x, 5
+public second:
+    set y, 0
+    jmp x!=y mismatch
+    out x, 5
+public third:
+    set y, 0
+    jmp x!=y mismatch
+    out x, 1
+public fourth:
+    set y, 0
+    jmp x!=y mismatch
+    jmp finish
+mismatch:
+    irq 4
+finish:
+    mov isr, null
