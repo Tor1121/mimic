@@ -123,8 +123,6 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2600
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Viol/Layer      Metal2                                                          
-Metal Spacing        3                                                          
 Short               13                                                          
 [INFO DRT-0267] cpu time = 00:01:28, elapsed time = 00:01:06, memory = 3514.90  
 (MB), peak = 3806.25 (MB)                                                       
@@ -147,4 +145,6 @@ Up-via summary (total 367268):
         367268                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 43rd stubborn tiles iteration.
+[INFO DRT-0195] Start 43rd stubborn tiles iteration.                            
+    Completing 10% with 16 violations.                                          
+    elapsed time = 00:04:53, memory = 3605.95 (MB).
