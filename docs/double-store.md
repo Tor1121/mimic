@@ -132,6 +132,8 @@ extra hold pass remains gated on the full first layout.
 
 ### 16:32–16:34 · First antenna repair on global routes (rc1, historical)
 
+Clock settings were `CTS_APPLY_NDR=half` and `GRT_OVERFLOW_ITERS=50`.
+
 The original offline build was still running. No restart. Step 41
 relaxed the nondefault rule on a ninth clock net and finished with
 17,316 units of congestion, 16,056 on Metal3. These are estimates of
@@ -396,6 +398,8 @@ is no numeric global overflow result yet and no detailed route count.
 
 ### 00:50–00:52 · dev4 global route and antenna repair
 
+Clock settings were `CTS_APPLY_NDR=half` and `GRT_OVERFLOW_ITERS=50`.
+
 The router capped its iteration messages at 1,000. The CPU time and
 clock rule warnings continued to advance. Step 41 finished in 2:53:30
 with 57 clock rule relaxations and 25,040 overflow units on 43,655
@@ -409,3 +413,31 @@ contains all 90 diodes. The recheck found zero violating nets and
 zero violating pins. The DEF passed the stripe check on 38 columns
 with 17 empty crossings. Step 45 started timing repair. Repeat the
 antenna and geometry checks on the final layout.
+
+### 05:01–05:03 · dev4 clock spacing
+
+Step 41 had already finished. Step 45 is still rerouting inside
+post-global timing repair. The pilot continues unchanged. The resolved
+configuration and step 37's Tcl environment both confirm the half
+clock rule. The step 45 iteration limit is 50.
+
+For new layouts the staged tree is
+`9151636485e003ccdafc009d97637df4a34b08fd`. The only change from the
+previous wide tree is `CTS_APPLY_NDR` set to `"none"`. The merged
+configurations also differ by that one line. In the offline dev4
+configuration check, passing an override with literal quotes failed
+with `Value for 'CTS_APPLY_NDR' is invalid for 'none'｜'root_only'｜'half'｜'full': '"half"'`.
+Repeating with the bare override value `half` confirmed the two fully
+resolved configurations differ only by the clock rule. The iteration
+limit remains 50. No layout was launched by these checks.
+
+The reader records the clock rule and iteration limit and checks the
+signed setup and hold skew reports at each post-route timing corner.
+A format check using step 40's typical reports passed. It rejected
+both an inconsistent final metric and a pair of metrics inconsistent
+with the report. Step 40 is preliminary and cannot decide timing.
+Compare overflow only under identical routing settings, including
+the control. Evaluate setup, hold and clock skew after detailed
+routing on otherwise matched layouts. If timing worsens, report it
+and try the default half rule with five overflow iterations. Keep
+every other setting and check unchanged.

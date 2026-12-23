@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Reject check-only abstracts and verify the selected toolchain."""
 import json
+import math
 import os
 from pathlib import Path
 import subprocess
@@ -34,6 +35,8 @@ def config(*, launch=True):
             and data["RUN_IRDROP_REPORT"] and data.get("RUN_LVS", True), steps)
     if launch:
         require(data.get("ERROR_ON_ILLEGAL_OVERLAPS") is False, "Check the dev4 overlap setting")
+        require((data.get("CTS_APPLY_NDR"), data.get("GRT_OVERFLOW_ITERS", 50))
+                in (("none", 50), ("half", 5)), "Unexpected clock routing configuration")
         require(sha256(Path("verif/layout/macro_supply.py").read_bytes()).hexdigest() == CHECKER_SHA,
                 "Wrong supply checker")
     pdk = Path(os.environ["PDK_ROOT"]).resolve()
@@ -50,6 +53,9 @@ def resolved(run):
     data = load(run / "resolved.json")
     require(data["meta"]["librelane_version"] == VERSION, "Expected a dev4 layout")
     lef = config(launch=False)
+    requested = load("src/config_merged.json")
+    for key, default in (("CTS_APPLY_NDR", "half"), ("GRT_OVERFLOW_ITERS", 50)):
+        require(data[key] == requested.get(key, default), f"Changed {key}")
     require(data["MACROS"][NAME]["lef"] == [str(lef)], "Resolved LEF changed")
     require(data["RUN_IRDROP_REPORT"] and data["RUN_LVS"] and data["ERROR_ON_LVS_ERROR"]
             and data["RUN_MAGIC_DRC"] and data["RUN_ANTENNA_REPAIR"] and data["ERROR_ON_TR_DRC"],
@@ -57,6 +63,9 @@ def resolved(run):
     for path in run.glob("*/config.json"):
         step = load(path)
         require(step["meta"]["librelane_version"] == VERSION, path)
+        for key in ("CTS_APPLY_NDR", "GRT_OVERFLOW_ITERS"):
+            if key in step:
+                require(step[key] == data[key], f"Changed {key} in {path}")
         if step.get("MACROS"):
             require(step["MACROS"][NAME]["lef"] == [str(lef)], path)
     for path in run.glob("*/_env.tcl"):
@@ -111,13 +120,34 @@ def feedback_check(run):
     return dict(overlaps=result.stdout.strip(), feedback_sha256=sha256(feedback.read_bytes()).hexdigest())
 
 
+def clock_results(sta, state, final, corners):
+    results = {}
+    for corner in corners:
+        row = {}
+        for measure, mode in (("setup", "max"), ("hold", "min")):
+            slack = f"timing__{measure}__ws__corner:{corner}"
+            skew = f"clock__skew__worst_{measure}__corner:{corner}"
+            for key in (slack, skew):
+                require(math.isfinite(state[key]) and state[key] == final[key], key)
+            report = (sta / corner / f"skew.{mode}.rpt").read_text()
+            value, kind, label = report.strip().splitlines()[-1].split()
+            require(corner in report and (kind, label) == (measure, "skew") and
+                    math.isclose(float(value), state[skew], rel_tol=1e-5, abs_tol=1e-6), skew)
+            row[measure + "_ns"] = state[slack]
+            row[measure + "_skew_ns"] = state[skew]
+        results[corner] = row
+    return results
+
+
 def inspect(early=False):
     run = Path("runs/wokwi")
-    resolved(run)
+    settings = resolved(run)
     _, stripes = finished(run, "Project.ExtendPowerStripes")
     grid, _ = finished(run, "Mimic.CheckPowerGrid")
     require(load(grid / "state_in.json") == stripes, "Grid did not use the extended stripes")
     row = dict(librelane=VERSION, pdk=PDK, early_grid=check_grid(grid))
+    for key in ("CTS_APPLY_NDR", "GRT_OVERFLOW_ITERS"):
+        row[key] = settings[key]
     if early:
         return row
     row.update(feedback_check(run))
@@ -125,7 +155,9 @@ def inspect(early=False):
     guides = repair / "guides"
     require(load(guides / "config.json")["meta"]["step"] == "Mimic.AvoidSRAM", guides)
     require("odb" in load(guides / "state_out.json"), "Guide step did not finish")
-    _, sta = finished(run, "OpenROAD.STAPostPNR")
+    timing_step, sta = finished(run, "OpenROAD.STAPostPNR")
+    row["post_route"] = clock_results(timing_step, sta["metrics"], load(run / "final/metrics.json"),
+                                      settings["STA_CORNERS"])
     ir, power = finished(run, "OpenROAD.IRDropReport")
     require(load(ir / "state_in.json") == sta, "Timing and IR used different layouts")
     report = (ir / "irdrop.rpt").read_text()

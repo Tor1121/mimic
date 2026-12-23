@@ -11,5 +11,5 @@ test "$tree" = e8fb40589b9d9ffc04552739a46baf6fb07f75fb
 echo "Wide tree $tree"
 git -C "$dest" apply --index --whitespace=error "$here/dev4.patch"
 tree=$(git -C "$dest" write-tree)
-test "$tree" = b88db344cb8ee1c186a50ec47a09b3526548425d
+test "$tree" = 9151636485e003ccdafc009d97637df4a34b08fd
 echo "dev4 tree $tree"
