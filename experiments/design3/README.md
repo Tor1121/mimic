@@ -3,6 +3,9 @@
 **E1 is frozen for layout. C2 is the fallback.** Only [dev4
 builds with the original SRAM LEF](layout) can qualify now.
 LibreLane 3.1.0rc1 timing is kept separately as historical evidence.
+See the [49% placement](layout/routing) for measured router time,
+Metal3 overflow and the minimum number of wires crossing each vertical
+line of the routing grid.
 
 Open [the offline pin viewer](viewer/mimic.html) locally to follow a USB report
 into an Ethernet frame, then follow a [different reply](loop) back to

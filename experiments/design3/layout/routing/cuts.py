@@ -47,7 +47,7 @@ def assess(cuts, counts, row_tracks):
     return dict(peak=worst,at=[x for x,n in zip(cuts,counts) if n==worst],ideal=rows)
 
 
-def inspect(source):
+def inspect(source,frame=None):
     import odb
     with source.open("rb") as f:
         sha = file_digest(f,"sha256").hexdigest()
@@ -58,12 +58,23 @@ def inspect(source):
     if layer.getName()!="Metal3" or layer.getDirection()!="HORIZONTAL":
         raise ValueError("Wrong horizontal layer")
     grid = block.getGCellGrid()
-    cuts = list(grid.getGridX())[1:]
-    ys = list(grid.getGridY())
-    row_tracks = [int(grid.getCapacity(layer,0,j)) for j in range(len(ys))]
-    if any(row_tracks[j]!=grid.getCapacity(layer,i,j)
-           for i in range(len(cuts)) for j in range(len(ys))):
-        raise ValueError("Nonuniform unadjusted capacity")
+    if frame is None:
+        cuts = list(grid.getGridX())[1:]
+        ys = list(grid.getGridY())
+        row_tracks = [int(grid.getCapacity(layer,0,j)) for j in range(len(ys))]
+        if any(row_tracks[j]!=grid.getCapacity(layer,i,j)
+               for i in range(len(cuts)) for j in range(len(ys))):
+            raise ValueError("Nonuniform unadjusted capacity")
+    else:
+        # Earlier placement files have no global grid yet. Project the pin
+        # locations at exactly the same physical coordinates used at GRT.
+        die=block.getDieArea()
+        if grid or block.getDbUnitsPerMicron()!=frame["dbu"] or (
+                die.xMin(),die.yMin(),die.xMax(),die.yMax())!=(0,0,1724160,710640):
+            raise ValueError("Different grid or die")
+        if any(i.getPlacementStatus() not in ("PLACED","FIRM") for i in block.getInsts()):
+            raise ValueError("Unplaced instance")
+        cuts,row_tracks=frame["x"],frame["tracks_per_row"]
     if sum(row_tracks)!=len(block.findTrackGrid(layer).getGridY()):
         raise ValueError("Capacity differs from track pattern")
     groups = {"SIGNAL":[], "CLOCK":[]}
@@ -94,8 +105,10 @@ def inspect(source):
         raise ValueError("Unexpected unconnected net")
     crossings = {k:demand(cuts,nets) for k,nets in groups.items()}
     total = list(map(sum,zip(*crossings.values())))
+    dbu=block.getDbUnitsPerMicron()
+    odb.dbDatabase.destroy(db)
     return dict(scope="Minimum distinct nets across each vertical cut. Ideal Metal3 budget only.",
-                odb_sha256=sha,dbu=block.getDbUnitsPerMicron(),x=cuts,
+                odb_sha256=sha,dbu=dbu,x=cuts,
                 cell_pins=cells,top_pins=ports,
                 nets={k:len(nets) for k,nets in groups.items()},ignored=ignored,
                 crossings=crossings,tracks_per_row=row_tracks,**assess(cuts,total,row_tracks))

@@ -273,6 +273,39 @@ tracks. It adds no physical metal. Detours, vias, clock spacing
 and blockages can raise real demand. Pin access and short jogs
 on another layer can move a crossing. These estimates neither
 replace the measured overflow nor predict a detailed routing pass.
+An [earlier layout trial](../../../../docs/architecture.md#lesson-1-getting-it-to-fit-at-all)
+recorded more violations at the start of detailed routing after
+reducing the global reserve, even though reported overflow vanished.
+Here the reserve remains at 30%.
+
+### When does the peak form?
+
+At x = 568.8 µm, global placement already requires **1,417
+crossings**, 94% of the count at the first global route.
+Clock synthesis adds 17 clock crossings there. The signal
+count stays the same until the next repair, when it rises
+by 33. Pin locations and net names can change between steps.
+
+| Ordinary spacing · dev4 | Signals there | Clocks there | Count there | Peak anywhere | Cuts above 1,100 | Sum of counts over all 238 cuts |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Global placement | 1,412 | 5 | 1,417 | 1,417 | 103 | 215,125 |
+| After design repair and detailed placement | 1,447 | 5 | 1,452 | 1,455 | 112 | 220,506 |
+| After clock synthesis | 1,447 | 22 | 1,469 | 1,472 | 124 | 226,965 |
+| After timing repair following clock synthesis | 1,480 | 22 | 1,502 | 1,502 | 127 | 238,520 |
+| After timing repair following global routing | 1,480 | 22 | 1,502 | 1,522 | 127 | 240,035 |
+
+The [measurements](e1-49-cut-history.json) use physical coordinates
+from the first global route for all earlier databases. The final
+row uses the [resized database](e1-49-resized-cuts.json). The
+[reader](cut_history.py) checks the die, placed instances and
+track count. The signal and clock counts at every cut agree
+before and after the first global route. To rerun, mount this directory
+and the same local trial paths in the dev4 container.
+
+```sh
+ROUTE_WORK="$work" ROUTE_HISTORY="$out/history.json" openroad -no_init -no_splash -exit -python cut_history.py
+cmp e1-49-cut-history.json "$out/history.json"
+```
 
 To reproduce the two reads, set `ROUTE_ODB` to the output database
 of `OpenROAD.GlobalRouting`, then to the output database of

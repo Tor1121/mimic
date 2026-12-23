@@ -1,8 +1,11 @@
 # Experiment 3 · One chip, two live links at 48 MHz
 
-**Current selection.** E1 is frozen for the first LibreLane
-3.1.0.dev4 placement. C2 is the fallback. All earlier physical
-layout results in this notebook use 3.1.0rc1 and are historical.
+**Current selection.** E1 is frozen. C2 is the fallback. The
+[49% routing comparison](../experiments/design3/layout/routing)
+uses LibreLane 3.1.0.dev4. The original hosted trial timed out in
+the second global route. The [pilot with ordinary clock spacing](https://github.com/Tor1121/mimic/actions/runs/51269938222)
+uses the same circuit at 49%. Other densities are on hold.
+Physical measurements on 3.1.0rc1 are historical.
 Only [dev4 runs with the original SRAM LEF](../experiments/design3/layout)
 can qualify. Standalone synthesis comparisons have no routed slack.
 
@@ -6963,3 +6966,38 @@ All 639 layout tests, 99 verification tests and 73 decision
 tests passed. Actionlint passed. The default local router logged
 the same six cost reductions on its first restart as before the
 machine interruption.
+
+#### 07:11 UTC · Follow the same vertical line through placement
+
+* Read six existing databases at the first route's 238
+  coordinates. No new build. The design repair before detailed
+  placement and the detailed placement wrote identical databases.
+  The early databases have no routing grid. Checked that they
+  have the same die, database units and track count, and that
+  every instance is placed or fixed before using the later grid.
+* At 568.8 µm, the count goes from 1,417 to 1,452 during design
+  repair and placement. The clock tree adds 17 there. Timing
+  repair after clock synthesis adds 33. All 238 signal counts
+  and 238 clock counts agree before and after the first global
+  route. The peak moves to 612.0 µm during the next timing repair.
+  [All five stages](../experiments/design3/layout/routing#when-does-the-peak-form).
+  A separate reader rebuilt the printed table from the archived
+  arrays. All 54 projection, clock and continuity checks passed.
+* The placer increased the area used in its internal congestion
+  model by 47.76%. Its minimum weighted congestion during the
+  nine routability iterations was 1.3410 at an internal target
+  of 0.7383. After placement the score was 1.2993. These are
+  independent of the 49% initial placement request. The observed
+  effect is specific to this placement. On the separate dev4
+  main trial the placer's inflation was 79.03% with considerably
+  less Metal3 overflow. Inflation alone cannot rank designs.
+* The local global router restarted its 50-iteration sequence at
+  07:04:22. Its step log was still buffered. Compared the first
+  six relaxed net names through the live flow log. All matched
+  the six from before the interruption. The provisional detailed
+  route reached the same intermediate count of 13,233 at 30%
+  of iteration zero on both machines. This is a progress count
+  inside the router. No design rule verdict yet.
+* Checked the native dev4 IR step's inputs. It requires a SPEF
+  and the database. Wait for actual extraction before reading
+  either rail. No proxy supply measurement was attempted.
