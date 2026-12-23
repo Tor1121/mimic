@@ -116,6 +116,28 @@ rising edge. Clocks include setup and readout. Columns in forward.txt
 count model register changes, not strobes. Even a shift can leave a
 remainder unchanged. The independent RTL strobe count is in coincident.txt.
 
+The other job starts at the SPI pins. After loading both programs, the
+host leaves chip select, clock and data fixed for 2,568 clocks. A peer
+sends three frames on channel B while the transmitter drives channel A.
+The receiver must report good, bad, good on B, even in the two controls.
+Only E2 with mask 1 should send three valid trailers. The bench checks
+the transmitted data before testing the trailer so an idle output cannot
+count as the expected single-unit failure.
+
+Use a fresh pair of staged trees to run just this experiment. Both
+commands use the independent decoder with the held-out FlexRay driver.
+The second command reads the archived wire samples and receiver data.
+Only the live comparison checks simulator inputs, durations and test XML.
+
+```sh
+folder=$(mktemp -d)
+python3 -B experiments/design3/stage.py --variant e1 "$folder/e1"
+python3 -B "$lab/stage.py" "$folder/base"
+bash "$lab/channels.sh" "$folder"
+PYTHONPATH="$folder/base/sw:$folder/base/sw/tests" \
+    python3 -B "$lab/channel_review.py" "$lab/evidence" --samples
+```
+
 To replay just the four saved command traces, use a fresh dual tree.
 Both simulations compare every shift record byte for byte. The Python
 checker reads the two register states around each rising edge. It uses

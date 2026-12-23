@@ -38,6 +38,7 @@ for name in e1 base; do
         fi
     )
 done
+bash "$here/channels.sh" "$work"
 python3 -B "$here/stage.py" --command "$work/portable"
 python3 -B "$here/stage.py" --reply "$work/reply"
 python3 -B "$here/stage.py" --board "$work/board"

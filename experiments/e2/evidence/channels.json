@@ -1,0 +1,61 @@
+{
+  "duration_ns": 1952632.5,
+  "clock_ns": 25,
+  "quiet_clocks": 2568,
+  "peer_start": 120,
+  "peer_crc": [
+    "Frame CRC: 0xAEA59F (OK)",
+    "Frame CRC: 0xE3BD02 (bad)",
+    "Frame CRC: 0x6C3680 (OK)"
+  ],
+  "peer_sha256": "04e69777e71b7ad5fbc040b6b00a3c4b573d6848bc039c08e64b480c5f581fe0",
+  "results": {
+    "e1": {
+      "tree": "7b1f0c7a9351f63507c05f35999b32d04a915a90",
+      "capture_sha256": "444e86653c66a971388ea14c35694b63a7b4b83f06dabb981e02ddee4e15a26b",
+      "tx_crc": [
+        "Frame CRC: 0x0 (bad)"
+      ],
+      "rx_chip_crc": [
+        true,
+        false,
+        true
+      ],
+      "first_tx": 30,
+      "tx_sha256": "5d0e9b78bc51bc4507a795c387c607b21b946a9770c791e04f1bfea0ae94bc2c",
+      "enable_sha256": "b30a51c1b0254dec504db106d170651b1b246f93de24691c0540ce85068f8b9a"
+    },
+    "off": {
+      "tree": "42da2a23bbc94c41e45693db9f15b66cc2c42ab7",
+      "capture_sha256": "2fdfe70a6ced236dd165db5d77b7a85da9b888f5c150ee6858a13c869110b887",
+      "tx_crc": [
+        "Frame CRC: 0x0 (bad)"
+      ],
+      "rx_chip_crc": [
+        true,
+        false,
+        true
+      ],
+      "first_tx": 30,
+      "tx_sha256": "5d0e9b78bc51bc4507a795c387c607b21b946a9770c791e04f1bfea0ae94bc2c",
+      "enable_sha256": "b30a51c1b0254dec504db106d170651b1b246f93de24691c0540ce85068f8b9a"
+    },
+    "dual": {
+      "tree": "42da2a23bbc94c41e45693db9f15b66cc2c42ab7",
+      "capture_sha256": "19879301b8543f917e454da54fa45f37bc2cb98b2c7e866f2bbdd98b540f77f2",
+      "tx_crc": [
+        "Frame CRC: 0xCC5D9D (OK)",
+        "Frame CRC: 0xB3E5DE (OK)",
+        "Frame CRC: 0x40B529 (OK)"
+      ],
+      "rx_chip_crc": [
+        true,
+        false,
+        true
+      ],
+      "first_tx": 30,
+      "tx_sha256": "aea95b57344cf77621636b3633db65cd74af2db72347f51b789d6922a8212075",
+      "enable_sha256": "0666a5b29453735d23c61b695c67244306d20ca583f49b62a0174ba2c78475ee"
+    }
+  }
+}
