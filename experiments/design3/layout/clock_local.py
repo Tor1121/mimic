@@ -119,9 +119,8 @@ def with_reports(project):
     return data|sta
 
 
-def read(work, name, *, finished=False, probe=False, reports=False):
-    require(not (finished and probe),"A routing probe is never a finished layout")
-    require(not reports or probe,"Use --probe for the temporary reports")
+def origin(work, name, *, probe):
+    """Check the layout, all global calls and the chain to the measurement."""
     chip=work/"chip"
     placement=grt_read.local(work,[name])
     run=chip/"runs"/name
@@ -139,6 +138,14 @@ def read(work, name, *, finished=False, probe=False, reports=False):
                 flow_inputs=dev4.fingerprint(chip),resolved=cfg,
                 repair_router_seconds=[c["router_seconds"] for c in repair["completed"]])
     require(record["flow_inputs"]==load(work/"evidence/flow-inputs.json"),"Changed flow inputs")
+    return record, through
+
+
+def read(work, name, *, finished=False, probe=False, reports=False):
+    require(not (finished and probe),"A routing probe is never a finished layout")
+    require(not reports or probe,"Use --probe for the temporary reports")
+    record, through = origin(work, name, probe=probe)
+    chip, post = work/"chip", through.parent
     if probe:
         guides=through/"guides"
         grt_read.handover(through/"state_in.json",guides/"state_in.json")

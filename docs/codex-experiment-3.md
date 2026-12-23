@@ -9745,3 +9745,46 @@ Ranked experiments, all with frozen E1 at 49% on dev4.
   trial workflow. All 1,029 layout, 99 functional, 73 decision
   and 231 documentation tests passed. The workflow lint and
   the whitespace check passed.
+
+#### 19:26–19:35 UTC · Preserve the same detailed pass on both clock controls
+
+* The remote shorthand for a local diff gave
+  `fatal: bad revision 'origin/exp/design3'`. Used the exact
+  pushed object `6f1892fe`. All five files were in the
+  report, trial receipts and notebook. Reopened the zipped
+  reports for run 51377657190. The grid read zero on both
+  rails and its inputs matched the stripe step. The placer
+  took all 31,552 seeds. No later physical pass is implied.
+* Disk work. Two inventory commands reached a private scratch
+  directory and one listing ended at a closed pipe. The
+  first duplicate survey lost the command session. Checked
+  both live processes and resumed with a streamed inventory.
+  A quoting error in a compression helper stopped before it
+  ran. Used the earlier compressor with hashes on 47 inactive
+  files. The two live jobs shared earlier clock data. Restored
+  both upstream views and confirmed that both global receipts
+  still reproduce exactly. Free space reached 2,512 MiB.
+* [Measurement before antenna rerouting](../experiments/design3/layout/routing#a-measurement-before-antenna-rerouting).
+  The dev4 script saves the first database before the antenna
+  loop. Started a read-only observer on the local ordinary
+  run. Preserve that checkpoint as well as the full native
+  extraction. The live run and all checks continue unchanged.
+* The first API check used `DesignFormat.ODB`. Dev4 raised
+  `AttributeError: Unknown DesignFormat or Type[DesignFormat] attribute`.
+  The native key is `odb`. Copying the state without explicitly
+  passing the metrics dropped them. The reader now requires
+  the full original state with just the copied DB path changed.
+  A negative control using the saved global database stopped
+  with `Error: export_first.tcl, 14 no detailed wires for CLOCK`
+  as intended. The first copy test read the clock period as
+  both decimal and binary floating point. It stopped at
+  `ValueError: Different routing controls`. Used the same
+  JSON representation on both sides and retained the exact
+  decimal check against the native configuration. All 33 new
+  tests passed, including mismatched passes and corrupt files.
+
+* 19:36 UTC. The complete new extraction test run passed
+  1,062 layout, 99 functional, 73 decision and 231 documentation
+  tests plus the workflow lint and whitespace check. On the
+  hosted seven-sink checkpoint the formal job passed. The
+  physical run is still building.

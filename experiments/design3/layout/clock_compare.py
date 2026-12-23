@@ -74,7 +74,8 @@ def parse_skew(text, corner, arc):
     return row
 
 
-def read_sta(path, *, old=False):
+def timing_reports(path, *, old=False):
+    """Read the RCX-to-STA handover before checking the route's own marker source."""
     sta = step(path,"stapostpnr")
     entering = load(sta/"state_in.json")
     timed = load(sta/"state_out.json")
@@ -104,13 +105,18 @@ def read_sta(path, *, old=False):
                 require(abs(skew-parts["skew"])<=0.00000051, "Clock skew differs")
                 terms[corner][arc] = parts
                 pins[corner][arc] = clock_pins(raw)
-    require(values["route__drc_errors"]==entering["metrics"]["route__drc_errors"],
+    row = dict(corners=result, terms_ns=terms, skew_pins=pins, limiting=limiting(result),
+               sta_sha256=digest(sta/"state_out.json"),
+               setup_ns=min(x["setup_ns"] for x in result.values()),
+               hold_ns=min(x["hold_ns"] for x in result.values()))
+    return row, entering["metrics"], values
+
+
+def read_sta(path, *, old=False):
+    row, entering, values = timing_reports(path,old=old)
+    require(values["route__drc_errors"]==entering["route__drc_errors"],
             "Different routing count")
-    return dict(corners=result, terms_ns=terms, skew_pins=pins, limiting=limiting(result),
-                sta_sha256=digest(sta/"state_out.json"),
-                drc=values["route__drc_errors"],
-                setup_ns=min(x["setup_ns"] for x in result.values()),
-                hold_ns=min(x["hold_ns"] for x in result.values()))
+    return dict(row,drc=values["route__drc_errors"])
 
 
 def read(path):
@@ -149,6 +155,7 @@ def read(path):
 def compare(before,after):
     require(before["profile"]=="original" and after["profile"]=="ndr-none","Expected half then none")
     require(("probe_sha256" in before)==("probe_sha256" in after),"Different stages of detailed routing")
+    require(("first_sha256" in before)==("first_sha256" in after),"Different antenna repair stages")
     for k in ("version","pdk","src","requested","clock_ns","flow_inputs"):
         require(before[k]==after[k],"Different "+k)
     require(before["merged"]|{"CTS_APPLY_NDR":"none"}==after["merged"],"Different merged inputs")

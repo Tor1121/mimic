@@ -337,6 +337,48 @@ any antenna reroutes. A stop can leave the last file incomplete.
 An empty index means no reports remained. Always use the
 completed iteration tables in the logs for marker totals.
 
+### A measurement before antenna rerouting
+
+The first call to detailed routing can take hours on the two
+original-layer controls. LibreLane 3.1.0.dev4 writes the
+database and marker report to `drt-run-0` before checking the
+antennas and starting any further passes. It can then run
+six antenna repairs. The temporary directory closes at the
+end of the custom step.
+
+The [observer](../probe_first.py) opens that first database
+only after the router closes it for writing. It preserves the
+native DRC file, the inputs, the command and the configuration.
+It writes into a new directory beside the run. The live
+router keeps its full budget and every check.
+
+Run the observer inside the dev4 container in a separate
+terminal while iteration zero or a later iteration of the
+first pass is running. Use the same mounted paths for the
+[independent extraction](../probe_first_sta.py). The output
+directory must be new, outside the original runs. For the
+other half of the comparison change `ndr-none` to `original`.
+
+```sh
+post="$work/chip/runs/ndr-none-post"
+python3 -B probe_first.py "$post/06-project-repairrouting"
+python3 -B probe_first_sta.py "$post.first" "$out/ndr-none"
+python3 -B clock_first.py "$work" "$out/ndr-none" --default "$out/original"
+python3 -B -m pytest -q check_first_sta.py check_probe_first.py
+```
+
+The [readback](../export_first.tcl) requires detailed signal
+and clock wires. It exports the database with the native
+view writer. The remaining eight steps of the extraction
+probe use their own input and output states, including an
+antenna count, connectivity and wire reports, fill, RCX and
+timing at all three corners. The [comparison](../clock_first.py)
+checks the independent marker counts by type and layer,
+the source and placement, the timing reports and both
+signed skews. A pair must be at the same stage. A run
+with shorts cannot demonstrate working silicon. This
+diagnostic cannot enter the submission decision.
+
 ## Input to both clock trees
 
 The [synthesis report](e1-49-synthesis.rpt.gz) contains 31,553
