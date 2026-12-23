@@ -60,6 +60,10 @@ class Patterns(unittest.TestCase):
         # 1077 ends with seven ticks of stop and a host poll outstanding.
         self.assertEqual(packets('uart',[(1,5)]+uart(10,7),921600,115200),[10])
 
+    def test_uart_synchronizer(self):
+        # 1086, rounding to the 8x receiver clock shortens the final bit.
+        self.assertEqual(packets('uart',[(1,5)]+uart(10,6),921600,115200),[10])
+
     def test_uart_start_low(self):
         # 1201 has no initial falling edge.
         self.assertEqual(packets('uart',[(0,150),(1,120)]+uart(82,40),921600,115200),[82])
