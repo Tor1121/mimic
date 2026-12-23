@@ -558,6 +558,38 @@ cancelled. The twelve checks per layout apply to the fresh dev4 runs.
   The digital simulator has [limits](../timed/README.md). All three
   static timing corners remain mandatory.
 
+### Did every signal reach the right pins in the GDS?
+
+The [pin comparison](pin_graph.py) runs the unmodified signal
+extractor from `fd01b0dc` against the GDS and routed netlist.
+It then locates each GDS instance in the DEF by master, origin
+and orientation using both original LEFs. For every connected
+net it compares the complete set of named terminals. This catches
+two pins exchanged between equal loads, even when all the totals
+still match. The extraction follows four layers of metal and three
+layers of vias. It abstracts the SRAM to its pins. Keep the
+independent supply checks, native LVS, precheck and overlap review.
+
+[The historical C2 control](rc1-c2-40-pin-graph.json) uses
+3.1.0rc1, requested 40% and started at 48%. All 104,229
+instances matched in placement, including fillers. There were
+43,771 connected nets with 144,529 pins, 15 isolated outputs on
+clock loads and the unused `ena` input. A second extraction gave
+the same digest. Connecting clock to reset on Metal4 on a copy
+merged two nets into one. Both comparisons rejected the copy.
+
+The reader checks the extractor and LEF digests before use. Point
+`physical` at one job's unmodified `final` directory or its
+physical archive, with `def`, `gds` and `nl` subdirectories.
+Use the matching PDK root. These commands use the indicated Git
+object, Python 3.11, KLayout 0.30.14 and igraph 0.11.9.
+
+```sh
+git show fd01b0dcca461faef4a9bb6bd17040d8c9d89762:verif/final/layout.py > "$work/layout.py"
+python3 -B pin_graph.py "$physical" "$work/layout.py" "$PDK_ROOT"
+python3 -B -m pytest -q check_pin_graph.py
+```
+
 ### Which delays were simulated?
 
 [The timing step](timing.sh) takes a restored work directory, the

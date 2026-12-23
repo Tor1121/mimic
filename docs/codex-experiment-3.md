@@ -7113,3 +7113,51 @@ of dynamically constructed instructions.
   These are issues raised in an intermediate search. Neither
   signoff DRC nor extracted slack is available. No other density
   started. The default router had started more than 260 iterations.
+
+#### 08:39 UTC · GDS comparison with a deliberate fault
+
+* On the C2 40% request, 48% start, **3.1.0rc1 only**, the
+  upstream extractor matched 43,787 signal nets, 43,852 cells
+  with labelled pins and 43 ports. It took 56.536 s of CPU
+  in 30 min 27.778 s of wall time at low priority. Added a
+  [second check by physical location](../experiments/design3/layout/pin_graph.py)
+  to distinguish even equal cells with the same pin counts.
+  The first read stopped at `Bad component` on a filler carrying
+  `+ SOURCE DIST`. Inspected all entries and handled that field
+  and `+ SOURCE TIMING`. Unrecognised fields still fail.
+* All 104,229 locations and orientations agreed, including the
+  SRAM and 60,377 filler or decoupling placements. All 43,771
+  connected nets agreed on the exact identities of their 144,529
+  pins. Only `ena` and 15 isolated clock-load outputs have one
+  terminal. The second independent extraction reproduced the
+  first digest in 63.945 s CPU, 29 min 10.646 s wall. Verified
+  the original inputs again. [Control record](../experiments/design3/layout/rc1-c2-40-pin-graph.json).
+* On a disposable copy only, the stock Metal4 bridge joined
+  clock and reset. Their labels moved onto the same extracted
+  net. The first comparison stopped as expected with
+  `ValueError: net count mismatch 43786 vs 43787`. All placement
+  entries still agreed, then the second stopped with
+  `ValueError: Different physical connections on 2 nets`.
+  All 36 pin and resistor comparison tests passed. These checks
+  abstract the SRAM to its pins. No E1 GDS yet.
+* E1 **3.1.0.dev4** at 49% remains on the first detailed route.
+  Local optimization iteration 1 took 42 min 01 s wall and
+  1 h 59 min 37 s CPU. It left 39,214 markers, 29,730 on Metal2,
+  8,690 on Metal3 and 794 on Metal4. The progress reader first
+  assumed seven columns. This table lists only layers with
+  markers, so read the header and check the sum. The first two
+  iterations took 90 min 56 s combined. These are local times,
+  separate from the hosted trial. A direct comparison of the
+  console warnings initially found no names because they had
+  wrapped. The raw step log confirmed the first 33 spacing
+  reductions in order against the hosted default.
+* At 08:00 the earlier root verification runs for `fbce1775`
+  and `13cfca02` showed cancellations on all six jobs, with no
+  failed step. The dedicated hosted E1 pilot kept running. No
+  root cancellation was requested here.
+
+Repeated the complete reader suites and the stored negative check.
+All 690 layout tests, 99 verification tests, 73 selection tests
+and actionlint passed. Root tests and documentation for `5ef9cf27`
+are green. Its verification jobs are still queued. The live raw
+step log has since confirmed the first 41 spacing reductions.
