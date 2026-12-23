@@ -246,7 +246,7 @@ until detailed routes and the extracted clocks are available.
 
 ## Inside the first detailed route
 
-The ordinary [local log excerpt](e1-49-ndr-none-probe35.log.gz)
+The ordinary [local log excerpt](e1-49-ndr-none-probe39.log.gz)
 is from the first invocation of the repair probe. The first
 three steps in the [router strategy](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/drt/src/dr/FlexDR.cpp#L1570-L1581)
 request a full rip-up. Iteration 3 starts targeted repairs.
@@ -296,10 +296,14 @@ check and can have a different number.
 | 33 | 2 min 42 s | 5 min 42 s | 389 | 168 | 11 | 568 |
 | 34 | 8 min 18 s | 10 min 46 s | 353 | 81 | 8 | 442 |
 | 35 | 4 min 02 s | 5 min 37 s | 259 | 88 | 8 | 355 |
+| 36 | 5 min 34 s | 7 min 55 s | 252 | 84 | 2 | 338 |
+| 37 | 11 min 18 s | 22 min 13 s | 252 | 84 | 2 | 338 |
+| 38 | 5 min 49 s | 8 min 49 s | 235 | 92 | 1 | 328 |
+| 39 | 5 min 33 s | 8 min 12 s | 195 | 23 | 7 | 225 |
 
-These 36 iterations took 10 h 26 min 56 s of wall
-time and 22 h 19 min 44 s of CPU. Iteration 35 ended with
-125 spacing markers and 230 shorts. The repair probe has
+These 40 iterations took 10 h 55 min 10 s of wall
+time and 23 h 06 min 53 s of CPU. Iteration 39 ended with
+63 spacing markers and 162 shorts. The repair probe has
 to finish before the main flow can run its own detailed route.
 
 The [reader](iterations.py) sums each table twice, by category
@@ -309,7 +313,7 @@ without guessing its count or its duration. Even an iteration
 with zero markers cannot certify the layout.
 
 ```sh
-python3 -B iterations.py e1-49-ndr-none-probe35.log.gz --all
+python3 -B iterations.py e1-49-ndr-none-probe39.log.gz --all
 python3 -B iterations.py "$work/chip/runs/ndr-none-post.log"
 ```
 
@@ -1429,6 +1433,81 @@ own initial state. To verify these selections after generating
 ```sh
 python3 -B check_fixed.py map.html --chromium /usr/bin/chromium
 python3 -B check_grouped.py map.html --chromium /usr/bin/chromium
+```
+
+### Do other electrical limits put a clock in the list?
+
+The [saved reports](e1-49-after-clustering.json.gz) put the two
+grouped trees on the same footing. Both use E1 at 49%, ordinary
+clock spacing, signal routes from Metal1 and clock routes from
+Metal2. Only the sink count setting changed. Each estimate uses
+that tree's own global guides after resizing. None uses extracted
+parasitics. The slow corner runs at 1.08 V and 125 °C, typical
+at 1.20 V and 25 °C and fast at 1.32 V and −40 °C.
+
+| Dev4 estimate | Corner | Setup ns | Hold ns | Setup skew ns | Hold skew ns | Clock / signal fanout violations |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Automatic | Slow | +1.420776 | +0.938982 | +1.000201 | −0.783293 | 106 / 0 |
+| Automatic | Typical | +5.648807 | +0.378073 | +0.758095 | −0.735674 | 106 / 0 |
+| Automatic | Fast | +5.845816 | +0.091087 | +0.683332 | −0.687245 | 106 / 0 |
+| Seven | Slow | +1.266200 | +0.977623 | +1.042751 | −0.812696 | 0 / 1 |
+| Seven | Typical | +5.821655 | +0.425780 | +0.818872 | −0.703415 | 0 / 1 |
+| Seven | Fast | +5.995129 | +0.134084 | +0.690931 | −0.631212 | 0 / 1 |
+
+There were **no slew or capacitance hits** on either design at
+any corner. At seven, the worst estimated slow slew margin was
++0.400870 ns and the worst capacitance margin was +0.051785 pF.
+Both were at SRAM data or address pins. All fanout hits match
+the independent load counts, including `wire15985/X` on the
+seven-sink tree. Only extraction can settle which wires need repair.
+
+Each corner printed 1,000 clock paths and 1,000 asynchronous
+paths per direction. Fast hold below +0.15 ns went from 73 pins
+to four. Below +0.30 ns it went from 883 to 459. The four pins
+all take `u_core.g_sm[3].u_fifo.b_wdata[3]`. These are the
+individual estimates on that connection.
+
+| FIFO word | Register pin | Hold ns | Setup ns |
+| --- | --- | ---: | ---: |
+| 4 | `_52087_/D` | +0.134084 | +5.884078 |
+| 5 | `_52055_/D` | +0.141352 | +5.881401 |
+| 6 | `_52023_/D` | +0.143292 | +5.871877 |
+| 7 | `_51991_/D` | +0.143288 | +5.873677 |
+
+There is setup room on each of these paths. An optional hold
+pass has to make its selection from the actual post-route
+reports. The existing 330 ps selector stops on the estimated
++0.306900 ns at the SRAM write enable. Its allowlist accepts
+address and data pins and excludes write enable. The [test](../check_mid_estimate.py)
+preserves this refusal. No hold plan was applied.
+
+The `clock.rpt` heading in dev4 says `Virtual: yes` and
+`Propagated: no`. Lines 378–379 in the installed
+`openroad/sta/corner.tcl` assign the result of the propagation
+check to the virtual flag. [Asking OpenSTA](properties.tcl)
+directly returned virtual 0 and propagated 1 on the seven-sink
+slow case and the original ordinary typical control. Each replay
+matched all 15 original reports including the misleading heading.
+The unpropagated lists were empty. In both grouped designs,
+all unannotated drivers were the unused enable input or outputs
+of clock load cells without any connected output wire.
+
+[Reproduce](mid.py) inside the same dev4 image with the original
+paths mounted. Use the ordinary mid-PnR step as `reference`,
+its parent as `ordinary`, and the other two run directories
+containing their own completed `OpenROAD.ResizerTimingPostGRT`
+as `auto` and `seven`. Pick fresh output directories.
+
+```sh
+python3 -B mid.py run "$reference" "$ordinary" typ control
+python3 -B mid.py run "$reference" "$ordinary" typ control-clock --query
+for corner in slow typ fast; do
+  python3 -B mid.py run "$reference" "$auto" "$corner" "auto-$corner"
+  python3 -B mid.py run "$reference" "$seven" "$corner" "seven-$corner"
+done
+python3 -B mid.py run "$reference" "$seven" slow seven-clock --query
+python3 -B mid.py save estimated.json.gz control auto-slow auto-typ auto-fast \
+    seven-slow seven-typ seven-fast control-clock seven-clock
 ```
 
 ## Can a better starting point help?

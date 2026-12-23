@@ -9523,3 +9523,125 @@ Ranked experiments, all with frozen E1 at 49% on dev4.
   ended iteration 35 at 230 shorts and 125 spacing
   violations. The first 36 iterations took 10 h 26 min 56 s.
   Both controlled layouts continue.
+
+#### 17:42–17:52 UTC · Linux integration and the two spacing controls
+
+* The [older verify job](https://github.com/Tor1121/mimic/actions/runs/51383033726/job/158757510595)
+  passed five pings on a quiet link. With seven IPv6 frames
+  the job stopped at `5 packets transmitted, 4 received, 20% packet loss, time 4028ms`
+  and `FAIL: answered [1, 3, 4, 5] of 1 to 5`. ARP succeeded.
+  The first reply took 1,087 ms with a 1,000 ms interval.
+  No SPI was involved. Its input frame order is unknown.
+  The [offline control](../experiments/design3/link/queued_echo.py)
+  reproduces this sequence with a burst on the 40 MHz FIFO
+  driver. That is a possible explanation only.
+* The [next verify job](https://github.com/Tor1121/mimic/actions/runs/51386715824/job/158770352768)
+  passed all four checks. It answered all five pings with
+  six IPv6 frames and a 944 ms first reply, all five on
+  the quiet line, four of four through SPI, and delivered
+  five UDP datagrams. The software, Linux test and verify
+  workflow are byte-identical from `8cb8d099` through
+  `b1c7a01`. Neither run is a test of the E1 layout.
+* The default local dev4 second global call took 6 h 54 min
+  01 s. The Metal3 overflow was 34,996 of 35,373. The setup
+  estimate went from −0.716 to +1.208 ns after 14 buffers,
+  39 resizings and four pin swaps, with 15 initial endpoints
+  below target. For hold, 541 endpoints were below the
+  0.250 ns internal target. The estimate rose from +0.105
+  to +0.244 ns. At 17:48:31 the tool reported
+  `[RSZ-0064] Unable to repair all hold checks within margin.`
+  The third global call started. No target was changed.
+* The first 40 iterations of the ordinary
+  [detailed route](../experiments/design3/layout/routing/e1-49-ndr-none-probe39.log.gz)
+  took 10 h 55 min 10 s. Iteration 39 ended with 162 shorts
+  and 63 spacing violations. Both local layouts continue.
+
+#### 17:54–18:05 UTC · Could delay or capacitance select a clock too?
+
+* Replayed the dev4 mid-route timing step on saved global
+  guides. The first control was the ordinary 49% route at
+  its original typical corner. All 15 reports matched byte
+  for byte. Timed the grouped automatic and seven-sink
+  trees on their respective resized databases in separate
+  processes. Only the requested library corner varied within
+  each tree. The ODB, netlist and SDC hashes matched each
+  tree's global routing record. The estimator read its ODB
+  and the pinned base constraints. No SPEF and no edits.
+* At seven, slow setup was +1.266200 ns. Fast hold was
+  +0.134084 ns. Among 2,000 printed fast paths, four ended
+  below +0.15 ns and 459 below +0.30 ns. The four are bit
+  3 of FIFO words 4 to 7 in machine 3. All use the same
+  write data. The smallest setup estimate among those four
+  was +5.871877 ns. Automatic grouping had 73 below the
+  floor and 883 below the preferred margin, with +1.420776
+  ns slow setup and +0.091087 ns fast hold.
+* Dry runs of the existing optional hold selector on seven
+  used only these estimates. At 300 ps it selected 459
+  pins. At 330 ps the exact stop was
+  `ValueError: Unexpected short path to u_core.u_store.u_sram/A_WEN at RM_IHPSG13_1P_1024x16_c2_bm_bist`.
+  The SRAM write enable estimate is +0.306900 ns. Reported
+  the stop and kept the guard. No hold repair ran.
+* A read-only question about propagation exposed a formatting
+  problem. The clock report says `Virtual: yes` and
+  `Propagated: no`. At lines 378–379 dev4's
+  `openroad/sta/corner.tcl` writes the answer to the
+  propagation question into the virtual flag. The script
+  SHA-256 is `e0096884c1929ed80506366ecc3e809c78c8493180e366fc095e2b09f5c36f53`.
+  A first attempt to display that section found
+  `bash: line 1: sed: command not found` in the image.
+  Read it with head and tail. On both the seven-sink slow
+  corner and ordinary typical control, the direct query
+  returned `Clock query: clk 0 1` for virtual and propagated,
+  in that order. Both reported routes present, and both
+  repeated all 15 reports byte for byte with the extra
+  query. Did not edit the tool.
+* The [older software job](https://github.com/Tor1121/mimic/actions/runs/51383033726/job/158757510208)
+  failed one of 2,434 ordinary checks at 17:59:16 with
+  `record a complete build of the new src/ tree`.
+  `4e4a4fb` had changed the tree to `f9bec1977f1e` by
+  touching the plugin in src. The earlier revert
+  `3d6d950c` restored `63bf4aca2ea9` through the latest
+  checkpoint. The two unchanged build-record tests passed
+  locally at 18:03:23. The old failure stays in this log.
+
+#### 18:05–18:07 UTC · Check the corners and preserve both readings
+
+* At 18:05:32 the last grouped corner completed. In all
+  three independent checks the automatic tree had 106
+  clock fanout hits. With seven there was only the signal
+  `net15985`. Neither tree had any slew or capacitance
+  hits. Each step used its corner’s standard cell, I/O and
+  SRAM libraries from the pinned PDK.
+* Independently parsed 28,000 printed endpoints in the
+  seven timing steps. Both readers agreed on the pins,
+  cell types and slacks. All 91 automatic and 154 seven-sink
+  unannotated drivers were the unused enable or clock
+  load cell outputs with no connection. No partially
+  unannotated drivers.
+* The first two partial collections exercised the ordinary
+  control and the slow and fast seven-sink cases.
+  The first combined archive stopped at
+  `ValueError: No identical control for the extra query`.
+  The raw bytes matched for each of the 15 reports in
+  each pair. The collector had hashed a compressed copy
+  of the two large path files. Switched to the uncompressed
+  bytes. The first retry stopped at `TypeError: 'dict' object is not callable`
+  because the local input digests shared a name with the new
+  function. Renamed the local variable. The next collection
+  kept both pairs with all 15 report hashes identical.
+* The new FIFO test first read the cell type as the
+  instance. It failed with `sg13cmos5l_dfrbpq_1/D`
+  in place of the four pin names. Corrected the new
+  reader and checked both fields independently. All
+  19 new [tests](../experiments/design3/layout/check_mid_estimate.py)
+  now pass against the [saved estimates](../experiments/design3/layout/routing/e1-49-after-clustering.json.gz).
+  No circuit, existing test or physical check changed.
+
+#### 18:08 UTC · Repeat the archive after compression
+
+* Repeated the full collection on the nine saved timing
+  directories with the large reports losslessly compressed.
+  The complete archive matched byte for byte. SHA-256
+  `c425749c158339626b3d45715d440b3aeff727e23132abc1479747a3d5c32d44`.
+  The suites passed 1,026 layout, 99 functional, 73 comparison
+  and 231 documentation checks. The workflow linter passed.
