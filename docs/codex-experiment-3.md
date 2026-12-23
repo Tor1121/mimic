@@ -4587,3 +4587,72 @@ reads while storing 480 generated instructions in 1,730 service
 clocks. The wait from push to write was two clocks 315 times,
 three clocks 160 times, and four clocks five times. A fresh
 audit of the raw log and input file gave the same counts.
+
+#### 23:51 UTC · Ranked check of the extraction result
+
+1. In the same read-only rehearsal, compare the dev4 extractor's
+   actual SPICE output with the powered netlist of that same C2
+   layout. The retained local copy matches the `final-hashes.json`
+   digest `d270123a…` from the historical archive. Verified
+   `final-hashes.json` itself against the earlier receipt. Build
+   the Netgen version selected by dev4. Run the original native LVS
+   step and its checker, both from dev4, using that kit and the
+   original LEF. Cost is a standalone tool build and one comparison.
+2. Cross-check the returned device and net counts in both circuits
+   and recheck the original files afterwards. No layout step is
+   being resumed. None of this transfers a result to the pilot.
+
+#### 23:54 UTC · Ranked review of the submitted geometry
+
+1. Inspect Metal4 in the **finished chip GDS**, separately from
+   the mandatory DEF check and the map made from the original SRAM.
+   Compare the actual placed SRAM instance, including mirroring,
+   with every Metal4 shape of the supplied SRAM. Confirm what the
+   finished chip adds over the macro at top level. First use the
+   old C2 chip, then the pilot when its files are available.
+   Cost is reading two existing files. No layout changes.
+2. Test displaced macro metal, a missing section of stripe and
+   a changed SRAM boundary, using temporary geometry only.
+   Require the same marker to be covered by a top-level supply
+   stripe while remaining clear of real Metal4 inside the placed
+   SRAM. Keep the original overlap command and all other checks.
+
+#### 23:59 UTC · E1 example programs
+
+The [fourth digital job](https://github.com/Tor1121/mimic/actions/runs/51158753845/job/157998133865)
+finished. Downloaded artifact 17609075142 and restored all 22
+available digital archives from their original bytes. All four E1
+results carry the frozen source and tree. All 70 assembler comparisons
+passed. The emulator recorded zero mismatching cases in 2,303,768
+compared instructions from 16,400 trials. Of those trials 10,942
+reached their limit, 4,911 stopped at a known difference, 283 ran
+out of data and 264 deadlocked. A stopped trial only compares its
+prefix. The three variants give identical counts by instruction and
+reason for stopping. The logs differ in the number of corrections to
+EXEC width in the first group, 26,804 for C2, 29,067 for D2 and 27,871
+for E1. Keep those numbers separate. This is a software comparison,
+not a replacement for direct tests of the chip.
+
+The dev4 E1 placement remains queued. The preliminary GDS inspection
+located the mirror and 22 top stripes at the DEF coordinates. Merging
+6,271 nested Metal4 polygons gives the same 56 shapes in both copies
+of the SRAM. The actual supply metal covers 13 of the stripes through
+the disputed band. Only nine columns have room there. Added a check
+to the plan to compare all 22 locations individually with the original
+checker. The standalone LVS tool built at 1.5.323 and identified
+itself correctly. Still waiting for the extraction.
+
+### 2026-12-23
+
+#### 00:00 UTC · Check all stripes against the finished GDS
+
+The [independent comparison](../experiments/design3/layout/feedback_cases/stream-c2.json)
+on the archived C2 GDS and DEF passed. Both Metal4 differences have
+zero area, for the placed SRAM against the kit and for the 22 drawn
+stripes against DEF. The frozen command rejected exactly the 13
+synthetic boxes on actual metal. It found the same nine clear columns
+as a direct GDS intersection. The 14 historical markers have 260 nm
+clearance. The six negative controls failed as intended, including
+a 1 nm hole and exact contact. This checks the archived chip and
+controlled markers. Its own original feedback was empty.
+The E1 pilot still needs its own checks.

@@ -98,3 +98,34 @@ and GDS hashes are SHA-256. For full map recomputation use a Python
 environment with KLayout and add `--verify-map` to the invocation.
 This adds a `recomputed_map` field. See [the run log](attempts.md)
 for the independent recomputation.
+
+## At the final GDS
+
+[This check](stream.py) follows the cell hierarchy in the finished
+chip and compares the actual Metal4 against the original SRAM GDS.
+On the [archived C2 route](stream-c2.json), the two SRAM copies have
+identical metal. All 22 top-level stripes match the DEF over the
+footprint. The SRAM extends 225 nm beyond its placement boundary,
+so the comparison uses the actual boundary layer.
+
+The archive's original feedback was empty. As a separate test, put
+one marker across each stripe from 295.035 to 301.155 µm. The GDS
+and the unchanged checker agree on **nine clear and 13 on metal**,
+including the location of every failure. All 14 historical boxes
+fall on those nine clear stripes with 260 nm clearance. Displacing
+metal by 1 nm, changing the mirror or boundary and cutting a 1 nm
+hole in a stripe each failed the geometry comparison. A marker at
+exact contact failed. One nanometre of separation passed the contact
+test. This last test says nothing about routing spacing.
+
+Run from this folder with KLayout's Python module. Supply the full
+DEF, the full GDS and the same extraction directory as the route.
+The output contains the view and feedback hashes for comparison with
+the original extraction. Only the archived empty case lacks a scale.
+
+```sh
+python3 -B stream.py "$PDK_ROOT" "$INCOMING/d3-c2-40-physical" \
+  "$INCOMING/c2-40/evidence/68-mimic-magic-spiceextraction" \
+  ../evidence/c2-40.json /tmp/stream-c2.json
+cmp /tmp/stream-c2.json stream-c2.json
+```
