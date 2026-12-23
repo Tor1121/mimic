@@ -109,21 +109,13 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2600
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO GRT-0102] Start extra iteration 9/10                                      
-[05:27:23] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:321
-                    congestion) for net: delaynet_10_clk                        
-[INFO GRT-0102] Start extra iteration 1/10                                      
-[INFO GRT-0102] Start extra iteration 2/10                                      
-[INFO GRT-0102] Start extra iteration 3/10                                      
-[INFO GRT-0102] Start extra iteration 4/10                                      
-[INFO GRT-0102] Start extra iteration 5/10                                      
 [INFO GRT-0102] Start extra iteration 6/10                                      
 [INFO GRT-0102] Start extra iteration 7/10                                      
 [INFO GRT-0102] Start extra iteration 8/10                                      
 [INFO GRT-0102] Start extra iteration 9/10                                      
-[05:28:01] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:321
+[05:31:49] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:321
                     congestion) for net:                                        
-                    clknet_0_u_core.g_sm[2\].u_fifo.g_word[1\].w                
+                    clknet_0_u_core.g_sm[2\].u_fifo.g_word[6\].w                
                     ord_clk                                                     
 [INFO GRT-0102] Start extra iteration 1/10                                      
 [INFO GRT-0102] Start extra iteration 2/10                                      
@@ -133,4 +125,12 @@ timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 [INFO GRT-0102] Start extra iteration 6/10                                      
 [INFO GRT-0102] Start extra iteration 7/10                                      
 [INFO GRT-0102] Start extra iteration 8/10                                      
-[INFO GRT-0102] Start extra iteration 9/10
+[INFO GRT-0102] Start extra iteration 9/10                                      
+[05:32:26] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:321
+                    congestion) for net:                                        
+                    clknet_0_u_core.g_sm[0\].u_fifo.g_word[4\].w                
+                    ord_clk                                                     
+[INFO GRT-0102] Start extra iteration 1/10                                      
+[INFO GRT-0102] Start extra iteration 2/10                                      
+[INFO GRT-0102] Start extra iteration 3/10                                      
+[INFO GRT-0102] Start extra iteration 4/10
