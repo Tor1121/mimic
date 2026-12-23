@@ -124,6 +124,7 @@ def comparison_files(work, gold, trial):
                   f"wire [{len(extra)-1}:0] extra = free_state & {inactive};", *top[2:]]
     (work / "off.v").write_text("\n".join(comparison) + "\n")
     (work / "cores.json").write_text(json.dumps({"modules": {"reference": a, "variant": b}}))
+    return binary(old_reset)
 
 
 def prove(work):

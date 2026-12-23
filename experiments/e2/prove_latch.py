@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Compare E1 and E2 at the storage pins used in the chip, including gated clocks."""
+import argparse
 from collections import Counter, defaultdict
 import hashlib
 import json
@@ -124,7 +125,7 @@ def storage(path, dual):
     return (mod, state, aliases), (list(gates), shared)
 
 
-def swapped(work, name):
+def swapped(work, name, reset):
     """Exchange two observed pin connections on the E2 side and demand a mismatch."""
     data = json.loads((work / "cores.json").read_bytes())
     mod = data["modules"]["variant"]
@@ -133,7 +134,17 @@ def swapped(work, name):
     drive[0], drive[i] = drive[i], drive[0]
     mod["netnames"][name]["bits"] = drive
     (work / "swap.json").write_text(json.dumps(data))
-    run(work, """
+    from_reset = ""
+    if name == "gate_enable":
+        assert i == 1
+        # Write a word to the first TX FIFO on the first active core cycle.
+        # Leave the pads, instruction reads and RAM data arbitrary.
+        from_reset = f"""
+            sat -set rst_n 1 -set h_we 1 -set h_re 0 -set h_addr 38 -set h_wdata 1 \
+                -set clk 0 -set gated_clk 0 -set past {reset} -set free_state 0 \
+                -prove legal 1 -prove same 0 -verify
+        """
+    run(work, f"""
         read_json swap.json
         read_verilog off.v
         hierarchy -check -top check
@@ -143,8 +154,11 @@ def swapped(work, name):
         setundef -zero
         opt -full
         sat -set legal 1 -prove same 1 -falsify
+        {from_reset}
     """)
     print(name, "swap", 0, i, "detected with the route off", flush=True)
+    if from_reset:
+        print("First write 0x26 = 1 after reset detects the gate swap", flush=True)
 
 
 def feedback(mod):
@@ -180,22 +194,25 @@ def assemble(work, out, *, separate=False):
         feedback(a[0])
         feedback(b[0])
         print("Comparing both primary CRC results and all consumers for arbitrary results", flush=True)
-    comparison_files(out, a, b)
+    return comparison_files(out, a, b)
 
 
-def compare(work):
+def compare(work, direct=False):
     # Keep the activation, return and mutation witnesses on connected cores.
     # Only the universal equality claim needs the two additional cuts.
-    assemble(work, work)
-    off = work / "consumers"
-    off.mkdir()
-    assemble(work, off, separate=True)
+    reset = assemble(work, work)
+    off = None
+    if not direct:
+        off = work / "consumers"
+        off.mkdir()
+        other_reset = assemble(work, off, separate=True)
+        assert reset == other_reset
     check_comparison(work, off=off)
     for name in ("latch_enable", "gate_enable"):
-        swapped(work, name)
+        swapped(work, name, reset)
 
 
-def prove(work):
+def prove(work, direct=False):
     library = (Path(os.environ["PDK_ROOT"]) / "ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib"
                / "sg13cmos5l_stdcell_typ_1p20V_25C.lib").read_bytes()
     assert hashlib.sha256(library).hexdigest() == LIB
@@ -205,11 +222,15 @@ def prove(work):
     for name, tree in (("e1", identity["parent"]), ("base", identity["src"])):
         print(name, tree, flush=True)
         extract(work, name, tree)
-    compare(work)
+    compare(work, direct)
 
 
 if __name__ == "__main__":
     if not __debug__:
         sys.exit("Run with assertions enabled")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--direct", action="store_true",
+                        help="keep the primary CRC connected in the universal equality proof")
+    args = parser.parse_args()
     with TemporaryDirectory() as folder:
-        prove(Path(folder))
+        prove(Path(folder), args.direct)

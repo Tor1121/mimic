@@ -99,7 +99,13 @@ and send-bit outputs separately, then compares all their consumers with
 both bits arbitrary and shared. This includes every actual result. The
 activation and return witnesses use the connected circuits. Two further
 controls exchange a pair of latch enables and a pair of clock enables
-and require an off-mode counterexample in each case.
+and require an off-mode counterexample in each case. The clock swap must
+also be visible from reset on the first write of 1 to TX FIFO 0 at
+0x26, for arbitrary pads, instruction reads and memory data. To repeat
+the equality proof with both CRC results connected throughout, run
+`python3 -B experiments/e2/prove_latch.py --direct` in the same environment.
+This takes longer.
+
 `partition.py` checks owner steering against two copies of the original
 CRC and requires counterexamples on two changes to the harness inputs.
 
