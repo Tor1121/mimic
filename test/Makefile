@@ -39,7 +39,7 @@ endif
 COMPILE_ARGS += -I$(SRC_DIR)
 VERILOG_SOURCES += $(PWD)/tb.v
 TOPLEVEL = tb
-COCOTB_TEST_MODULES = test,test_store_chip,filter_frames,test_experiment
+COCOTB_TEST_MODULES = test,test_store_chip,filter_frames,test_experiment,combined_pins,match_pins,mrx48_pins,mrx_track_pins,page_pins
 export PYTHONPATH := $(PWD)/../sw:$(PYTHONPATH)
 
 include $(shell cocotb-config --makefiles)/Makefile.sim

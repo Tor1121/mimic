@@ -23,6 +23,7 @@ flow/reports/*.ys
 verif/lockstep/*.fst
 node_modules/
 verif/formal/*/
+!verif/formal/e1/
 !verif/formal/program/
 !verif/formal/program/*.vcd
 flow/local/*/

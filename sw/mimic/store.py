@@ -16,6 +16,7 @@ The five store registers are
     STORE_PTR   0x1B  [9:0] word address of the next host access
     STORE_DATA  0x1C  write: the word goes there; read: the word there;
                       the address then goes up by one
+    PAGE_ORDER  0x6B  bit 0: round-robin page grants. Zero selects lowest first.
     PAGE_LOAD   0x1D  write: [4:0] page, [9:8] machine: swap that machine
                       to that page. read: [3:0] machines waiting for a
                       swap or in one
@@ -165,6 +166,7 @@ class MimicStore:
         self.pend = [False] * n         # a swap asked for ...
         self.pend_page = [0] * n        # ... to this page
         self.hold = 0                   # machines held for a swap, one bit each
+        self.fair_pages = False
         self.pg_busy = False
         self.pg_sm = self.pg_page = self.pg_word = 0
         self.pg_have = False
@@ -282,6 +284,8 @@ class MimicStore:
         clock.)"""
         if STORE_PTR <= addr <= STREAM_RX:
             return self.own_read(addr)
+        if addr == R.PAGE_ORDER:
+            return int(self.fair_pages)
         return self.core._bus_read(addr, {}, pins)
 
     def snapshot(self):
@@ -343,7 +347,7 @@ class MimicStore:
         if swap_ptr is not None:
             core.imem_ptr, core.imem_mask = swap_ptr
         if host_bus is not None and host_bus[0] == "r":
-            rdata = r
+            rdata = int(self.fair_pages) if host_bus[1] == R.PAGE_ORDER else r
             if host_bus[1] == R.CTRL:                               # the host sees the enables it wrote
                 rdata = (r & ~_mask(n)) | enable
 
@@ -391,14 +395,18 @@ class MimicStore:
                 self.tx.advance()                 # high half acknowledged by the FIFO
         elif engine == "look_tx":
             self.rx.ans_have = False
+        first = 0
         if self.pg_busy and self.pg_jump == 1 and engine != "page_jump":
+            if self.fair_pages:
+                first = (self.pg_sm + 1) % n
             if not self.pend[self.pg_sm]:                           # (asked for again meanwhile: it stays held)
                 self.hold &= ~(1 << self.pg_sm)                     # the forced jump ran in this clock
             self.pg_busy, self.pg_jump = False, 0
             self.swaps += 1
             self.did.append("swap done")
         if not self.pg_busy:
-            for i in range(n):                                      # the lowest machine first
+            for offset in range(n):
+                i = (first + offset) % n
                 if self.pend[i]:
                     self.pend[i] = False
                     self.hold |= 1 << i                             # (asked for in the very clock its last swap ended)
@@ -447,6 +455,8 @@ class MimicStore:
             self._ext_pending = ext
 
         # 6. the host's writes to the store's registers
+        if bus is not None and bus[0] == "w" and bus[1] == R.PAGE_ORDER:
+            self.fair_pages = bool(bus[2] & 1)
         if "mem" in nxt:
             self.mem[nxt["mem"][0]] = nxt["mem"][1]
         if "ahead" in nxt:
@@ -557,6 +567,18 @@ class StoreHost(Host):
         """Put a program into a page (the rest of the page is `jmp 0`)."""
         words = list(prog.instructions)
         self.store_write(page * PAGE_WORDS, words + [JMP_0] * (PAGE_WORDS - len(words)))
+
+    _fair_pages = False
+
+    def page_fair(self, enabled=True):
+        """Rotate priority after each page load until the queue empties."""
+        self.bus.write(R.PAGE_ORDER, int(bool(enabled)))
+        self._fair_pages = bool(enabled)
+
+    def clear(self):
+        super().clear()
+        if self._fair_pages:
+            self.page_fair(False)
 
     def page_load(self, sm, page):
         self.bus.write(PAGE_LOAD, (sm << 8) | page)

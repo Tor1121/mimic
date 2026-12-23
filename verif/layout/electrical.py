@@ -47,12 +47,27 @@ def cells(netlist):
                 for pin, signal in re.findall(r"\.(\w+)\s*\(([^)]*)\)", ports)}
         if len(pins) != ports.count("("):
             raise ValueError(f"Unknown connection format for {inst}")
+        # The timing report names one SRAM pin. OpenROAD writes the
+        # address and data buses as concatenations, most significant
+        # bit first. The connection check needs the same per-bit view.
+        ram = re.fullmatch(r"RM_IHPSG13_1P_1024x(16|32)_c2_bm_bist", cell)
+        if ram:
+            for port, width in (("A_ADDR", 10), ("A_DIN", int(ram[1]))):
+                if port not in pins:
+                    continue
+                bus = re.fullmatch(r"\{([^{}]+)\}", pins.pop(port))
+                names = [v.strip().removeprefix("\\") for v in bus[1].split(",")] if bus else []
+                if len(names) != width or any(not re.fullmatch(r"[\w.$\[\]]+", n) for n in names):
+                    raise ValueError(f"Expected {width} individual wires for {inst}/{port}")
+                for i, wire in enumerate(reversed(names)):
+                    pins[f"{port}[{i}]"] = wire
         yield inst, cell, pins
 
 
 def connections(netlist):
     pins, diodes = {}, Counter()
     for inst, cell, ports in cells(netlist):
+        inst = inst.removeprefix("\\")
         for pin, net in ports.items():
             pins[inst + "/" + pin] = net
             if cell == "sg13cmos5l_antennanp":
@@ -79,7 +94,7 @@ def explain(build):
         nets = defaultdict(list)
         total = Counter()
         for kind, pin, limit, actual in failures(report(corner / "checks.rpt")):
-            nets[kind, pins.get(pin, pin)].append((actual, limit, pin))
+            nets[kind, pins.get(pin.removeprefix("\\"), pin)].append((actual, limit, pin))
             total[kind] += 1
         print(corner.name, end="")
         for kind in ("slew", "cap", "fanout"):

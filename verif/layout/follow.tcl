@@ -33,7 +33,8 @@ proc slow_outputs {path tried} {
 
 proc follow_paths {tried} {
     set worst [get_property [worst_path] slack]
-    if {$worst >= 0} { return }
+    if {$worst >= 0} { return $tried }
+    set kept $tried
     # Stop at the trial limit or with margin for legalization and routing.
     for {set i 0} {$i < 16 && $worst < 0.65} {incr i} {
         set changed 0
@@ -49,11 +50,51 @@ proc follow_paths {tried} {
             if {$now >= $worst-0.0002 && ($now-$worst >= 0.035 || $after-$before >= 0.08)} {
                 puts "Follow $name $old $new"
                 set worst $now
+                lappend kept $name
                 set changed 1
                 break
             }
             replace_cell $name $old
         }
         if {!$changed} { break }
+    }
+    return $kept
+}
+
+# Rerouting can change which group of paths sets the limit. Check the
+# paths with less than 1 ns to spare, even if the first one is already
+# clean. A path without a larger legal cell must not hide the next one.
+proc nearby_outputs {tried} {
+    set paths [find_timing_paths -path_delay max -group_path_count 192 -sort_by_slack]
+    foreach path $paths {
+        if {[get_property $path slack] >= 1.0} { break }
+        set gates [slow_outputs $path $tried]
+        if {[llength $gates]} { return $gates }
+    }
+    return {}
+}
+
+proc balance_paths {tried} {
+    set worst [get_property [worst_path] slack]
+    set attempts 0
+    for {set i 0} {$i < 32 && $worst < 1.0} {incr i} {
+        set gates [nearby_outputs $tried]
+        if {![llength $gates]} { break }
+        foreach gate $gates {
+            if {[incr attempts] > 192} { return }
+            lassign $gate slew pin name old new
+            lappend tried $name
+            set before [get_property [get_pins $pin] slack_max]
+            replace_cell $name $new
+            set now [get_property [worst_path] slack]
+            set after [get_property [get_pins $pin] slack_max]
+            if {$now >= $worst - 0.0002 &&
+                ($now - $worst >= 0.015 || $after - $before >= 0.050)} {
+                puts "Follow $name $old $new"
+                set worst $now
+                break
+            }
+            replace_cell $name $old
+        }
     }
 }

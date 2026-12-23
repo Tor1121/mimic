@@ -8,6 +8,7 @@ from librelane.config import Variable
 from librelane.state import DesignFormat
 from librelane.steps import Odb, OpenROAD, Step, StepError
 from librelane.steps.openroad import GlobalRouting, OpenROADStep
+from librelane.steps.odb import OdbpyStep
 
 from verif.layout.repair import plan, settings, verify_buffers
 
@@ -37,6 +38,16 @@ _PROBE = (
 
 
 @Step.factory.register()
+class AvoidSRAM(OdbpyStep):
+    id = "Mimic.AvoidSRAM"
+    name = "Guide through traffic around the SRAM"
+    outputs = [DesignFormat.ODB]
+
+    def get_script_path(self):
+        return str(Path(__file__).resolve().parents[1] / "verif/layout/obstacle.py")
+
+
+@Step.factory.register()
 class RepairRouting(Step):
     id = "Project.RepairRouting"
     name = "Measure and repair routing before final extraction"
@@ -63,14 +74,16 @@ class RepairRouting(Step):
         if self.config["STD_CELL_LIBRARY"] != "sg13cmos5l_stdcell":
             raise StepError("Expected the sg13cmos5l standard cell library")
         output = Path(self.step_dir)
+        guides = AvoidSRAM(self.config, state_in)
+        adjusted = guides.start(toolbox=self.toolbox, step_dir=str(output / "guides"))
         with TemporaryDirectory(dir=output) as scratch:
             build = Path(scratch)
-            routed = self.probe(state_in, build)
-            nets, sizes, delays = plan(build, strengthen=True, hold=True, follow=True)
+            routed = self.probe(adjusted, build)
+            nets, sizes, delays = plan(build, strengthen=True, hold=True, follow=True, reserve=True)
             options = settings(nets, sizes, delays)
             (output / "repairs.json").write_text(json.dumps(options, indent=2) + "\n")
             if not nets and not sizes:
-                return {}, {}
+                return {DesignFormat.ODB: adjusted[DesignFormat.ODB]}, {}
             split = SplitLongNets(self.config, routed, **options)
             result = split.start(toolbox=self.toolbox, step_dir=str(output / "apply"))
             before = Path(routed[DesignFormat.NETLIST]).read_text()

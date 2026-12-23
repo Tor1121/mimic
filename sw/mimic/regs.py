@@ -49,6 +49,9 @@ PIN_MATCH = 0x60          # [15:0] levels [31:16] which pads count. Pin 26 reads
 PIN_MATCH_MASK_LSB = 16
 CRC_INIT_A = 0x61         # left-aligned start value (write only). USE_INIT takes precedence over INIT_ONES
 CRC_INIT_B = 0x62
+PIN_MATCH_B = 0x67        # same format and delay as PIN_MATCH, read on input pin 30
+PAGE_ORDER = 0x6B        # bit 0 selects round-robin page grants. Reset to lowest first.
+MRX_CLOCK = 0x69         # 0 for 40 MHz, 1 for 48 MHz, 2 for 48 MHz with tracking. Bit 0 wins.
 
 ID_VALUE = 0x4D494D43
 
@@ -102,9 +105,9 @@ EXECCTRL_STATUS_N_LSB = 0          # [3:0]
 EXECCTRL_STATUS_SEL_LSB = 4        # 0: TX level < N, 1: RX level < N
 EXECCTRL_WRAP_BOTTOM_LSB = 7       # [11:7]
 EXECCTRL_WRAP_TOP_LSB = 12         # [16:12]
-EXECCTRL_OUT_STICKY_LSB = 17       # not implemented (reads 0, no effect)
-EXECCTRL_INLINE_OUT_EN_LSB = 18    # not implemented
-EXECCTRL_OUT_EN_SEL_LSB = 19       # not implemented
+EXECCTRL_OUT_STICKY_LSB = 17       # bits 23..17 require PIO_COMPAT.OUTPUTS
+EXECCTRL_INLINE_OUT_EN_LSB = 18    # qualify OUT, also MOV PINS with MEASURED
+EXECCTRL_OUT_EN_SEL_LSB = 19       # [23:19] index in the shifted field
 EXECCTRL_JMP_PIN_LSB = 24          # [28:24]
 EXECCTRL_SIDE_PINDIR_LSB = 29
 EXECCTRL_SIDE_EN_LSB = 30
@@ -178,7 +181,7 @@ def is_sequenced(addr, n_sm=4):
             return off in (SM_CLKDIV, SM_EXECCTRL, SM_SHIFTCTRL, SM_PINCTRL, SM_EXTCTRL, SM_WDT_LIMIT)
     return addr in (INPUT_SYNC_BYPASS, INTE, SYSCFG, PAD_OUT_INV, PAD_OE_INV, PAD_IN_INV,
                     IMEM_DATA, CRC_POLY_A, CRC_RES_A, CRC_POLY_B, CRC_RES_B, CRC_INIT_A, CRC_INIT_B,
-                    CRC_CTRL, CODER_CTRL, PIN_MATCH)
+                    CRC_CTRL, CODER_CTRL, PIN_MATCH, PIN_MATCH_B)
 
 
 # Number of bytes the host interface transfers per access (default 4).
@@ -207,7 +210,21 @@ CODER_PAIR_LSB = 6                 # [9:6] the pad of the pair's first line; the
 CODER_MANCH_LSB = 10               # Manchester: a sent bit is two ticks, the pair inverted for the second (1: low, then high)
 CODER_LEVELS_LSB = 11              # stuffing counts equal levels of either kind, and the stuff bit is the opposite level (CAN)
 VPIN_LINE = 27
+VPIN_MATCH_B = 30
 VPIN_MATCH = 26        # in: the pads named in PIN_MATCH all had their levels, a clock ago
+
+
+# Optional RP2040 behaviours. A single write selects the required subset.
+PIO_COMPAT = 0x6A
+PIO_COMPAT_OUTPUTS_LSB = 0
+PIO_COMPAT_MOV_LSB = 1
+PIO_COMPAT_IGNORE_DELAY_LSB = 2
+PIO_COMPAT_PAD_INPUTS_LSB = 3
+PIO_COMPAT_INPUT_STAGE_LSB = 4
+PIO_COMPAT_MEASURED_LSB = 6
+PIO_COMPAT_V0_LSB = 7
+PIO_COMPAT_WMASK = 0xDF
+EXECCTRL_OUT_WMASK = 0x00FE0000
 
 
 def verilog_header():

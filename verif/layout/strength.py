@@ -96,7 +96,7 @@ proc consider {inst old new} {
         commands += f"consider {inst} {old} {new}\n"
     if follow:
         commands += Path(__file__).with_name("follow.tcl").read_text()
-        commands += "\nfollow_paths $changed\n"
+        commands += "\nbalance_paths [follow_paths $changed]\n"
     commands += 'puts "Estimate [slack]"\nexit\n'
     process = subprocess.run(["sta", "-no_splash", "-exit", "/dev/stdin"],
                              input=commands, text=True, stdout=subprocess.PIPE,

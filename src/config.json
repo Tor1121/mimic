@@ -88,6 +88,9 @@
   "//": "(gds run 48723576233) failed hold in the fast corner on one path, by 1.6 ps: a register of",
   "//": "machine 2 to its neighbour, whose clock comes 0.45 ns later down another branch of the tree.",
   "PL_RESIZER_HOLD_SLACK_MARGIN": 0.3,
+  "//": "Recheck paths after global routing, when the detours around the memory are visible.",
+  "RUN_POST_GRT_RESIZER_TIMING": true,
+  "GRT_RESIZER_SETUP_SLACK_MARGIN": 1.2,
   "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.25,
 
   "//": "RUN_LINTER, LINTER_INCLUDE_PDK_MODELS - Disabling the linter is not recommended!",
