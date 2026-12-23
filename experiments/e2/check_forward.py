@@ -41,9 +41,7 @@ def expected(payload):
             for _ in range(8)]
 
 
-@pytest.mark.parametrize("offset", [25, 113, 114, 333, 506])
-@pytest.mark.parametrize("fault", ["clean", "usb", "eth", "both"])
-def test_release(offset, fault):
+def stimulus(offset, fault):
     traffic = Traffic("bad_ethernet" if fault in ("eth", "both") else "both", Case(receive_size=68))
     payload, bits = PACKETS[offset % len(PACKETS)]
     bits = list(bits)
@@ -56,6 +54,13 @@ def test_release(offset, fault):
         else:
             raise AssertionError("no equal duration error")
     usb = [v << DM for v in TOKEN + [2]*3 + symbols(bits) for _ in range(4)]
+    return traffic, payload, usb
+
+
+@pytest.mark.parametrize("offset", [25, 113, 114, 333, 506])
+@pytest.mark.parametrize("fault", ["clean", "usb", "eth", "both"])
+def test_release(offset, fault):
+    traffic, payload, usb = stimulus(offset, fault)
     events = iter(traffic.events)
     event = next(events)
     live = False
