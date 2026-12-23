@@ -1,0 +1,15 @@
+{
+  "step": "12-openroad-staprepnr",
+  "archive": "be50354fdce25a50702ee3a8d24d0a6bdf03e87f70ce35f187255c8f2c818c94",
+  "files": {
+    "chip/runs/wokwi/05-yosys-jsonheader/tt_um_tor1121_mimic.h.json": "4255e7fc4753d67da0c2c27a48edef708529e2f57b1c8a1a2b81478d7a1a3e52",
+    "chip/runs/wokwi/06-yosys-synthesis/tt_um_tor1121_mimic.nl.v": "e507c2ebac1f1876ed322978be034be046d8b0d2f3244fcea955324ea4ea7227",
+    "chip/runs/wokwi/11-openroad-checkmacroinstances/state_out.json": "e70525ec29ab31cc7b283bce9a41b59f78ce9b5da304b33b211334b47683aab8",
+    "chip/runs/wokwi/12-openroad-staprepnr/config.json": "2e22647eec30a6058cee814b3aea1b2a51bd439fd6921c7bd4a9d446b3d99ee8",
+    "chip/runs/wokwi/12-openroad-staprepnr/state_in.json": "e70525ec29ab31cc7b283bce9a41b59f78ce9b5da304b33b211334b47683aab8",
+    "chip/runs/wokwi/resolved.json": "6fb3748cdc094f837c4436207675c8d064a0f3e7e0cc792d5fc9d616eadcea06",
+    "chip/src/config_merged.json": "7aa59b3b3ab3b7fb9d474cd17c82f6251d38564d75716a00eb9df1fcefb0ff6e",
+    "evidence/identity.json": "883e1ceb95cef92f6486fb2827ee9891f9f554c862afce331f43c1ed3876ed4d",
+    "evidence/source.sha256": "d8d014b75613c44c812d50fd8e1d32563f5fc85cd616b76184d1a94dbfb4858e"
+  }
+}

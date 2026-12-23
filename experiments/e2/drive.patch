@@ -1,0 +1,39 @@
+diff --git a/src/mimic_repair.tcl b/src/mimic_repair.tcl
+index 6ae799c..997c19c 100644
+--- a/src/mimic_repair.tcl
++++ b/src/mimic_repair.tcl
+@@ -193,6 +193,24 @@ proc split_register_clock {net} {
+     }
+ }
+ 
++# For the additional measured pass only. On a slow internal data net
++# ease the load on the driver first. Keep every functional load and
++# diode together. A buffer at the driver need only move for legalization.
++proc source_branch {x y loads} {
++    if {[llength $loads] < 1 || [llength $loads] > 8} { error "invalid data fanout" }
++    set pins {}
++    set functional 0
++    foreach load $loads {
++        lassign $load pin u v diode
++        lappend pins $pin
++        if {!$diode} { incr functional }
++    }
++    if {!$functional || [llength [lsort -unique $pins]] != [llength $pins]} {
++        error "invalid data pins"
++    }
++    return [list $pins [expr {double($x)}] [expr {double($y)}]]
++}
++
+ proc split_signal {net} {
+     set name [$net getName]
+     if {[$net getSigType] ne "SIGNAL" || [llength [$net getBTerms]] ||
+@@ -225,6 +243,9 @@ proc split_signal {net} {
+     if {[llength $delay]} {
+         lassign $delay pins bx by
+         set buffer sg13cmos5l_dlygate4sd3_1
++    } elseif {[regexp {^_[0-9]+_$} $name] && [llength $loads] <= 8} {
++        lassign [source_branch $x $y $loads] pins bx by
++        puts "Source branch $name $x $y $pins"
+     } else {
+         lassign [choose_branch $x $y $loads] pins bx by
+     }

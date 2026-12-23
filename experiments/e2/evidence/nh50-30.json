@@ -1,0 +1,22 @@
+{
+  "step": "30-openroad-globalplacement",
+  "archive": "166cd35fc13cfd0fc735e0e71efc2f0ba2c45c118d0e2a2c438577cb028a747b",
+  "files": {
+    "chip/runs/wokwi/05-yosys-jsonheader/tt_um_tor1121_mimic.h.json": "4255e7fc4753d67da0c2c27a48edef708529e2f57b1c8a1a2b81478d7a1a3e52",
+    "chip/runs/wokwi/12-openroad-staprepnr/nom_fast_1p32V_m40C/tt_um_tor1121_mimic__nom_fast_1p32V_m40C.sdf": "cf48d4c446212cff51d181d35c2ac81d3780b9e0ebdb754dae580ebb054c4d6b",
+    "chip/runs/wokwi/12-openroad-staprepnr/nom_slow_1p08V_125C/tt_um_tor1121_mimic__nom_slow_1p08V_125C.sdf": "d1b0063899b621757f941708ff8d15d4cf769901f29b10ed6b34bde28c6973c1",
+    "chip/runs/wokwi/12-openroad-staprepnr/nom_typ_1p20V_25C/tt_um_tor1121_mimic__nom_typ_1p20V_25C.sdf": "6abf8d4abb19266a5ddc268d9b7926bccaaa376f8c20e4457bd80f8c08592111",
+    "chip/runs/wokwi/21-openroad-generatepdn/tt_um_tor1121_mimic.nl.v": "c961deb7a8d5f24c0d13ad4112e41c3c118f586e04245cb49072ed583f15d447",
+    "chip/runs/wokwi/21-openroad-generatepdn/tt_um_tor1121_mimic.pnl.v": "e277d07efc4aa136dc48f85cc338090261b5c2dd163ca6d104320837c9024a3e",
+    "chip/runs/wokwi/21-openroad-generatepdn/tt_um_tor1121_mimic.sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6",
+    "chip/runs/wokwi/29-odb-applydeftemplate/state_out.json": "91d15a44afc876bd2b506b797e39f0182396d2851e6d141c520befec79d56bf5",
+    "chip/runs/wokwi/29-odb-applydeftemplate/tt_um_tor1121_mimic.def": "ee96aba6f31415512bada6c4749d83104d61686f31250a7642db3f063c6a76ca",
+    "chip/runs/wokwi/29-odb-applydeftemplate/tt_um_tor1121_mimic.odb": "9f4da504cbaadfe60945f694aadb53841525f2f80f29659721308f45b0d0d4c5",
+    "chip/runs/wokwi/30-openroad-globalplacement/config.json": "013424ef2e12acd91a6ee1e794ecc67284f7862b8b4053d73b23dd6a6deb0ada",
+    "chip/runs/wokwi/30-openroad-globalplacement/state_in.json": "91d15a44afc876bd2b506b797e39f0182396d2851e6d141c520befec79d56bf5",
+    "chip/runs/wokwi/resolved.json": "6fb3748cdc094f837c4436207675c8d064a0f3e7e0cc792d5fc9d616eadcea06",
+    "chip/src/config_merged.json": "7aa59b3b3ab3b7fb9d474cd17c82f6251d38564d75716a00eb9df1fcefb0ff6e",
+    "evidence/identity.json": "883e1ceb95cef92f6486fb2827ee9891f9f554c862afce331f43c1ed3876ed4d",
+    "evidence/source.sha256": "d8d014b75613c44c812d50fd8e1d32563f5fc85cd616b76184d1a94dbfb4858e"
+  }
+}
