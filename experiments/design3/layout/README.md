@@ -91,6 +91,12 @@ without starting a layout, use
 `experiments/design3`. The old strict-zero reader remains for
 records created with the automatic stop enabled.
 
+In [a new extraction of the archived C2 DEF](feedback_cases#fresh-extraction-of-the-archived-c2-def),
+Magic wrote 12 entries. The required command counted nine clear
+stretches. The closest box was 260 nm from the SRAM's actual
+Metal4. This was an independent rehearsal on an old layout.
+Each new route must establish its own result.
+
 The [22 geometry cases](feedback_cases) include a mix of legitimate
 stripe crossings and single bad entries. The [certificate
 tests](check_geometry_reports.py) reread the physical evidence

@@ -4958,3 +4958,77 @@ Ranked plan, while the frozen dev4 pilot has priority.
   `freeMagic called with NULL argument.` and continued to
   `Total of 12 errors (check feedback entries).` These need
   geometry checks, separately from the pending E1 pilot.
+
+#### 00:54 UTC · Geometry result on archived C2, no placement
+
+* The unmodified SRAM LEF in the dev4-selected kit produced
+  [12 actual feedback entries](../experiments/design3/layout/feedback_cases/c2-dev4-feedback.txt)
+  from the C2 DEF. Extraction finished. The native checker kept
+  the count of 12 and logged `12 Magic Illegal Overlap errors found.`
+  as a warning. The required original command and the strict
+  contact check passed on the **full** DEF. All 12 are on nine
+  distinct stretches. Added one marker of each forbidden kind
+  separately to the 12 unchanged ones. All four were rejected,
+  each with its own [specific reason](../experiments/design3/layout/feedback_cases/c2-extraction.json).
+* The independent [full-chip GDS check](../experiments/design3/layout/feedback_cases/c2-metal.json)
+  found 56 merged SRAM Metal4 shapes, exact agreement with the
+  macro in the kit, 22 matching stripes and 260 nm clearance
+  at the closest marker. The original route used 3.1.0rc1.
+  It still has its own empty old feedback. No re-placement,
+  timing margin or signoff credit. The dev4 Netgen comparison
+  with the original powered netlist started from the new SPICE.
+* The compact replay passed 14 tests, including each of the
+  four changes before, within and after the real entries. The
+  original command still runs on every layout's own full DEF.
+* Consistent USB timing uses the simultaneous pin levels just
+  before both chips' rising edge. The first sweep of 65 choices
+  yielded 35 complete DATA0 transfers followed by 30 NAKs.
+  There were 18, 7 and 5 NAKs at turnaround **10, 11 and 12**
+  clocks respectively. The earlier mixed sampling convention
+  added one clock. Every delayed answer matched an exact copy
+  of the empty NAK with only the initial J extended. Started a
+  separate read-only replay on the same compiled peripheral,
+  sampling SM3, IRQ5, register writes, lookups and read-ahead
+  on the clocks around each publication.
+
+#### 00:56 UTC · Test the cause of the late responses
+
+The separate device replay finished. It matched all peripheral
+reads, outputs and enables through the decision on each of the
+first 65 choices. Machine 3 reached PC 7 at relative clock
+41,900. A publication on that edge was invisible to the status
+read until the next edge. The original 62 control packets in the
+new paced startup also matched the independent plan when decoded
+from the programmed symbols, before either package ran.
+
+1. Test a three-step calculation of each delayed NAK from the
+   register command times alone. Predict the FIFO service, SRAM
+   lookup and delivery clocks, and compare those with read-only
+   samples of E1's actual wires and stall signal.
+2. Bind the calculation to both 65-case sweeps on the USB pair.
+   Save a lossless compressed copy of all 260 continuation
+   recordings if smaller than a megabyte. Re-open all samples
+   and reject shifted stalls, memory requests and USB symbols.
+
+#### 01:00 UTC · Independent LVS and a corrected bus prediction
+
+* The local dev4 Netgen step and checker both passed the fresh
+  extraction of the archived C2 DEF. Netgen 1.5.323, zero errors.
+  The [original reports](../experiments/design3/layout/feedback_cases#comparing-the-new-spice-to-the-original-powered-netlist)
+  agree on 43,856 devices across 54 types and 43,788 nets,
+  with one SRAM. The 45 top-level pins match. A literal comparison
+  of subcircuit pin names found the three Verilog-escaped SRAM
+  supply names. Tested those exact spellings. All 15 tests passed.
+  This provides no E1 verdict or new layout timing.
+* The first three-step timing prediction failed at relative
+  41,909 with `Wrong FIFO or SRAM service`. It incorrectly
+  counted STORE_DATA on the machine bus. E1 actually accepted
+  the FIFO request at 41,907 **during** the last data write.
+  The lookup then waited for read-ahead. Across 65 simulated
+  traces the split-bus prediction matched every request, memory
+  fetch, FIFO answer, OUT stall and branch. This correction
+  changes only the calculation.
+* The clean E1 control for the [fault study](../experiments/design3/faults/e1)
+  passed 11,671 clocks. Logs for individual edits are separate.
+  The flip-flop suite has started. Only the pilot can receive layout
+  credit. Its job was still queued at 00:58 UTC.

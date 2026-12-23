@@ -1,5 +1,82 @@
 # Extraction feedback on the SRAM stripes
 
+## Fresh extraction of the archived C2 DEF
+
+The [new raw feedback](c2-dev4-feedback.txt) has **12 entries on
+nine supply-stripe gaps**. The [dev4 extraction](c2-extraction.json)
+used Magic 8.3.677 with the unmodified SRAM LEF and kit
+`89d42ee6`. The [independent GDS check](c2-metal.json) measured
+**260 nm minimum clearance** from these markers to SRAM Metal4.
+All 22 supply stripes matched the DEF over the footprint. The nine
+clear stripes, 12 entries and 260 nm are observations for this file.
+The gate accepts no preset count.
+
+The DEF and full-chip GDS came from the historical C2 40% request
+(48% actual start). Only extraction and verification ran again.
+This experiment supplies no placement, timing or E1 signoff.
+The original zero-byte feedback is unchanged. It came from the old
+flow with a different extraction setup.
+
+The [replay tests](../check_real_feedback.py) use the exact 12
+entries on the [compact copy of the geometry](geometry.def). They
+run the original checker and independently check the map, digests and
+clearance. Inserting one marker of another kind, outside the SRAM,
+off a supply stripe or on real metal fails before, within and after
+the real markers. The check also rejects a second command on one
+line. Run from this directory with Python 3.11 or later.
+
+```sh
+python3 -B -m pytest -q ../check_real_feedback.py
+```
+
+For the full [extraction](extract.py), use the [normal prerequisites](../README.md#build-and-keep-the-failures)
+and a Python environment with LibreLane 3.1.0.dev4. Put the matching
+Magic executable on PATH. Use the dev4 process root and a clean
+work directory. The physical artifact must contain the original DEF
+and GDS. The script checks both against the C2 receipt before reading
+either, then checks the full DEF and the actual raw output. KLayout
+is only needed for the last command. The independent read used
+KLayout 0.29.12.
+
+```sh
+set -eu
+here="$PWD"
+work=$(mktemp -d)
+physical="$INCOMING/d3-c2-40-physical"
+PREPARE_ONLY=1 bash "$here/../build.sh" "$work/input" "$tools" 40 c2
+cd "$work/input/chip"
+export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
+python3 -B "$here/extract.py" "$PDK_ROOT" "$physical" "$work/fresh"
+cmp "$work/fresh/extract/feedback.txt" "$here/c2-dev4-feedback.txt"
+python3 -B "$here/stream.py" "$PDK_ROOT" "$physical" \
+  "$work/fresh/extract" "$here/../evidence/c2-40.json" "$work/metal.json"
+```
+
+## Comparing the new SPICE to the original powered netlist
+
+The dev4 Netgen step and its LVS checker reported **zero errors**.
+Both sides of [the comparison](c2-lvs.json) have 43,856 devices of
+54 types, including one SRAM, 43,788 nets and the same 45 top-level
+pins. The [full text report](c2-lvs-report.rpt.gz) ends with
+`Final result: Circuits match uniquely.` The [machine-readable
+report](c2-lvs-report.json.gz) has empty lists for mismatched nets
+and elements. The extracted and powered netlists use equivalent
+spellings of three escaped SRAM supply names. The replay checks
+those three names and every other pin.
+
+This comparison used Netgen 1.5.323 and the [SPICE above](c2-extraction.json).
+For the same run, use the original C2 reports and database artifacts.
+Set `PNL` to the powered netlist in that database artifact. The
+script checks all three views against the original manifest. Continue
+in the same chip directory.
+
+```sh
+manifest="$INCOMING/c2-40/evidence/final-hashes.json"
+python3 -B "$here/schematic.py" "$PDK_ROOT" "$work/fresh" "$manifest" "$PNL" "$work/lvs"
+```
+
+## Other feedback cases
+
 [The receipt](receipt.json) records two original routed DEFs checked
 against their own extraction feedback, plus 22 controlled cases. Each
 case starts the unchanged [checker](../../../../verif/layout/macro_supply.py)
