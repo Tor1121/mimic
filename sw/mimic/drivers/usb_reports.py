@@ -6,7 +6,7 @@ from ..program import Program
 from .usb_device import SYNC, PID, token_word
 
 
-def _program(dm):
+def _program(input_base):
     from ..isa import (encode_irq, encode_wait, encode_mov, encode_set, encode_in, encode_jmp,
                        encode_out, encode_push, WAIT_PIN, WAIT_IRQ, MOVD_X, MOVD_ISR, MOVD_OSR,
                        MOV_OP_NONE, MOV_OP_INVERT, MOV_OP_REVERSE, SRC_PINS, SRC_STATUS, SRC_X,
@@ -41,7 +41,7 @@ def _program(dm):
         # reply by IRQ6..0 in reverse order. WAIT already cleared IRQ0.
         encode_wait(1, WAIT_IRQ, 0),                           # 16
         encode_mov(MOVD_OSR, MOV_OP_REVERSE, SRC_PINS),
-        encode_out(OUT_NULL, 9 + dm),
+        encode_out(OUT_NULL, (9 + input_base) % 32),
         encode_out(OUT_ISR, 7),
         encode_irq(True, False, 1),
         encode_push(),                                         # 21
@@ -56,7 +56,18 @@ def _program(dm):
         encode_set(SET_PINS, 2, 3),
         encode_set(SET_PINDIRS, 0),
     ]
-    return Program("usb_hs", words, wrap=len(words) - 1)
+    start = 0
+    if input_base == R.VPIN_MATCH:
+        # The rotated IRQ field now ends at bit 9. Discard six more
+        # bits so autopull fetches the first lookup result. Put the
+        # NAK path below wrap to leave room, keeping live slots 6,9..15.
+        start = 2
+        words[:5] = [words[24], encode_jmp(JMP_ALWAYS, 22, 2),
+                     encode_wait(1, WAIT_PIN, 0), encode_in(SRC_PINS, 1, 2),
+                     encode_jmp(JMP_PIN, 3)]
+        words[8] = encode_jmp(JMP_NOT_X, 0)
+        words[20:25] = [encode_out(OUT_NULL, 6)] + words[20:24]
+    return Program("usb_hs", words, wrap_target=start, wrap=len(words) - 1)
 
 
 def _crc16(data):
@@ -86,7 +97,7 @@ class InterruptIn:
 
     def __init__(self, device, endpoint):
         self._dev, self.endpoint = device, endpoint
-        self.program = _program(device.dm)
+        self.program = _program(device._input)
         self._target = None
         bus = device.host.bus
         bus.write(R.STORE_PTR, 0)
@@ -104,12 +115,12 @@ class InterruptIn:
             # The SETUP may still need its ACK.
             host.bus.idle(112)
         c = SMConfig.for_program(self.program)
-        c.set_in_pins(dm).set_jmp_pin(R.VPIN_LINE).set_in_shift(True, False, 32)
+        c.set_in_pins(dev._input).set_jmp_pin(R.VPIN_LINE).set_in_shift(True, False, 32)
         c.set_set_pins(dm, 2).set_out_pins(dm, 2).set_out_shift(True, True, 16)
         # A control NAK can take twelve clocks. A longer wait can miss
         # the first bit of the next token at minimum packet spacing.
-        c.set_coder().set_mov_status(False, 0).set_status_irq(5).set_watchdog_ticks(0, 12)
-        host.sm_init(sm, c)
+        c.set_coder().set_mov_status(False, 0).set_status_irq(5).set_watchdog_ticks(self.program.wrap_target, 12)
+        host.sm_init(sm, c, initial_pc=self.program.wrap_target)
         if self._target is not None:
             self._restore()
         host.sm_set_pindirs(sm, 0, 3 << dm)
