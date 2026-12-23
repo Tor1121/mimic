@@ -6,7 +6,7 @@ The [trial page](../flow/reports/final-chip-50136308829.md) records the time eac
 
 1. Before editing references, run `python3 verif/final/inventory.py --lines` from the repository root. Save its output. The generated index below includes standalone figures, job links and tests. Inspect historical columns separately. Keep earlier experiments, witness logs and dated reports tied to their original builds.
 2. Choose a complete green `gds` run on the final source. Save the run ID from its URL, commit, `git rev-parse COMMIT:src`, submission and archive digests before expiry. The viewer and front-page picture follow deployments. Check them against the chosen GDS.
-3. On a checkout with the same design and pin suite, run `gh workflow run final-chip.yaml -f run_id=RUN_ID` after the workflow reaches the default branch. Download the input, result and final-chip artifacts. Rerun all jobs together if needed. Reject missing evidence, mismatched hashes or a failed line. Inspect the omissions for each timed corner.
+3. On a checkout with the same design and pin suite, run `gh workflow run final-chip.yaml -f run_id=RUN_ID` after the workflow reaches the default branch. Download the input, result and final-chip artifacts. Rerun all jobs together if needed. Reject missing evidence, mismatched hashes or a failed line. Inspect the omissions for each timed corner. Repeat the [receive sweep](../verif/phase/README.md) on the chosen route. Replace the phase ranges and pin examples with a new dated report and check whether the USB program advice still holds.
 4. Record the new measurements in a new row in [the log](verification-log.md). Replace the live build date, run, job and artifact links, short commit, full source tree, tool versions, process and netlist checksums. Refresh the separate area report and verification links only from runs on that same source. Keep the older example in the [local guide](check-it-yourself.md) historical.
 5. Update the timing table, all six slacks, clock period, uncertainty, path lengths and derived frequencies. Recompute cell, memory, core and die areas, percentages and wire units. Confirm placement, rule counts, macro bounds and supply exceptions against the new reports. Review the comparison cut sizes, inverted and recoded registers, latch and pin counts, replay scope and exclusions. Then carry the measurements through the datasheet, overview pages, walkthroughs, diagrams and status.
 6. Change the build constants and numerical expectations in the listed tests together with the claims they protect. Revisit the clock and suite membership guards if the configuration changes. Refresh the scanner's numeric variants, regenerate with `python3 verif/final/inventory.py --write`, and run it again without options. Review every remaining old match with the saved scan. The text search flags candidates. It cannot infer that an unlabeled new number describes this build.
@@ -88,6 +88,7 @@ Use the line numbers with the revision that produced this list. A single page ca
 - `verif/layout/test_minimum.py` lines 60, 63
 - `verif/layout/test_repair.py` lines 35
 - `verif/layout/test_strength.py` lines 29, 33
+- `verif/phase/README.md` lines 10, 63 — 50136308829
 
 ### Preserve dated evidence
 
@@ -111,9 +112,13 @@ Use the line numbers with the revision that produced this list. A single page ca
 - `flow/reports/memory-outline-2026-12-20.md` lines 23, 54, 58, 71, 72, 118, 119, 123 — e73adb4045731ddec21634146d536380057f6a26, 3.36, 3.78, 240.16, 340.24, 115,239, 50136308829, e73adb40, 3.1.0rc1, 40%
 - `flow/reports/open-drain-2026-12-15.md` lines 432, 463, 514, 613, 668 — 2566, 2931, 2559, 5572
 - `flow/reports/protocol-candidates-2026-12-17.md` lines 3 — e8f5b9d
+- `flow/reports/receive-edges-50136308829.csv` filename — 50136308829
+- `flow/reports/receive-phase-50136308829.csv` filename — 50136308829
+- `flow/reports/receive-phase-50136308829.md` lines 1, 17, 18, 19, 113, 134, 168, 189, 190, 191 — 50136308829, e8f5b9d
+- `flow/reports/receive-pins-50136308829.csv` filename — 50136308829
 - `flow/reports/rules-check-2026-12-20.md` lines 32, 40, 41, 44, 48, 49, 93 — 50136308829, e8f5b9d, 63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb, 154596672313, 154742780096, 154742780105, 154742780025, 49.90%, 6.59%, 1.22526, 115,239, 58
 - `flow/reports/slow-inputs-50136308829.csv` lines 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79 — 50136308829
-- `flow/reports/slow-inputs-50136308829.md` lines 17, 19, 23, 38, 136 — 50136308829, e8f5b9d, 20.833333
+- `flow/reports/slow-inputs-50136308829.md` lines 15, 18, 20, 24, 39, 137 — 50136308829, e8f5b9d, 20.833333
 - `sw/tests/test_heldout.py` lines 21
 - `sw/tests/test_heldout_2.py` lines 27
 - `sw/tests/test_heldout_3.py` lines 36

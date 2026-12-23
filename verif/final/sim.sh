@@ -19,6 +19,8 @@ esac
 case "${2:-timed}" in
     timed) module=timed ;;
     io_phase) module=io_phase ;;
+    rx_capture) module=rx_capture ;;
+    rx_direct) module=rx_direct ;;
     *) exit 2 ;;
 esac
 python3 "$sdf/prepare.py" "$NL" raw.sdf "$1"
