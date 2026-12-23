@@ -133,6 +133,6 @@ def report(work,profile):
 if __name__=="__main__":
     p = ArgumentParser(description=__doc__)
     p.add_argument("work",type=Path)
-    p.add_argument("--route",choices=list(grt_profile.OPTIONS))
+    p.add_argument("--route",choices=("original","ndr-none","iters5","iters10"))
     a=p.parse_args()
     print(json.dumps(report(a.work,a.route) if a.route else compare(a.work),indent=2))

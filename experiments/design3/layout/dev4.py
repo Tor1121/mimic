@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 import shutil
 
+from grt_profile import GROUPS,SEED
+
 HERE = Path(__file__).resolve().parent
 VERSION = "3.1.0.dev4"
 PDK = "ihp-sg13cmos5l"
@@ -28,6 +30,9 @@ OLD = {**STEPS, SUPPLY: "Mimic.SRAMCheckPowerGrid",
 RESUME = {**STEPS, REPAIR: "Project.RestoreObstructions",
           "+Project.RestoreObstructions": "Project.HoldReserve"}
 FILES = {"librelane_plugin_mimic.py": "foundry.py", "flow/check_power_grid.tcl": "foundry.tcl"}
+GROUP_FILES={"librelane_plugin_groups.py":"routing/groups_plugin.py",**{
+    "mimic_hint/"+f:"routing/"+f for f in ("groups.tcl","seed.tcl","e1-49-bands.json",
+        "e1-49-bands.part.gz","hints.py","balance.py","partition.py")}}
 ORIGINAL = {"librelane_plugin_mimic.py": "8c2ebc59afc4184b43f8332a1f73516e7de9228ba8250392f187945fb52f0cf7",
             "flow/check_power_grid.tcl": "7ded7d099011750e628dbd74670adaa1194bb79552151e87ea78605aad6d4715"}
 UNCHANGED = {"librelane_plugin_sram_pdn.py": "d29be95d737b7151113248f071aa2e28fe929db0a11f3c89978bfb2199ed2d89",
@@ -79,8 +84,16 @@ def kit(root):
 def validate(config, *, resolved=False, resume=False, classify=False):
     """The native stop may be disabled only when we run the geometry check."""
     require(config["meta"]["flow"] == "Classic", "Different flow")
-    require(config["meta"]["substituting_steps"] == (RESUME if resume else STEPS),
-            "Unexpected step substitution")
+    steps=RESUME if resume else STEPS
+    if config.get("PL_SKIP_INITIAL_PLACEMENT"):
+        require(classify and all(config.get(k)==v and type(config[k]) is type(v) for k,v in GROUPS.items())
+                and config["PL_TIMING_DRIVEN"] is True and config["DRT_OPT_ITERS"]==60,
+                "Unexpected placement group control")
+        if resolved:
+            require(config["PL_ROUTABILITY_DRIVEN"] is True and config["RT_MIN_LAYER"]=="Metal2"
+                    and config["RT_MAX_LAYER"]=="Metal4","Unexpected group placement settings")
+        steps=steps|SEED
+    require(config["meta"]["substituting_steps"]==steps,"Unexpected step substitution")
     for key in ("EXTEND_STRIPES_SRAM_ARRAY_EVERY_OTHER", "RUN_IRDROP_REPORT", "RUN_LVS",
                 "ERROR_ON_PDN_VIOLATIONS"):
         require(config[key] is True, "Missing check " + key)
@@ -106,12 +119,34 @@ def fingerprint(chip):
         require(files[k] == v, "Changed stripe code " + k)
     for k, v in FILES.items():
         require(files[k] == digest(HERE / v), "Changed checker " + k)
+    if any((chip/k).exists() for k in GROUP_FILES):
+        for k,v in GROUP_FILES.items():
+            files[k]=digest(chip/k)
+            require(files[k]==digest(HERE/v),"Changed group input "+k)
     if (chip / GUIDE).exists():
         current = digest(chip / GUIDE)
         require(current in (GUIDE_SOURCE, GUIDE_DEV4), "Changed guide planner")
         if current == GUIDE_DEV4:
             files[GUIDE] = current
     return files
+
+
+def add_groups(chip,evidence):
+    """Install a measured placement hint only in the fresh build copy."""
+    require((evidence/"variant.txt").read_text().strip()=="e1","Expected E1")
+    cfg=load(chip/"src/config_merged.json")
+    validate(cfg,classify=True)
+    require(cfg.get("PL_SKIP_INITIAL_PLACEMENT") is True and cfg["PL_TARGET_DENSITY_PCT"]==49,
+            "Expected group trial at 49 percent")
+    require(fingerprint(chip)==load(evidence/"flow-inputs.json"),"Changed base flow")
+    require(not any((chip/k).exists() for k in GROUP_FILES),"Already staged hints")
+    old=evidence/"flow-inputs-before-groups.json"
+    require(not old.exists(),"Existing group preparation")
+    (chip/"mimic_hint").mkdir()
+    for k,v in GROUP_FILES.items():
+        shutil.copyfile(HERE/v,chip/k)
+    (evidence/"flow-inputs.json").rename(old)
+    dump(evidence/"flow-inputs.json",fingerprint(chip))
 
 
 def adapt_guides(chip, evidence):
@@ -165,6 +200,9 @@ def verify(work, *, require_feedback=False):
     require(load(evidence / "toolchain.json") == identify(), "Different toolchain")
     require(load(evidence / "flow-inputs.json") == fingerprint(work / "chip"), "Altered flow input")
     config = load(evidence / "config_merged.json")
+    require(bool(config.get("PL_SKIP_INITIAL_PLACEMENT"))==
+            ("librelane_plugin_groups.py" in load(evidence/"flow-inputs.json")),
+            "Mismatched placement plugin")
     classify = require_feedback or config["ERROR_ON_ILLEGAL_OVERLAPS"] is False
     validate(config, classify=classify)
     power = check(work, classify=classify)
@@ -178,7 +216,7 @@ def verify(work, *, require_feedback=False):
 
 if __name__ == "__main__":
     p = ArgumentParser(description=__doc__)
-    p.add_argument("action", choices=("adapt", "guides", "pins", "kit", "verify", "config"))
+    p.add_argument("action", choices=("adapt", "guides", "pins", "kit", "verify", "config","groups"))
     p.add_argument("path", nargs="?", type=Path)
     p.add_argument("--evidence", type=Path)
     a = p.parse_args()
@@ -191,6 +229,8 @@ if __name__ == "__main__":
         adapt(a.path, a.evidence, classify=True)
     elif a.action == "guides":
         adapt_guides(a.path, a.evidence)
+    elif a.action=="groups":
+        add_groups(a.path,a.evidence)
     elif a.action == "verify":
         verify(a.path, require_feedback=True)
     else:

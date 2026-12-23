@@ -7,12 +7,15 @@ from pathlib import Path
 # The default pair is verified explicitly in the resolved configuration.
 DEFAULTS = {"GRT_OVERFLOW_ITERS":50, "CTS_APPLY_NDR":"half"}
 FLOOR = {"RT_MIN_LAYER":"Metal1","RT_CLOCK_MIN_LAYER":"Metal2"}
+SEED = {"+Odb.ApplyDEFTemplate":"Mimic.SeedGroups"}
+GROUPS = {"CTS_APPLY_NDR":"none","PL_SKIP_INITIAL_PLACEMENT":True,"DRT_SAVE_DRC_REPORT_ITERS":5}
 OPTIONS = {
     "original": {},
     "iters5": {"GRT_OVERFLOW_ITERS":5},
     "iters10": {"GRT_OVERFLOW_ITERS":10},
     "ndr-none": {"CTS_APPLY_NDR":"none"},
     "signal-m1": {"CTS_APPLY_NDR":"none",**FLOOR},
+    "groups8": GROUPS,
 }
 
 
@@ -21,6 +24,12 @@ def identify(config, *, resolved=False):
     layers = {k:config[k] for k in FLOOR if k in config}
     if not (resolved and layers=={"RT_MIN_LAYER":"Metal2","RT_CLOCK_MIN_LAYER":None}):
         observed.update(layers)
+    steps=config.get("meta",{}).get("substituting_steps",{})
+    seeded=all(steps.get(k)==v for k,v in SEED.items())
+    if seeded or config.get("PL_SKIP_INITIAL_PLACEMENT") or config.get("DRT_SAVE_DRC_REPORT_ITERS") is not None:
+        if not seeded:
+            raise ValueError("Missing group placement step")
+        observed.update({k:config.get(k) for k in GROUPS})
     for name,patch in OPTIONS.items():
         expected = (DEFAULTS | patch) if resolved else patch
         if observed==expected and all(type(observed[k]) is type(v) for k,v in expected.items()):
@@ -36,10 +45,14 @@ def prepare(source, name, dest=None):
         raise ValueError("Expected the original dev4 settings")
     if name not in OPTIONS:
         raise ValueError("Unknown router trial")
+    target=cfg|OPTIONS[name]
+    if name=="groups8":
+        meta=cfg["meta"]
+        target["meta"]=dict(meta,substituting_steps=meta["substituting_steps"]|SEED)
     if name!="original":
-        raw = (json.dumps(cfg | OPTIONS[name],indent=2,allow_nan=False)+"\n").encode()
+        raw = (json.dumps(target,indent=2,allow_nan=False)+"\n").encode()
     result = json.loads(raw)
-    if identify(result)!=name or result!=cfg|OPTIONS[name]:
+    if identify(result)!=name or result!=target:
         raise ValueError("Unexpected change to the merged configuration")
     if dest is not None:
         with dest.open("xb") as f:

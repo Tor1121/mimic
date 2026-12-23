@@ -5,8 +5,12 @@ set -euo pipefail
 here="$(dirname "$(realpath "$0")")"
 work=$(realpath "${1:?E1 workspace}")
 trial=$(realpath "${2:?completed solver trial directory}")
-pins=${3:?initial solver cutoff}
-case "$pins" in 150|257) ;; *) exit 2 ;; esac
+pins=${3:?initial solver cutoff or placement name}
+case "$pins" in
+    150|257|groups8) config=src/config_ndr-none.json ;;
+    signal-m1) config=src/config_place-signal-m1.json ;;
+    *) exit 2 ;;
+esac
 source "$here/../toolchain.sh"
 cd "$work/chip"
 sha256sum --quiet --check ../evidence/source.sha256
@@ -37,7 +41,7 @@ date -u +%FT%TZ >"$out.start"
 rc=0
 "${invoke[@]}" python3 -c 'import os,sys;os.nice(13);os.execv(sys.executable,[sys.executable,*sys.argv[1:]])' \
     -m librelane --manual-pdk --pdk-root "$PDK_ROOT" --pdk ihp-sg13cmos5l \
-    --run-tag "init$pins" --force-run-dir "$out" --hide-progress-bar -j 4 src/config_ndr-none.json \
+    --run-tag "init$pins" --force-run-dir "$out" --hide-progress-bar -j 4 "$config" \
     --from Odb.WriteVerilogHeader --to OpenROAD.GlobalRouting --with-initial-state "$state" \
     >"$out.log" 2>&1 || rc=$?
 date -u +%FT%TZ >"$out.end"

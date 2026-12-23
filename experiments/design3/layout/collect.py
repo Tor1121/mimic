@@ -64,6 +64,7 @@ def collect(folder):
                     "*-project-repairrouting/guides/*.log",
                     "*-project-repairrouting/guides/guide-audit.json",
                     "*-openroad-globalplacement/openroad-globalplacement.log",
+                    "*-mimic-seedgroups/*.log", "*-mimic-seedgroups/positions.json",
                     "*-openroad-cts/config.json", "*-openroad-cts/openroad-cts.log",
                     "*-openroad-globalrouting/config.json", "*-openroad-globalrouting/*.log",
                     "*-openroad-globalrouting/openroad-globalrouting.process_stats.json",

@@ -33,7 +33,7 @@ def staging_tree(work):
     layout = clone/HERE.relative_to(source)
     for name in ("../stage.py", "../identity.json", "unpack.sh", "build.sh", "toolchain.sh",
                  "restore.py", "dev4.py", "metrics.py", "foundry.py", "foundry.tcl",
-                 "macro_feedback.py", "power.py", "grid.py", "grt_profile.py"):
+                 "macro_feedback.py", "power.py", "grid.py", "grt_profile.py", *dev4.GROUP_FILES.values()):
         require(digest(HERE/name) == digest(layout/name),
                 "The inner restoration needs the committed " + name)
     return layout

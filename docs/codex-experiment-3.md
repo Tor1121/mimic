@@ -7082,8 +7082,9 @@ of dynamically constructed instructions.
    and native checks unchanged. No other density is running here.
 2. Check the signal connections in the actual GDS against its
    routed netlist. This is independent of the DEF and SPEF check
-   and of the accepted SRAM outline explanations. The upstream
-   `verif/final/layout.py` now available at `fd01b0dc` extracts
+   and of the accepted SRAM outline explanations. The [upstream
+   extractor](../experiments/design3/layout/README.md#did-every-signal-reach-the-right-pins-in-the-gds)
+   at `fd01b0dc:verif/final/layout.py` extracts
    Metal1–4 and the intervening vias, using the SRAM's pin shapes.
    The judge gets a direct test of the delivered geometry,
    sensitive to an extra short even if no earlier file changed.
@@ -7772,3 +7773,131 @@ of iteration 6.
   99 verification and 73 decision tests passed. Actionlint
   passed. The hosted ordinary pilot was still in the build
   step. No new hosted layout or other density launched.
+
+#### 11:17 UTC · Recheck placement and catch an uneven partition
+
+* The Metal1 setting changed placement. Its [12 rounds](../experiments/design3/layout/routing/e1-49-signal-m1.log.gz)
+  reported a minimum of 1.2301 and a final congestion estimate
+  of 1.2032. The initial placement step itself took 617.782 s
+  with 312.770 CPU seconds and returned zero. The warning
+  `[GRT-0281] Net clk has a large fanout of 1541 terminals.`
+  was also present in the original. There were 1,422 required
+  crossings at 568.8 µm against 1,417 before. The number of
+  cuts over 1,100 stayed at 103. The sum of excess fell from
+  15,036 to 14,275. Continued this placement through the first
+  global route at 11:17:06. No change in density or clock
+  configuration.
+* The standalone partitioner returned zero at 11:15:38.
+  The subsequent reader stopped at
+  `ValueError: Unbalanced partition`. Reported this before
+  continuing. Supplying 2 as the balance parameter gave groups
+  occupying 10.500 to 14.492% of the total area, too uneven
+  for the equal bands. No placement used that answer.
+  The raw order 5, 0, 1, 7, 3, 4, 6, 2 had 151, 659, 911,
+  937, 948, 849, 570 and 172 nets spanning the boundaries.
+  A job lookup initially omitted the individual run IDs and
+  then assumed that each summary repeated the commit ID.
+  Read the IDs from the list for the exact push. Both layout
+  workflows skipped on the ordinary commit.
+* **Next try a different algorithm for the uneven groups.**
+  Move cells between neighbouring bands, preferring the moves
+  which introduce the fewest new crossings. The pair totals
+  are close enough to keep every group inside the original
+  10% tolerance. Recompute the best order and recheck every
+  group. The extra cost is a graph calculation before the
+  same placement. Keep the previous peak and excess limits
+  for continuing beyond placement. Keep and check both the
+  original answer and the balanced labels.
+
+#### 11:23 UTC · Rebalance before placement
+
+* Recorded the [unmodified answer](../experiments/design3/layout/routing/e1-49-bands.part.gz)
+  from the 16 min 28 s graph calculation. The new algorithm
+  moved 635 cells across one boundary each. It kept the same
+  order and used between 30,612 and 35,926 sites per group.
+  Each one passed the original test. The busiest boundary rose
+  to 1,058 nets. The true placement peak can be much higher.
+  Checked the reader including fixed terminals in both
+  directions and two impossible balances. All 13 grouping and
+  placement tests passed. The updated continuation reader
+  also reproduced the unmodified result for the 257-pin case.
+* The dry run set all 31,552 movable positions while keeping
+  the SRAM fixed. The measured placement began at 11:18:20.
+  OpenROAD reported all 31,552 starting locations from the
+  database with zero placed at the core centre. The command
+  includes 49%, timing feedback and routability feedback.
+  The Metal1 placement passed the grid checker and reached
+  clock synthesis by 11:23. Reversibly compressed 17 old
+  inactive results from 249 to 21 MiB. Read and compared
+  every expanded checksum.
+
+#### 11:33 UTC · A better 49% placement and how to repeat it
+
+* The [grouped placement](../experiments/design3/layout/routing/e1-49-groups8.json)
+  completed in 769.113 seconds, using 297.528 CPU seconds.
+  Its peak was 1,234 at 878.4 µm. Only 26 of 238 cuts were
+  over 1,100. Sum of excess 1,841, down 87.8% from the
+  original and 71.4% from 257. Total crossings fell 6.0% to
+  202,294. The placer reported minimum 1.2942 and final
+  1.2641. These figures beat both thresholds for continuing.
+  Its only step warning was again
+  `[GRT-0281] Net clk has a large fanout of 1541 terminals.`
+  At 11:31:40 started the continuation through global routing
+  on Metal2–4 with ordinary clock spacing.
+* Iteration 6 on the original ordinary local placement
+  took 28 min 14 s. Its final count was 5,195. The step is
+  still inside the first detailed route. The default had
+  restarted its own 50-iteration sequence twice during the
+  second pass at global routing.
+* **First choice if the actual routing improves.** Try the
+  new seed in a separate dev4 step before the standard
+  global placer. A judge gets the same circuit and the
+  ordinary flow, with a shot at a shorter route. A stored
+  2.5 KiB partition substitutes for the 16-minute grouping
+  search. Reconstruct the hints from the actual incoming
+  cell list, full graph and cell widths. Require a match
+  with the measured assignment. Hand them to the unchanged
+  dev4 placer via its initial placement option. Cost one
+  additional database write and read. First test the extra
+  step locally and compare outputs with the earlier diagnostic.
+  Second choice is the ordinary clock setting with signal
+  tracks on Metal1, contingent on the changed placement.
+  Any other density stays on hold. No new hosted run yet.
+
+#### 11:43 UTC · Stage the grouped start and repair an upstream link
+
+* The first preparation tried to write the extra flow manifest
+  over the existing one. It stopped with
+  `FileExistsError: [Errno 17] File exists: '../evidence/flow-inputs.json'`.
+  Reported it, preserved that original as
+  `flow-inputs-before-groups.json` and tried a fresh directory.
+  The new trial had the same E1 source tree `7239f6f4`, same
+  pre-group manifest and same kit. Its merged settings identify
+  `groups8` before and after dev4 resolved them.
+* At 11:35:24 [Mimic.SeedGroups](../experiments/design3/layout/routing/groups_plugin.py)
+  completed in 2.627 s. The output DEF matched the standalone
+  experiment byte for byte. Removing only the 31,552 new
+  coordinates recovered all 6,744,011 incoming bytes. At
+  11:35:42 started the native placement on its output. The
+  comparison requires the ODB, DEF, both netlists and SDC.
+  Fourteen new placement checks passed. The map passed four
+  overflow comparisons and all 238 positions in each of six
+  placement comparisons on both 390 and 1,280 pixel screens.
+* The earlier branch replay stopped on the documentation test.
+  `AssertionError: codex-experiment-3.md names verif/final/layout.py, which is not there`.
+  The extractor lives on the upstream revision. A local
+  revision lookup also failed for that abbreviated hash in
+  this checkout. Used the verified reference in the layout
+  instructions and linked it explicitly. All 231 unchanged
+  documentation tests passed locally. The SPI mismatches
+  earlier in that job were from its deliberate fault control.
+  The frozen circuit and existing tests are untouched.
+* A space check found no identical compressed files of the
+  same mode in the old preflight folders. Kept those files.
+  Re-read the first Metal1 diagnostic with the new profile
+  reader and matched the committed record exactly.
+
+* All 769 layout, 99 verification and 73 decision checks passed
+  locally, plus actionlint. Compressed 16 inactive diagnostic
+  copies from 221 to 36 MiB and verified each expanded hash.
+  No hosted layout on this push.

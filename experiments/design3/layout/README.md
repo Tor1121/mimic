@@ -108,6 +108,30 @@ It is excluded from the four clock comparisons above. The grid
 steps, kit, real SRAM LEF, 60 detailed routing iterations, 6
 antenna repairs and final checks are unchanged.
 
+The [grouped start](routing#can-a-better-starting-point-help)
+also keeps ordinary clock spacing but changes the placement.
+Use a new directory for this 49% diagnostic. To inspect the
+merged configuration and every added input before a layout, run
+
+```sh
+PREPARE_ONLY=1 bash build.sh "$new" "$tools" 49 e1 original groups8
+python3 -B grt_profile.py read "$new/evidence/config_merged.json"
+python3 -B -m pytest -q check_bands.py check_seeded_flow.py
+```
+
+For the full flow, omit `PREPARE_ONLY=1` and start fresh.
+`Mimic.SeedGroups` follows `Odb.ApplyDEFTemplate`. It writes
+initial coordinates for all 31,552 movable cells and checks
+that removing just those coordinates recovers the incoming
+DEF exactly. The native global placement step uses
+`PL_SKIP_INITIAL_PLACEMENT=true` to start there. Global
+placement with timing and congestion feedback, legalization,
+clock insertion and routing follow. Keep signals on Metal2–4.
+`DRT_SAVE_DRC_REPORT_ITERS=5` asks for interim diagnostics.
+The budget stays at 60 iterations. The [power and step
+reader](power.py) verifies both handovers, the seed receipt
+and the arguments the native placer actually used.
+
 The following commands use a new work directory. They stop after
 the indicated steps so the three measurements can share inputs.
 All the checks stay in the configuration. The run through detailed

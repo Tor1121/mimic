@@ -79,18 +79,31 @@ def order(groups,k):
     return list(sequence),[counts[sum(1<<i for i in sequence[j:])] for j in range(k)]
 
 
-def start(cells,edges,solution):
+def boundaries(edges,labels):
+    index=[K,*labels]
+    groups=Counter(sum(1<<i for i in set(index[j] for j in e)) for e in edges)
+    return order(groups,K)
+
+
+def start(cells,edges,solution,rebalance=False):
     labels=[int(n) for n in solution.splitlines()]
     if len(labels)!=len(cells) or set(labels)!=set(range(K)):
         raise ValueError("Incomplete partition")
+    changes={}
+    if rebalance:
+        if __package__:
+            from .balance import balance
+        else:
+            from balance import balance
+        sequence,cuts=boundaries(edges,labels)
+        labels,summary=balance(cells,edges,labels,sequence)
+        changes["balance"]=dict(order=sequence,cuts=cuts,**summary)
     sizes=[0]*K
     for (name,w),bin_id in zip(cells.items(),labels,strict=True):
         sizes[bin_id]+=w
     if min(sizes)*K<0.9*sum(sizes) or max(sizes)*K>1.1*sum(sizes):
         raise ValueError("Unbalanced partition")
-    index=[K,*labels]
-    groups=Counter(sum(1<<i for i in set(index[j] for j in e)) for e in edges)
-    sequence,cuts=order(groups,K)
+    sequence,cuts=boundaries(edges,labels)
     # Centroids of equal-area vertical bands. The SRAM blocks most of
     # the lower left quadrant of the first band. Keep that seed above it.
     x=[0]*K
@@ -100,7 +113,7 @@ def start(cells,edges,solution):
         if n==0:
             y[i]=481000
     info=dict(groups=K,order=sequence,sites=sizes,cuts=cuts,x=x,y=y,
-              input_def=BEFORE,input_lef=CELLS,edges=len(edges),cells=len(cells))
+              input_def=BEFORE,input_lef=CELLS,edges=len(edges),cells=len(cells),**changes)
     return info,"".join(f"{name} {x[i]} {y[i]}\n" for name,i in zip(cells,labels,strict=True))
 
 
@@ -109,6 +122,7 @@ def main():
     p.add_argument("original",type=Path,help="Dev4 OpenROAD.GlobalPlacement directory")
     p.add_argument("out",type=Path)
     p.add_argument("--solve",action="store_true")
+    p.add_argument("--balance",action="store_true",help="Rebalance adjacent groups first")
     a=p.parse_args()
     before=Path(json.loads((a.original/"state_in.json").read_bytes())["def"])
     cell_lef,=json.loads((a.original/"config.json").read_bytes())["CELL_LEFS"]
@@ -123,7 +137,7 @@ def main():
     if path.read_bytes()!=data:
         raise ValueError("Unexpected partition input")
     answer=(a.out/f"input.hgr.part.{K}").read_bytes()
-    report,seeds=start(cells,edges,answer.decode())
+    report,seeds=start(cells,edges,answer.decode(),a.balance)
     report.update(input=sha256(data).hexdigest(),answer=sha256(answer).hexdigest(),
                   seed=sha256(seeds.encode()).hexdigest())
     with (a.out/"seed.txt").open("x") as f:

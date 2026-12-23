@@ -8,7 +8,6 @@ from pathlib import Path
 import clock_compare
 import dev4
 import grid
-import grt_profile
 import grt_read
 import macro_feedback
 import power
@@ -158,7 +157,7 @@ def read(work, name, *, finished=False, probe=False, reports=False):
 if __name__=="__main__":
     p=ArgumentParser(description=__doc__)
     p.add_argument("work",type=Path)
-    p.add_argument("name",choices=list(grt_profile.OPTIONS))
+    p.add_argument("name",choices=("original","ndr-none","iters5","iters10"))
     p.add_argument("--default",action="store_true",help="Compare against the full 50-iteration clock rule")
     mode=p.add_mutually_exclusive_group()
     mode.add_argument("--finished",action="store_true",help="Also check completed local physical steps")

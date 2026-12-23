@@ -60,6 +60,10 @@ case "$routing" in
         ;;
     *) echo "Unknown guide plan" >&2; exit 2 ;;
 esac
+if [[ "$router" == groups8 ]]; then
+    test "$routing" = original
+    python3 -B "$lab/layout/dev4.py" groups "$PWD" --evidence ../evidence
+fi
 if [[ "${PREPARE_ONLY:-0}" == 1 ]]; then exit 0; fi
 if [[ -z "${PDK_ROOT:-}" ]]; then
     export PDK_ROOT="$(realpath ..)/pdks/$pdk_ref"

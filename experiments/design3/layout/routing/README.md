@@ -400,6 +400,7 @@ pin guide check. The map reader checks both database digests.
 ```sh
 openroad -no_init -no_splash -exit -python cuts.py
 python3 -B check_section.py map.html --chromium /usr/bin/chromium
+python3 -B check_starts.py map.html --chromium /usr/bin/chromium
 ```
 
 ## Which signals need those crossings?
@@ -628,6 +629,13 @@ This runs the original placement step, including timing and
 congestion feedback, on the same input as the other placement
 diagnostics. Always compare clocks on the original layer range.
 
+The [placement](e1-49-signal-m1.json) did change. It took
+617.782 seconds with 312.770 CPU seconds. The [log](e1-49-signal-m1.log.gz)
+records a minimum congestion estimate of 1.2301 and a
+final estimate of 1.2032. It still had 103 cuts above
+the ideal Metal3 budget. The 8,202 figure above applies
+only to the original placement.
+
 ## Can a better starting point help?
 
 An additional diagnostic keeps the 49% target and the same
@@ -645,7 +653,11 @@ of the SRAM and the pads on the left. Count the nets spanning
 each boundary for **all** 31,587 nets. Minimize the busiest
 boundary, then the sum. The [tests](../check_partition.py)
 compare both results with exhaustive enumeration on small
-graphs. A boundary between groups says nothing about cuts
+graphs. The initial partition exceeded the 10% tolerance on
+area relative to an equal share. [Rebalance adjacent groups](balance.py)
+in this order, preferring moves which reduce the number of
+nets crossing that boundary. Recompute the best order on the
+new groups. A boundary between groups says nothing about cuts
 inside those groups. Measure the actual crossings at all
 238 positions after placement.
 
@@ -654,6 +666,39 @@ Each cell remains movable. The first group starts above the
 fixed SRAM. The others start in approximately equal strips
 of the remaining area. Only the initial linear solve is
 replaced. The placer can move any cell out of its strip.
+
+### Measurements immediately after global placement
+
+| Start at 49%, dev4 | Peak nets | Position | Cuts over 1,100 | Sum of excess |
+| --- | ---: | ---: | ---: | ---: |
+| [Original](e1-49-place-base.json) | 1,417 | 568.8 µm | 103 | 15,036 |
+| [257-pin cutoff](e1-49-init257.json) | 1,270 | 612.0 µm | 60 | 6,442 |
+| [Metal1 available](e1-49-signal-m1.json) | 1,422 | 568.8 µm | 103 | 14,275 |
+| [Eight groups](e1-49-groups8.json) | 1,234 | 878.4 µm | 26 | 1,841 |
+
+The [grouped placement](e1-49-groups8.log.gz) took 769.113 s
+with 297.528 CPU seconds. It reduced excess over the same
+1,100-track line by 87.8% from the original. A long net
+contributes at every cut it spans. The sum measures repeated
+pressure across the die. It cannot predict the exact global
+overflow or a detailed router's violation count.
+In the [interactive map](metal3.py), compare the four starts
+on the same grid. Each later stage becomes available only
+when the input files include measurements for that stage.
+
+For a build, the [dev4 step](groups_plugin.py) reads the
+[stored partition](e1-49-bands.part.gz) and [recomputes](hints.py)
+the corrected order, areas and coordinates from the actual
+graph and standard cell LEF. It compares the full result
+against the [reference](e1-49-bands.json). Rebalancing moved
+635 cells and reduced the largest group to 35,926 sites.
+The step took 2.627 s on the original input and reproduced
+the [31,552 locations](e1-49-seeds.json). It checks the
+entire input DEF after reversing the location edits.
+The 16 min 28 s search for the initial grouping runs only
+when generating the starting data.
+See the [build instructions](../README.md#global-routing-at-49)
+for the separate `groups8` profile.
 
 Start with a fresh `out`, the same five inputs in `out/measure`
 as before and [seed.tcl](seed.tcl) in that directory. Run in
@@ -670,7 +715,7 @@ triton_part_hypergraph -hypergraph_file input.hgr -num_parts 8 -balance_constrai
 exit
 TCL
 )
-python3 -B "$routing/partition.py" runs/base/*-openroad-globalplacement "$out" --solve >"$out/seed.json"
+python3 -B "$routing/partition.py" runs/base/*-openroad-globalplacement "$out" --solve --balance >"$out/seed.json"
 python3 -B "$out/measure/router_place.py" "$out" --seed
 openroad -no_init -no_splash -exit -python "$out/measure/place_read.py"
 ```

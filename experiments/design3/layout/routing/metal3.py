@@ -160,6 +160,37 @@ def branch_stats(stage,record,db):
     return result
 
 
+def placement_profiles(root=HERE):
+    """Show cuts at matching stages only. Never add Metal1 capacity to the 1,100."""
+    frame=load(root/"e1-49-ndr-none-cuts.json")
+    base=load(root/"e1-49-place-base.json")
+    stages=load(root/"e1-49-cut-history.json")["positions"]
+    require(stages["globalplacement"]==base["placement"],"Different placement baseline")
+    series={}
+    for key in ("place-base","groups8","init257","signal-m1"):
+        doc=load(root/f"e1-49-{key}.json")
+        require(all(doc[k]==base[k] for k in ("src","pdk","grid","requested","previous","version"))
+                and doc["grid"]==frame["odb_sha256"],"Different starting design")
+        past=root/f"e1-49-{key}-cuts.json"
+        values=stages if key=="place-base" else dict(globalplacement=doc["placement"])
+        if past.exists() and key!="place-base":
+            data=load(past)
+            require(set(data)==set(stages)-{"globalplacement"},"Missing placement stage")
+            values.update(data)
+        series[key]={}
+        for name,row in values.items():
+            pair=row["crossings"]
+            totals=[a+b for a,b in zip(pair["SIGNAL"],pair["CLOCK"],strict=True)]
+            require(len(totals)==238 and all(type(n) is int and 0<=n<=1800 for n in totals),
+                    "Unexpected cut count")
+            stats=cuts.assess(frame["x"],totals,frame["tracks_per_row"])
+            require(stats["peak"]==row["peak"] and stats["at"]==row["at"] and
+                    stats["ideal"][0]["tracks"]==1100,"Inconsistent placement measurements")
+            series[key][name]=dict(nets=totals,peak=max(totals),over=sum(n>1100 for n in totals),
+                                excess=sum(max(0,n-1100) for n in totals))
+    return series
+
+
 def render(rows):
     payload=json.dumps(rows,separators=(",",":"),allow_nan=False)
     later=json.dumps(resized(rows),separators=(",",":"),allow_nan=False)
@@ -168,8 +199,10 @@ def render(rows):
         db=load(HERE/f"e1-49-{name}-cuts.json")["odb_sha256"]
         stage["branches"]=branch_stats(stage,load(HERE/f"e1-49-{name}-branches.json"),db)
     profiles=json.dumps(data,separators=(",",":"),allow_nan=False)
-    require("<" not in payload+profiles+later,"Unexpected input")
+    starts=json.dumps(placement_profiles(),separators=(",",":"),allow_nan=False)
+    require("<" not in payload+profiles+later+starts,"Unexpected input")
     return ((HERE/"metal3.html.in").read_text().replace("%%DATA%%",payload)
+            .replace("%%STARTS%%",starts)
             .replace("%%CUTS%%",profiles).replace("%%RESIZED%%",later))
 
 

@@ -56,6 +56,21 @@ code{word-break:break-all}
 #why dt,#why dd{padding:.4rem 0;border-bottom:1px solid var(--line)}
 #why dd{text-align:right;font-weight:700;margin:0 0 0 .4rem;font-variant-numeric:tabular-nums}
 #cut-stats{font-size:.93rem}
+#starts{border-top:1px solid var(--line);padding-top:.35rem}
+#starts h2{font-size:1.45rem;letter-spacing:-.02em;line-height:1.2}
+#starts button{font-size:.82rem;padding:.34rem .46rem}
+#starts button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white}
+#starts button:disabled{opacity:.52;cursor:default}
+#starts .budget{margin-top:.5rem}
+#starts .budget b{width:5.1rem;font-size:.85rem}
+#start-profile{display:block;width:100%;height:clamp(125px,14vw,195px)}
+#start-profile *{vector-effect:non-scaling-stroke}
+#starts .axis{font-size:.78rem;color:var(--mid);padding:.22rem 0 .7rem}
+#start-reading{color:var(--ink);font-weight:650}
+#starts .legend{display:flex;gap:.6rem 1rem;font-size:.87rem;flex-wrap:wrap;margin:.9rem 0 .15rem}
+#starts .legend span:before{content:"";display:inline-block;width:22px;margin-right:6px;vertical-align:middle;border-top:3px solid var(--ink)}
+#starts .legend span:first-child:before{border-top:2px dashed #486068}
+#starts .legend span:last-child:before{border-top:2px solid #954000}
 @media(max-width:850px){.pair{grid-template-columns:1fr;gap:.75rem}body{padding-top:1rem}.tools{margin-top:.2rem}.under p{margin:0}details{margin-top:.7rem}main>h2:after{content:"Scroll for more columns";font-size:.75rem;color:var(--mid);font-weight:450;float:right;line-height:2}}
 @media(max-width:540px){
  .key{width:100%;display:grid;grid-template-columns:repeat(7,1fr);gap:.3rem;text-align:center}
@@ -128,6 +143,27 @@ code{word-break:break-all}
 <p>Subtract a spanning connection when no individual net needs to cross. For example, the line can pass through a buffer. This grouping leaves the circuit unchanged.</p>
 </details>
 <p class="under">Both measurements used a 30% reserve. Other percentages change only the estimate on this plot. Wires may jog on another layer, and some tracks are obstructed. The plot cannot predict the number of detailed routing errors.</p>
+</section>
+<section id="starts">
+<h2>Where does a different placement save wires?</h2>
+<p>Compare the original placement with a different start at 49%. The lines show how many nets must cross each vertical cut. Choose a later stage to see what happens as the tools add buffers and clocks.</p>
+<div id="start-buttons" class="budget"><b>Start</b></div>
+<div id="milestones" class="budget"><b>Stage</b></div>
+<div class="legend"><span>Original</span><span id="alt-name"></span><span>1,100 tracks</span></div>
+<div class="section">
+<svg xmlns="http://www.w3.org/2000/svg" id="start-profile" viewBox="0 0 1724160 1800" preserveAspectRatio="none" tabindex="0" role="slider" aria-label="Compare placements at this cut" aria-valuemin="1" aria-valuemax="238">
+<defs><clipPath id="limit"><rect width="1724160" height="700"/></clipPath></defs>
+<path id="initial-fill" fill="#a0d2c3"/><path id="initial-extra" fill="#f7be57" clip-path="url(#limit)"/>
+<path id="old-path" fill="none" stroke="#486068" stroke-width="2" stroke-dasharray="5 3"/>
+<path id="new-path" fill="none" stroke="#095a54" stroke-width="2"/>
+<path d="M0 700H1724160" stroke="#954000" stroke-width="1.4"/>
+<path id="selected-cut" stroke="#142b36" stroke-width="1.2"/>
+</svg>
+</div>
+<div class="row axis"><span>0 µm</span><span>Vertical cut position</span><span>1,724 µm</span></div>
+<div class="row"><span id="start-reading"></span><div><button id="old-peak">Original peak</button> <button id="new-peak">Trial peak</button></div></div>
+<p id="start-stats"></p>
+<p class="under">The 1,100-track line applies the same 30% reserve to Metal3 everywhere. It excludes any space on Metal1. Excess is the sum over all 238 cuts of the number of nets above that line. A net can cross more than one cut. Global routing measures overflow separately.</p>
 </section>
 </main>
 <script>
@@ -283,5 +319,59 @@ graph.onkeydown=e=>{
  if(to!==undefined){e.preventDefault();inspectCut(to)}
 };
 drawCuts(true);
+const starts=%%STARTS%%;
+const variants={groups8:"Connected groups",init257:"257-pin cutoff","signal-m1":"Metal1 available"};
+const phases={globalplacement:"Placement",detailedplacement:"Legal positions",cts:"Clock tree",resizertimingpostcts:"Timing repair"};
+let variant="groups8",phase="globalplacement",probe=0;
+const screen=by("start-profile"),peers=()=>[starts["place-base"][phase],starts[variant][phase]];
+function focusCut(i){
+ const [a,b]=peers();
+ probe=Math.max(0,Math.min(237,i));
+ const at=cuts[0].x[probe],delta=b.nets[probe]-a.nets[probe];
+ const label=(at/1000).toFixed(1)+" µm · "+fmt(a.nets[probe])+" → "+fmt(b.nets[probe])+" nets · "+(delta>0?"+":"")+fmt(delta);
+ by("selected-cut").setAttribute("d","M"+at+" 0V1800");
+ by("start-reading").textContent=label;
+ screen.setAttribute("aria-valuenow",probe+1);
+ screen.setAttribute("aria-valuetext",label);
+}
+function plotStarts(){
+ const [a,b]=peers();
+ const trace=r=>"M"+r.nets.map((n,i)=>cuts[0].x[i]+" "+(1800-n)).join("L");
+ const filled=trace(b)+"V1800H7200Z";
+ for(const id of ["initial-fill","initial-extra"])by(id).setAttribute("d",filled);
+ by("old-path").setAttribute("d",trace(a));
+ by("new-path").setAttribute("d",trace(b));
+ by("alt-name").textContent=variants[variant];
+ for(const e of by("start-buttons").querySelectorAll("button"))e.setAttribute("aria-pressed",e.value===variant);
+ for(const e of by("milestones").querySelectorAll("button")){
+   e.disabled=!starts[variant][e.value];
+   e.setAttribute("aria-pressed",e.value===phase);
+ }
+ const pair=k=>fmt(a[k])+" → "+fmt(b[k]);
+ by("start-stats").textContent="Peak nets "+pair("peak")+"  ·  Cuts above 1,100 tracks "+pair("over")+"  ·  Total excess "+pair("excess");
+ focusCut(probe);
+}
+for(const [parent,fields] of [["start-buttons",variants],["milestones",phases]]){
+ for(const [value,label] of Object.entries(fields)){
+   const b=document.createElement("button");
+   b.value=value;b.textContent=label;by(parent).append(b);
+   b.onclick=()=>{
+     if(parent==="start-buttons"){variant=value;if(!starts[variant][phase])phase="globalplacement"}
+     else phase=value;
+     plotStarts();
+   };
+ }
+}
+for(const [i,id] of ["old-peak","new-peak"].entries())by(id).onclick=()=>{
+ const r=peers()[i];focusCut(r.nets.indexOf(r.peak));
+};
+screen.onpointermove=screen.onpointerdown=e=>{
+ const r=screen.getBoundingClientRect();focusCut(Math.round((e.clientX-r.left)*DX/r.width/7200)-1);
+};
+screen.onkeydown=e=>{
+ const target={ArrowLeft:probe-1,ArrowRight:probe+1,ArrowUp:probe+1,ArrowDown:probe-1,Home:0,End:237}[e.key];
+ if(target!==undefined){e.preventDefault();focusCut(target)}
+};
+plotStarts();by("old-peak").click();
 </script>
 </html>

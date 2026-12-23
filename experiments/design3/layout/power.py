@@ -47,6 +47,32 @@ def zero(metrics, key):
     require(type(metrics[key]) is int and metrics[key] == 0, "Check failed " + key)
 
 
+def group_placement(trial):
+    """Read the custom step, both state transitions and the native placer command."""
+    before=step(trial,"odb-applydeftemplate")
+    group=step(trial,"mimic-seedgroups")
+    place=step(trial,"openroad-globalplacement")
+    require(output(before)==load(group/"state_in.json") and
+            output(group)==load(place/"state_in.json"),"Broken group placement handover")
+    entry=output(before)
+    seeded=output(group)
+    for item in (entry,seeded):
+        zero(item["metrics"],GRID)
+    for key in ("nl","sdc","pnl"):
+        require(entry[key]==seeded[key],"Changed design or constraints while setting hints")
+    require(load(group/"positions.json")==load(HERE/"routing/e1-49-seeds.json"),
+            "Different placement hints")
+    require("Mimic placed 31552 movable seeds with one fixed SRAM" in
+            (group/"mimic-seedgroups.log").read_text(),"Missing placement step")
+    log=(place/"openroad-globalplacement.log").read_text()
+    cmd,=[s for s in log.splitlines() if s.startswith("+ global_placement ")]
+    require(all(flag in cmd.split() for flag in
+                ("-timing_driven","-routability_driven","-skip_initial_place"))
+            and "Odb location = 31552" in log and "[InitialPlace]" not in log,
+            "Native placer ignored the starting positions")
+    return {group.name:digest(group/"state_out.json"),"seed_positions":digest(group/"positions.json")}
+
+
 def review(work, paths, final):
     """Bind native Magic feedback to the unique timed DEF of this placement."""
     trial = work / "chip/runs/wokwi"
@@ -95,6 +121,8 @@ def check(work, *, classify=False):
         require(output(stripe) == load(grid / "state_in.json"), "Grid skipped the stripes")
         check_grid(grid, fresh=False)
         zero(output(paths["checker-powergridviolations"])["metrics"], GRID)
+        if config.get("PL_SKIP_INITIAL_PLACEMENT"):
+            hashes.update(group_placement(trial))
         repair = paths["project-repairrouting"]
         require(load(repair / "trial-metrics.json") and load(repair / "repairs.json"),
                 "Missing repair evidence")
