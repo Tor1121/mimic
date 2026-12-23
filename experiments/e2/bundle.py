@@ -36,7 +36,8 @@ def gather(work):
     top = load(run / "resolved.json")["DESIGN_NAME"]
     need(set(files) == {"layout/info.yaml", *(f"layout/{top}.{s}" for s in ("gds", "lef", "v"))},
          "Unexpected submission contents")
-    for name in ("identity.json", "stage.txt", "source.sha256", "before-clock.json", "config_merged.json",
+    for name in ("identity.json", "guide_api.json", "stage.txt", "source.sha256",
+                 "before-clock.json", "config_merged.json",
                  "image.txt", "selection.txt", "pdk.txt", "toolchain.json", "kit.json", "flow-inputs.json",
                  "start", "end", "exit.code", "collection.json", "final-hashes.json", "timed-hashes.json",
                  "verified.json", "measure.json", "repair.json", "corners.json", "grid.json", "grid.log",
@@ -45,6 +46,12 @@ def gather(work):
                  "physical/latches.log", "physical/boxes.log", "physical/rules.json", "physical/drc.magic.rpt",
                  "physical/magic-drc.log", "physical/map.log", "physical/supply.log", "physical/feedback.txt"):
         add("evidence/" + name, meta / name)
+    if (meta/"resume47").exists():
+        add("evidence/resume47", meta/"resume47")
+        add("evidence/guide-readback.json", chip/"guides.json")
+        for name in ("evidence/end", "evidence/exit.code", "run/resolved.json",
+                     "run/47-project-repairrouting/guides/mimic-avoidsram.log"):
+            add("evidence/before-api/" + name, work/"before-api"/name)
     if "hold_pass" in receipt:
         for name in ("selection.json", "compare.json", "reserve-pins.txt", "reserve.json", "placement/original.json"):
             add("evidence/" + name, meta / name)
@@ -107,6 +114,24 @@ def read(path, expected):
         return table
 
 
+def verify_clock(data, resolved, metrics, hashes):
+    policy = data["clock_rule"]
+    need(policy in ({"CTS_APPLY_NDR": "none", "GRT_OVERFLOW_ITERS": 50},
+                    {"CTS_APPLY_NDR": "half", "GRT_OVERFLOW_ITERS": 5}) and
+         all(resolved[k] == v for k, v in policy.items()) and
+         policy == data["initial_global_route"]["settings"], "Clock settings")
+    need(len(data["path_skew"]) == 3, "Clock corners")
+    for corner, record in data["path_skew"].items():
+        need(set(record["sha256"]) == {"sta.log", "clock.rpt", "skew.min.rpt", "skew.max.rpt"},
+             "Missing skew report")
+        for name, expected in record["sha256"].items():
+            key, = [k for k in hashes if k.endswith("-openroad-stapostpnr/" + corner + "/" + name)]
+            need(hashes[key] == expected, "Different skew report")
+        for mode in ("setup", "hold"):
+            need(metrics[f"clock__skew__worst_{mode}__corner:{corner}"] == record[mode+"_ns"],
+                 "Different skew metric")
+
+
 def verify_layout(path, hashes):
     """Reopen the actual archive, including the files that went through precheck."""
     with ZipFile(path) as z:
@@ -114,6 +139,14 @@ def verify_layout(path, hashes):
         final = json.loads(z.read("evidence/final-hashes.json"))
         inputs = json.loads(z.read("evidence/verified.json"))
         need(all(data[k] == v for k, v in inputs.items()), "Different verified views")
+        design = json.loads(z.read("evidence/identity.json"))
+        adapter = json.loads(z.read("evidence/guide_api.json"))
+        need(design["src"] == data["src"] and design["layers"][-1][2] == adapter["parent"] and
+             adapter["layer"][2] == data["staged_tree"], "Different staged chip")
+        verify_clock(data, json.loads(z.read("route/resolved.json")),
+                     json.loads(z.read("route/final/metrics.json")), hashes)
+        need(data["extraction"]["feedback_sha256"] == hashes["evidence/physical/feedback.txt"],
+             "Changed overlap feedback")
         need(data["results_sha256"] == hashes["evidence/precheck/results.xml"], "Precheck changed")
         need(len(set(data["prechecks"])) == 10, "Incomplete prechecks")
         for kind, sha in data["verified_sha256"].items():
@@ -126,7 +159,11 @@ def verify_layout(path, hashes):
         for k, v in hashes.items():
             if k.startswith("route/final/"):
                 need(final[k[6:]] == v, "Different final file " + k)
+        for suffix in ("spef", "sdf"):
+            paths = {k for k in final if k.startswith("final/"+suffix+"/")}
+            need(paths and all("route/"+k in hashes for k in paths), "Missing timing view " + suffix)
         return dict(initial=data["metrics"]["initial"], src=data["src"], views=data["verified_sha256"],
+                    clock_rule=data["clock_rule"],
                     setup_ns=data["min_setup_ns"], hold_ns=data["min_hold_ns"],
                     status=data["margin"], files=len(hashes))
 

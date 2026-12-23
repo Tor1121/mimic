@@ -359,5 +359,21 @@ python3 -B experiments/e2/checkpoint.py "$work/pilot" 41 "$work/at41"
 The archive is relative to the trial directory. Restore to the identical
 absolute location with the same staged chip, kit and image. Check the
 manifest before resuming. A checkpoint is never a completed build.
+
+To preserve the provisional route inside step 47, wait for its nested
+`01-openroad-detailedrouting/state_out.json`. Before the temporary
+directory is removed, stream the files from inside the existing local
+worker and verify the compressed archive outside it.
+
+```sh
+set -eo pipefail
+trial=$(realpath "$work/pilot")
+docker exec -i -w "$trial/chip" "$worker" python3 -B - --capture \
+    <"$lab/probe_archive.py" | zstd -T1 -4 -q -o "$trial-probe.tar.zst"
+python3 -B "$lab/probe_archive.py" --verify "$trial" "$trial-probe.tar.zst"
+```
+
+The probe captures the routed database before repair and fill. The
+route, timing and violation counts at this step are provisional.
 The independent precheck and physical reviews are still required.
 No command here starts a hosted run.
