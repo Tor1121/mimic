@@ -3,7 +3,9 @@
 **The option is experimental and off by default.** On each digital core, the
 stock program missed the original descriptor request twice in 12 of 48
 low-speed trials and 21 of 48 full-speed trials. The changed program
-answered on the first attempt in all 96. An additional address sweep
+answered on the first attempt in all 96 fixed-mask trials. With
+[random delays](#random-delays-and-setup-retries), four full-speed
+enumerations per core needed one SETUP retry. An additional address sweep
 still found silent IN requests. A host assigns the address, so a successful
 enumeration at one address does not guarantee another.
 
@@ -128,12 +130,81 @@ other 1,148 of 1,152 checks passed. These listeners still use 26/27,
 where the opposite split can clear the stuffing count. Do not assume
 the option solves every token, arbitrary jitter or all host timings.
 
+## Random delays and SETUP retries
+
+**A full-speed SETUP can still go unanswered.** On each compiled core
+the registered program completed 92 of 96 full-speed runs on the first
+attempt. The host recovered all four misses by repeating the unanswered
+SETUP once. This is a limit of the receiver. Keep normal host retries
+enabled. A successful retry in this sample does not guarantee recovery
+on a particular cable.
+
+[Random-edge results](random-edges.csv) were identical on main and E1.
+The counts below are per core. Each cell gives complete runs out of 48.
+The keyboard count includes the HID descriptor, report polls and lost
+report ACK check after enumeration.
+
+| Profile | Stock | Stock with retry | Registered | Registered with retry |
+| --- | ---: | ---: | ---: | ---: |
+| Low speed | 0 | 0 | 48 | 48 |
+| Full speed | 0 | 0 | 46 | 48 |
+| Full-speed keyboard | 0 | 0 | 46 | 48 |
+
+[The compiled test](random_edges.py) starts a fresh random generator
+for each combination of seeds 0 through 7, probabilities 0.02 and 0.5,
+and the three bit times for that speed above. Each actual transition
+draws independently, lower pad first, including readback during device
+transmission. A selected transition holds its previous value for one
+clock. No fixed mask is applied. Simultaneous transitions can therefore
+split either way, stay together or both arrive late. No wire delays
+are included.
+
+Each row with `retry=1` starts from the same seed as its `retry=0`
+partner. After 18 idle bit times without a reply the host waits 40 more
+bit times and sends the same SETUP token, three idle bit times and the
+same DATA0 packet, with fresh edge draws. It keeps the device running.
+It never repeats a whole enumeration to score a pass. The `missed` and
+`recovered` columns give one-based SETUP numbers for first-attempt
+timeouts and successful repeats. Ordinary IN polling and the deliberate
+missing interrupt ACK are unchanged. The retry is a host action and
+works with keyboard mode, independently of the driver's IN retry option.
+
+### Why the third SETUP failed
+
+At +500 ppm bit time and probability 0.02, seeds 1 and 6 each missed
+one SETUP in both full-speed profiles. This was the first descriptor
+read at address 44. At 0.5 all 48 registered full-speed runs passed.
+These small samples do not estimate a failure rate.
+
+SM0 locks to SYNC, then samples D+ at instruction 20 every four clocks.
+The longer bit period moved a transition one clock later on the simulation
+grid. Delaying that D+ fall one more clock left D+ high when D− had
+already risen. SM0 saw 11 instead of 01 in D+, D− order and decoded a
+one instead of a zero at address bit 6. It rejected the token before
+the data receiver could request an ACK. This miss does not require
+both wires to read low.
+
+[The targeted replay](setup_trace.py) reads debug registers in unused
+bus slots. The first wrong sample is at peer clock index 6026 for
+control and 6024 for the keyboard, measured by the host counter before
+the simulation tick. On the next tick SM0's shift register holds
+`d85b0000` instead of `585b0000`. After MOV X, ISR at instruction 5,
+the expected token is `d02c2d80`. Seed 1 gives `d0ec2d80`. Seed 6
+also delays the next D+ rise four clocks later and gives `d16c2d80`.
+
+Removing just those D+ delays restores the correct token and completes
+both profiles. Adding just the first delay to an otherwise clean run
+reproduces the miss. Moving SM0's sample one clock later with a delay
+on instruction 19 also repairs these cases, but breaks fixed masks
+4 through 11 at −500 ppm in both full-speed profiles. That would lose
+16 passing cases. The driver retains the original sampling point.
+
 ## Reproduce
 
 The main core was d369219d12dfeaa5d33544c8aad8f9f680310ed1.
 Stage E1 from exp/design3 at 25a1fff418cd6f2331195b4dfbae7309fe1f4255.
-Its staged tree was 755596fd9da7623f3a3e5fd3a619686ec52c9dfc and
-its staged source tree was 9ee3be291a15e3c1265f8ba729b41dde86263eca.
+Its final E1 tree was 7b1f0c7a9351f63507c05f35999b32d04a915a90 and
+its final E1 source tree was 7239f6f45000627f9e97f9d0e987a4254d120329.
 Use the same driver from this branch for both runs. The recorded runs
 used Python 3.12.14 and Verilator 5.049 devel.
 
@@ -149,14 +220,19 @@ for core in main e1
 do
     python3 "$v/sweep.py" "/tmp/usb-$core/chip.so" "/tmp/$core.csv"
     python3 "$v/addresses.py" "/tmp/usb-$core/chip.so" "/tmp/$core-addresses.csv"
+    python3 "$v/random_edges.py" "/tmp/usb-$core/chip.so" "/tmp/$core-random.csv"
+    python3 "$v/setup_trace.py" "/tmp/usb-$core/chip.so"
+    diff -u "$v/random-edges.csv" "/tmp/$core-random.csv"
     diff -u "$v/$core.csv" "/tmp/$core.csv"
     diff -u "$v/$core-addresses.csv" "/tmp/$core-addresses.csv"
 done
 (cd sw && python3 -m pytest -q tests/test_usb_registered.py tests/test_keyboard_compare.py)
 ```
 
-The sweep exits with an error for a registered failure. The address
-experiment prints and preserves the exceptions for comparison.
+The fixed-mask sweep fails on a registered miss. The random test allows
+the four documented first-attempt misses and requires every registered
+run with retries to complete. The address experiment prints and preserves
+the exceptions for comparison.
 
 ## DE10-Standard bench plan after January 4
 

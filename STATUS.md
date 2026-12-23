@@ -288,7 +288,9 @@ of the loaded programs from those of the hardware.
   **The stock program can miss a USB request completely** if the chip
   sees one wire change one clock before the other. Repeating the same
   request at that split can fail again. The [optional registered input](verif/usb_registered/README.md)
-  needs a spare grounded pad. It passed the digital enumeration tests.
+  needs a spare grounded pad. It passed the fixed-mask enumeration tests.
+  With random edge delays, four of 96 full-speed runs per simulated
+  core needed one host SETUP retry. All four then completed.
   Some IN tokens still went unanswered at addresses 125 and 126. The
   option is off by default and has no bench result.
 - **CAN.** Classical CAN handles 11-bit and 29-bit identifiers. With
