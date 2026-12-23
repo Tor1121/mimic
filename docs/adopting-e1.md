@@ -25,6 +25,11 @@ completion before relying on it. The other three controls are direct.
 Use the same host instance for setup and clear. Its software remembers
 options it wrote. Reset after another host or raw writes.
 
+The merged [registered USB input](../verif/usb_registered/README.md)
+is a separate driver option. It defaults off, uses the first comparator
+and needs a third synchronized input tied low. Leave the original input
+mapping in place when using it. Its split-edge results are simulations.
+
 With rotation enabled, a fresh request on a quiet edge completes within
 396 further clocks for machines 0–2 or 397 for machine 3 if the host stays
 quiet. This counts through hold release. The first new instruction comes
@@ -71,13 +76,25 @@ The staged tree is `7b1f0c7a9351f63507c05f35999b32d04a915a90`.
 The staged src is `7239f6f45000627f9e97f9d0e987a4254d120329`.
 On this branch the resulting src is `670df8fed0f74085bc86fdf5545da82c62756535`.
 
-From this checkout, `git diff 7b1f0c7 HEAD -- src sw/mimic` must show
+Merge `96fb3bd` from main after the dev4 routing fix. This brings in the
+registered input option, passive receivers and new evidence pages.
+`git diff 7b1f0c7 HEAD -- sw/mimic` now lists only the three drivers
+`passive.py`, `usb_device.py` and `usb_reports.py`. All three match that
+main revision. The E1 host, register definitions and model are unchanged.
+
+From this checkout, `git diff 7b1f0c7 HEAD -- src` must show
 only **src/config.json**. The dev4 flow uses the original memory outline
 throughout. CheckPowerGrid replaces the older custom grid step. Native
 IR and extraction replace the two temporary-outline substitutions.
 The global illegal-overlap stop is off because the mandatory supply job
 checks each overlap against stripe and macro geometry. Rule boxes still
-get their own check. E1's repair code, RTL and generated header are intact.
+get their own check. E1's RTL and generated header are intact.
+
+Outside `src/`, [the guide planner](../verif/layout/obstacle.py)
+now calls `block.getTech()` directly in `Project.RepairRouting`.
+The file matches the dev4 adaptation at `782452a` byte for byte
+(SHA-256 `bd8c1270abc131885a434e77f1e3709062c1809b6357392772737893671ad89d`).
+No clock routing setting changed.
 
 ## Local evidence
 
@@ -188,6 +205,7 @@ bash verif/phase/build.sh "$PWD/src" "$out/phase"
 PYTHONPATH="$PWD/sw:$PWD/verif/final" python3 verif/phase/control.py "$out/phase/chip.so"
 (cd sw && python3 -m mimic.regs | cmp - ../src/mimic_regs.vh)
 python3 -m unittest discover -s verif/layout
+python3 check.py docs
 make -C verif/replay check
 # Use bash. In sw, first with the packaged decoders, then with the pinned
 # CLI, decoder paths and library from tools/setup_device_decoders.sh.
@@ -264,8 +282,17 @@ counterexamples where required.
 
 ### Results and failures
 
-- Lint and generated-header comparison passed. All 43 layout utility
-  unit tests passed on fixtures. No chip layout was used.
+After merging main in `06a776a`, we reran the documentation, layout utilities,
+final-chip fixtures and complete software suite with replay. The other
+hardware, recording and held-out results below are from the earlier
+rehearsal on the same RTL.
+
+- Lint and generated-header comparison passed. All 44 layout utility
+  tests passed on fixtures before and after merging `96fb3bd`. The new
+  [regression](../verif/layout/test_detour.py) failed with an
+  `AttributeError` at the old `getDb()` call. It now checks all three
+  layer lookups on a block with the dev4 interface. No chip layout was used.
+  All 388 checks in `python3 check.py docs` passed.
 - Each storage implementation passed 22/22 tests at both lockstep
   settings. The 20-seed random test compared 89,379 cycles at 4,000
   clocks per seed and 109,379 at 5,000, including setup. Each storage
@@ -289,16 +316,18 @@ counterexamples where required.
   evidence tests and the build reference index passed. The phase
   control passed 128 low-speed and 16 full-speed reads. Its compile
   warned about the unused hostfilt output on the core replay wrapper.
-- Across all 3,171 unique software IDs, 3,138 passed, 32 had their
+- Across all 3,222 unique software IDs, 3,189 passed, 32 had their
   expected failures and one failed the historical build pin. Zero skipped.
-  The recorder found no mismatch in 8,123 models over 115,423,433
-  clocks. It excludes intentionally different models by construction.
-  The common process returned 1 with 2,987 passes, 32 expected failures
-  and that one failure, 8,000 models, 111,563,402 clocks and 43 altered
-  models excluded. Its collection preceded the last documentation and
-  fixture additions. The focused run contributed 28 additional IDs
-  with zero clocks. The union of the three logs exactly matches a fresh
-  collection. Counts include each ID only once.
+  All 8,142 replayed models matched over 115,731,728 clocks. The recorder
+  excluded 43 intentionally altered models.
+- The common suite ran in five groups of files, including one group
+  for documentation and reports. Together they had 3,066 passes,
+  32 expected failures and the build failure, with 8,019 models and
+  111,871,697 clocks. The decoder group below completes the suite.
+  We compared the combined logs with a fresh collection and counted
+  each ID once, using the archive rerun described below. The 51 new
+  IDs cover 30 document checks, three picture checks, 15 registered
+  input cases, two keyboard comparisons and one assembler example.
 - Pinned decoder suite passed 123 tests, 123 models, 3,860,031 clocks.
   Four extra display and caliper checks passed over 108,557 clocks.
   An earlier focused rerun with the first eight report cases passed 62 tests,
@@ -379,6 +408,14 @@ use the same IDs as the original trace. See the
   Interrupted the first misconfigured run at 106 passes and two decoder
   failures and restarted the full split suite. Built the pinned decoder
   library and CLI from source locally. No expectations were relaxed.
+- On the post-merge run the sandbox blocked the empty USB directory
+  mapping. After verifying two failing decoder cases outside it, we
+  restarted the full software suite. The archive check found cached
+  Python bytecode from earlier work. Moved the untracked caches out
+  of the archive and reran
+  `python3 -B -m pytest -v -ra -p recorder tests/test_heldout_3_results.py`
+  from `sw` with the replay path above. All eight passed with zero
+  replay clocks. No tracked archive file or test changed.
 
 ### Existing checks affected
 
@@ -389,7 +426,7 @@ use the same IDs as the original trace. See the
   archived build label and E1 warning. **Its original source-tree
   comparison still fails** until the reviewed build replaces the record.
   Moved that assertion last so the archived figures are still checked.
-  The documentation, report and build-record run had 332 passes and
+  The documentation, report and build-record run had 362 passes and
   that source failure.
 - The timed pin list in verif/final/order.txt now requires the 58
   previous cases plus six E1 cases. The standard package and lockstep
@@ -430,4 +467,4 @@ use the same IDs as the original trace. See the
   cases over 1,194,029, 609,513 and 500,226 compared instructions.
   The oracle's normal early stops still apply. In sw,
   `PIO_EXAMPLES="$PIO_THIRD_PARTY" python3 -m pytest -q tests/test_asm_vs_pioasm.py`
-  passed all 70 cases.
+  passed all 71 cases after the merge.
