@@ -96,6 +96,17 @@ class Patterns(unittest.TestCase):
             spans.extend([(bit,180),(bit|2,100)])
         self.assertEqual(packets('caliper',spans+[(0,30000)],2000000),['-123.45mm'])
 
+    def test_pd_empty_timeout(self):
+        # 1331 has an isolated boundary edge between packets. A single
+        # marker contains no bits. Keep the CRC error on a real packet.
+        words=[1]+pd_words(0)+[1]+pd_words(1)
+        if os.getenv('FIRST') or not Path(__file__).with_name('bench.py').exists():
+            got=actual('usb_power_delivery',words)
+        else:
+            from bench import pd_decode
+            got=pd_decode(words)
+        self.assertEqual(got,['61115a900126','ERR'])
+
     def test_pd_acquisition(self):
         if os.getenv('FIRST') or not Path(__file__).with_name('bench.py').exists():
             decode=lambda words: actual('usb_power_delivery', words)
