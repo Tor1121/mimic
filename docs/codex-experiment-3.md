@@ -5208,3 +5208,126 @@ There were 32, zero and six expected failures respectively, and
 mismatches. The 16,400 emulator trials cover prefixes only.
 This finishes E1 digital readback. The 49% dev4 pilot was in
 the build step at 01:26. No placement result yet.
+
+#### 01:35 UTC · Cold start through two filtered SPI ports
+
+* The first unmodified top-level E1 pair completed address assignment,
+  configuration and the report on the first run. No direct register
+  wires. The separate reader matched 4,388 SPI transactions,
+  1,706,494 clocks and all 66 USB packets. Both control readbacks
+  and descriptor data passed. All nine endpoint-zero replies were
+  fully loaded before their IN tokens. The smallest margin was
+  5,214 clocks. The independent reader rebuilt all 37 FIFO words
+  and rejected 55 altered commands and service times.
+* For report `ad7e7f0080ff5ac3`, selected after configuration,
+  Ethernet ran from 1,392,935 to 1,396,023 (end excluded), FCS
+  `05359589` in wire order. USB ACK overlap was 62 clocks. The USB
+  host made no more accesses after initial enable. The peripheral
+  used an external controller, silent after queuing. These are
+  digital timings with an ideal common clock.
+* The previous switch needs 31,681 clocks. Only 27,646 remain
+  between the first trial's completed control service and the
+  planned first network input. The last control reply, however,
+  was ready 9,618 clocks before the IN. Try the existing shorter
+  wait on just this last request, saving about 8,200 clocks
+  without adding any instructions. Preload the 32 network pages
+  before enumeration. The control endpoint can run in resident
+  instructions alone. Reuse the same compiled tops. Extend only
+  the simulator to supply a network bit on each edge and suppress
+  one ACK at one receiver. Repeat the original unmodified-pins
+  case and compare all 15,358,446 raw bytes before relying on it.
+* The scratch size scan could not read an active tool's protected
+  temporary folder. No need for that folder. A shell quoting error
+  stopped an initial cache compression command before execution.
+  Started reversible compression of ten inactive compiler headers
+  with before and after digests, keeping the active build intact.
+
+#### 01:42 UTC · One scheduled word
+
+The switch test bench initially lacked the repository root on
+`PYTHONPATH` (`No module named 'experiments'`). The first filename
+`relay.py` also shadowed the report sender and caused a circular
+import. Renamed it to `cold_bridge.py`. An offline rehearsal of the
+same serial driver observed 31,680 clocks including the guard,
+plus zero to five for phase. The two 176-word schedules differ
+only at zero-based index 164, 36,700,240 to 36,700,208. They both
+request the same 62 control packets. This is a plan until checked
+against both packages.
+
+1. Try a bad UDP checksum with valid Ethernet FCS, two valid packets,
+   and a lost USB ACK, through both top-level ports from reset.
+   Keep all 32 receiver pages resident before starting USB. Any
+   change to E1, a direct internal drive or a register transaction
+   during the network test would invalidate this trial.
+2. If successful, try an intact cable with different reports and
+   an extra delay between service calls. Compare commands, wire
+   times and publication margin. A failure should identify the
+   first missed deadline. Cost is one pair simulation per trial
+   and another pin record. No layout changes.
+
+#### 01:45 UTC · Repeat the two-package control
+
+* Reusing the same compiled E1 tops with the new cable model
+  unselected reproduced every byte of both files. Compared all
+  15,358,446 package bytes and 283,396 bytes of command history.
+  The independent [pin](../experiments/design3/boot/pins/evidence/report/receipt.json)
+  and [service](../experiments/design3/boot/pins/evidence/report/service.json)
+  receipts were byte-identical across builds. Verified the lossless
+  archive against the raw recording. Ten more damaged tests were
+  rejected, including simultaneous drivers, altered SPI, corrupted
+  USB and a shortened frame. Repeated the 55 FIFO and timing controls.
+* The ten inactive cache headers verified after lossless compression.
+  Their compressed total was 135 MiB. An optional process-directory
+  lookup was unavailable. The running simulations have their own
+  logs. At 01:42 both remaining interface runs had advanced from
+  board to SRAM checks. The sole E1 49% pilot was building on dev4.
+
+#### 01:47 UTC · Reset to a round trip over package pins
+
+* E1 passed the first cold bridge trial. Both controllers used
+  filtered SPI from reset. The host port went idle after its
+  148th transaction. All 32 receiver pages were already on
+  the other chip. The 62 USB enumeration packets and nine
+  control publications passed, with 2,385 clocks to spare on
+  the tightest IN. The switch started at 1,354,778 after USB
+  launch, taking three phase clocks plus the expected 31,680.
+  The reader compared every switch input and all 128 MISO data
+  bits to the earlier pin sequence after normalizing the lead.
+* The controllers left 5,351 clocks before the first network
+  input. All three incoming FCS values passed. A damaged UDP
+  payload caused no send. Valid reports `ecfe96a539a46629` and
+  `ec2375e6a0662f49` each reached the far Ethernet pins once.
+  At the peripheral alone the first ACK was hidden for 77
+  clocks. The repeated DATA0 got another ACK. Each of the
+  two new ACKs overlapped Ethernet by 63 clocks. Total
+  4,426 SPI commands, 86 USB packets, 2,181,176 clocks,
+  including power-up programming after reset release. A
+  mistyped local inspection command stopped before execution.
+  Saved the same four readbacks as JSON arrays for comparison.
+* Started the second planned trial, cable intact, 96 extra
+  clocks (2 µs) per service poll and reports `00017f80ff4bd25a`
+  and `ffffffffffffffff`. The second forces a long run of
+  USB bit stuffing. Preserve the first result regardless.
+
+#### 01:55 UTC · Same program, intact ACK and more service time
+
+* The second run passed all 85 USB packets and both outgoing
+  Ethernet frames. Completed 776 service polls and 4,208 SPI
+  commands. The minimum controller margin was 1,869 clocks.
+  This switch took 31,683 clocks, leaving 4,307 to spare.
+  The new reports needed two and eleven stuffed bits. Frame
+  21 returned NAK as expected. The frame checksums in wire
+  order were `812a48d0` and `9469dbd1`.
+* Reread each lossless archive. All twelve mutations of each
+  bridge run were rejected, including both sample edges of
+  the ACK and a damaged half-bit in each input window.
+  Recounted overlap separately from the recorded levels.
+  Both runs have 63 clocks of simultaneous enables and 58
+  clocks visible per new report. The SPI-supplied report has
+  62 and 57 respectively. [Reproduce all three](../experiments/design3/boot/pins).
+* A historical elapsed-time query first assumed the separate main
+  reference shared the experiment schema. Limited it to records
+  with actual stage times and exit status zero. Nine successful
+  rc1 routes took 173 to 296 minutes, median 228. No dev4 time
+  estimate is a measurement. At 01:54 UTC the pilot was still
+  building. The interface jobs were testing the SRAM model.

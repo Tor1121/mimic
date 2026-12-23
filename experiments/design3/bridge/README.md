@@ -1,5 +1,10 @@
 # A network report through USB from address zero
 
+[Run from cold reset with two package models](../boot/pins). In
+that run, all programming and control service use filtered SPI.
+The host moves the final status IN earlier to leave time for the
+program change, keeping a 48,000-clock interval between SOFs.
+
 Open [the packet timeline](timeline.html) locally. Expand the startup
 table for all 59 control-phase packets, then follow frames 14–20.
 The page is self-contained. Its footer identifies the two original

@@ -1,0 +1,56 @@
+{
+  "host_idle": 494574,
+  "events": [
+    [
+      496962,
+      "RESET",
+      ""
+    ],
+    [
+      1557826,
+      "SETUP",
+      "8006000100001200"
+    ],
+    [
+      1597734,
+      "OUT",
+      ""
+    ],
+    [
+      1607314,
+      "SETUP",
+      "00050b0000000000"
+    ],
+    [
+      1749782,
+      "SETUP",
+      "8006000200001900"
+    ],
+    [
+      1811954,
+      "OUT",
+      ""
+    ],
+    [
+      1845054,
+      "SETUP",
+      "0009010000000000"
+    ]
+  ],
+  "polls": 826,
+  "poll_gap": 0,
+  "switch": 1849342,
+  "armed": 1881025,
+  "clocks": 2181176,
+  "lost_ack": true,
+  "reports": [
+    "ecfe96a539a46629",
+    "ec2375e6a0662f49"
+  ],
+  "gpio6": "717372e2c64efc99a6fa9eb4649ff3b85e982920d01816ba1b1e7588a6aa3280",
+  "inputs": "95e5dc4371bb0bf0344211a37af98849d19806f99629e2c30ba1b92fe71f65fc",
+  "binary": "76b4f8f34f0c8038cb2b096499948e6851de85d8df02ba4445f33609d7c07599",
+  "source": "87dcac777c6bb3eb7584fdd022046256ae2bf60fd3c876483ac6b53ca55b50ff",
+  "pins": "47ae2a16f5f46c03739b23bff85b2f1b6857ab848cd2a584cd67dd580ebb1028",
+  "accesses": 4426
+}

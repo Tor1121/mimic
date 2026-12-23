@@ -1,5 +1,10 @@
 # From USB address zero to a network frame
 
+[Start two full E1 packages over SPI](pins). Both sides start
+from reset. The controller on the host side disconnects after the
+initial upload. Check all 66 USB packets and the Ethernet frame
+from a lossless pin recording.
+
 [Try two E1 simulations on a live wire](direct). Supply eight bytes
 after the peripheral is configured. No recorded USB levels drive
 the connection. The resulting frame is decoded from the output pins.
