@@ -1,0 +1,16 @@
+cell pins 34163f3e7de9f854afac57332ba06f1739b78e7ac35660a8a5ddd39c570124ad
+e1 7239f6f45000627f9e97f9d0e987a4254d120329
+base e57f70a0cd533becad3c9eda1d380e5ad992ac46
+e1 2664 flops, 2963 latches, 40 clock gates
+base 2706 flops, 3161 latches, 40 clock gates
+5627 shared bits, 240 added, 5 off controls, other extra bits unrestricted
+e1 2664 flops, 2963 latches, 40 clock gates
+base 2706 flops, 3161 latches, 40 clock gates
+Comparing both primary CRC results and all consumers for arbitrary results
+5627 shared bits, 240 added, 5 off controls, other extra bits unrestricted
+zero enable and return witnesses, route safety and off induction passed
+zero all shared transitions and outputs matched when off
+one enable and return witnesses, route safety and off induction passed
+one all shared transitions and outputs matched when off
+latch_enable swap 0 16 detected with the route off
+gate_enable swap 0 1 detected with the route off

@@ -78,13 +78,31 @@ For only the circuit and proof, run the following from the repository root.
 ```sh
 python3 -B experiments/e2/stage.py "$work/dual"
 python3 -B experiments/e2/prove.py
+python3 -B experiments/e2/prove_latch.py
 python3 -B experiments/e2/partition.py
 ```
 
 The proof reads git objects from staging. The activation witness excludes
-a permanently disabled circuit. The second proof checks owner steering
-against two copies of the original CRC. Its negative controls require a
-counterexample on each of two changes to the harness inputs.
+a permanently disabled circuit. The flip-flop proof first checks the
+changed CRC in isolation. The latch proof reads E1 with its original CRC
+and E2 with the revised one. It uses the library pin definitions from
+the dev4 kit. Each shared latch has one common arbitrary Q and must
+receive the same data, enable and asynchronous reset. This also checks
+the input drives on both copies of the CRC profile. Each of the 40 common
+clock gates has its own arbitrary paired output. The proof checks its
+input clock and enable, the identity of the clock on each receiving
+flop, edge polarity, reset and data. This checks functional pin equality.
+Only physical checks can establish timing for these paths.
+
+For universal equality, the latch proof compares the primary CRC's OK
+and send-bit outputs separately, then compares all their consumers with
+both bits arbitrary and shared. This includes every actual result. The
+activation and return witnesses use the connected circuits. Two further
+controls exchange a pair of latch enables and a pair of clock enables
+and require an off-mode counterexample in each case.
+`partition.py` checks owner steering against two copies of the original
+CRC and requires counterexamples on two changes to the harness inputs.
+
 The random off-domain bench imports the
 E1 model and drives E2 sources, including the two new addresses. Run the
 unrestricted suite with the E2 model since its random writes can turn the

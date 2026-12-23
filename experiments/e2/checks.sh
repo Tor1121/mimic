@@ -12,6 +12,7 @@ export PDK_CELLS=${PDK_ROOT:?}/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilo
 python3 -B experiments/design3/stage.py --variant e1 "$work/e1"
 python3 -B "$here/stage.py" "$work/base"
 python3 -B "$here/prove.py" | tee "$work/proof.log"
+python3 -B "$here/prove_latch.py" | tee "$work/latch-proof.log"
 python3 -B "$here/partition.py" | tee "$work/partition.log"
 python3 -B "$here/stage.py" "$work/formal"
 bash "$here/../design3/checks/digital.sh" "$work/formal" "$work/properties" formal

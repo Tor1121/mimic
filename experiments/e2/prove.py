@@ -53,6 +53,10 @@ def substitute(work, old, new):
 
 def build(work):
     gold, trial = [cut(work / (k + ".json")) for k in ("parent", "trial")]
+    comparison_files(work, gold, trial)
+
+
+def comparison_files(work, gold, trial):
     a, b = gold[0], trial[0]
     pairs = match(gold, trial)
     assert split(a, gold[1], list(pairs)) == split(b, trial[1], list(pairs.values()))
@@ -128,9 +132,13 @@ def prove(work):
         print(name, tree, flush=True)
         extract(work, name, tree)
     build(work)
+    check_comparison(work)
+
+
+def check_comparison(work, *, off=None):
     for fill in ("zero", "one"):
         def check(file, tests):
-            run(work, f"""
+            run(off if file == "off" and off is not None else work, f"""
                 read_json cores.json
                 read_verilog {file}.v
                 hierarchy -check -top check
