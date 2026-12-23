@@ -36,7 +36,9 @@
  35 odb-manualglobalplacement              done            +   5.2 min
  36 openroad-detailedplacement             done            +   5.3 min
  37 openroad-cts                           done            +   5.8 min
- 38 openroad-stamidpnr-1                   RUNNING/FAILED  +   5.9 min
+ 38 openroad-stamidpnr-1                   done            +   6.3 min
+ 39 openroad-resizertimingpostcts          done            +   8.6 min
+ 40 openroad-stamidpnr-2                   done            +   9.1 min
 
 ## Area
 synthesis: 455,569 um^2
@@ -51,35 +53,36 @@ synthesis: 455,569 um^2
  34 openroad-repairdesignpostgpl             36226 cells      593,457 um^2
  36 openroad-detailedplacement               36226 cells      593,457 um^2
  37 openroad-cts                             37053 cells      620,534 um^2
+ 39 openroad-resizertimingpostcts            41091 cells      686,473 um^2
 
 ## Metrics
-clock__skew__worst_setup                                     3.18446
-design__instance__area                                       620534
-design__instance__area__stdcell                              540860
-design__instance__count                                      37053
-design__instance__count__stdcell                             37052
-design__instance__utilization                                0.513613
-design__instance__utilization__stdcell                       0.479274
-design__max_cap_violation__count                             1
-design__max_fanout_violation__count                          41
-design__max_slew_violation__count                            1327
-power__total                                                 0.0119746
-timing__hold__tns                                            -2333.18
+clock__skew__worst_setup                                     0.726319
+design__instance__area                                       686473
+design__instance__area__stdcell                              606799
+design__instance__count                                      41091
+design__instance__count__stdcell                             41090
+design__instance__utilization                                0.568191
+design__instance__utilization__stdcell                       0.537704
+design__max_cap_violation__count                             0
+design__max_fanout_violation__count                          0
+design__max_slew_violation__count                            0
+power__total                                                 0.0105513
+timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -47.50786565279617
 timing__hold__tns__corner:nom_slow_1p08V_125C                -14.34089509957535
-timing__hold__tns__corner:nom_typ_1p20V_25C                  -2333.18
-timing__hold__wns                                            -7.17583
+timing__hold__tns__corner:nom_typ_1p20V_25C                  0
+timing__hold__wns                                            0
 timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.462411899637168
 timing__hold__wns__corner:nom_slow_1p08V_125C                -0.6661940077042818
-timing__hold__wns__corner:nom_typ_1p20V_25C                  -7.17583
-timing__hold__ws                                             -7.17583
+timing__hold__wns__corner:nom_typ_1p20V_25C                  0
+timing__hold__ws                                             0.576008
 timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.462411899637168
 timing__hold__ws__corner:nom_slow_1p08V_125C                 -0.6661940077042818
-timing__hold__ws__corner:nom_typ_1p20V_25C                   -7.17583
-timing__hold_vio__count                                      2948
+timing__hold__ws__corner:nom_typ_1p20V_25C                   0.576008
+timing__hold_vio__count                                      0
 timing__hold_vio__count__corner:nom_fast_1p32V_m40C          1072
 timing__hold_vio__count__corner:nom_slow_1p08V_125C          29
-timing__hold_vio__count__corner:nom_typ_1p20V_25C            2948
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            0
 timing__setup__tns                                           0
 timing__setup__tns__corner:nom_fast_1p32V_m40C               -93892.53948003147
 timing__setup__tns__corner:nom_slow_1p08V_125C               -272174.5190352739
@@ -88,42 +91,42 @@ timing__setup__wns                                           0
 timing__setup__wns__corner:nom_fast_1p32V_m40C               -47.04644629257108
 timing__setup__wns__corner:nom_slow_1p08V_125C               -116.59874462638163
 timing__setup__wns__corner:nom_typ_1p20V_25C                 0
-timing__setup__ws                                            5.43746
+timing__setup__ws                                            5.26117
 timing__setup__ws__corner:nom_fast_1p32V_m40C                -47.04644629257108
 timing__setup__ws__corner:nom_slow_1p08V_125C                -116.59874462638163
-timing__setup__ws__corner:nom_typ_1p20V_25C                  5.43746
-timing__setup_r2r__ws                                        5.43746
+timing__setup__ws__corner:nom_typ_1p20V_25C                  5.26117
+timing__setup_r2r__ws                                        9.03023
 timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -47.046448
 timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -116.598747
-timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              5.43746
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              9.03023
 timing__setup_vio__count                                     0
 timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2563
 timing__setup_vio__count__corner:nom_slow_1p08V_125C         2600
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Reading timing library for the 'nom_typ_1p20V_25C' corner at                    
-'/home/runner/.ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6
-008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_
-25C.lib'…                                                                       
-Reading timing library for the 'nom_typ_1p20V_25C' corner at                    
-'/home/runner/.ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6
-008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lib/sg13cmos5l_io_typ_1p2V_3p3V_25C.li
-b'…                                                                             
-Reading timing library for the 'nom_typ_1p20V_25C' corner at                    
-'/home/runner/.ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6
-008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x16_c2_bm_bist
-_typ_1p20V_25C.lib'…                                                            
-Reading OpenROAD database at                                                    
-'/home/runner/work/mimic/mimic/runs/wokwi/37-openroad-cts/tt_um_tor1121_mimic.od
-b'…                                                                             
-Reading design constraints file at                                              
-'/nix/store/qs4izsy8n6gxz4zr31bjpwcq83nq2422-python3-3.13.13-env/lib/python3.13/
-site-packages/librelane/scripts/base.sdc'…                                      
-[INFO] Using clock clk…                                                         
-[INFO] Setting output delay to: 4.1666666                                       
-[INFO] Setting input delay to: 4.1666666                                        
-[INFO] Setting load to: 0.006                                                   
-[INFO] Setting clock uncertainty to: 0.25                                       
-[INFO] Setting clock transition to: 0.15                                        
-[INFO] Setting timing derate to: 5.0%
+                    '…                                                          
+[17:37:44] INFO     Flow complete.                             sequential.py:413
+[17:37:44] WARNING  The following warnings were generated by the     flow.py:699
+                    flow:                                                       
+[17:37:44] WARNING  [Checker.LintWarnings] 199 Lint warnings found.  flow.py:701
+[17:37:44] WARNING  [OpenROAD.CheckSDCFiles] 'PNR_SDC_FILE' is not   flow.py:701
+                    defined. Using generic fallback SDC for OpenROAD            
+                    PnR steps.                                                  
+[17:37:44] WARNING  [OpenROAD.CheckSDCFiles] 'SIGNOFF_SDC_FILE' is   flow.py:701
+                    not defined. Using generic fallback SDC for                 
+                    OpenROAD PnR steps.                                         
+[17:37:44] WARNING  [OpenROAD.GeneratePDN] [PSM-0038] Unconnected    flow.py:701
+                    shape on net VPWR at (2.880um, 355.100um) -                 
+                    (1721.280um, 355.540um), layer: Metal1. (and                
+                    1000 similar warnings)                                      
+[17:37:44] WARNING  [OpenROAD.GeneratePDN] [PSM-0039] Unconnected    flow.py:701
+                    instance u_core.u_store.u_sram/VDD! at location             
+                    (121.760um, 291.064um).                                     
+[17:37:44] WARNING  [OpenROAD.GeneratePDN] Grid check for VPWR       flow.py:701
+                    failed: PSM-0069 (and 3 similar warnings)                   
+[17:37:44] WARNING  [OpenROAD.GlobalPlacement] [GPL-0302] Target     flow.py:701
+                    density 0.4000 is too low for the available free            
+                    area.                                                       
+[17:37:44] WARNING  [OpenROAD.GlobalPlacement] [GRT-0281] Net clk    flow.py:701
+                    has a large fanout of 1327 terminals.
