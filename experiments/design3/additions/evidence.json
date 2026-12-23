@@ -9,6 +9,11 @@
       "tree": "2e0d8c937ed1583a191317cf74f95d00ef755b2b",
       "src": "3e76f18373550e7f4598937064d26abf276e0f7a",
       "simulator_sha256": "3a0576f8d14cd11c85bc80f5b68279ba19968cc5a90535295c3644818ebb7c6c"
+    },
+    "e1": {
+      "tree": "7b1f0c7a9351f63507c05f35999b32d04a915a90",
+      "src": "7239f6f45000627f9e97f9d0e987a4254d120329",
+      "simulator_sha256": "0964638323b3bf09b242e7de2a28d6072a80af7f62dc8e491aa65a5428375a79"
     }
   },
   "upstream": "21c88f7e7f1ed4f8cab09aa5172944507686d4cf",

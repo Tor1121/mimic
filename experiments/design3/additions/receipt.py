@@ -160,23 +160,36 @@ def results(folder):
                 not re.fullmatch("[0-9a-f]{64}", jobs[name]["replay_sha256"])):
             raise ValueError(f"Incomplete pin record for {name}")
     return dict(summary=summary, upstream_sha256=digest(folder/"recorder.tsv"),
-                jobs_sha256=digest(folder/"jobs.tsv"), active_models_and_clocks=active, details=details)
+                jobs_sha256=digest(folder/"jobs.tsv"),
+                active_models_and_clocks={k: list(pair) for k, pair in active.items()},
+                details=details)
 
 
-def paired(folder, reference=None):
+def paired(folder, reference=None, *, include_e1=False):
     """Keep the common counters once after comparing complete receipts."""
     launches = {}
     common = []
-    for v in ("c2", "d2"):
+    variants = ("c2", "d2", "e1") if include_e1 else ("c2", "d2")
+    ids = json.loads((HERE.parent/"identity.json").read_bytes())["variants"]
+    for v in variants:
         receipt = json.loads((folder/v/"receipt.json").read_bytes())
         if receipt.pop("variant") != v:
             raise ValueError(f"Wrong variant {v}")
         launches[v] = {key: receipt.pop(key) for key in ("tree", "src", "simulator_sha256")}
+        if (any(launches[v][key] != ids[v][key] for key in ("tree", "src")) or
+                not re.fullmatch(r"[0-9a-f]{64}", launches[v]["simulator_sha256"])):
+            raise ValueError(f"Wrong simulator inputs for {v}")
         common.append(receipt)
-    if common[0] != common[1]:
-        raise ValueError("C2 and D2 receipts differ outside their staged inputs")
-    if launches["c2"]["simulator_sha256"] == launches["d2"]["simulator_sha256"]:
-        raise ValueError("Same replay executable for both chips")
+    if any(item != common[0] for item in common[1:]):
+        raise ValueError("Receipts differ outside their staged inputs")
+    if len({stage["simulator_sha256"] for stage in launches.values()}) != len(variants):
+        raise ValueError("Reused a replay executable among chips")
+    if include_e1:
+        for v in variants:
+            # Reread both raw tables, simulation logs and the job details.
+            for key, value in results(folder/v).items():
+                if common[0][key] != value:
+                    raise ValueError(f"Stale {v} result for {key}")
     record = dict(stages=launches, **common[0])
     if reference is not None:
         expected = json.loads(reference.read_bytes())
@@ -193,15 +206,16 @@ if __name__ == "__main__":
     commands = parser.add_subparsers(dest="operation", required=True)
     for name in ("inputs", "verify"):
         command = commands.add_parser(name)
-        command.add_argument("variant", choices=("c2", "d2"))
+        command.add_argument("variant", choices=("c2", "d2", "e1"))
         command.add_argument("staged", type=Path)
         command.add_argument("out", type=Path)
     pair = commands.add_parser("pair")
     pair.add_argument("out", type=Path)
     pair.add_argument("--reference", type=Path)
+    pair.add_argument("--include-e1", action="store_true")
     args = parser.parse_args()
     if args.operation == "pair":
-        record = paired(args.out, args.reference)
+        record = paired(args.out, args.reference, include_e1=args.include_e1)
     else:
         record = identity(args.variant, args.staged, args.out)
     if args.operation == "verify":

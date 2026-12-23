@@ -1,10 +1,10 @@
 # What fits at 48 MHz
 
-See the [48 MHz reply deadlines on E1](REPLIES.md) for the
+See the [48 MHz reply deadlines on E1 and C2](REPLIES.md) for the
 acknowledgement margins and [E1 after the last SPI
 transaction](DISCONNECT.md) for two separate 40 MHz programs.
 
-**C2 and D2 each passed all 79 new cases.** The 10 wire comparisons
+**E1, C2 and D2 each passed all 79 new cases.** The 10 wire comparisons
 matched 41 simulated chips over 823,248 clocks per implementation.
 Another 69 cases checked the stock resource catalogue. No model was
 excluded. The 79 recorder rows are identical byte for byte.
@@ -23,7 +23,7 @@ The two new software tests come from commit
 `sw/tests/test_additions.py`, `sw/tests/test_fits.py`, `sw/tools/fits.py`
 and the checked text in `docs/what-each-addition-buys.md` into a new
 archive of each candidate. None of the four files exists in those
-trees. Both chips use their own model, assembler, examples and drivers.
+trees. Each chip uses its own model, assembler, examples and drivers.
 Their original recorder and replay sources are identical to those in
 that commit. These trials leave the new register options clear.
 
@@ -273,7 +273,7 @@ the captured CRC verdict at the same edge that disables the unit.
 One-bit OUT still sees the previous enable. It cannot alter the
 verdict already in OSR. The next CRC phase starts from the USB seed.
 
-### How to read the [paired evidence](evidence.json)
+### How to read the [three sets of results](evidence.json)
 
 The observer passes each model step to the original implementation and
 recorder. It counts host register actions, FIFO pushes and pops, CRC
@@ -303,19 +303,20 @@ read and write order for each shared address in the two full cases.
 Use Python 3.11 or newer with pytest, Git, Bash, tar and the working
 replay build for each [exact staged chip](../README.md). Those stages
 populate the Git objects named in [identity.json](../identity.json).
-Run from this checkout with `stages` pointing to the parent of the two
+Run from this checkout with `stages` pointing to the parent of the three
 existing staged worktrees. The commands use fresh output directories.
 
 ```sh
 here=experiments/design3/additions
 results=$(mktemp -d)
-for v in c2 d2; do
+for v in c2 d2 e1; do
     nice -n 10 bash "$here/run.sh" "$v" "$stages/$v" "$results/$v" || exit 1
+    for name in recorder.tsv jobs.tsv jobs.jsonl; do
+        cmp "$results/c2/$name" "$results/$v/$name" || exit 1
+    done
 done
-cmp "$results/c2/recorder.tsv" "$results/d2/recorder.tsv"
-cmp "$results/c2/jobs.tsv" "$results/d2/jobs.tsv"
-cmp "$results/c2/jobs.jsonl" "$results/d2/jobs.jsonl"
-python3 -B "$here/receipt.py" pair "$results" --reference "$here/evidence.json" >"$results/evidence.json"
+python3 -B "$here/receipt.py" pair "$results" --include-e1 \
+    --reference "$here/evidence.json" >"$results/evidence.json"
 ```
 
 Set `TEST_PY` to a PyPy interpreter with pytest to use it for the
@@ -383,3 +384,11 @@ requires all other fields to match the saved run.
    missing overwrites, altered helper and source digests, a variant
    swap and identical simulator digests. A distinct simulator digest
    alone was allowed. Rechecking against the saved evidence passed.
+10. E1 passed 79 cases in 960.16 seconds and six more in 623.66.
+    Both tables and all nine JSON records matched C2 and D2 byte
+    for byte, including the late launch that spoiled 981 bytes.
+    The first three-way readback compared Python tuples to JSON
+    arrays. Returning lists for those counters matched the saved
+    data exactly without a simulator rerun. All three receipts were
+    independently reproduced. The reader rejected all 12 damaged
+    copies, including changed raw logs with untouched summaries.

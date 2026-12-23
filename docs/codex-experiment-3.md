@@ -4697,3 +4697,31 @@ immediately before the first SAT command. In each RTLIL file the
 actual option connection reads `connect \dut.pio_options 4'0000`.
 The recorder proof therefore applies to the default program. Do not
 count it as proof of nonzero PIO options.
+
+#### 00:10 UTC · E1 held-out cases and shared pin activity
+
+* The [fifth E1 suite](https://github.com/Tor1121/mimic/actions/runs/51158753845/job/157998133832)
+  finished. Restored 23 archives, including 17608973073. Checked
+  all five current E1 results on the original staged tree. The
+  39 held-out groups had 733 tests, 916 instances, 128,455,369
+  clocks, no replay differences and no excluded models. All
+  three case tables and summaries were byte-identical. Of the
+  733 tests, 727 passed. The six existing expected failures
+  comprise three caliper comparisons that ran no model and
+  three decoder checks that each replayed 2,766 clocks.
+* E1 passed [all 85 additional checks](../experiments/design3/additions)
+  with options clear. The 46 chip instances ran 994,598 clocks.
+  The two raw tables and nine detail records of C2, D2 and E1 agree
+  exactly. Both pairs were enabled for 476 clocks with preloaded
+  traffic, 70 when carrying eight fresh bytes into UDP, and 78
+  on the separate round trip. The late launch control lost the
+  overlap and spoiled 981 bytes as predicted. The round trip used
+  the saved independent response, no new network exchange.
+* The new three-way checker first failed with
+  `ValueError: Stale c2 result for active_models_and_clocks`.
+  All three compared JSON lists with Python tuples. The original
+  bytes already matched. Use lists when returning these counters.
+  The three individual rereads, combined receipt and all 12
+  damaged-input controls then passed. The prior summary differs
+  only by the five lines identifying E1. The chips and tests did
+  not change.

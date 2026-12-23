@@ -5,10 +5,10 @@ set -euo pipefail
 here="$(realpath "$(dirname "$0")")"
 repo="$(realpath "$here/../../..")"
 lab="$(realpath "$here/..")"
-variant="${1:?c2 or d2}"
+variant="${1:?c2, d2 or e1}"
 staged="$(realpath "${2:?directory of the staged chip with its replay simulator}")"
 out="$(realpath -m "${3:?new results directory}")"
-case "$variant" in c2|d2) ;; *) echo "Expected c2 or d2" >&2; exit 2 ;; esac
+case "$variant" in c2|d2|e1) ;; *) echo "Expected c2, d2 or e1" >&2; exit 2 ;; esac
 mkdir "$out"
 chip="$out/chip"
 mkdir "$chip"
@@ -25,7 +25,7 @@ unset PYTHONOPTIMIZE
 python3 -B "$here/receipt.py" inputs "$variant" "$staged" "$out" >"$out/inputs.json"
 export REPLAY_LOG="$out/recorder.tsv" PYTHONPATH="$chip/verif/replay:$chip/sw"
 cd "$chip/sw"
-{ time "${TEST_PY:-python3}" -B -m pytest -q --color=no -rs -p recorder \
+{ time PYTHONPATH="$PYTHONPATH${TEST_PATH:+:$TEST_PATH}" "${TEST_PY:-python3}" -B -m pytest -q --color=no -rs -p recorder \
     tests/test_additions.py tests/test_fits.py; } 2>&1 | tee "$out/log"
 
 cd "$here"
