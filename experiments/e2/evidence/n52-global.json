@@ -1,0 +1,20 @@
+[
+  {
+    "settings": {
+      "CTS_APPLY_NDR": "none",
+      "GRT_OVERFLOW_ITERS": 50
+    },
+    "log_sha256": "375def73c1329afd9d2c50d89389515b87b155828dd809d346e0cd682be1e98c",
+    "elapsed": "00:28:11.691",
+    "nets": 45371,
+    "wire_um": 5293137,
+    "ndr_drops": 0,
+    "overflow_by_layer": {
+      "Metal1": 0,
+      "Metal2": 197,
+      "Metal3": 28106,
+      "Metal4": 469
+    },
+    "overflow": 28772
+  }
+]
