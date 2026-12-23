@@ -5394,3 +5394,64 @@ file or result all failed. These are parser controls. The physical
 pilot is still at the build step. A first search for a separate
 certification test filename missed the existing geometry module.
 Reused the existing rule-report fixture in the new tests.
+
+#### 02:12 UTC · Two free-running clocks
+
+* At +93 ppm of peripheral **period**, read back 86 packets
+  including the missing ACK and the repeated DATA0. Both reports
+  reached the wire once. At −77 ppm, with the intact ACK and
+  different inputs, recovered 85 packets and the two correct
+  frames. The independent reader checks both edges of the local
+  clock at each receiver, including ties. Both cases had 62
+  clocks of simultaneous output enable on each fresh report.
+* The first pass on the faster peripheral gave
+  `ValueError: Bad CSn, SCK or spare inputs`. The C++ driver
+  waits twelve rising edges on the host. With the chosen phase,
+  the peripheral saw eleven. Computed the exact first permitted
+  falling edge on the peripheral and required equality there.
+  The previous synchronous reader retains its twelve-clock
+  default. The same unmodified capture then passed. A separate
+  save of the synchronous control failed its immediate re-read
+  with `ValueError: Different timing.json`. The missing ACK
+  interval was a tuple in memory and an array on disk. Compared
+  the original bytes with the earlier control and used a list
+  in the reader. That same archive now passes. Neither fix
+  changed the driver or any circuit.
+* The original 40 synthetic clock-grid tests passed, including
+  exact ties, incorrect levels on each edge, overlapping drivers
+  and erasing a transfer. Added a first-select test on five
+  grids, with early and late negative controls. Rechecking the
+  three original recordings too. A scratch log query with
+  `tail -6` on two files failed, then worked with `tail -n 6`.
+
+#### 02:16 UTC · Thirty digital archives
+
+* The remaining interface jobs for C2 and D2 passed on
+  [run 51189364602](https://github.com/Tor1121/mimic/actions/runs/51189364602).
+  Downloaded both ZIPs, verified their digests and read back all
+  30 archives from scratch. The [three reports](../experiments/design3/checks)
+  each contain ten complete suites. The C2 read also used its
+  four decoder repeats and four extra pin proofs. The E1 report
+  agrees byte for byte with the earlier one. Both final interface
+  jobs passed six board checks at 24 MHz, three at 48 MHz and 15
+  with the SRAM model. D2 remains a comparison. The E1 pilot was
+  still in its build at 02:13.
+* Linked the independent-clock driver again through its documented
+  build script with the same checked hardware objects. The executable
+  matched byte for byte. The 45 clock and select tests passed.
+  Added a check that compares the original synchronous recording
+  only with the same oscillator settings, reports and ACK loss.
+  Otherwise a new pair of report values would have been compared
+  to the old pair. All 46 tests passed. With drift, the first
+  positive delay that changes a peer's rising-edge sample is
+  4,940 ticks at +93 ppm and 16,976 at −77 ppm across both receivers.
+  [Those bounds](../experiments/design3/boot/clocks) say nothing
+  about when a packet will fail.
+
+#### 02:17 UTC · Offline pin readback
+
+Reopened all three recordings of the original pin experiment
+after adding the selectable first quiet interval to its reader.
+All three passed. Cleared the simulator search path and reopened
+all three independent-clock captures from their saved bytes.
+All three reports matched the first pass exactly.

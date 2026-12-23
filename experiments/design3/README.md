@@ -32,6 +32,7 @@ To repeat this from reset using only package pins, [program both
 E1 simulations over SPI](boot/pins). Both controllers can
 leave before you choose the data. The reader checks all 86 USB
 packets and both outgoing frames from the recorded levels.
+The two chips also [run on separate clocks](boot/clocks).
 Switch to **Page loads** to see a machine wait
 forever, then finish within 397 clocks with [fair arbitration](fair).
 Try [teaching the chip from its pins](learn). The host leaves

@@ -19,9 +19,9 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def spi(name, ui, uo):
+def spi(name, ui, uo, *, quiet=12):
     """Read both directions on mode-0 rising SCK from the byte per clock."""
-    require(set(ui) <= {0, 1, 2, 4, 6} and ui[:12] == bytes([1])*12 and ui[-1] == 1,
+    require(quiet > 0 and set(ui) <= {0, 1, 2, 4, 6} and ui[:quiet] == bytes([1])*quiet and ui[-1] == 1,
             "Bad CSn, SCK or spare inputs")
     events = []
     ready = 0

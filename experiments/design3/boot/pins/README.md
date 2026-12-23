@@ -6,6 +6,10 @@ filtered SPI pins, including clearing SRAM, uploading instructions
 and servicing endpoint zero. An offline reader checks both
 directions of every SPI transaction against the waveform.
 
+For separate oscillators, [read both clocks](../clocks). The
+peripheral drifts more than 200 clocks behind the host in one
+recording. Both new reports still reach Ethernet once.
+
 The **USB host** gets one upload. Its four machines issue the bus
 reset, check the two known descriptors, set address 11, select
 configuration 1, poll endpoint 1 and send UDP reports. The SPI
