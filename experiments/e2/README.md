@@ -302,6 +302,20 @@ still apply. Run `leaf_check.py` on the staged chip to exercise fanouts
 9–64, reject invalid plans and check the Tcl grouping in both input orders.
 The final timing and electrical checks apply to the rerouted design.
 
+Run `python3 -B "$lab/clock_loads.py" "$trial"` on an original placement
+after its outer route. This second reader starts from the netlist before
+step 47. It traces the 2,821 register clocks, both ends of 40 clock
+gates and both SRAM clock pins. The inverted clock must still drive
+the falling-edge receiver. It counts balancing cells and antenna
+diodes against the fanout limit and checks all three electrical reports.
+With `--before-outer` it stops at the repair, so no electrical checks
+on the final design are claimed. The resulting pin digest can also be
+compared to `leaf_check.py --routed` when that temporary build survives.
+
+```sh
+python3 -B -m pytest -q "$lab"/check_{bundle,clock_rule,clock_loads,footprints,hold_pass,physical,probe_archive}.py
+```
+
 For the first 50% run only, [the recovery record](evidence/n50-recovery.json)
 binds the failed step to its restart. To independently count guide boxes
 inside a dev4 worker with the chip directory mounted, copy

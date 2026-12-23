@@ -1,0 +1,14 @@
+{
+  "step": "06-yosys-synthesis",
+  "archive": "f34fe866428742686fdfe32abb157c619581d1895a2fc672cd27f452f9c58fc0",
+  "files": {
+    "chip/runs/wokwi/05-yosys-jsonheader/state_out.json": "1d660ba14ba57c762955d75df958809a861bd594fdd779c490c62d45a364a3a9",
+    "chip/runs/wokwi/05-yosys-jsonheader/tt_um_tor1121_mimic.h.json": "988aefbcfdfe032f82470f2b142e8791abcf2a5bcc29cb875632023f8856e324",
+    "chip/runs/wokwi/06-yosys-synthesis/config.json": "ea1c1de1b46b532bd47d9f2159d5d5e8f2da0ebba9edb29e0c48978c21edcf2c",
+    "chip/runs/wokwi/06-yosys-synthesis/state_in.json": "1d660ba14ba57c762955d75df958809a861bd594fdd779c490c62d45a364a3a9",
+    "chip/runs/wokwi/resolved.json": "113ead03fa3f11bf9de7693b20e17122a6adccab5a9e4645fd67289e51b3aa98",
+    "chip/src/config_merged.json": "32dfafa3db12aa8356248bee52f07570ef75cb6da05ae783d0d6c12b323759aa",
+    "evidence/identity.json": "883e1ceb95cef92f6486fb2827ee9891f9f554c862afce331f43c1ed3876ed4d",
+    "evidence/source.sha256": "78d80a9c318896d19c5db6e646177cfcff77554a41f70cb372934bedbcb98088"
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "scope": "before outer routing",
+  "settings": {
+    "CTS_APPLY_NDR": "none",
+    "GRT_OVERFLOW_ITERS": 50
+  },
+  "density": 50,
+  "original_leaves": 117,
+  "split_leaves": 109,
+  "buffers": 234,
+  "checked_clock_ports": {
+    "RM_IHPSG13_1P_1024x16_c2_bm_bist/A_BIST_CLK": 1,
+    "RM_IHPSG13_1P_1024x16_c2_bm_bist/A_CLK": 1,
+    "sg13cmos5l_dfrbpq_1/CLK": 2821,
+    "sg13cmos5l_lgcp_1/CLK": 40,
+    "sg13cmos5l_lgcp_1/GCLK": 40
+  },
+  "original_receivers": {
+    "buffered_balance": 75,
+    "buffered_inverter": 1,
+    "buffered_register": 1483,
+    "direct_balance": 3,
+    "direct_register": 57
+  },
+  "new_clock_diodes": {},
+  "parent_loads": {
+    "2": 93,
+    "3": 16,
+    "4": 1,
+    "8": 7
+  },
+  "child_loads": {
+    "5": 24,
+    "6": 80,
+    "7": 81,
+    "8": 49
+  },
+  "pins_sha256": "cda56c314a022a569911b3eed89c9d32c3bfea55564f723082e50246a492b307",
+  "sha256": {
+    "before": "72aff05294ffd98df070328dc02efe3e179a92338d98f632d014e0aa6e888ca0",
+    "repaired": "06fe3f66f64b0d3f1af12ee78bc955e195bb27b448e0e8dec5fc4f6e7fddcc09",
+    "plan": "ac183eb544b708f351d70534c1f7ad938001cd594b7d5e839f2d22998e2ac1e8"
+  },
+  "checked_reports": {}
+}
