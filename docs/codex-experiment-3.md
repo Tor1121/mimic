@@ -4725,3 +4725,35 @@ count it as proof of nonzero PIO options.
   damaged-input controls then passed. The prior summary differs
   only by the five lines identifying E1. The chips and tests did
   not change.
+
+#### 00:13 UTC · Ranked tests on the frozen E1
+
+1. Check sensor-to-network operation with two actual simulated
+   E1 cores, connected by the two USB pins. Choose the report
+   after configuration, let each chip react to the other every
+   clock, independently decode both links and try late and damaged
+   reports. Cost is a host-side test jig and about 2.51 million
+   core clocks per long run. No extra gates or modified tests.
+   Start by reproducing the saved long recordings and 104 damaged
+   startups on E1. Keep the timings of the shortened tests separate.
+2. Test whether an error in any newly measured RTL can escape.
+   Enumerate the standard edits on the exact C2 to E1 changed lines.
+   Try shared IRQ WAIT with force, transformed MOV, ordinary and
+   extended FIFO operations and EXEC child stalls first. Require
+   clean controls, independent readings and real chip outputs. Then
+   run the remaining edits and investigate survivors. Cost is
+   repeated short simulations and selected proofs on isolated copies,
+   one low-priority worker. Record any untested or unresolved edits.
+   The [prior campaign](../experiments/design3/faults/attempts.md)
+   covered D2 only. Its results cannot be transferred to E1.
+
+#### 00:14 UTC · E1 receive proof complete
+
+Rebuilt both machine proof receipts and the receive proof for E1.
+The step results match C2 and D2 on all 113 witnesses. The receive
+proof passed its 13 cases including the fourth-clock write and all
+four starting FIFO positions. The opposite halfword failed as
+required. The machine source and the register include have distinct
+E1 digests. The FIFO, store and sequencer match. Rechecked every
+input digest. These results use the default options and the
+[specified queue configuration](../experiments/design3/learn/waveforms).

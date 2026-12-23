@@ -117,11 +117,17 @@ with 480 recorded halfwords. The latencies from push to write
 were two clocks 315 times, three clocks 160 times and four clocks
 five times. Address 511 was written before the first query.
 
-The proof receipts cover [machine steps on C2](step-c2.json)
-and [D2](step-d2.json), then the [receive path on C2](drain-c2.json)
-and [D2](drain-d2.json). They list the source digests and counted
-cases. Deliberate damage widens IN, changes the exit instruction
-or selects the other halfword. Each must yield a counterexample.
+| Circuit | Recorder and player | Receive path |
+| --- | --- | --- |
+| E1 | [47 and 66 witnesses](step-e1.json) | [13 witnesses](drain-e1.json) |
+| C2 | [47 and 66 witnesses](step-c2.json) | [13 witnesses](drain-c2.json) |
+| D2 | [47 and 66 witnesses](step-d2.json) | [13 witnesses](drain-d2.json) |
+
+The receipts list the source digests. On E1 the elaborated option
+input to both machine proofs was four zero bits. The programs use
+default settings. Deliberately widening IN, changing the exit
+instruction or selecting the other halfword produced a counterexample
+on each circuit.
 
 ## Wire it to another chip
 
