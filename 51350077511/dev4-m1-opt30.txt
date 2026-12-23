@@ -44,7 +44,7 @@
  43 odb-diodesonports                      done            +  12.5 min
  44 openroad-repairantennas                done            +  13.4 min
  45 openroad-stamidpnr-3                   done            +  14.0 min
- 46 project-repairrouting                  RUNNING/FAILED  +  14.0 min
+ 46 project-repairrouting                  RUNNING/FAILED  + 185.3 min
 
 ## Area
 synthesis: 455,569 um^2
@@ -62,7 +62,6 @@ synthesis: 455,569 um^2
  39 openroad-resizertimingpostcts            40621 cells      677,230 um^2
  41 openroad-globalrouting                   40621 cells      677,230 um^2
  44 openroad-repairantennas                  40745 cells      677,905 um^2
- 46 project-repairrouting                    98100 cells    1,201,713 um^2
 
 ## Global routing
 Metal2          194902        144549           74.16%             0 /  0 /  0
@@ -124,28 +123,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2600
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-                    'runs/wokwi/46-project-repairrouting/tmp5e1pkgg             
-                    s/runs/wokwi/08-openroad-rcx/nom/rcx.log'…                  
-[17:04:35] INFO     Finished RCX for corners matching nom_*.    openroad.py:2199
-────────────────────── Static Timing Analysis (Post-PnR) ───────────────────────
-[17:04:35] VERBOSE  Running 'OpenROAD.STAPostPNR' at                step.py:1138
-                    'runs/wokwi/46-project-repairrouting/tmp5e1pkgg             
-                    s/runs/wokwi/09-openroad-stapostpnr'…                       
-[17:04:35] INFO     Starting STA for the nom_fast_1p32V_m40C     openroad.py:759
-                    timing corner…                                              
-[17:04:35] INFO     Starting STA for the nom_slow_1p08V_125C     openroad.py:759
-                    timing corner…                                              
-[17:04:35] INFO     Starting STA for the nom_typ_1p20V_25C       openroad.py:759
-                    timing corner…                                              
-[17:04:35] VERBOSE  Logging subprocess to                           step.py:1338
-                    'runs/wokwi/46-project-repairrouting/tmp5e1pkgg             
-                    s/runs/wokwi/09-openroad-stapostpnr/nom_fast_1p             
-                    32V_m40C/sta.log'…                                          
-[17:04:35] VERBOSE  Logging subprocess to                           step.py:1338
-                    'runs/wokwi/46-project-repairrouting/tmp5e1pkgg             
-                    s/runs/wokwi/09-openroad-stapostpnr/nom_slow_1p             
-                    08V_125C/sta.log'…                                          
-[17:04:35] VERBOSE  Logging subprocess to                           step.py:1338
-                    'runs/wokwi/46-project-repairrouting/tmp5e1pkgg             
-                    s/runs/wokwi/09-openroad-stapostpnr/nom_typ_1p2             
-                    0V_25C/sta.log'…
+                    the step yourself, file an issue.                           
+                    Last 10 lines:                                              
+                            [INFO] Using clock clk…                             
+                            [INFO] Setting output delay to:                     
+                    4.1666666                                                   
+                            [INFO] Setting input delay to:                      
+                    4.1666666                                                   
+                            [INFO] Setting load to: 0.006                       
+                            [INFO] Setting clock uncertainty to:                
+                    0.25                                                        
+                            [INFO] Setting clock transition to:                 
+                    0.15                                                        
+                            [INFO] Setting timing derate to:                    
+                    5.0%                                                        
+                            [INFO] Setting signal min routing                   
+                    layer to: Metal1 and clock min routing layer                
+                    to Metal2.                                                  
+                            [INFO] Setting signal max routing                   
+                    layer to: Metal4 and clock max routing layer                
+                    to Metal4.                                                  
+                            Error: mimic_repair.tcl, 182                        
+                    expected a routed internal signal on                        
+                    clknet_leaf_0_clk_regs                                      
+                                                                                
+[17:07:12] ERROR    LibreLane will now quit.                     __main__.py:186
