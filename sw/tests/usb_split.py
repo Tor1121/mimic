@@ -143,21 +143,21 @@ def exercise(connect, case, full, delay, ppm, registered):
     assert 2 <= min(peer.turnaround) <= max(peer.turnaround) <= (7.5 if full else 6.5), "turnaround"
 
 
-def descriptor_probe(connect, full, mask, ppm, registered):
+def descriptor_probe(connect, full, mask, ppm, registered, addr=90):
     """Repeat the original address-90 request. Retry a missing handshake once."""
     request = bytes.fromhex("80 06 00 01 00 00 12 00")
     cable = Cable(mask)
     host = connect(cable)
     options = {"registered_input": True} if registered else {}
     dev = UsbDevice(host, PROGRAMS, 3 if full else 2, 48000000 if full else 24000000,
-                    addr=90, full_speed=full, **options)
+                    addr=addr, full_speed=full, **options)
     answers = []
 
     def script(h):
         yield from h.idle(10)
         for _ in range(2):
             start = h.t
-            yield from h.send(usb.token("SETUP", 90, 0))
+            yield from h.send(usb.token("SETUP", addr, 0))
             yield from h.idle(3)
             yield from h.send(usb.data("DATA0", request))
             answers.append((yield from h.receive()))
