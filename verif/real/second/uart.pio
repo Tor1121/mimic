@@ -1,0 +1,14 @@
+; Compensate for rounding up to the next tick at start detection.
+.program uart_rx
+start:
+    wait 0 pin 0
+    set x, 7 [9]
+sample:
+    in pins, 1
+    jmp x-- sample [6]
+    jmp pin ok
+    irq 4 rel
+    wait 1 pin 0
+    jmp start
+ok:
+    push

@@ -1,0 +1,22 @@
+; Passive mode 0 listener. No reply work between samples. The driver
+; enables autopush after eight bits and watches CS on the JMP pin.
+.program spi_target
+drop:
+    mov isr, null
+    set y, 1
+idle:
+    jmp pin idle
+.wrap_target
+rise:
+    wait 1 pin 1
+    in pins, 1
+    set y, 0
+fall:
+    wait 0 pin 1
+    set y, 1
+    jmp pin drop
+.wrap
+public check:
+    jmp pin drop
+    jmp !y fall
+    jmp rise
