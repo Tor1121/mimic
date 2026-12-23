@@ -1,0 +1,43 @@
+{
+  "archive": {
+    "run": 51269938222,
+    "head": "fbce1775a923d0c88ad2f0bd09da52d96b6a6f74",
+    "artifact": 17663615132,
+    "name": "d3-e1-49-reports",
+    "archive_sha256": "b3861b61c828efb5808f05aeea12f30ae6ad47e877137852b9d9d5ea5d99a45b"
+  },
+  "variant": "e1",
+  "source": "7239f6f45000627f9e97f9d0e987a4254d120329",
+  "staged_tree": "7b1f0c7a9351f63507c05f35999b32d04a915a90",
+  "requested": 49,
+  "clock_ns": 20.833333,
+  "stage_seconds": null,
+  "tool_exit": null,
+  "reported_checks": {
+    "measure": 1,
+    "corners": 1,
+    "completion": 1,
+    "power": 1,
+    "latches": 1,
+    "supply": 1,
+    "macro_drc": 1,
+    "overlaps": 1
+  },
+  "last_step": "47-project-repairrouting",
+  "phase": "incomplete",
+  "toolchain": {
+    "image": "sha256:0ee0c29375b52a4b4e5b567d18ce37f4e6d85207f5b27e6990fed347cd3e9b15",
+    "lef_sha256": "a3eb8384eb52222fddc36d042a2fef81deb6f048fd7b825ad91e3cae00179d0a",
+    "manifest": "sha256:af2405f5d48d8fe14d406ecce913811177a95e365e3b625859677307cace2469",
+    "pdk": "89d42ee6d2fd9b50b86a1aada6fee6673c3e6008",
+    "version": "3.1.0.dev4"
+  },
+  "interrupted": true,
+  "intermediate_only": {
+    "design__instance__count__stdcell": 44301,
+    "design__instance__area__stdcell": 652589,
+    "design__instance__area__macros": 79673.7,
+    "timing__setup__ws__corner:nom_typ_1p20V_25C": 5.89532,
+    "timing__hold__ws__corner:nom_typ_1p20V_25C": 0.437723
+  }
+}

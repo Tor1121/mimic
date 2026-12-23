@@ -95,13 +95,16 @@ cmp "$out/readings.html" ../measured/readings.html
 python3 -B browser.py --html "$out/readings.html" --chromium /usr/bin/chromium
 ```
 
-### While the first dev4 placement is running
+### While the dev4 clock trials are running
 
 The [interim sheet](progress.py) reads the same six archived
 reference layouts and the complete measurement ledger. It
 also verifies the [local routing measurements](../layout/routing)
-at 49%. It has no submission mode. It neither creates a
-certificate nor fills absent values from an earlier flow.
+at 49%. The four clock rows share one input placement.
+The hosted stops and other local placements appear below
+those rows. The hosted marker count uses the last complete
+iteration at the time of the stop. The sheet leaves missing
+measurements blank and cannot issue a certificate.
 
 ```sh
 python3 -B progress.py review.pdf --as-of 2026-12-23

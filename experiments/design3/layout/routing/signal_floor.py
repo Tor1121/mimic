@@ -25,11 +25,18 @@ def changed(resolved,step=False):
     return resolved|FLOOR
 
 
-def control(work):
+def control(work,grouped=None):
     chip=work/"chip"
     ordinary=chip/"runs/ndr-none"
     report=grt_read.local(work,["ndr-none"])
     require(report==load(HERE/"e1-49-ndr-none.json"),"Different ordinary route")
+    if grouped is not None:
+        # Reuse only the pre-routing state. Recheck the starting positions,
+        # placement and clock commands and every intermediate handover.
+        from routing.initial_route import finish
+        ordinary=grouped/"ordinary"
+        require(finish(work,grouped,"groups8")==load(HERE/"e1-49-groups8-route.json"),
+                "Different group route")
     step=grt_read.step(ordinary,"globalrouting")
     state=step/"state_in.json"
     require(load(state)["metrics"][dev4.GRID]==0,"Missing supply check")
@@ -41,8 +48,8 @@ def control(work):
     return state,trial,expected
 
 
-def record(work,run):
-    control_state,trial,expected=control(work)
+def record(work,run,grouped=None):
+    control_state,trial,expected=control(work,grouped)
     require(load(run/"resolved.json")==expected,"Unexpected resolved change")
     dev4.validate(expected,resolved=True,classify=True)
     require(load(work/"chip/src/config_metal1.json")==trial,"Different floor input")
@@ -54,7 +61,8 @@ def record(work,run):
     require(load(g/"state_out.json")["metrics"][dev4.GRID]==0,"Grid changed")
     data=grt_read.read_step(g,"signal-m1")
     require(data["layers"]["Metal1"]["resource"]>0,"Metal1 has no resources")
-    return dict(scope="Signal guides only. Same input as the ordinary route. No extracted timing.",
+    base="ordinary" if grouped is None else "grouped"
+    return dict(scope=f"Signal guides only. Same input as the {base} route. No extracted timing.",
                 version=dev4.VERSION,requested=49,overrides=FLOOR,
                 input_sha256=grt_read.state(control_state),
                 output_sha256=grt_read.state(g/"state_out.json"),global_route=data)
@@ -63,12 +71,17 @@ def record(work,run):
 if __name__=="__main__":
     p=ArgumentParser(description=__doc__)
     p.add_argument("work",type=Path)
+    p.add_argument("--grouped",type=Path,help="Completed groups8 diagnostic from initial_route.py")
     p.add_argument("--after",type=Path)
     args=p.parse_args()
     if args.after:
-        print(json.dumps(record(args.work,args.after),indent=2,allow_nan=False))
+        print(json.dumps(record(args.work,args.after,args.grouped),indent=2,allow_nan=False))
     else:
-        state,cfg,_=control(args.work)
-        with (args.work/"chip/src/config_metal1.json").open("x") as f:
-            print(json.dumps(cfg,indent=2,allow_nan=False),file=f)
+        state,cfg,_=control(args.work,args.grouped)
+        dest=args.work/"chip/src/config_metal1.json"
+        if args.grouped is not None and dest.exists():
+            require(load(dest)==cfg,"Different signal floor settings")
+        else:
+            with dest.open("x") as f:
+                print(json.dumps(cfg,indent=2,allow_nan=False),file=f)
         print(state)

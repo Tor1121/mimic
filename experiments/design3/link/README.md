@@ -91,3 +91,54 @@ magnetics, clock recovery in an analogue front end and an actual
 USB cable are outside the test. Independent USB peers may run
 synthetic polls close together to exercise specific edges. For a
 millisecond frame cadence and a missed ACK see [paced.py](../overlap/paced.py).
+
+## What if two pings are already waiting?
+
+[One Linux run](https://github.com/Tor1121/mimic/actions/runs/51323789488/job/158553391583)
+received replies 1, 3, 4 and 5. The job printed neither
+packet times at the model's pins nor the order of the seven
+background IPv6 frames. It ran the earlier 40 MHz model in
+the checkout. The first response took 1,463 ms of wall time
+while the kernel asked for a ping every second. Both the
+first and second request could have been waiting in the queue.
+
+[The offline test](queued_echo.py) feeds the unchanged line
+model one ARP request, five 98-byte IPv4 echo requests and
+seven 62-byte IPv6 router solicitations. The first two pings
+are ready together when the simulated peer receives the
+ARP reply. The control delays just the second ping by 7,680
+clocks. Both use the original service cadence of 64 clocks
+and a minimum 9.6 µs interframe gap. Times below are in
+40 MHz clocks from delivery of the ARP reply.
+
+| Driver | Idle clocks after frame 1 | Start of preamble 2 | Host logs reply 1 | Replies received |
+| --- | ---: | ---: | ---: | --- |
+| Shared FIFO | 436 | 4,352 | 6,390 | 1, 3, 4, 5 |
+| Shared FIFO | 4,148 | 8,064 | 6,390 | All five |
+| Store | 436 | 4,352 | 4,116 | All five |
+| Store | 4,148 | 8,064 | 4,116 | All five |
+
+The FIFO driver listens again after sending. The store
+driver listens again before computing the reply. In both
+cases the log is later than the call to listen. The store
+driver gets back to receiving in time for this particular
+10.9 µs idle gap. Candidate-A and E1 both use it in the
+staged Linux program. The four records were identical on
+both designs, including 271,964 clocks replayed against the
+Verilog per design. The checkout's older driver matched the
+two FIFO rows in the model. This is one way the observed
+loss can happen. The offline test has no evidence of the
+actual frame order in the failed run.
+
+Run from a clean staged tree with `lab` set to the absolute
+path of this experiment. The recorder checks both clock edges,
+host reads and observable pins. The line checks the reply CRC,
+and the peer compares all bytes and checks both IP and ICMP
+checksums. The synthetic queue needs no TAP or privileges.
+
+```sh
+make -C verif/replay
+cd sw
+PYTHONPATH=../verif/replay:../verif/linux:. \
+  python3 -B -m pytest -q -s -p recorder "$lab/link/queued_echo.py"
+```

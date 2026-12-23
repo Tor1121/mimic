@@ -39,6 +39,30 @@ def add(archive, name, data):
     archive.addfile(item, io.BytesIO(data))
 
 
+def logs(root, output):
+    """Stream only regular build diagnostics. Never follow links out of a run."""
+    count = 0
+    with tarfile.open(fileobj=output, mode="w|") as archive:
+        pending = [root]
+        while pending:
+            folder = pending.pop()
+            for path in sorted(folder.iterdir()):
+                mode = path.lstat().st_mode
+                if stat.S_ISDIR(mode):
+                    pending.append(path)
+                    continue
+                if not stat.S_ISREG(mode):
+                    continue
+                name = path.name
+                if (name.endswith((".log", "grid-errors.rpt")) or
+                        name in ("feedback.txt", "irdrop.rpt") or
+                        (folder.name == "reports" and name.startswith("lvs.netgen.")) or
+                        (folder.name == "reproducible" and name.endswith((".sh", ".tcl")))):
+                    add(archive, path.relative_to(root).as_posix(), path.read_bytes())
+                    count += 1
+    return count
+
+
 def save(root, output):
     """Copy raw diagnostics. A stop can leave an incomplete last file."""
     result = {}
@@ -66,5 +90,10 @@ def save(root, output):
 if __name__ == "__main__":
     p = ArgumentParser(description=__doc__)
     p.add_argument("root", type=Path, help="Only the run's own runs/wokwi directory")
-    reports = save(p.parse_args().root, sys.stdout.buffer)
-    print("Periodic reports still present", len(reports), file=sys.stderr)
+    p.add_argument("--logs", action="store_true", help="Copy the stopped build's diagnostics as tar")
+    args = p.parse_args()
+    if args.logs:
+        print("Saved logs and reports", logs(args.root, sys.stdout.buffer), file=sys.stderr)
+    else:
+        reports = save(args.root, sys.stdout.buffer)
+        print("Periodic reports still present", len(reports), file=sys.stderr)

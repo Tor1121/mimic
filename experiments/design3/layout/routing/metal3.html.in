@@ -84,7 +84,7 @@ code{word-break:break-all}
 <header><b>MIMIC &nbsp; / &nbsp; E1 &nbsp; / &nbsp; 49% PLACEMENT</b><span>48 MHz &nbsp; · &nbsp; LibreLane 3.1.0.dev4</span></header>
 <main>
 <h1>Where Metal3 gets crowded</h1>
-<p>These routes started from the same chip placement. The maps show how many extra tracks each grid cell needs. Inspect the same location on both maps.</p>
+<p>Compare extra tracks needed at the same location on two routes. The four clock trials share one placement. Select a different start below the maps to compare placements with ordinary clock spacing.</p>
 <div class="row">
 <div class="key" id="key"><b>Extra tracks</b></div>
 <div class="tools"><label for="cut">Show at least</label><input id="cut" type="range" min="1" max="17" value="1"><output id="val" for="cut">1</output><button id="eight">8+</button><button id="reset">Reset</button></div>
@@ -92,8 +92,10 @@ code{word-break:break-all}
 <div class="pair" id="maps"></div>
 <div class="row under"><div id="location"></div><span>Move the pointer, tap, or use the arrow keys on either map.</span></div>
 <div class="row under"><div class="tools" id="repairs"></div><strong id="common"></strong></div>
+<div class="tools under" id="alternatives"><b>Compare a new placement with ordinary spacing</b></div>
+<p class="under" id="placement-note" hidden></p>
 <p class="under" id="repair-note" hidden>Resized shows the last global route after timing repair, before the SRAM detour and detailed routing. The table below always shows the first global route.</p>
-<h2>First global route</h2>
+<h2>First global route on the original placement</h2>
 <p class="under" id="limited-note" hidden>≥ gives a lower bound. OpenROAD stopped printing iteration starts at 1,000. Later clock warnings show that the router kept working. Times and overflow use the final router reports.</p>
 <div class="scroll" role="region" aria-label="Global routing results" tabindex="0">
 <table><thead><tr><th>Clock rule<br>and cap</th><th>Router<br>min / s</th><th>Step<br>s</th><th>CPU<br>s</th><th>Sequences</th><th>Total<br>iterations</th><th>Metal3<br>overflow</th><th>All layers<br>overflow</th><th>Cells<br>above 0</th><th>Cells<br>at least 8</th><th>Cost<br>reductions</th></tr></thead><tbody id="rows"></tbody></table>
@@ -201,6 +203,15 @@ for(const r of resized){
  data.push(r);
  by("hashes").insertAdjacentHTML("beforeend","<p><b>"+r.name+"</b> · cell sum "+fmt(r.sum)+" · reported "+fmt(r.m3)+" · all layers "+fmt(r.total)+"<br><code>"+r.database+"</code></p>");
 }
+for(const r of %%PLACED%%){
+ const button=document.createElement("button"),index=data.length;
+ button.textContent=r.name;
+ button.onclick=()=>{choice[0]=0;choice[1]=index;draw()};
+ by("alternatives").append(button);
+ r.grid=Uint8Array.from(atob(r.excess),ch=>ch.charCodeAt(0));
+ data.push(r);
+ by("hashes").insertAdjacentHTML("beforeend","<p><b>"+r.name+"</b> · cell sum "+fmt(r.sum)+" · reported "+fmt(r.m3)+" · all layers "+fmt(r.total)+"<br><code>"+r.database+"</code></p>");
+}
 by("cut").max=Math.max(...data.map(r=>r.peak));
 function show(){
  const [x0,x1]=range(x,W,DX),[y0,y1]=range(y,H,DY);
@@ -238,6 +249,9 @@ function draw(){
  for(let i=0;i<W*H;i++)if(a.grid[i]>=cut&&b.grid[i]>=cut)shared++;
  by("common").textContent=fmt(shared)+(shared===1?" cell":" cells")+" at "+cut+"+ in both maps";
  by("repair-note").hidden=![a,b].some(r=>r.id.endsWith("-resized"));
+ const changed=[a,b].filter(r=>r.changed);
+ by("placement-note").hidden=!changed.length;
+ by("placement-note").textContent=changed.map(r=>r.name+" uses ordinary spacing on a different placement. First global route "+fmt(r.seconds)+" s, overflow "+fmt(r.total)+" across all layers, including "+fmt(r.m1)+" on Metal1. "+fmt(r.eight)+" Metal3 cells need eight or more extra tracks.").join(" ");
  show();
 }
 for(let id=0;id<2;id++){

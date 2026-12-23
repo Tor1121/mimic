@@ -1,0 +1,206 @@
+{
+  "scope": "hosted global routing only",
+  "variant": "e1",
+  "src": "7239f6f45000627f9e97f9d0e987a4254d120329",
+  "version": "3.1.0.dev4",
+  "pdk": "89d42ee6d2fd9b50b86a1aada6fee6673c3e6008",
+  "requested": 49,
+  "flow_seconds": null,
+  "exit_code": null,
+  "route": {
+    "profile": "ndr-none",
+    "config": {
+      "GRT_OVERFLOW_ITERS": 50,
+      "CTS_APPLY_NDR": "none"
+    },
+    "router_seconds": 474.0,
+    "rounds": [
+      50
+    ],
+    "iterations": 50,
+    "relaxed": [],
+    "wire_um": 5231692,
+    "nets": 43889,
+    "layers": {
+      "Metal1": {
+        "resource": 0,
+        "demand": 0,
+        "usage_pct": 0.0,
+        "max_h": 0,
+        "max_v": 0,
+        "overflow": 0
+      },
+      "Metal2": {
+        "resource": 194902,
+        "demand": 169743,
+        "usage_pct": 87.09,
+        "max_h": 2,
+        "max_v": 3,
+        "overflow": 311
+      },
+      "Metal3": {
+        "resource": 242921,
+        "demand": 246180,
+        "usage_pct": 101.34,
+        "max_h": 17,
+        "max_v": 1,
+        "overflow": 31341
+      },
+      "Metal4": {
+        "resource": 190624,
+        "demand": 91637,
+        "usage_pct": 48.07,
+        "max_h": 2,
+        "max_v": 4,
+        "overflow": 639
+      },
+      "Total": {
+        "resource": 628447,
+        "demand": 507560,
+        "usage_pct": 80.76,
+        "max_h": 21,
+        "max_v": 8,
+        "overflow": 32291
+      }
+    },
+    "step_seconds": 478.811,
+    "process_seconds": 478.704,
+    "cpu_seconds": 570.079,
+    "peak": {
+      "cpu_percent": 376.1,
+      "memory_rss": "966MiB",
+      "memory_vms": "1GiB",
+      "threads": 5
+    },
+    "evidence": {
+      "openroad-globalrouting.log": "64590c7e03e0f828fb8bebbf58c104099ab00d164dddf15c09be538dd8e79270",
+      "openroad-globalrouting.process_stats.json": "cbb4f9cd018f0141ebd1fcb8316e3e9b9c790e4e03e179a3f0198eed69477b93",
+      "runtime.txt": "cffb4f9e7e203cf580c35a085055ba12f0e9235f87c40d71f373cb25af633e6d",
+      "state_in.json": "f3ab292af3db97c3dfc880c4093eb7a0927c51d90bac831f65bb7679e0a2b0cf",
+      "state_out.json": "636bba9d801cdab7ac739a2407f7378e3f19d1786e9862950f56fd87de39c423",
+      "config.json": "7e7d7cf92b36c8183cf6bd56dbd0f47316b0fcbeb5239a8f6447e18683050a71"
+    }
+  },
+  "repair": {
+    "started": 2,
+    "completed": [
+      {
+        "profile": "ndr-none",
+        "config": {
+          "GRT_OVERFLOW_ITERS": 50,
+          "CTS_APPLY_NDR": "none"
+        },
+        "router_seconds": 611.0,
+        "rounds": [
+          50
+        ],
+        "iterations": 50,
+        "relaxed": [],
+        "wire_um": 5274511,
+        "nets": 43889,
+        "layers": {
+          "Metal1": {
+            "resource": 0,
+            "demand": 0,
+            "usage_pct": 0.0,
+            "max_h": 0,
+            "max_v": 0,
+            "overflow": 0
+          },
+          "Metal2": {
+            "resource": 194902,
+            "demand": 170253,
+            "usage_pct": 87.35,
+            "max_h": 2,
+            "max_v": 3,
+            "overflow": 330
+          },
+          "Metal3": {
+            "resource": 242921,
+            "demand": 250836,
+            "usage_pct": 103.26,
+            "max_h": 15,
+            "max_v": 1,
+            "overflow": 33661
+          },
+          "Metal4": {
+            "resource": 190624,
+            "demand": 91300,
+            "usage_pct": 47.9,
+            "max_h": 2,
+            "max_v": 5,
+            "overflow": 679
+          },
+          "Total": {
+            "resource": 628447,
+            "demand": 512389,
+            "usage_pct": 81.53,
+            "max_h": 19,
+            "max_v": 9,
+            "overflow": 34670
+          }
+        }
+      },
+      {
+        "profile": "ndr-none",
+        "config": {
+          "GRT_OVERFLOW_ITERS": 50,
+          "CTS_APPLY_NDR": "none"
+        },
+        "router_seconds": 505.0,
+        "rounds": [
+          50
+        ],
+        "iterations": 50,
+        "relaxed": [],
+        "wire_um": 5223715,
+        "nets": 44189,
+        "layers": {
+          "Metal1": {
+            "resource": 0,
+            "demand": 0,
+            "usage_pct": 0.0,
+            "max_h": 0,
+            "max_v": 0,
+            "overflow": 0
+          },
+          "Metal2": {
+            "resource": 194902,
+            "demand": 169568,
+            "usage_pct": 87.0,
+            "max_h": 1,
+            "max_v": 4,
+            "overflow": 356
+          },
+          "Metal3": {
+            "resource": 242921,
+            "demand": 247692,
+            "usage_pct": 101.96,
+            "max_h": 15,
+            "max_v": 1,
+            "overflow": 32151
+          },
+          "Metal4": {
+            "resource": 190624,
+            "demand": 91062,
+            "usage_pct": 47.77,
+            "max_h": 2,
+            "max_v": 4,
+            "overflow": 577
+          },
+          "Total": {
+            "resource": 628447,
+            "demand": 508322,
+            "usage_pct": 80.89,
+            "max_h": 18,
+            "max_v": 9,
+            "overflow": 33084
+          }
+        }
+      }
+    ],
+    "log_sha256": "962c90a73d3c6b720b269f11aef5f0a12f64f6e5e8e01376aea541a55eb04fc0",
+    "step_seconds": 1217.137
+  },
+  "completed_router_seconds": 1590.0
+}

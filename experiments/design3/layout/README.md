@@ -107,6 +107,9 @@ keeps ordinary clock spacing. It sets `RT_MIN_LAYER=Metal1` and
 It is excluded from the four clock comparisons above. The grid
 steps, kit, real SRAM LEF, 60 detailed routing iterations, 6
 antenna repairs and final checks are unchanged.
+The matching `signal-m1-logs` profile adds just
+`DRT_SAVE_DRC_REPORT_ITERS=5`. It preserves the routing
+budget while collecting evidence in case of a stop.
 
 The [grouped start](routing#can-a-better-starting-point-help)
 also keeps ordinary clock spacing but changes the placement.
@@ -205,6 +208,10 @@ of the last printed digit. Use the named corners even when an
 overall entry is present. This control supplies no routed data.
 The [original pilot](routing#hosted-default-at-the-same-49-request)
 stopped in timing repair. There is no extracted reference from it.
+The [ordinary pilot](routing#hosted-ordinary-spacing-at-49)
+finished all three global routes in 26 min 30 s and timed out
+during the repair probe's detailed route. No clock comparison
+can use the pre-route slack in those reports.
 
 The [placement archive](placement.py) stores the ten input files
 from the transition between detailed placement and CTS. These are

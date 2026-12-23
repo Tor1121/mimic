@@ -102,7 +102,7 @@ python3 -B ../connections.py "$work/chip/runs/ndr-none-post"
 
 ## Inside the first detailed route
 
-The ordinary [local log excerpt](e1-49-ndr-none-probe5.log.gz)
+The ordinary [local log excerpt](e1-49-ndr-none-probe7.log.gz)
 is from the first invocation of the repair probe. The first
 three steps in the [router strategy](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/drt/src/dr/FlexDR.cpp#L1570-L1581)
 request a full rip-up. Iteration 3 starts targeted repairs.
@@ -118,6 +118,13 @@ check and can have a different number.
 | 3 | 47 min 33 s | 2 h 00 min 47 s | 10,089 | 3,453 | 538 | 14,080 |
 | 4 | 30 min 57 s | 1 h 11 min 33 s | 5,756 | 2,117 | 368 | 8,241 |
 | 5 | 30 min 07 s | 1 h 02 min 37 s | 4,418 | 1,448 | 234 | 6,100 |
+| 6 | 28 min 14 s | 59 min 52 s | 3,741 | 1,219 | 235 | 5,195 |
+| 7 | 29 min 53 s | 1 h 00 min 24 s | 3,182 | 1,127 | 191 | 4,500 |
+
+These eight iterations alone took 5 h 00 min 37 s of wall
+time and 12 h 41 min 11 s of CPU. Iteration 7 ended with
+3,342 shorts and 1,158 spacing markers. The repair probe has
+to finish before the main flow can run its own detailed route.
 
 The [reader](iterations.py) sums each table twice, by category
 and by layer. It keeps the probe, the final detailed route and
@@ -126,7 +133,7 @@ without guessing its count or its duration. Even an iteration
 with zero markers cannot certify the layout.
 
 ```sh
-python3 -B iterations.py e1-49-ndr-none-probe5.log.gz --all
+python3 -B iterations.py e1-49-ndr-none-probe7.log.gz --all
 python3 -B iterations.py "$work/chip/runs/ndr-none-post.log"
 ```
 
@@ -264,6 +271,7 @@ cell, checks the threshold control and tests wide and narrow screens.
 python3 -B metal3.py map.html
 python3 -B check_map.py map.html screenshots --chromium /usr/bin/chromium
 python3 -B check_resized.py map.html --chromium /usr/bin/chromium
+python3 -B check_alternatives.py map.html --chromium /usr/bin/chromium
 ```
 
 To repeat a map extraction, expose the same files inside the dev4
@@ -323,6 +331,60 @@ working directory as for the map commands above.
 
 ```sh
 python3 -B ../partial_grt.py e1-49-hosted-default-archives.json --cache "$zips" | cmp - e1-49-hosted-default.json
+```
+
+## Hosted ordinary spacing at 49%
+
+The [second pilot](https://github.com/Tor1121/mimic/actions/runs/51269938222/job/158372051856)
+also [timed out at 337 minutes](e1-49-hosted-ndr-none-errors.log).
+This time it reached detailed routing. The bottleneck is now
+the first of two detailed routes. **Neither pilot produced
+extracted setup, hold or clock skew.**
+
+| Hosted call, dev4 | Time | Metal3 overflow | Total overflow | Routed nets | Estimated wire (µm) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [First global route](e1-49-hosted-ndr-none-globalrouting.log.gz) | 7 min 54 s | 31,341 | 32,291 | 43,889 | 5,231,692 |
+| [Before resizing](e1-49-hosted-ndr-none-resizertimingpostgrt.log.gz) | 10 min 11 s | 33,661 | 34,670 | 43,889 | 5,274,511 |
+| [After resizing](e1-49-hosted-ndr-none-resizertimingpostgrt.log.gz) | 8 min 25 s | 32,151 | 33,084 | 44,189 | 5,223,715 |
+
+The [three global calls](e1-49-hosted-ndr-none.json) took
+26 min 30 s. Every layer count, iteration sequence, routed net
+count and wire length matched the local result. The hosted
+first call was 22.4 times faster than the hosted default.
+
+The [repair probe](e1-49-hosted-ndr-none-drt.log.gz) used
+4 h 49 min 32 s in 15 completed iterations. The first eight
+marker tables match the local ones by layer and by category.
+Iteration 14 left 1,282 markers, including 910 shorts and 372
+spacing violations. Of these, 947 were on Metal2, 285 on Metal3
+and 50 on Metal4. The count of 1,270 near the end of the
+[later upload](e1-49-hosted-ndr-none-append.log.gz) came at
+40% of iteration 15. There is no complete summary for it.
+
+The [receipt](../evidence/e1-49-ndr-none.json) records the
+original reports ZIP. The first excerpt runs from the first
+`[INFO DRT-0194] Start detail routing.` through the end of
+`evidence/flow.log`. The second is exactly the 324 additional
+bytes in `chip/flow.log`. Both give the same completed tables.
+
+The separate placement ZIP, artifact 17662766440, has SHA-256
+`77b1768fe38a09f2a3891a875e31efc1f129a3cd208a41b7b31d7249ffd510f3`.
+Verified all ten files against its manifest and the reports.
+The pre-CTS database, DEF, both netlists, SDC and Verilog header
+match the local inputs byte for byte. The JSON header differs
+only in the checkout path, the three SDFs only in their dates.
+
+The original diagnostics upload failed while trying to enter
+the image's private scratch directory. For subsequent builds
+[diagnostics.sh](diagnostics.sh) reads the stopped job through
+a read-only mount in the same image. It copies selected regular
+files into a separate directory the runner can upload, leaving
+the layout, permissions and all checks alone.
+
+```sh
+python3 -B iterations.py e1-49-hosted-ndr-none-drt.log.gz --all
+python3 -B ../grt_read.py --archive "$reports" | python3 -m json.tool
+python3 -B ../placement.py "$reports" "$placement" --verify
 ```
 
 ## Why is ordinary clock spacing still crowded?
@@ -656,6 +718,45 @@ inserted, it reached 1,499 compared with 1,502 for the
 original. The excess over 1,100 fell from 27,516 to 23,511.
 Both calculations deliberately exclude Metal1 capacity.
 
+The [full replacement placement](e1-49-signal-m1-route.json)
+passed the grid check. Its [first global route](e1-49-signal-m1-route.log.gz)
+took 2,145 s on the shared machine. The step took 2,163.992 s
+of wall time and 588.260 s of CPU time. It assigned 43,533
+nets with an estimated wire length of 5,059,620 µm. Metal1
+capacity was 36,107 and demand was 30,626. There were still
+1,281 units of local overflow on that layer.
+
+### Which placements are worth a detailed route?
+
+All these local dev4 trials use 49%, ordinary clock spacing,
+the 30% routing reserve and 50 global iterations. Only the
+Metal1 row changes the available signal layers. The final
+three columns are counts from each output database on Metal3.
+
+| First global route | Metal1 | Metal2 | Metal3 | Metal4 | Total overflow | Cells over | Cells at 8+ | Peak |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Original](e1-49-ndr-none-metal3.json.gz) | 0 | 311 | 31,341 | 639 | 32,291 | 10,300 | 63 | 17 |
+| [257-pin cutoff](e1-49-init257-metal3.json.gz) | 0 | 533 | 20,070 | 399 | 21,002 | 8,538 | 54 | 13 |
+| [Metal1 available](e1-49-signal-m1-metal3.json.gz) | 1,281 | 87 | 5,618 | 187 | 7,173 | 3,356 | 6 | 11 |
+| [Eight groups](e1-49-groups8-metal3.json.gz) | 0 | 44 | 9,165 | 116 | 9,325 | 5,498 | 4 | 13 |
+
+The new Metal1 placement reduced total overflow by 77.8%
+relative to the original. Only one cell on Metal3 needed at
+least ten more tracks. The signal wires can compete with pins
+and rails on Metal1. The table cannot settle pin access or
+the time taken by detailed routing.
+
+The [grouped placement](e1-49-groups8-route.json) gave the
+shortest estimated wire length of these trials at 5,035,075 µm.
+Its [first router call](e1-49-groups8-route.log.gz) took
+2,012 s for 43,692 nets on the shared machine. The whole
+step took 2,027.015 s including 677.299 s of CPU time.
+It has two fewer cells needing at least eight extra tracks
+than the Metal1 placement, but three need at least ten.
+Metal1 wins on total overflow by 2,152 and on peak excess
+by two tracks. Use the Metal1 setting for the next 49%
+pilot. Keep the clocks on Metal2–4.
+
 ## Can a better starting point help?
 
 An additional diagnostic keeps the 49% target and the same
@@ -706,6 +807,28 @@ In the [interactive map](metal3.py), compare the four starts
 on the same grid. Each later stage becomes available only
 when the input files include measurements for that stage.
 
+### How much survives the clock tree?
+
+All four placements use ordinary clock spacing. The layers
+for signals only change in the Metal1 trial. Counts at the
+end of the timing repair after clock synthesis use the
+same 238 horizontal positions and 1,100-track reference.
+
+| 49%, dev4 | Peak nets | Cuts over 1,100 | Sum of excess | Sum of crossings |
+| --- | ---: | ---: | ---: | ---: |
+| [Original](e1-49-cut-history.json) | 1,502 | 127 | 27,516 | 238,520 |
+| [257-pin cutoff](e1-49-init257-cuts.json) | 1,451 | 91 | 14,975 | 238,034 |
+| [Metal1 available](e1-49-signal-m1-cuts.json) | 1,499 | 124 | 23,511 | 233,102 |
+| [Eight groups](e1-49-groups8-cuts.json) | 1,277 | 79 | 4,874 | 220,132 |
+
+The grouped trial kept the lowest peak at each stage.
+The peak rose from 1,234 to 1,254 at legal positions,
+then 1,271 after the clock tree. The timing step inserted
+4,681 hold buffers. The peak rose by just six more nets,
+but the number of cuts above the line grew from 45 to 79.
+The sum of excess was 82.3% below the original after repair.
+These are physical net crossings before global routing.
+
 For a build, the [dev4 step](groups_plugin.py) reads the
 [stored partition](e1-49-bands.part.gz) and [recomputes](hints.py)
 the corrected order, areas and coordinates from the actual
@@ -719,6 +842,18 @@ The 16 min 28 s search for the initial grouping runs only
 when generating the starting data.
 See the [build instructions](../README.md#global-routing-at-49)
 for the separate `groups8` profile.
+
+The native [placement log](e1-49-groups8-native.log.gz)
+shows the original density argument of 0.49, both feedback
+options and all 31,552 database locations. All five
+[output hashes](e1-49-groups8-native.json) matched the
+diagnostic after comparing each file byte for byte. The
+placement ran at low priority on shared CPUs for 2,497.365 s
+and used 341.729 CPU seconds. The extra step preserved the
+netlist and constraints. The grid error count stayed zero
+across both handovers. The later global route measures
+a continuation of the diagnostic. A full build still needs
+its own checks.
 
 ### What if the strips follow the original group sizes?
 

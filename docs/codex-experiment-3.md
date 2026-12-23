@@ -8010,3 +8010,207 @@ of iteration 6.
   Reported this and started a separate offline check of
   closely spaced requests. Repeat the unmodified job as well.
   No result from this check can certify a physical route.
+
+#### 12:05 UTC · Check a short idle gap, then measure the grouped positions again
+
+* The [eighth completed iteration](../experiments/design3/layout/routing/e1-49-ndr-none-probe7.log.gz)
+  of the original ordinary-spacing repair probe took 29 min
+  53 s locally and left 4,500 markers. The previous iteration
+  left 5,195. In 5 h 00 min 37 s the count fell from 68,369
+  at the first complete summary to 3,342 shorts and 1,158
+  spacing markers. The next iteration started. No extracted
+  timing from either clock rule yet.
+* The grouped timing repair used 1,257.165 seconds and
+  inserted 4,681 hold buffers. Its [three later placements](../experiments/design3/layout/routing/e1-49-groups8-cuts.json)
+  had peaks of 1,254, 1,271 and 1,277. The number of cuts
+  over 1,100 grew from 26 before legalization to 79 after
+  timing repair. Sum of excess 4,874 compared with 27,516
+  originally. All 12 comparisons passed at 238 locations
+  on both screens. The original overflow maps passed too.
+* The first offline network diagnostic stopped before
+  simulation with `ModuleNotFoundError: No module named 'pytest'`.
+  Repeated in the installed environment. Three model trials
+  passed on 203,964 clocks. Expanded the [burst comparison](../experiments/design3/link/README.md#what-if-two-pings-are-already-waiting)
+  to both drivers and both spacings on each of candidate-A
+  and E1. All observations matched and all 543,928 clocks
+  replayed identically on the Verilog. The checkout's two
+  model controls also passed in 135,964 clocks. Queueing
+  two IPv4 requests gave 436 idle clocks and reproduced the
+  missing second reply on the shared FIFO. Delaying only the
+  second restored all five replies. The store driver answered
+  all five at both gaps. This is a test of the existing driver
+  choices. The failed run did not record packet timings.
+
+* The [new run of the unchanged Linux job](https://github.com/Tor1121/mimic/actions/runs/51325906947/job/158560598248)
+  passed at 12:04:09. It received five of five replies on
+  the quiet link, five of five with six IPv6 frames, four
+  of four through SPI, and five UDP datagrams. The number
+  of extra frames also changed. Keep the earlier failure.
+
+#### 12:19 UTC · Reproduce the grouped start with the native placer
+
+* The [native placement](../experiments/design3/layout/routing/e1-49-groups8-native.json)
+  finished at 12:17:38. Its only step warning was
+  `[GRT-0281] Net clk has a large fanout of 1541 terminals.`
+  Time 2,497.365 s including scheduling at low priority,
+  CPU 341.729 s. Routed wire and extracted slack remain
+  unknown. The ODB, DEF, two netlists and constraints were
+  byte identical to the standalone grouped placement.
+  The handover check linked the template, seed step and
+  native placer outputs using the step names of a complete
+  run. Both input states, all starting positions, the native
+  command and the continuing zero grid error count passed.
+  At 12:17:57 used that free slot at lower priority for the
+  separate proportional-strip placement.
+* Read the 257-pin trial's Metal3 grid back with the same
+  23,422 cells and capacity as the four untouched starts.
+  It has 8,538 cells over capacity, 54 needing at least
+  eight extra tracks and 21 needing at least ten. The sum
+  of 20,070 matches the router. The new map buttons and
+  all nine reading and corruption checks passed.
+* **Before the next hosted trial**, look at total overflow,
+  the number of cells needing at least eight extra tracks
+  and the largest excess. The latter two check for extreme
+  local concentration. Prefer the ordinary Metal2–4 range
+  if the overall congestion is close. The Metal1 trial also
+  competes with pin access. No choice qualifies without
+  finishing both detailed routes and the final checks.
+
+#### 12:23 UTC · Rank the next tests at 49% before spending more route time
+
+1. Use the best of the two measured first global routes for a
+   complete build if the ordinary pilot cannot finish. Favor a
+   lower total and fewer severe local peaks at the same reserve.
+   Both inputs have passed the grid step. Allow at most one
+   hosted pilot at a time. Its own route, extraction, checks and
+   time are the decision. No other density.
+2. If both still show substantial congestion, test whether
+   reducing crossings and finding extra horizontal tracks work
+   together. Start from the **same grouped clock tree and repaired
+   cell positions** that entered its first global route. Allow
+   signals on Metal1 and keep clocks on Metal2–4. Cost one local
+   global routing step. This isolates the effect on guides. It
+   cannot qualify a flow that changes the placer too. Even a
+   large improvement still needs the native placement, clock
+   tree, actual detailed routing and all checks in a fresh build.
+   Keep the 30% reserve throughout. There is no benefit in
+   claiming less overflow simply by exposing more of the same
+   tracks when the pin connections need that space.
+3. Continue the legal-site comparison only under the earlier
+   two placement conditions. No branch of this work changes
+   the two clock measurements, the logic or the existing tests.
+
+The 804 layout, 99 verification, 73 decision and 231 documentation
+tests passed. The workflow passed actionlint. Replayed the stop
+reader on the two original default archives. Both hashes and the
+two copies of the flow log matched.
+
+#### 12:29 UTC · Check the Metal1 placement through its own global route
+
+* At 12:29:22 the replacement placement finished global
+  routing. The [layer log](../experiments/design3/layout/routing/e1-49-signal-m1-route.log.gz)
+  again warned `[GRT-0115] Global routing finished with congestion. Check the congestion regions in the DRC Viewer.`
+  All eleven steps after global placement handed over the
+  expected state with zero power-grid errors. One group of
+  50 iterations and no reductions. Router time 2,145 s,
+  whole step 2,163.992 s, CPU 588.260 s on the shared host.
+  Estimated wire length 5,059,620 µm for 43,533 routed nets.
+* Overflow by layer 1,281, 87, 5,618, 187 for a total of
+  7,173. The [grid](../experiments/design3/layout/routing/e1-49-signal-m1-metal3.json.gz)
+  confirmed 3,356 Metal3 cells over capacity, six at or
+  above eight with one at or above ten and a peak of 11.
+  This improves on both the original at 32,291 and the
+  same-input Metal1 diagnostic at 10,499. Neither route
+  can establish access to the cell pins in detailed routing.
+* Replaying the ordinary Metal1 control with the extended
+  reader reproduced its saved record byte for byte. Cross-checking
+  the comparison table against the log caught a transcription
+  error for the 257-pin route. Its actual Metal2 and Metal4
+  counts were 533 and 399. Peak 13, with 21 cells at or
+  above ten. Added an independent test of the complete table.
+
+#### 12:32 UTC · Ordinary clock spacing saves global routing time but misses the limit
+
+* [E1 dev4 at 49%](https://github.com/Tor1121/mimic/actions/runs/51269938222/job/158372051856)
+  reached step 47, the provisional detailed route, before the
+  [337-minute stop](../experiments/design3/layout/routing/e1-49-hosted-ndr-none-errors.log).
+  Reported all four error lines before another build. The collector
+  stopped at `ValueError: Incomplete project-repairrouting`.
+  The diagnostics upload encountered a private scratch directory.
+  The job log returned HTTP 404 twice while it was still being
+  written. The final log and three other artifacts survived.
+* The [reports](../experiments/design3/layout/evidence/e1-49-ndr-none.json)
+  replayed against their recorded SHA-256. The first router
+  took 474 s, compared to the hosted default's 10,607 s.
+  Timing repair used another 611 and 505 s in global routing.
+  The three calls added to 26 min 30 s. All three matched the
+  corresponding local result for wire length, layer counts,
+  nets and iteration starts.
+* [Fifteen complete iterations](../experiments/design3/layout/routing/e1-49-hosted-ndr-none-drt.log.gz)
+  took 17,372 s wall and 63,895 s CPU. All eight archived local
+  summaries matched the corresponding hosted layer and category
+  counts. Last complete count 1,282 including 910 shorts.
+  The first attempt to compare the two logs found they were
+  different lengths. Verified that the earlier copy is an
+  exact prefix of the later one. The final 324 bytes are
+  progress at 30% and 40% in iteration 15 with 1,270 markers,
+  archived separately. Neither copy has a result for that
+  iteration. No RC measurement, final grid, IR-drop result,
+  overlap review, LVS, final antenna result or precheck
+  from this pilot. The original local jobs continue.
+* The separate [placement check](../experiments/design3/layout/placement.py)
+  verified all ten views. The database, DEF, two netlists,
+  SDC and Verilog header matched locally. The JSON header
+  differed only at 39,711 checkout paths. A scratch check
+  over-escaped the SDF date pattern. Correcting the expression
+  showed that the only difference in each SDF was its date.
+
+#### 12:36 UTC · Recover the diagnostics without walking private directories
+
+* Reproduced the private directory locally, mode 0700. The new
+  [collector](../experiments/design3/layout/routing/diagnostics.sh)
+  leaves all permissions as they are and hands the runner a
+  new copy. The image reader collected ten logs including
+  the private detailed router file. Verified the resizer log
+  byte for byte. Its periodic index was correctly empty with
+  the original settings. This tested the reader in the local
+  dev4 container. A hosted stop must test the upload itself.
+* The [comparison](../experiments/design3/layout/routing#hosted-ordinary-spacing-at-49)
+  passed both replay checks. The diagnostic, periodic-report
+  and placement checks passed 31 cases. The layer table and
+  route readers passed 16. Four clock maps and both alternative
+  placements passed at two widths on all 23,422 cells.
+* Prepared `signal-m1-logs` at 49%. The only change against
+  the merged Metal1 configuration is saving a DRC report at
+  five-iteration intervals. The grouped profile already asks
+  for those. All 47 configuration, clock-reader and starting
+  placement checks passed. The staged Verilog and flow files
+  matched their pins. No additional pilot yet.
+
+#### 12:41 UTC · Select one 49% pilot from three changed placements
+
+* [Grouped placement](../experiments/design3/layout/routing/e1-49-groups8-route.json)
+  finished global routing at 12:40:40 with the same
+  `[GRT-0115] Global routing finished with congestion. Check the congestion regions in the DRC Viewer.`
+  The router used 2,012 s. Whole step 2,027.015 s wall and
+  677.299 s CPU. Estimated wire 5,035,075 µm for 43,692 nets.
+  Layer overflows 0, 44, 9,165, 116. The [grid](../experiments/design3/layout/routing/e1-49-groups8-metal3.json.gz)
+  gave 5,498 cells over capacity, four at eight or more,
+  three at ten or more, worst 13.
+* Choose `signal-m1-logs` for the next pilot. Its own
+  placement led by 2,152 total overflow and two tracks at
+  the worst cell, despite two more cells at eight or above.
+  Keep clock layers at Metal2–4. Run all checks on 49% only.
+  Both alternatives exceeded the main reference's 6,551.
+  At 12:40:53 also started the independent local test of
+  Metal1 on the input state of the grouped global router.
+* The local repeat passed 810 layout, 99 verification,
+  73 decision and 231 documentation checks. The draft
+  comparison sheet fits both hosted stops and the local
+  comparisons on one page, separated from rc1. The optional
+  workflow matrix inspection first stopped at
+  `ModuleNotFoundError: No module named 'yaml'`. Repeated
+  with the system interpreter. Confirmed exactly one E1 row,
+  49%, the original guide plan, 337-minute step limit and
+  359-minute job limit. Actionlint and all 13 focused tests
+  passed after adding the final grouped result.

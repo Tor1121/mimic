@@ -15,6 +15,7 @@ OPTIONS = {
     "iters10": {"GRT_OVERFLOW_ITERS":10},
     "ndr-none": {"CTS_APPLY_NDR":"none"},
     "signal-m1": {"CTS_APPLY_NDR":"none",**FLOOR},
+    "signal-m1-logs": {"CTS_APPLY_NDR":"none",**FLOOR,"DRT_SAVE_DRC_REPORT_ITERS":5},
     "groups8": GROUPS,
 }
 
@@ -26,10 +27,12 @@ def identify(config, *, resolved=False):
         observed.update(layers)
     steps=config.get("meta",{}).get("substituting_steps",{})
     seeded=all(steps.get(k)==v for k,v in SEED.items())
-    if seeded or config.get("PL_SKIP_INITIAL_PLACEMENT") or config.get("DRT_SAVE_DRC_REPORT_ITERS") is not None:
+    if seeded or config.get("PL_SKIP_INITIAL_PLACEMENT"):
         if not seeded:
             raise ValueError("Missing group placement step")
         observed.update({k:config.get(k) for k in GROUPS})
+    elif config.get("DRT_SAVE_DRC_REPORT_ITERS") is not None:
+        observed["DRT_SAVE_DRC_REPORT_ITERS"]=config["DRT_SAVE_DRC_REPORT_ITERS"]
     for name,patch in OPTIONS.items():
         expected = (DEFAULTS | patch) if resolved else patch
         if observed==expected and all(type(observed[k]) is type(v) for k,v in expected.items()):

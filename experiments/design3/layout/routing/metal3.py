@@ -191,6 +191,39 @@ def placement_profiles(root=HERE):
     return series
 
 
+def placed_routes(root=HERE):
+    """Keep different placements outside the table of shared-input clock trials."""
+    reference=json.loads(gzip.decompress((root/"e1-49-ndr-none-metal3.json.gz").read_bytes()))
+    rows=[]
+    for key,name in (("groups8","Connected groups"),("signal-m1","Metal1 available"),
+                     ("init257","257-pin cutoff")):
+        tiles = root/f"e1-49-{key}-metal3.json.gz"
+        if not tiles.exists():
+            continue
+        report = load(root/f"e1-49-{key}-route.json")
+        if key=="init257":
+            require(report["initial_pins"]==257,"Wrong initial solver")
+        else:
+            require(report["placement"]==key,"Wrong start")
+        route = report["global_route"]
+        raw = gzip.decompress((root/f"e1-49-{key}-route.log.gz").read_bytes())
+        require(sha256(raw).hexdigest()==route["evidence"]["openroad-globalrouting.log"],
+                "Different placement route log")
+        rule = "signal-m1" if key=="signal-m1" else "ndr-none"
+        for field,value in grt_read.log_metrics(raw.decode(),rule).items():
+            require(route[field]==value,"Bad route field "+field)
+        placement = load(root/f"e1-49-{key}-cuts.json")["resizertimingpostcts"]
+        require(report["input_sha256"]["odb"]==placement["odb_sha256"],"Different timing repair")
+        data = json.loads(gzip.decompress(tiles.read_bytes()))
+        require(report["output_sha256"]["odb"]==data["odb"] and
+                data["capacity"]==reference["capacity"],"Wrong routing grid")
+        layers = route["layers"]
+        rows.append(dict(id=key, name=name, changed=True, seconds=route["router_seconds"],
+                         m3=layers["Metal3"]["overflow"],total=layers["Total"]["overflow"],
+                         m1=layers["Metal1"]["overflow"],database=data["odb"],**read_map(data)))
+    return rows
+
+
 def render(rows):
     payload=json.dumps(rows,separators=(",",":"),allow_nan=False)
     later=json.dumps(resized(rows),separators=(",",":"),allow_nan=False)
@@ -200,8 +233,10 @@ def render(rows):
         stage["branches"]=branch_stats(stage,load(HERE/f"e1-49-{name}-branches.json"),db)
     profiles=json.dumps(data,separators=(",",":"),allow_nan=False)
     starts=json.dumps(placement_profiles(),separators=(",",":"),allow_nan=False)
-    require("<" not in payload+profiles+later+starts,"Unexpected input")
+    placed=json.dumps(placed_routes(),separators=(",",":"),allow_nan=False)
+    require("<" not in payload+profiles+later+starts+placed,"Unexpected input")
     return ((HERE/"metal3.html.in").read_text().replace("%%DATA%%",payload)
+            .replace("%%PLACED%%",placed)
             .replace("%%STARTS%%",starts)
             .replace("%%CUTS%%",profiles).replace("%%RESIZED%%",later))
 

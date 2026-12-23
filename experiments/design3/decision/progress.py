@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
-"""A dated, single-pilot working sheet. Never select a layout from this file."""
+"""A dated working sheet for the 49% trials. Never select a layout from this file."""
 from argparse import ArgumentParser
 from datetime import date
+import gzip
 from pathlib import Path
 
 from compare import CURRENT, INPUTS, MAIN, TAG, assess, baseline, current_measurements, group, require
 from page import Page, fonts, L, R, H, INK, MUTED, RULE, MINT, ACCENT, BRASS, PALE, CLOUD
-from routing import metal3
+from routing import iterations, metal3
 import clock_local
 
 
@@ -29,8 +30,19 @@ def snapshot(work=None,probe=False):
         timings[name]=row
     if len(timings)==2:
         clock_local.clock_compare.compare(timings["original"],timings["ndr-none"])
+    ordinary=metal3.load(metal3.HERE/"e1-49-hosted-ndr-none.json")
+    default=metal3.load(metal3.HERE/"e1-49-hosted-default.json")
+    logs=(metal3.HERE/"e1-49-hosted-ndr-none-drt.log.gz").read_bytes()
+    completed,=iterations.read(gzip.decompress(logs).decode())
+    stopped=iterations.totals(completed)
+    require(default["last_step"].endswith("-resizertimingpostgrt") and
+            default["version"]==ordinary["version"]==CURRENT and
+            ordinary["exit_code"] is None and stopped["open_iteration"] is not None,
+            "Need the stopped 49% pilots")
+    stopped["global_seconds"]=int(ordinary["completed_router_seconds"])
     return dict(preview=True,reference=TAG,main=MAIN,board=current_measurements(),
                 groups=refs+[dict(name="E1",rows=[],checked=False,eligible=False)],
+                stops=stopped, placements=metal3.placed_routes(),
                 trials=trials,repair=repair,timings=timings,probe=probe)
 
 
@@ -80,6 +92,18 @@ class Progress(Page):
             line([label,str(cap),*first,f'{later["m3"]:,}' if later else "—",stage,*values],
                  MINT if k=="ndr-none" else CLOUD if k=="iters10" else "#ffffff")
         self.bar(L,self.top,R-L,.65,RULE)
+        row=self.doc["stops"]
+        minutes,seconds=divmod(row["global_seconds"],60)
+        self.text(L,self.top+12,
+                  "Hosted pilots   /   Both reached 337 min. Default stopped in global routing. "
+                  f"Ordinary finished all three calls in {minutes} min {seconds} s and left "
+                  f'{row["last"]:,} markers after {row["completed"]} detailed routing iterations.',
+                  9.8,False,MUTED,limit=R-L)
+        other="     ·     ".join(f'{p["name"]}   {p["m3"]:,} / {p["total"]:,}'
+                               for p in self.doc["placements"])
+        self.text(L,self.top+25,"Other local placements   /   First global route, Metal3 / total overflow      "+other,
+                  9.8,True,INK,limit=R-L)
+        self.top+=25
 
     def draw(self,asof):
         self.bar(L,19,37,4,ACCENT)
@@ -92,22 +116,21 @@ class Progress(Page):
         self.top=85
         self.functions()
         self.clocks()
-        self.top+=5
+        self.top+=1
         self.section("Historical layouts   /   LibreLane 3.1.0rc1","Setup (S) and hold (H) in ns     ·     original repair deltas below")
         self.measures()
-        y=self.top+17
+        y=self.top+15
         lines=[
             "A submission requires every check at three starts, at least +0.50 ns setup and +0.15 ns hold. The preferred hold margin is +0.30 ns. Historical results cannot qualify.",
-            "Metal3 and all layers show overflow, in tracks. Router time excludes later calls. First DRT means extracted timing before repairs. A dash means no measurement at this stage.",
-            "Signed skew includes clock uncertainty and reconvergence correction. Use the largest setup skew and smallest hold skew across the three corners. Slack uses the minimum.",
+            "Router time excludes later calls. First DRT uses extracted delays before repairs. Skew uses the largest setup and smallest hold values. A dash means unmeasured.",
             "Slow, typical and fast use 1.08 V at 125 °C, 1.20 V at 25 °C and 1.32 V at -40 °C. Best % is density at minimum congestion. Repair counts include antenna diodes.",
             "The 1,036 comparisons include 300 inferred matches. Unattended means supported programs with no host intervention. E1 differs on two host cases and 23 oversized counts.",
             "IRQ WAIT asserts side-set once on the Pico and in E1. Repeating it can override another machine on a shared pin. The 20 follow-up differences use unsupported counts 6 and 7.",
             "All options start off. A prior host duplicate can take 496 clocks. USB ACK overlaps Ethernet TX for 78 clocks. The count of lost issues on restart and timing on silicon remain open."
         ]
         for j,line in enumerate(lines):
-            self.text(L,y+j*13,line,10,False,MUTED,limit=R-L)
-        require(y+13*(len(lines)-1)<H-34,"Text reaches footer")
+            self.text(L,y+j*12,line,10,False,MUTED,limit=R-L)
+        require(y+12*(len(lines)-1)<H-34,"Text reaches footer")
         self.bar(L,H-31,R-L,.7,RULE)
         src=assess.IDENTITY["variants"]["e1"]["src"]
         self.text(L,H-16,"main "+MAIN[:8]+"     /     candidate-A "+TAG[:8]+"     /     E1 source "+src[:8],9.2,True,MUTED)

@@ -1,0 +1,4 @@
+2026-12-23T12:32:06.1044765Z ##[error]The action 'Build the frozen E1 circuit at 48 MHz with LibreLane 3.1.0.dev4' has timed out after 337 minutes.
+2026-12-23T12:32:06.6333864Z ValueError: Incomplete project-repairrouting
+2026-12-23T12:32:06.7393556Z ##[error]Process completed with exit code 1.
+2026-12-23T12:32:07.0834881Z ##[error]EACCES: permission denied, scandir '/home/runner/work/mimic/mimic/trial/chip/runs/wokwi/47-project-repairrouting/tmpv4v1pm5_'
