@@ -39,7 +39,7 @@
  38 openroad-stamidpnr-1                   done            +   4.3 min
  39 openroad-resizertimingpostcts          done            +   6.1 min
  40 openroad-stamidpnr-2                   done            +   6.6 min
- 41 openroad-globalrouting                 RUNNING/FAILED  +   6.6 min
+ 41 openroad-globalrouting                 done            +  13.4 min
 
 ## Area
 synthesis: 455,569 um^2
@@ -55,8 +55,15 @@ synthesis: 455,569 um^2
  36 openroad-detailedplacement               37443 cells      606,057 um^2
  37 openroad-cts                             38352 cells      633,703 um^2
  39 openroad-resizertimingpostcts            42569 cells      702,565 um^2
+ 41 openroad-globalrouting                   42569 cells      702,565 um^2
 
 ## Global routing
+Metal2          194902        178467           91.57%             2 /  6 / 1072
+Metal3          242921        248035          102.11%            11 /  1 / 22297
+Metal4          190624        115192           60.43%             2 /  5 / 707
+Total           628447        541694           86.20%            15 / 12 / 24076
+[INFO GRT-0022] Global adjustment: 30%
+[INFO GRT-0018] Total wirelength: 5578783 um
 
 ## Metrics
 clock__skew__worst_setup                                     0.741585
@@ -108,28 +115,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2600
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO GRT-0102] Start extra iteration 9/50                                      
-[INFO GRT-0102] Start extra iteration 10/50                                     
-[INFO GRT-0102] Start extra iteration 11/50                                     
-[INFO GRT-0102] Start extra iteration 12/50                                     
-[INFO GRT-0102] Start extra iteration 13/50                                     
-[INFO GRT-0102] Start extra iteration 14/50                                     
-[INFO GRT-0102] Start extra iteration 15/50                                     
-[INFO GRT-0102] Start extra iteration 16/50                                     
-[INFO GRT-0102] Start extra iteration 17/50                                     
-[INFO GRT-0102] Start extra iteration 18/50                                     
-[INFO GRT-0102] Start extra iteration 19/50                                     
-[INFO GRT-0102] Start extra iteration 20/50                                     
-[INFO GRT-0102] Start extra iteration 21/50                                     
-[INFO GRT-0102] Start extra iteration 22/50                                     
-[INFO GRT-0102] Start extra iteration 23/50                                     
-[INFO GRT-0102] Start extra iteration 24/50                                     
-[INFO GRT-0102] Start extra iteration 25/50                                     
-[INFO GRT-0102] Start extra iteration 26/50                                     
-[INFO GRT-0102] Start extra iteration 27/50                                     
-[INFO GRT-0102] Start extra iteration 28/50                                     
-[INFO GRT-0102] Start extra iteration 29/50                                     
-[INFO GRT-0102] Start extra iteration 30/50                                     
-[INFO GRT-0102] Start extra iteration 31/50                                     
-[INFO GRT-0102] Start extra iteration 32/50                                     
-[INFO GRT-0102] Start extra iteration 33/50
+[23:15:02] WARNING  [Checker.LintWarnings] 199 Lint warnings found.  flow.py:701
+[23:15:02] WARNING  [OpenROAD.CheckSDCFiles] 'PNR_SDC_FILE' is not   flow.py:701
+                    defined. Using generic fallback SDC for OpenROAD            
+                    PnR steps.                                                  
+[23:15:02] WARNING  [OpenROAD.CheckSDCFiles] 'SIGNOFF_SDC_FILE' is   flow.py:701
+                    not defined. Using generic fallback SDC for                 
+                    OpenROAD PnR steps.                                         
+[23:15:02] WARNING  [OpenROAD.GeneratePDN] [PSM-0038] Unconnected    flow.py:701
+                    shape on net VPWR at (2.880um, 355.100um) -                 
+                    (1721.280um, 355.540um), layer: Metal1. (and                
+                    1000 similar warnings)                                      
+[23:15:02] WARNING  [OpenROAD.GeneratePDN] [PSM-0039] Unconnected    flow.py:701
+                    instance u_core.u_store.u_sram/VDD! at location             
+                    (121.760um, 291.064um).                                     
+[23:15:02] WARNING  [OpenROAD.GeneratePDN] Grid check for VPWR       flow.py:701
+                    failed: PSM-0069 (and 3 similar warnings)                   
+[23:15:02] WARNING  [OpenROAD.GlobalPlacement] [GPL-0302] Target     flow.py:701
+                    density 0.4000 is too low for the available free            
+                    area.                                                       
+[23:15:02] WARNING  [OpenROAD.GlobalPlacement] [GRT-0281] Net clk    flow.py:701
+                    has a large fanout of 1327 terminals. (and 1                
+                    similar warnings)                                           
+[23:15:02] WARNING  [OpenROAD.GlobalRouting] [GRT-0115] Global       flow.py:701
+                    routing finished with congestion. Check the                 
+                    congestion regions in the DRC Viewer.
