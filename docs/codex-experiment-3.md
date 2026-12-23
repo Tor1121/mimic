@@ -5554,3 +5554,60 @@ The pilot was still building at 02:25.
 * The first 58 complete E1 fault trials each produced a mismatch.
   This is a separate experiment on temporary copies. No new
   layout or circuit revision.
+
+#### 02:39 UTC · Ranked before a live two-chip experiment
+
+1. The 49% dev4 pilot still has priority. It was still building
+   at 02:37. Keep the two follow-up checks and all new layouts
+   contingent on the preceding results.
+2. **Give the judge both packages to run locally.** The earlier
+   interactive circuit uses the core's public register bus.
+   Compile the entire frozen E1 top including the SPI port and
+   reset synchronizer. Instantiate it twice in a single offline
+   page. Start both from reset. Use the recorded SPI *inputs*
+   to enumerate and change programs, then stop the controllers.
+   Only then choose the two reports. Supply those as new network
+   signals. Suppress an ACK on the USB cable and let the chips
+   decide whether to retry and whether to send another frame.
+   The judge can change the bytes, check the cable and compare
+   the USB and network pins. Compare every pin at every edge
+   against the independent C++ runs before relying on a browser
+   result. Cost is a compiler adapter, a pair of clock loops,
+   several million digital clocks per trial and one local file.
+   No hardware, ROM change, service or downloaded executable at
+   run time.
+3. First require a usable running speed on a fresh instance and
+   exact agreement through reset and SPI reads. If startup is slow,
+   keep it visible with progress in a worker. Preserve the existing
+   core and single-port images and all existing tests.
+
+Both 5 ns runs completed and the timing reader recovered 86
+and 85 packets. Both controllers went quiet at the same times as
+their respective zero-delay controls. The additional 85 tests
+passed, including an arrival during local drive. Full pair
+comparison and archive readback are still running.
+
+The C2 simulation with live network and I²C peers completed both
+tests. The first receipt read failed with `FileNotFoundError`
+for `no-host-c2-1/audit.log`. The earlier launch had not run that
+final command and had no separate outer log. Ran the original
+audit on both retained captures and compared each decompressed
+CSV directly. All 48,203 and 46,485 change records match E1 and
+the upstream copies byte for byte. No SPI access occurred after
+cutoff. The seven software tests passed too.
+
+### 02:44 UTC · Cable comparisons and independent readback
+
+Both saved pairs pass [the reader](../experiments/design3/boot/clocks/README.md#what-changes-with-5-ns-in-each-direction).
+Allowing both machines to respond to the change in delay moves
+4,561 rising samples at +93 ppm and 3,111 at −77 ppm. Holding
+the delayed launches fixed would move only 562 and 599. All
+8,859 SPI requests including start clocks are identical to the
+two zero-delay runs. Eleven readbacks differ, all PINS or
+SM2_ADDR. The slower pair sends 86 USB packets, the faster 85.
+Both good frames leave in the exact same host clock intervals
+as with zero delay in each pair. Their trailing checksums agree.
+All 85 clock and cable controls passed. The minimum time left
+to answer a control IN at 5 ns was 1,478 peripheral clocks.
+These digital results say nothing about pad voltages or analogue
+timing margin.

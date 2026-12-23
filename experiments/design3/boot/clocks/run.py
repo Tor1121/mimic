@@ -106,11 +106,13 @@ def relay(pair, folder, choose, offset, phase, lose):
                 gpio6=sha256(rx).hexdigest(), reports=[x.hex() for x in reports])
 
 
-def run(binary, folder, choose, offset, phase, lose):
+def run(binary, folder, choose, offset, phase, lose, delay_ps=0):
     require(__debug__ and -5000 <= offset <= 5000 and 0 <= phase < 2*(HALF+offset),
             "Require assertions and valid clocks")
+    require(0 <= delay_ps <= 30000, "Invalid one-way delay")
     folder.mkdir()
-    with Popen([binary, folder, str(offset), str(phase)], stdin=PIPE, stdout=PIPE, text=True) as proc:
+    cmd = [binary, folder, str(offset), str(phase), str(delay_ps)]
+    with Popen(cmd, stdin=PIPE, stdout=PIPE, text=True) as proc:
         pair = Clocks(proc)
         try:
             record = relay(pair, folder, choose, offset, phase, lose)
@@ -128,7 +130,7 @@ def run(binary, folder, choose, offset, phase, lose):
         (folder/(side+".gz")).write_bytes(compress(raw, compresslevel=6, mtime=0))
     record.update(binary=sha256(binary.read_bytes()).hexdigest(),
                   source=sha256(Path(__file__).with_name("clocks.cpp").read_bytes()).hexdigest(),
-                  accesses=len(pair.commands))
+                  delay_ps=delay_ps, accesses=len(pair.commands))
     (folder/"run.json").write_text(json.dumps(record, indent=2)+"\n")
     print(f"{len(pair.commands)} SPI commands, {pair.now} and {pair.device} clocks")
 
@@ -139,6 +141,7 @@ if __name__ == "__main__":
     p.add_argument("out", type=Path)
     p.add_argument("--offset", type=int, required=True, help="device period deviation, ppm")
     p.add_argument("--phase", type=int, required=True, help="initial delay in millionths of a half-clock")
+    p.add_argument("--delay-ps", type=int, default=0, help="one-way time of flight in picoseconds")
     p.add_argument("--reports", nargs=2, type=bytes.fromhex)
     p.add_argument("--no-loss", action="store_true")
     a = p.parse_args()
@@ -146,4 +149,4 @@ if __name__ == "__main__":
     def choose():
         return a.reports or [bytes.fromhex(input(f"Report {i} in hex: ")) for i in (1, 2)]
 
-    run(a.binary.resolve(), a.out.resolve(), choose, a.offset, a.phase, not a.no_loss)
+    run(a.binary.resolve(), a.out.resolve(), choose, a.offset, a.phase, not a.no_loss, a.delay_ps)

@@ -34,7 +34,7 @@ def summary(data, bounds):
 
 def original_inputs(observed):
     base = json.loads((BASE/"run.json").read_bytes())
-    return (not observed["phase"] and not observed["period_ppm"]
+    return (not observed["phase"] and not observed["period_ppm"] and not observed.get("flight_ticks")
             and bool(observed["missing"]) == base["lost_ack"]
             and [p["report"] for p in observed["send"]] == base["reports"])
 

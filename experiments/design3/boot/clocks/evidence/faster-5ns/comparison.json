@@ -1,0 +1,100 @@
+{
+  "period_ppm": -77,
+  "phase": 1449331,
+  "ack_lost": false,
+  "delay_ps": 5000,
+  "packets": 85,
+  "spi_changes": [
+    {
+      "index": 3876,
+      "start": 1694692,
+      "register": "PINS",
+      "before": 202901000,
+      "after": 202900996
+    },
+    {
+      "index": 4169,
+      "start": 1791304,
+      "register": "PINS",
+      "before": 202900996,
+      "after": 135792136
+    },
+    {
+      "index": 4219,
+      "start": 1807688,
+      "register": "SM2_ADDR",
+      "before": 24,
+      "after": 26
+    },
+    {
+      "index": 4220,
+      "start": 1808024,
+      "register": "PINS",
+      "before": 211420680,
+      "after": 144311816
+    }
+  ],
+  "between_runs": {
+    "host": {
+      "falling": 1634,
+      "rising": 1509,
+      "drive": 836,
+      "enable": 62
+    },
+    "device": {
+      "falling": 1602,
+      "rising": 1602,
+      "drive": 638,
+      "enable": 32
+    }
+  },
+  "fixed_drives": {
+    "host": {
+      "falling": 222,
+      "rising": 179
+    },
+    "device": {
+      "falling": 448,
+      "rising": 420
+    }
+  },
+  "frames": [
+    {
+      "report": "00017f80ff4bd25a",
+      "interval": [
+        1536923,
+        1540011
+      ],
+      "fcs": "812a48d0",
+      "concurrent": [
+        62,
+        62
+      ]
+    },
+    {
+      "report": "ffffffffffffffff",
+      "interval": [
+        1632959,
+        1636047
+      ],
+      "fcs": "9469dbd1",
+      "concurrent": [
+        62,
+        63
+      ]
+    }
+  ],
+  "gap_host_clocks": [
+    12.059249,
+    21.460796
+  ],
+  "control_remaining": [
+    1478,
+    1478
+  ],
+  "input_remaining": 4116,
+  "receipts": [
+    "a56b5c684b78537d533cac1f6967619152fd1a5f2ad3019ea6ff0cf9730c798d",
+    "96d3814fbba672878d6253fcd7452d4634c51c32e33cbc3513340f38d2c378b6"
+  ]
+}

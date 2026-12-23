@@ -18,6 +18,8 @@ from decode import usb  # noqa: E402
 
 U = 1_000_000
 BASE = HERE.parent/"pins/evidence/lost"
+# The three original zero-flight recordings use clocks.cpp at 49951cc.
+FIRST_DRIVER = "d985287b037d8772d541915f44ad354a2b531c13a5ed7825f1b11d97383f59f7"
 
 
 class Side:
@@ -70,7 +72,7 @@ def bus_times(host, device, saved):
     return h, d
 
 
-def wire(groups, side, mask=None):
+def project(groups, side, mask, flight):
     """Project each constant drive interval onto BOTH receiver sample grids.
 
     Edges exactly tied with a transition see the old level. Therefore
@@ -79,15 +81,18 @@ def wire(groups, side, mask=None):
     transition during the other side's packets. Zero denotes an exact tie.
     """
     expect = bytearray([8])*(2*side.n)
-    nearest, transitions, non_j = None, 0, 0
+    nearest, transitions, non_j, last = None, 0, 0, -1
     for on, off, a, b, who in groups:
         levels = who.line[a:b]
         require(set(levels) <= {0, 1, 2}, "Invalid USB level")
         if mask == (on, off):
             continue
+        propagation = 0 if who is side else flight
+        require(on+propagation >= last, "Drive seen during a local transmission")
+        last = off+propagation
         for part in re.finditer(b"\x00+|\x01+|\x02+", levels):
-            start = who.drive(a+part.start())
-            stop = who.drive(a+part.end())
+            start = who.drive(a+part.start())+propagation
+            stop = who.drive(a+part.end())+propagation
             left = (start-side.phase)//side.half+1
             right = (stop-side.phase)//side.half+1
             require(0 <= left < right <= len(expect), "Incomplete wire")
@@ -102,11 +107,24 @@ def wire(groups, side, mask=None):
                     nearest = dict(ticks=margin, clock=side.sampled(start), source=who.name,
                                    transition=start, level=level)
                 transitions += 1
+    return expect, dict(transitions=transitions, non_idle_samples=non_j, nearest=nearest)
+
+
+def wire(groups, side, mask=None, flight=0):
+    expect, result = project(groups, side, mask, flight)
     clear = bytes(i & ~64 for i in range(256)) if side.name == "device" else bytes(range(256))
     require(side.mid.translate(clear) == expect[::2], "Falling-edge input mismatch")
     require(side.rd.translate(clear) == expect[1::2], "Rising-edge input mismatch")
-    require(nearest is not None and transitions > 0, "Missing peer")
-    return dict(transitions=transitions, non_idle_samples=non_j, nearest=nearest)
+    require(result["nearest"] is not None and result["transitions"] > 0, "Missing peer")
+    if flight:
+        # Hold these actual transmission times fixed. This measures only
+        # changed samples, excluding any change in the peer's response.
+        immediate, _ = project(groups, side, mask, 0)
+        result["shifted"] = {
+            label: sum(x != y for x, y in zip(expect[k::2], immediate[k::2], strict=True))
+            for k, label in enumerate(("falling", "rising"))
+        }
+    return result
 
 
 def packet(a, b, who, control):
@@ -138,7 +156,7 @@ def expected(reports, lost):
     return order
 
 
-def decode(groups, host, device, zero, reports, lost):
+def decode(groups, host, device, zero, reports, lost, flight=0):
     begin, stop, a, b, first = groups[0]
     require(first is host and a == zero+2 and first.line[a:b] == bytes([2, 2])+bytes(527999)+bytes([2])*4,
             "USB reset")
@@ -146,6 +164,7 @@ def decode(groups, host, device, zero, reports, lost):
     require(len(groups)-1 == len(script), f"Got {len(groups)-1} packets, expected {len(script)}")
     packets, gaps, ack_times = [], [], []
     last, silence = stop, stop
+    previous = first
     ack = None
     for i, ((on, off, a, b, who), fields) in enumerate(zip(groups[1:], script, strict=True)):
         require(on >= last, "Simultaneous drive")
@@ -153,9 +172,10 @@ def decode(groups, host, device, zero, reports, lost):
         require((p["source"], p["name"], p["value"]) == fields, f"Packet {i} {p}")
         t = who.drive(p["k"])
         gap = t-silence
-        require(gap >= 16*U, f"Short USB gap {i}")
+        propagation = 0 if who is previous else flight
+        require(gap-propagation >= 16*U, f"Short USB gap {i}")
         if who is device or p["name"] == "ACK":
-            require(gap <= 60*U, f"Long USB gap {i}")
+            require(who is not previous and gap+propagation <= 60*U, f"Long USB gap {i}")
             gaps.append(gap)
         if p["name"] == "SOF":
             require(p["k"]-zero == (12+p["value"])*48000+12, "SOF drift")
@@ -167,21 +187,23 @@ def decode(groups, host, device, zero, reports, lost):
         p.update(time=t, end_time=off)
         packets.append(p)
         last, silence = off, off - 8*who.half
+        previous = who
     setup = [i for i, p in enumerate(packets) if p["name"]=="SETUP"]
     require(packets[setup[0]]["time"]-stop >= 2*U*480000 and
             packets[setup[2]]["time"]-packets[setup[1]+5]["end_time"] >= 2*U*96000, "Recovery")
     return packets, gaps, ack_times, ack
 
 
-def service(host, device, hh, dd, run, packets):
+def service(host, device, hh, dd, run, packets, flight=0):
     switch, arm = run["switch"], run["armed"]
-    require(run["host_idle"] == hh[-1][0]+252 and device.fall(switch)>packets[61]["end_time"],
+    require(run["host_idle"] == hh[-1][0]+252 and device.fall(switch)>packets[61]["end_time"]+flight,
             "Switch before configuration")
     require(set(host.ui[run["host_idle"]:]) == {1} and set(device.ui[arm:]) == {1},
             "SPI during data")
     pages = preload(dd, device.sampled(host.fall(hh[0][0])))
     live = [r for r in dd if host.drive(run["host_idle"]) < device.fall(r[0]) < device.fall(switch)]
-    local = [dict(p, k=device.sampled(p["time"])) for p in packets[:62]]
+    local = [dict(p, k=device.sampled(p["time"]+(flight if p["source"]=="host" else 0)))
+             for p in packets[:62]]
     control_reads(live, local)
     margins = verify(local, live, 0)
     old = json.loads(decompress((BASE/"access.json.gz").read_bytes()))
@@ -238,8 +260,12 @@ def inspect(folder):
     run = json.loads((folder/"run.json").read_bytes())
     require(type(run["lost_ack"]) is bool and -5000 <= run["offset"] <= 5000 and
             0 <= run["phase"] < 2*(U+run["offset"]), "Clock settings")
+    delay = run.get("delay_ps", 0)
+    require(type(delay) is int and 0 <= delay <= 30000, "One-way delay")
+    flight = delay*96
+    driver = sha256((HERE/"clocks.cpp").read_bytes()).hexdigest() if "delay_ps" in run else FIRST_DRIVER
     commands = json.loads(decompress((folder/"access.json.gz").read_bytes()))
-    require(len(commands) == run["accesses"] and run["source"] == sha256((HERE/"clocks.cpp").read_bytes()).hexdigest(),
+    require(len(commands) == run["accesses"] and run["source"] == driver,
             "Command count or simulator")
     sides = []
     for name in ("host", "device"):
@@ -252,16 +278,17 @@ def inspect(folder):
     zero = hh[-1][0]+242
     groups = sorted(host.groups()+device.groups(), key=lambda g:g[0])
     lost = run["lost_ack"]
-    packets, gaps, acks, mask = decode(groups, host, device, zero, run["reports"], lost)
-    peer = dict(host=wire(groups, host), device=wire(groups, device, mask))
-    service_times = service(host, device, hh, dd, run, packets)
+    packets, gaps, acks, mask = decode(groups, host, device, zero, run["reports"], lost, flight)
+    peer = dict(host=wire(groups, host, flight=flight), device=wire(groups, device, mask, flight))
+    service_times = service(host, device, hh, dd, run, packets, flight)
     rx = incoming(device, zero, run)
     tx = outgoing(host, zero, acks, lost, run["reports"])
+    cable = dict(flight_ticks=flight, local_gaps=[min(gaps)-flight, max(gaps)+flight]) if flight else {}
     return dict(origin=zero, period_ppm=run["offset"], phase=run["phase"], host=host.n,
                 device=device.n, packets=len(packets), service=service_times,
                 first_input_margin=run["slots"][0]-run["armed"],
                 turnaround_ticks=[min(gaps), max(gaps)], ack=acks, missing=list(mask) if mask else None,
-                receive=rx, send=tx, peer=peer)
+                receive=rx, send=tx, peer=peer, **cable)
 
 
 if __name__ == "__main__":

@@ -35,10 +35,11 @@ different SDA value during this check.
 
 ## With responding devices
 
-The [package result](peers-e1.json) closes that gap for these two
-programs. The peer models saw the live outputs and supplied new
-inputs at the next sample. E1 passed both package tests and all
-seven software checks. The 48,203 Ethernet and 46,485 I²C change
+The [E1 package run](peers-e1.json) and [C2 run](peers-c2.json)
+closed that gap for these two programs. The peer models saw
+the live outputs and supplied new inputs at the next sample.
+Both passed the two package tests and all seven software
+checks. The 48,203 Ethernet and 46,485 I²C change
 records matched the original traces byte for byte after
 decompression. There were 296 store writes while preparing
 Ethernet and 256 for I²C. Neither trace has a later SPI access.
@@ -73,8 +74,12 @@ to `icarus` or `verilator` and use a fresh path for each run.
 ```bash
 SIM=verilator bash additions/no_host.sh e1 "$work/package"
 python3 -B additions/peer_receipt.py e1 "$work/package" | cmp - additions/peers-e1.json
+SIM=icarus bash additions/no_host.sh c2 "$work/fallback"
+python3 -B additions/peer_receipt.py c2 "$work/fallback" | cmp - additions/peers-c2.json
 ```
 
-The last command reopens the two test reports and measured CSVs,
+Each receipt command reopens the two test reports and measured CSVs,
 checks the original staged and peer files, and reads the reference
-traces from Git. It uses the same simulator as the recorded run.
+traces from Git. The commands use the simulator of each recorded run.
+The measured times, SPI cutoffs, number of writes and both data
+hashes agree between the simulators.

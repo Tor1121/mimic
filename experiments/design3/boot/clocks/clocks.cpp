@@ -5,10 +5,12 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <deque>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 using Byte = uint8_t;
 using Time = int64_t;
@@ -68,16 +70,42 @@ struct Side {
     }
 };
 
+// A passive link delays only a peer's drive. A timestamped change
+// applies strictly after its arrival, including when the clocks tie.
+constexpr Byte RELEASED = 0xff;
+struct Direction {
+    const Time flight;
+    Byte sent = RELEASED, arrived = RELEASED;
+    std::deque<std::pair<Time, Byte>> pending;
+
+    Byte resolve(Time launch, Time sample, Byte peer, Byte local) {
+        if (peer != sent) {
+            pending.emplace_back(launch + flight, peer);
+            sent = peer;
+        }
+        while (!pending.empty() && pending.front().first < sample) {
+            arrived = pending.front().second;
+            pending.pop_front();
+        }
+        require(local == RELEASED || arrived == RELEASED, "Delayed bus contention");
+        if (local != RELEASED) return local;
+        return arrived == RELEASED ? 8 : arrived;
+    }
+};
+
 struct Cable {
     VerilatedContext context;
     Side host, device;
+    Direction to_host, to_device;
+    Time previous = -1;
     bool hide = false, dropped = false, pending = false, dropping = false;
     unsigned driven = 0;
     std::ifstream source;
 
-    Cable(Time offset, Time phase, const std::string& out)
+    Cable(Time offset, Time phase, Time flight, const std::string& out)
         : host(context, "host", HALF, 0, out),
-          device(context, "device", HALF + offset, phase, out) {
+          device(context, "device", HALF + offset, phase, out),
+          to_host{flight}, to_device{flight} {
         advance(host, 12);
     }
 
@@ -88,8 +116,9 @@ struct Cable {
         const Byte h = host.chip.uio_oe, d = device.chip.uio_oe;
         require((h == 0 || h == 12 || h == 48 || h == 60) && (d == 0 || d == 12)
                 && !(h & d), "Incorrect direction or bus contention");
-        const Byte line = ((h & 12) ? host.chip.uio_out : d ? device.chip.uio_out : 8) & 12;
-        Byte seen = line;
+        const Byte hd = (h & 12) ? (host.chip.uio_out & 12) : RELEASED;
+        const Byte dd = d ? (device.chip.uio_out & 12) : RELEASED;
+        Byte network = 0;
         if (source.is_open()) {
             // Count drive time in the sender's own clocks, once per cycle.
             if (d) {
@@ -103,13 +132,17 @@ struct Cable {
                 pending = false;
             }
             if (!(h & 12)) dropping = false;
-            if (dropping) seen = 8;
             if (d_tick) {
                 const int v = source.get();
                 require(v == 0 || v == 64, "Missing sliced network input");
-                seen |= v;
+                network = v;
             }
         }
+        // No inputs change between simulator events. The new outputs
+        // visible here were launched at the preceding event.
+        const Byte line = to_host.resolve(previous, t, dd, hd);
+        const Byte seen = to_device.resolve(previous, t, dropping ? RELEASED : hd, dd) | network;
+        previous = t;
         if (h_tick) host.edge(line);
         if (d_tick) device.edge(seen);
     }
@@ -152,10 +185,12 @@ struct Cable {
 };
 
 int main(int argc, char** argv) {
-    if (argc != 4) return 2;
+    if (argc != 5) return 2;
     const Time offset = std::stoll(argv[2]), phase = std::stoll(argv[3]);
     if (offset < -5000 || offset > 5000 || phase < 0 || phase >= 2*(HALF+offset)) return 2;
-    Cable c(offset, phase, argv[1]);
+    const Time ps = std::stoll(argv[4]);
+    if (ps < 0 || ps > 30000) return 2;
+    Cable c(offset, phase, ps*96, argv[1]);
     try {
         c.report("ready");
         unsigned n;

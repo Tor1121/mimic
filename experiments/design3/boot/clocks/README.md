@@ -53,7 +53,9 @@ From this directory with Python 3.11 or later,
 python3 -BS review.py evidence/same
 python3 -BS review.py evidence/slower
 python3 -BS review.py evidence/faster
-python3 -B -m pytest -q check_grid.py
+python3 -BS cable.py slower | cmp - evidence/slower-5ns/comparison.json
+python3 -BS cable.py faster | cmp - evidence/faster-5ns/comparison.json
+python3 -B -m pytest -q check_grid.py check_flight.py check_cable.py
 ```
 
 Each of `host.gz` and `device.gz` expands to six bytes per local
@@ -82,10 +84,38 @@ such delay and one tick below it.
 | [Faster](evidence/faster/margin.json) | 24,286 | 16,976 | 764 | 153 |
 
 A changed sample can still decode to the same packet. These numbers
-give no bound on packet failures or silicon setup and hold. These
-runs model digital levels, zero propagation time and ideal sampling.
-They leave metastability, line voltages, clock jitter on the USB
-pair, other device descriptors and electrical compliance open.
+give no bound on packet failures or silicon setup and hold.
+
+## What changes with 5 ns in each direction?
+
+First rerun both staggered clocks with the new cable model set to
+zero delay. The [slower](evidence/slower/repeat.json) and
+[faster](evidence/faster/repeat.json) repeats reproduce every byte
+of both captures and the serial transactions. Then restart from
+reset with 5 ns between chips. Local drive takes effect immediately.
+Each chip receives the remote transitions 480,000 ticks later.
+An edge exactly at arrival samples the prior value.
+
+| 5 ns each way | USB packets | Turnaround at either end, host clocks | Least control time left, peripheral clocks | Both drivers on, host clocks | Both visible, host clocks |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Slower, first ACK lost](evidence/slower-5ns/comparison.json) | 86 | 12.276–21.397 | 1,670 | 63, 63 | 58, 58 |
+| [Faster, ACK intact](evidence/faster-5ns/comparison.json) | 85 | 12.059–21.461 | 1,478 | 62, 63 | 57, 58 |
+
+Both chips can change when a sample moves. Hold the recorded
+5 ns drive times fixed and remove the transit time. That alone
+changes 239 host and 323 peripheral rising samples in the slower
+pair, and 179 and 420 in the faster pair (`fixed_drives`).
+Compare the two **actual runs** with feedback (`between_runs`).
+Now 2,160 and 2,401 rising samples change in the slower pair,
+1,509 and 1,602 in the faster pair. The SPI controllers issue
+identical commands at identical times. Seven and four readbacks
+change, all snapshots of pins or the third machine's program
+counter. Both pairs preserve the packet sequence, Ethernet start
+and stop clocks, payloads and frame checksums.
+
+The model uses digital levels, constant transit time and ideal
+sampling. These five captures leave metastability, line voltages,
+USB jitter, other device descriptors and electrical compliance open.
 
 ## Repeat from reset
 
@@ -103,7 +133,11 @@ python3 -B run.py "$sim" "$work/slower" --offset 93 --phase 514937 \
     --reports ecfe96a539a46629 ec2375e6a0662f49
 python3 -B run.py "$sim" "$work/faster" --offset -77 --phase 1449331 \
     --no-loss --reports 00017f80ff4bd25a ffffffffffffffff
-for name in same slower faster
+python3 -B run.py "$sim" "$work/slower-5ns" --offset 93 --phase 514937 \
+    --delay-ps 5000 --reports ecfe96a539a46629 ec2375e6a0662f49
+python3 -B run.py "$sim" "$work/faster-5ns" --offset -77 --phase 1449331 \
+    --delay-ps 5000 --no-loss --reports 00017f80ff4bd25a ffffffffffffffff
+for name in same slower faster slower-5ns faster-5ns
 do
     python3 -BS review.py "$work/$name" --save "$work/$name-checked"
     cmp "$work/$name-checked/timing.json" "evidence/$name/timing.json"

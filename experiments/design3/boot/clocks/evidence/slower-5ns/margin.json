@@ -1,0 +1,50 @@
+{
+  "host": {
+    "rising": {
+      "delay_ticks": 28364,
+      "sample": 1887147,
+      "time": 3774294971636,
+      "phase": 1000000,
+      "step": 2000000,
+      "old": 0,
+      "new": 8,
+      "sample_count": 788,
+      "tied_minima": 1
+    },
+    "both": {
+      "delay_ticks": 28364,
+      "sample": 3774295,
+      "time": 3774294971636,
+      "phase": 0,
+      "step": 1000000,
+      "old": 0,
+      "new": 8,
+      "sample_count": 788,
+      "tied_minima": 1
+    }
+  },
+  "device": {
+    "rising": {
+      "delay_ticks": 308,
+      "sample": 1838523,
+      "time": 3677389480000,
+      "phase": 1515030,
+      "step": 2000186,
+      "old": 8,
+      "new": 4,
+      "sample_count": 1663,
+      "tied_minima": 1
+    },
+    "both": {
+      "delay_ticks": 308,
+      "sample": 3677047,
+      "time": 3677389480000,
+      "phase": 514937,
+      "step": 1000093,
+      "old": 8,
+      "new": 4,
+      "sample_count": 1663,
+      "tied_minima": 1
+    }
+  }
+}

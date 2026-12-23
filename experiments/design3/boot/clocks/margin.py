@@ -9,7 +9,7 @@ import re
 from timing import Side, U, require, wire
 
 
-def spans(groups, target, omit):
+def spans(groups, target, omit, flight=0):
     previous = -1
     for on, off, a, b, who in groups:
         require(on>=previous and off>on, "Overlapping senders")
@@ -20,7 +20,7 @@ def spans(groups, target, omit):
         require(data[0]==data[-1]==2, "Missing idle guard")
         for change in re.finditer(b"\x00+|\x01+|\x02+", data):
             if change.start():
-                t = who.drive(a+change.start())
+                t = who.drive(a+change.start()) + flight
                 yield t, data[change.start()-1] << 2, data[change.start()] << 2
 
 
@@ -65,11 +65,13 @@ def margins(folder, result):
     device = Side("device", U+run["offset"], run["phase"], decompress((folder/"device.gz").read_bytes()))
     groups = sorted(host.groups()+device.groups(), key=lambda r:r[0])
     rows = {}
+    flight = run.get("delay_ps", 0)*96
+    require(flight == result.get("flight_ticks", 0), "Different line delay")
     for target in (host, device):
         omit = tuple(result["missing"]) if target is device and result["missing"] else None
-        peer = wire(groups, target, omit)
+        peer = wire(groups, target, omit, flight)
         require(peer==result["peer"][target.name], "Unrelated observation")
-        changes = list(spans(groups, target, omit))
+        changes = list(spans(groups, target, omit, flight))
         require(len(changes)==peer["transitions"], "Different transition count")
         rows[target.name] = dict(rising=evaluate(changes, target, True),
                                  both=evaluate(changes, target, False))
