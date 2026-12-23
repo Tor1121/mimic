@@ -1,0 +1,35 @@
+{
+  "simulator": "95f1b5aeef3f901f44eafab9b30934802464f8adff19c022eaace6d9dd67d2ee",
+  "rejected_controls": {
+    "eth": 3507,
+    "usb": 3238,
+    "both": 3238
+  },
+  "eth": {
+    "jobs": 544,
+    "locations": [
+      544,
+      0
+    ],
+    "clocks": 5077152,
+    "trace_sha256": "40a64a2c3b00d1f705510da1bf9b79e3576cdde670f887c326031048490012cc"
+  },
+  "usb": {
+    "jobs": 528,
+    "locations": [
+      0,
+      528
+    ],
+    "clocks": 4965840,
+    "trace_sha256": "474d2a352fe39abee038aa4a2a622a5dd66344638e087ad15ea282bac88697f7"
+  },
+  "both": {
+    "jobs": 544,
+    "locations": [
+      544,
+      528
+    ],
+    "clocks": 5077152,
+    "trace_sha256": "26e0fff4f1bac6710737f2c8afaa80d4eb8eddd0fe050a00cd4af4c23ad0780d"
+  }
+}

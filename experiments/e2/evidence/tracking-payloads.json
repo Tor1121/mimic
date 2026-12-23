@@ -1,0 +1,16 @@
+{
+  "controls": {
+    "tests": 20,
+    "clocks": 353647,
+    "tsv_sha256": "5fc61508e7b609ac663ca2b02c582d44fd9ea4b30b66b0a8b7ba9d96d32fdb11"
+  },
+  "patterns": {
+    "tests": 180,
+    "clocks": 1692534,
+    "tsv_sha256": "146bec15446a2fe95fb043fb8d360768a488e2f3ccb3289b32bc9e0950cf4470"
+  },
+  "clean_patterns": 144,
+  "faults_blocked": 36,
+  "sent_after_2966": 14,
+  "latest": 3285
+}

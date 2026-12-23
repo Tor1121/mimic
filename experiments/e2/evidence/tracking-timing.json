@@ -1,0 +1,15 @@
+{
+  "tree": "d248679d3b43e09c0f4086afd5371283ab60678c",
+  "machine": "f2b48c8f187b5c9510e3b451a7ed57fd26d12b978412039c808f6adbeb914904",
+  "firmware": "95286c02b05248c34d14e3a8fdbf0776b9b6923b6da7aad10a864c204cbd2ea9",
+  "harness": "d91c6169bb682c8aa8450fb8033bbc7eae4b7e67e9a821fb772b389cf89207c0",
+  "depth": 32,
+  "bmc": "passed",
+  "covered": 24,
+  "covered_late": 6,
+  "first_k_after_raw_j": [
+    12,
+    13,
+    14
+  ]
+}

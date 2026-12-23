@@ -1,0 +1,85 @@
+{
+  "tree": "d248679d3b43e09c0f4086afd5371283ab60678c",
+  "image": "5a7a86e8c49b8c31f094dfc1fd1e529e29429110bfdf78247d05ecf44880a31f",
+  "transfers_before_job": 216,
+  "jobs": {
+    "0-clean": {
+      "transfers": 259,
+      "wire_bytes": 1115,
+      "frame_bytes": 68,
+      "register_trace_sha256": "53057ab10fad7cbd7dc256da7e5d1b9508576feb6d793e24aba4ad94c4b2489a"
+    },
+    "0-eth": {
+      "transfers": 220,
+      "wire_bytes": 920,
+      "frame_bytes": 0,
+      "register_trace_sha256": "5528b19315f8fe39bbde945b9563b3cbecca95d401768875fc5034a717894ed8"
+    },
+    "0-usb": {
+      "transfers": 257,
+      "wire_bytes": 1105,
+      "frame_bytes": 68,
+      "register_trace_sha256": "d6331260a1e67219ee55c502249580b7e0dc6715e00aa6a439b89703c211872b"
+    },
+    "0-both": {
+      "transfers": 220,
+      "wire_bytes": 920,
+      "frame_bytes": 0,
+      "register_trace_sha256": "f858c0fd030cbd72cb6c5f68f1e7a8dc55fc2f366f41c38bcf1692f881655de2"
+    },
+    "-2500-clean": {
+      "transfers": 259,
+      "wire_bytes": 1115,
+      "frame_bytes": 68,
+      "register_trace_sha256": "53057ab10fad7cbd7dc256da7e5d1b9508576feb6d793e24aba4ad94c4b2489a"
+    },
+    "-2500-eth": {
+      "transfers": 220,
+      "wire_bytes": 920,
+      "frame_bytes": 0,
+      "register_trace_sha256": "5528b19315f8fe39bbde945b9563b3cbecca95d401768875fc5034a717894ed8"
+    },
+    "-2500-usb": {
+      "transfers": 257,
+      "wire_bytes": 1105,
+      "frame_bytes": 68,
+      "register_trace_sha256": "d6331260a1e67219ee55c502249580b7e0dc6715e00aa6a439b89703c211872b"
+    },
+    "-2500-both": {
+      "transfers": 220,
+      "wire_bytes": 920,
+      "frame_bytes": 0,
+      "register_trace_sha256": "f858c0fd030cbd72cb6c5f68f1e7a8dc55fc2f366f41c38bcf1692f881655de2"
+    },
+    "2500-clean": {
+      "transfers": 259,
+      "wire_bytes": 1115,
+      "frame_bytes": 68,
+      "register_trace_sha256": "53057ab10fad7cbd7dc256da7e5d1b9508576feb6d793e24aba4ad94c4b2489a"
+    },
+    "2500-eth": {
+      "transfers": 220,
+      "wire_bytes": 920,
+      "frame_bytes": 0,
+      "register_trace_sha256": "5528b19315f8fe39bbde945b9563b3cbecca95d401768875fc5034a717894ed8"
+    },
+    "2500-usb": {
+      "transfers": 257,
+      "wire_bytes": 1105,
+      "frame_bytes": 68,
+      "register_trace_sha256": "d6331260a1e67219ee55c502249580b7e0dc6715e00aa6a439b89703c211872b"
+    },
+    "2500-both": {
+      "transfers": 220,
+      "wire_bytes": 920,
+      "frame_bytes": 0,
+      "register_trace_sha256": "f858c0fd030cbd72cb6c5f68f1e7a8dc55fc2f366f41c38bcf1692f881655de2"
+    }
+  },
+  "uninterrupted_reference": {
+    "first_held": 484,
+    "last_held": 582,
+    "interrupt_after": 529,
+    "page_word": 15
+  }
+}

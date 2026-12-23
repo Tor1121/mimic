@@ -33,7 +33,9 @@ with open(sys.argv[1], "rb") as stream:
     port = Port(stream)
     host = Host(SpiBus(port.exchange))
     e2_command.arm(host, image)
-    assert port.count == 196
+    tracking = sys.argv[3:] == ["tracking"]
+    assert hasattr(image, "strobe") == tracking
+    assert port.count == (216 if tracking else 196)
     frame = e2_command.accepted_frame(host)
     if sys.argv[2] == "clean":
         assert host.tx_level(3) == host.rx_level(2) == 0

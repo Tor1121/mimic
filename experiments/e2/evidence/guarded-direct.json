@@ -1,0 +1,98 @@
+{
+  "tree": "0b2b8e2c5b9c25a9f534456829f6a140b526c000",
+  "patch": "a7865cf14436f80105a07de7e043d637265841d08daf1747ffa7c3ff5b280c88",
+  "words_changed": [
+    [
+      "forward",
+      0,
+      14529,
+      15041
+    ]
+  ],
+  "every-bit": {
+    "simulator_sha256": "95f1b5aeef3f901f44eafab9b30934802464f8adff19c022eaace6d9dd67d2ee",
+    "silent_clocks": 8788,
+    "rejected_controls": {
+      "eth": 3482,
+      "usb": 3210,
+      "both": 3210,
+      "constant_pc": 9305,
+      "constant_crc_bit": 9307
+    },
+    "eth": {
+      "jobs": 544,
+      "clocks": 5063552,
+      "locations": [
+        544,
+        0
+      ],
+      "usb_packet_clocks": {
+        "2356": 544
+      },
+      "sha256": "782194fbf9980cb3fea85a062bee392a42997de45ac9cecb26139960def466d8"
+    },
+    "usb": {
+      "jobs": 528,
+      "clocks": 4952640,
+      "locations": [
+        0,
+        528
+      ],
+      "usb_packet_clocks": {
+        "2352": 22,
+        "2356": 481,
+        "2360": 25
+      },
+      "sha256": "7ac9a831899b6f8e078919d5c50e3a6a23ef314307f8b9b25d17e0b12fc214a8"
+    },
+    "both": {
+      "jobs": 544,
+      "clocks": 5063552,
+      "locations": [
+        544,
+        528
+      ],
+      "usb_packet_clocks": {
+        "2352": 23,
+        "2356": 495,
+        "2360": 26
+      },
+      "sha256": "aeb00d3f9d1147a1551cbc0264593c22656d68deacf3dd00d7f14f92bb426e51"
+    }
+  },
+  "job-offsets": {
+    "simulator_sha256": "95f1b5aeef3f901f44eafab9b30934802464f8adff19c022eaace6d9dd67d2ee",
+    "first": 25,
+    "last": 506,
+    "cases": {
+      "clean": {
+        "jobs": 482,
+        "clocks": 4522124,
+        "ack": true,
+        "uart_bytes": 64,
+        "sha256": "710005bf7ea1f12dc25a00093a128438243e5e17464d5135e64d533c75a25748"
+      },
+      "eth": {
+        "jobs": 482,
+        "clocks": 4486456,
+        "ack": true,
+        "uart_bytes": 0,
+        "sha256": "2ae22cec7632e04de42a323b977d6034fa09f1f57100ec4656ec9125e3d55871"
+      },
+      "usb": {
+        "jobs": 482,
+        "clocks": 4521160,
+        "ack": false,
+        "uart_bytes": 0,
+        "sha256": "9e227629a64377093cf5a32422a7936830064ff7718a87855ce65159b1160090"
+      },
+      "both": {
+        "jobs": 482,
+        "clocks": 4486456,
+        "ack": false,
+        "uart_bytes": 0,
+        "sha256": "7ad9806179c970951d80c04ec32c7c627e0fb3792e6f99d11b915d0dfeba7df4"
+      }
+    }
+  }
+}

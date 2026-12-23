@@ -1,0 +1,22 @@
+{
+  "passed": 6,
+  "cases": [
+    "dual_crc_pins.simultaneous_words",
+    "image_pins.bad_ethernet",
+    "image_pins.bad_usb",
+    "image_pins.command",
+    "image_pins.wrong_length",
+    "reset_pins.busy_reset"
+  ],
+  "duration_ns": 7274854.928,
+  "messages": [
+    "RESET both owners busy, mask=0, auxiliary=0, SM1 primary=0xe3ef",
+    "COMMAND size=68 fault=clean silent=8788 accepted=1 ack=77 uart=2966 sha256=018ee9f03ebd0662af7c7d8d8d7f063d370b1fb341d4f0cdb37c7ac6d0f2f9f2",
+    "COMMAND size=67 fault=clean silent=8750 accepted=0 ack=77 uart=None sha256=ba83d00774151a25de0ff16c37b88cc068126854a82aa9e45b17210243632bc2",
+    "COMMAND size=68 fault=eth silent=8788 accepted=0 ack=77 uart=None sha256=c556956890ab9647de636728dc7e7bd576899aabd5a201fd2100f890faf400a0",
+    "COMMAND size=68 fault=usb silent=8788 accepted=1 ack=0 uart=None sha256=c556956890ab9647de636728dc7e7bd576899aabd5a201fd2100f890faf400a0"
+  ],
+  "netlist": "70d40a13f73d4ee4bb47e3338b01643538b99986b2c2621eff390695920343b1",
+  "xml": "ec4576896e80b77986de8490a150ac901ad2f3d1367243f95f84001aff33b68e",
+  "stage": "postCTS before routing"
+}

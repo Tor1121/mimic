@@ -1,0 +1,242 @@
+diff --git a/sw/examples/e2_command.pio b/sw/examples/e2_command.pio
+index adda58a877de56aef1e8f01757bb96bdb701a05b..8bf8d4a653b219f315393f0154f8983d37ed9635 100644
+--- a/sw/examples/e2_command.pio
++++ b/sw/examples/e2_command.pio
+@@ -42,56 +42,19 @@ grant:
+     irq 3
+ .wrap
+ 
+-; SM1. The two 16-pair windows hold the complete OUT token for 44/1.
+-; Both SE0 symbols and the J at the end must match.
+-.program out_match
+-discard:
+-    wait 1 gpio 26             ; first comparator sees SE0
++; SM1. A half-bit tick follows every change of D-. Data and stuff
++; symbols alike get a strobe. SM2 consumes them with WAIT 1 IRQ 6.
++.program strobe
+ .wrap_target
+-public listen:
+-    mov isr, osr               ; protect second window
+-    .word 0x80a1               ; PULL PEEK with EXTCTRL.TX_PEEK
+-    mov y, osr
+-    mov osr, isr
+-    wait 1 pin 0
+-    set x, 14
+-head:
+-    in pins, 2 [2]
+-    jmp x-- head
+-    in pins, 2
+-    mov x, isr
+-    jmp x!=y discard
+-    set x, 14
+-body:
+-    in pins, 2 [1]
+-    mov y, osr
+-    jmp x-- body
+-    in pins, 2
+-    mov x, isr
+-    jmp x!=y discard
+-public count:
+-    set x, 1                   ; 0..2 extra symbols and two SE0 samples
+-tail:
+-    in pins, 2 [2]
+-    jmp x-- tail
+-    jmp pin check              ; second comparator sees J in the EOP
+-    jmp listen
+-check:
+-public align:
+-    in null, 28                ; align 2..4 pairs and discard old bits
+-    mov x, isr
+-public suffix:
+-    set y, 0                   ; exact extra pairs and both SE0s
+-    jmp x!=y listen
+-    irq wait 0                 ; stop listening until reset
++    irq 6
+ .wrap
+ 
+-; SM2, one DATA0 after SM1 recognizes the entire OUT token.
+-; X=14, Y=SYNC+PID, OSR=526. SE0 on pin 26 and J on pin 30.
++; SM2. Stay on the initial edge through SYNC, DATA0 and the first
++; 32 payload bits. Watch for premature SE0 while SM3 changes page.
+ .program receive
+ .side_set 3 opt
+     wait 1 gpio 16
+-    wait 1 pin 0 [1]
++    wait 1 pin 0
+ head:
+     in pins, 1
+     jmp pin stop
+@@ -102,40 +65,91 @@ head:
+     mov isr, null side 5
+     in pins, 1
+     jmp pin stop
+-    out x, 10 [1]
+-more:
++    out x, 10
++fixed:
++    nop
+     in pins, 1
+     jmp pin stop
+-    jmp x-- more [1]
++    jmp x-- fixed
++    out x, 10
++    irq clear 6
++more:
++    in pins, 1
++    wait 1 irq 6
++    jmp x-- more
++    nop
+     jmp pin low
++stop:
+     jmp stop
+ low:
+     mov osr, pins
+-public crc:
+     out null, 26 side 0
+     out x, 1
+-    jmp pin ended
++    jmp !x stop
++    irq 4
+     jmp stop
+-ended:
+-    jmp !x stop [1]
+-    nop
+-    wait 1 gpio 30
+-    irq 1
++
++; SM3 page 0. Verify the OUT and prepare ACK while SM2 checks DATA0.
++.program out_match
++.side_set 1 opt
++    wait 1 pin 0 side 1
++    set x, 14
++head:
++    in pins, 2 [2]
++    jmp x-- head
++    in pins, 2
++    mov x, isr
++    jmp x!=y stop
++    set x, 14
++body:
++    in pins, 2 [1]
++    mov y, osr
++    jmp x-- body
++    in pins, 2
++    mov x, isr
++    jmp x!=y stop
++    set x, 1
++tail:
++    in pins, 2 [2]
++    jmp x-- tail
++    jmp pin check
+ stop:
+     jmp stop
++check:
++    in null, 28
++    mov x, isr
++    set y, 0
++    jmp x!=y stop
++    irq 0
++    pull block
++    mov isr, osr
++    pull block
++    set y, 1
++    set pins, 6
++    jmp stop
+ 
+-; SM3. Reply immediately to a good USB packet. Commit the buffered
+-; 64 bytes to a 6 Mbaud 8N1 output only after the Ethernet FCS passes.
++; SM3 page 6. Deadline for the length and residue verdict at IRQ4,
++; then the same gated UART. OUT changes direction and carries the ACK.
+ .program forward
+ .side_set 1 opt
+-    wait 1 irq 1 side 1 [2]    ; guard the full-speed reply interval
+-    set pindirs, 3
++    wait 1 gpio 26 [5]
++    jmp pin stop [1]
++    mov x, status
++    jmp !x stop
++    jmp pin good
++stop:
++    jmp stop
++good:
++    set x, 14 [5]
++    out pindirs, 2
+ ack:
+     out pins, 2 [2]
+     jmp x-- ack
+-    set pins, 0 [7]
+-    set pins, 2 [3]
+-    set pindirs, 0
++    mov pins, y [3]
++    out pins, 2 [6]
++    mov osr, isr
++    out pins, 2 [3]
++    out pindirs, 2
+     wait 1 irq 3
+ word:
+     pull block
+diff --git a/sw/mimic/drivers/e2_command.py b/sw/mimic/drivers/e2_command.py
+index 38f8e4e8d04039e74b9d6282258e44c74c5afb85..5abc8014310ba79bd52cdd930877fffe7c9bd147 100644
+--- a/sw/mimic/drivers/e2_command.py
++++ b/sw/mimic/drivers/e2_command.py
+@@ -19,7 +19,8 @@ def arm(host, image):
+     def program(name):
+         return image[name] if isinstance(image, dict) else getattr(image, name)
+ 
+-    eth, match, data, send = [program(n) for n in ("gate68", "out_match", "receive", "forward")]
++    eth, tick, data = [program(n) for n in ("gate68", "strobe", "receive")]
++    match, send = program("out_match"), program("forward")
+     if host.bus.read(R.CTRL) & 15 or host.bus.read(R.CRC_ROUTE) or host.bus.read(R.IRQ):
+         raise ValueError("requires a fresh reset")
+     host.crc_route(4)
+@@ -37,12 +38,9 @@ def arm(host, image):
+     cfg.set_fifo_join("rx").set_host_width(16, rx_top=True).set_status_irq(5)
+     host.sm_init(0, cfg.set_coder().set_crc().set_watchdog(eth.public["end"], 3))
+ 
+-    host.load_program(match, 1)
+-    cfg = SMConfig.for_program(match).set_in_pins(2).set_jmp_pin(30)
+-    host.sm_init(1, cfg.set_in_shift(True, False, 32).set_tx_peek(), initial_pc=match.public["listen"])
+-    host.put(1, 0x6a665a56)  # second half of the serialized OUT token
+-    host.sm_exec(1, isa.encode_pull())
+-    host.put(1, 0x55995999)  # first half, including SYNC
++    host.load_program(tick, 1)
++    cfg = SMConfig.for_program(tick).set_in_pins(2).set_edgesync()
++    host.sm_init(1, cfg.set_clkdiv_int_frac(4))
+ 
+     host.load_program(data, 2)
+     cfg = SMConfig.for_program(data).set_in_pins(2).set_jmp_pin(26)
+@@ -53,18 +51,28 @@ def arm(host, image):
+     host.sm_exec(2, isa.encode_pull())
+     host.sm_exec(2, isa.encode_mov(isa.MOVD_Y, 0, isa.SRC_OSR))
+     host.sm_exec(2, isa.encode_set(isa.SET_X, 14))
+-    host.put(2, 526)
++    host.put(2, 30 | (495 << 10))
+     host.sm_exec(2, isa.encode_pull())
+     host.sm_set_config(2, cfg.set_fifo_join("rx"))
+ 
+-    host.load_program(send, 3)
+-    cfg = SMConfig.for_program(send).set_sideset_pins(8).set_set_pins(2, 2).set_out_pins(2, 2)
++    host.bus.write(R.STORE_PTR, 6 * 32)
++    for word in send.instructions + [0]*(32-len(send.instructions)):
++        host.bus.write(R.STORE_DATA, word)
++    host.load_program(match, 3)
++    cfg = SMConfig.for_program(match).set_sideset_pins(8).set_set_pins(27, 5).set_out_pins(2, 2)
++    cfg.set_in_pins(2).set_jmp_pin(30).set_in_shift(True, False, 32)
+     cfg.set_out_shift(True, False, 32).set_fifo_join("tx").set_tx_link()
++    cfg.set_status_irq(4)
++    cfg.extctrl |= 1 << R.EXTCTRL_PAGES_LSB
+     host.sm_init(3, cfg)
+-    host.sm_set_pins(3, 1 << 3, 3 << 2)  # J before the ACK begins
+-    host.put(3, 0x569a5999)  # ACK, excluding EOP
++    host.sm_set_pins(3, 1 << 3, 3 << 2)
++    host.put(3, 0x55995999)
+     host.sm_exec(3, isa.encode_pull())
+-    host.sm_exec(3, isa.encode_set(isa.SET_X, 15))
++    host.sm_exec(3, isa.encode_mov(isa.MOVD_Y, 0, isa.SRC_OSR))
++    host.put(3, 0x6a665a56)
++    host.sm_exec(3, isa.encode_pull())
++    host.put(3, 2)
++    host.put(3, (0x569a5999 << 2 | 3) & 0xffffffff)
+ 
+     # Allow room for the frame, the two final pushes, and one idle word.
+     host.bus.write(R.STREAM_RX, (1 << 31) | (37 << 16))

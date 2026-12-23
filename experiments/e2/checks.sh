@@ -79,6 +79,7 @@ for name in e1 reply board; do
     )
 done
 python3 -B "$here/routed.py" "$work" rtl | tee "$work/reply-pins.json"
+bash "$here/tracking.sh" "$work"
 python3 -B "$here/sweep.py" "$work" | tee "$work/sweep.json"
 (cd "$work/base/sw" && PYTHONPATH=../verif/replay:.:tests REPLAY_LOG="$work/focused.tsv" \
     python3 -B -m pytest -q -p recorder tests/test_{crc_seed_paths,dual_crc}.py)

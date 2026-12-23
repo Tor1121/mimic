@@ -1,0 +1,145 @@
+{
+  "tree": "d248679d3b43e09c0f4086afd5371283ab60678c",
+  "setup_clocks": 541,
+  "silent_clocks": 8788,
+  "rates_and_phases": [
+    [
+      0,
+      1
+    ],
+    [
+      -2500,
+      23
+    ],
+    [
+      2500,
+      9
+    ]
+  ],
+  "storage": [
+    "flop",
+    "latch"
+  ],
+  "checks": {
+    "0-clean": {
+      "clocks": 9407,
+      "both": 99,
+      "first": 1093,
+      "last": 3205,
+      "ack_clocks": 13.46875,
+      "usb_strobes_predicted": 528,
+      "trace_sha256": "252bfab1577d6d2aa49f71b73f18e8ec18637a9ea4dff64d37157adf2fae1206",
+      "shifts_sha256": "09f0c39e1df8651af7882bb048c4b49df3980f185c31c2c57e04e671b1fa9fd2"
+    },
+    "0-eth": {
+      "clocks": 9333,
+      "both": 99,
+      "first": 1093,
+      "last": 3205,
+      "ack_clocks": 13.46875,
+      "usb_strobes_predicted": 528,
+      "trace_sha256": "694fc69a0b0f4a687917ddc170924b23c3eba260263c8faa702c94d6012e1cc3",
+      "shifts_sha256": "d1cab0fcf8993c1f09a738793c0cef46e6f1f10e92b43549a57e4e0fae3518a6"
+    },
+    "0-usb": {
+      "clocks": 9405,
+      "both": 99,
+      "first": 1093,
+      "last": 3205,
+      "ack_clocks": null,
+      "usb_strobes_predicted": 528,
+      "trace_sha256": "100ff175480d2b0a5d93653ee8cc19e93c3da3ed587761d19bf3c5dfe0758267",
+      "shifts_sha256": "21e0a499b27b637da9efd19dd44f02a49e11eec41a61c96f8edece97a259cfe9"
+    },
+    "0-both": {
+      "clocks": 9333,
+      "both": 99,
+      "first": 1093,
+      "last": 3205,
+      "ack_clocks": null,
+      "usb_strobes_predicted": 528,
+      "trace_sha256": "678f374f9f82ae03b8b3b87b2f18fc9e5fc1b931c6dae2743416c1174de91c15",
+      "shifts_sha256": "eb14a93c3222639a58fd7252d5a0baa567a25cb63888beac63d6ea5985d7b306"
+    },
+    "-2500-clean": {
+      "clocks": 9407,
+      "both": 105,
+      "first": 1098,
+      "last": 3224,
+      "ack_clocks": 13.886513157894736,
+      "usb_strobes_predicted": 528,
+      "trace_sha256": "3cf6469d4ad6938ac9bb9af5c698a876ffe7d39cc4afee68d30de4229615930e",
+      "shifts_sha256": "b836d09860924079df6c16421a2fc30e5b0da0c3decde2453b15ecf90e7c4682"
+    },
+    "-2500-eth": {
+      "clocks": 9333,
+      "both": 113,
+      "first": 1098,
+      "last": 3224,
+      "ack_clocks": 13.886513157894736,
+      "usb_strobes_predicted": 528,
+      "trace_sha256": "b34c17a9085785979f60c08c77a824c210ad21185d1d09a9dd42523f146a9e7f",
+      "shifts_sha256": "b6a3d669172e0be6bba18441a37ee90c59f1406a04c557c56c63f2ab2d3040d0"
+    },
+    "-2500-usb": {
+      "clocks": 9405,
+      "both": 105,
+      "first": 1098,
+      "last": 3224,
+      "ack_clocks": null,
+      "usb_strobes_predicted": 528,
+      "trace_sha256": "857af23c33f778a6890f7cc407117db14718f56eaccb99daf45c420ccc29efcd",
+      "shifts_sha256": "ebff77592ef301137d87d5eeba23c2ab046fe4845b2c590f69cbb5b675a00c16"
+    },
+    "-2500-both": {
+      "clocks": 9333,
+      "both": 113,
+      "first": 1098,
+      "last": 3224,
+      "ack_clocks": null,
+      "usb_strobes_predicted": 528,
+      "trace_sha256": "9759ad7077ce6b3a5fa99bfbd7bb5d37f2e4714a0a60a053fdb75f232367afe0",
+      "shifts_sha256": "f2c77ba0c1c326f6cee18f421cbd60b9e7f4d163f6331666b0d777f1467bf3f8"
+    },
+    "2500-clean": {
+      "clocks": 9407,
+      "both": 116,
+      "first": 1093,
+      "last": 3195,
+      "ack_clocks": 13.084086658354115,
+      "usb_strobes_predicted": 528,
+      "trace_sha256": "7e30e510cb40f0b1c45ee028561feb87e1a1fc193b1e025eb62871b57c8d9382",
+      "shifts_sha256": "359b5adca0478755cf752ed7abd1b57ac29dfe1621d5a3fdac90eddaef882f4c"
+    },
+    "2500-eth": {
+      "clocks": 9333,
+      "both": 114,
+      "first": 1093,
+      "last": 3195,
+      "ack_clocks": 13.084086658354115,
+      "usb_strobes_predicted": 528,
+      "trace_sha256": "aef2762c0c71559522aa1363e5d4a0519a74e788af5a7255c95f1e4e56a50a3c",
+      "shifts_sha256": "065ab6d5ed5ec76a2548a24cf78df396245087c5ae2e2ad1b0e879159e0ac22b"
+    },
+    "2500-usb": {
+      "clocks": 9405,
+      "both": 116,
+      "first": 1093,
+      "last": 3195,
+      "ack_clocks": null,
+      "usb_strobes_predicted": 528,
+      "trace_sha256": "298c9984b0d55c512c8de3813278a50de95c227f9e69bb12aa86a2ccc2d1bc59",
+      "shifts_sha256": "276182bad05ee5546650671c2b5e98d26795c3a78401551864355ed3be96ef07"
+    },
+    "2500-both": {
+      "clocks": 9333,
+      "both": 114,
+      "first": 1093,
+      "last": 3195,
+      "ack_clocks": null,
+      "usb_strobes_predicted": 528,
+      "trace_sha256": "e9fd012d0d7ff796c4329a39f67db449a211a62f1b86ba654a4ef409e3982add",
+      "shifts_sha256": "decc14866b9fe5daa00691eeb0399f4681505ad624b7e3a161602e2e417c7776"
+    }
+  }
+}

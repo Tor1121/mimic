@@ -5,7 +5,7 @@ set -euo pipefail
 here=$(realpath "$(dirname "$0")")
 lab="$here/../design3"
 work=$(realpath "${1:?layout}")
-suite=${2:?logic, gate, commands, or reply}
+suite=${2:?logic, gate, commands, reply, or tracking}
 export PDK=ihp-sg13cmos5l PYTHONDONTWRITEBYTECODE=1 FST=-none
 : "${PDK_ROOT:?}"
 meta=$work/evidence
@@ -16,7 +16,7 @@ case "$suite" in
     logic|gate)
         bash "$lab/layout/post.sh" "$work" "$suite" "$out"
         ;;
-    commands|reply)
+    commands|reply|tracking)
         # A clean checkout with the staged command driver. The test Makefile
         # takes the gate netlist from the reviewed layout, with no re-synthesis.
         firmware=command
@@ -24,6 +24,9 @@ case "$suite" in
         if [[ $suite == reply ]]; then
             firmware=board
             modules=reply_pins
+        elif [[ $suite == tracking ]]; then
+            firmware=tracking
+            modules=tracking_pins
         fi
         cmd=$work/$firmware-chip
         mkdir "$out" "$cmd"
@@ -32,7 +35,7 @@ from pathlib import Path
 import json, hashlib, sys
 root = Path(sys.argv[1])
 tree = json.loads((root / "identity.json").read_text())["layers"][0][2]
-for recipe in ("command", "reply", "board"):
+for recipe in ("command", "reply", "board", "tracking"):
     firmware = json.loads((root / (recipe+".json")).read_text())
     if firmware["parent"] != tree:
         sys.exit("Changed firmware input")

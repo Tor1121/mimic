@@ -1,0 +1,25 @@
+{
+  "ppm": [
+    -2500,
+    2500
+  ],
+  "prefix_cases": 6741,
+  "loop_cases": 548,
+  "strobe_spacing": [
+    3,
+    4,
+    5
+  ],
+  "final_wait": [
+    0,
+    1,
+    2
+  ],
+  "assumptions": [
+    "constant sender rate",
+    "correct NRZI stuffing",
+    "uniform sampling",
+    "two input flops",
+    "no contention"
+  ]
+}

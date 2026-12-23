@@ -4,7 +4,8 @@ See the [dated notebook](../../docs/e2.md) for the scope of each result.
 Use a complete checkout. Keep work directories outside the checkout.
 The two base patches preserve their original bytes, including blank diff
 context lines. The optional software layers preserve the first command
-image, its two-clock reply correction and the board readback routine.
+image, its two-clock reply correction, the board readback routine
+and an image that tracks the sender clock.
 The older design3 variant called e2 is unrelated.
 
 ## Digital
@@ -120,12 +121,12 @@ and the original split-fixture order have different expected results.
 
 ## Running the one-shot job
 
-Stage the example outside the branch. `--board` applies the three
-software layers in order. Generate the four programs for the board
+Stage the example outside the branch. `--tracking` applies all four
+software layers in order. Generate the five programs for the board
 interpreter from the same source used in the RTL tests.
 
 ```sh
-python3 -B "$lab/stage.py" --board "$work/board"
+python3 -B "$lab/stage.py" --tracking "$work/board"
 (cd "$work/board/sw" && python3 -B -m mimic.asm examples/e2_command.pio -f py) >"$work/image.py"
 ```
 
@@ -149,7 +150,9 @@ e2_command.arm(host, image)
 Wait at least 24 chip clocks. Send one 68-byte Ethernet frame including
 FCS on pin 6 and a full-speed OUT to address 44 endpoint 1 followed
 by a 64-byte DATA0 on pins 2/3. Leave SPI idle for the whole exchange.
-See `check_reply.py` for exact tested sizes and relative start clocks.
+See `check_tracking.py` and `check_track_offsets.py` for tested sizes
+and relative start clocks. The fifth program occupies scratch page 6
+(words 192–223). SM3 loads it automatically after checking the token.
 After both checks pass, output 8 transmits the USB bytes at 6 Mbaud,
 8N1. A gap after every four bytes is expected. Only after the transfer,
 `e2_command.accepted_frame(host)` reads back an accepted Ethernet
@@ -157,8 +160,10 @@ frame once. The USB ACK alone does not signal serial release. The design
 uses a single packet, no authentication and no retry. Reset before
 another job. It does not implement enumeration or a full USB stack.
 
-Use closely matched clocks for this experiment. A four-times sample
-clock can lose clean packets as phase drifts. See the
+The [tracking sweep](evidence/tracking-clocks.json) covers 15 constant
+sender rates through ±2,500 ppm at 16 starting phases. The test uses
+ideal digital samples. Jitter and metastability are outside the model.
+For the earlier firmware, use closely matched clocks. See its
 [measured window](evidence/turnaround.json). The archived `--command`
 image starts some replies too early. `--reply` corrects that timing
 and retains the simulator's store interface. `--board` has the same
@@ -170,7 +175,11 @@ interpreter test uses a recorded SPI peer. No board hardware is needed.
 Use the pinned support checkout and the unmodified dev4 kit specified
 in [the layout notes](../design3/layout/README.md). The build stages
 the edge guide patch and calls the existing adapter on the build copy.
-The density parameter changes only the initial placement target.
+The density parameter changes only the initial placement target. New
+builds use `CTS_APPLY_NDR="none"` with the default 50 overflow iterations.
+The only alternate mode, `half5` as the fourth argument, is for a timing
+regression. It keeps the default half-spacing rule and changes just
+`GRT_OVERFLOW_ITERS` to 5. Compare overflow only with the same settings.
 
 ```sh
 bash "$lab/build.sh" "$work/pilot" "$support" 50
@@ -249,16 +258,17 @@ python3 -B "$lab/bundle.py" "$work/pilot.zip" --sha256 "$hash"
 Packaging a single route does not qualify a three-density set. The ZIP
 is a local build record. It does not initiate submission or external checks.
 
-For supplemental checks on the reviewed nets, stage the board tree
+For supplemental checks on the reviewed nets, stage the tracking tree
 once and use the same PDK_ROOT and HDL tool paths as in the digital run.
 The logic suite compares both fills and requires a changed gate to fail.
 The gate suite verifies 64 original cases. The commands suite checks two
 simultaneous words, a busy reset and four cold-loaded command jobs.
 The reply suite measures the first K at the output with the board driver.
+The tracking suite exercises the rate extremes and reset during a swap.
 Each suite checks the routed netlist digest and rereads its own outputs.
 
 ```sh
-for suite in logic gate commands reply; do
+for suite in logic gate commands reply tracking; do
     bash "$lab/routed.sh" "$work/pilot" "$suite"
 done
 ```

@@ -13,6 +13,15 @@ import pins
 CASES = sorted(["dual_crc_pins.simultaneous_words", "reset_pins.busy_reset", "image_pins.command",
                 "image_pins.wrong_length", "image_pins.bad_ethernet", "image_pins.bad_usb"])
 REPLY_CASES = sorted("reply_pins." + k for k in ["early_control", "guarded", "independent_ack", "no_ack"])
+TRACK_CASES = sorted("tracking_pins." + k for k in
+                     ["slow_peer", "fast_peer", "damaged_frame", "damaged_command", "interrupted"])
+TRACK_MESSAGES = [
+    "TRACK ppm=-2500 fault=clean gap_ps=289312 serial=64",
+    "TRACK ppm=2500 fault=clean gap_ps=272594 serial=64",
+    "TRACK ppm=-2500 fault=eth gap_ps=289312 serial=0",
+    "TRACK ppm=2500 fault=usb gap_ps=None serial=0",
+    "TRACK reset at 529, idle CRCs, page and stream",
+]
 REPLIES = [
     "REPLY delay=0 phase=23 ppm=-750 fault=clean eop_ps=55991043 gap_ps=146170 serial=64",
     "REPLY delay=2 phase=23 ppm=-750 fault=clean eop_ps=55991043 gap_ps=187838 serial=64",
@@ -22,11 +31,13 @@ REPLIES = [
 
 
 def messages_in(log, suite):
-    labels = ("COMMAND size=", "RESET both") if suite == "commands" else ("REPLY delay=",)
+    labels = {"commands": ("COMMAND size=", "RESET both"), "reply": ("REPLY delay=",),
+              "tracking": ("TRACK ",)}[suite]
     messages = [s.split("cocotb.tb", 1)[1].strip() for s in log.read_text().splitlines()
                 if "cocotb.tb " in s and any(tag in s for tag in labels)]
-    require(len(messages) == (5 if suite == "commands" else 4), "Missing job or reset trace")
-    if suite == "reply":
+    if suite == "tracking":
+        require(messages == TRACK_MESSAGES, "Changed tracking trace")
+    elif suite == "reply":
         messages = [m.replace(".0 serial=", " serial=") for m in messages]
         require(messages == REPLIES, "Wrong K edge, response or serial release")
     else:
@@ -47,6 +58,13 @@ def compare_pins(work):
     return checks
 
 
+def tracking_pins(work):
+    run = pins.receipt(work/"tracking/test/tracking.xml", TRACK_CASES)
+    require(run["duration_ns"] > 0, "No simulated time")
+    run["messages"] = messages_in(work/"tracking-pins.log", "tracking")
+    return run
+
+
 def check(work, suite):
     record = views(work)
     meta = work / "evidence"
@@ -56,12 +74,13 @@ def check(work, suite):
     folder = meta / suite
     require((folder / "finished").read_text().strip() == suite, "Incomplete suite")
     result = dict(netlist=nl, suite=suite)
-    if suite in ("commands", "reply"):
-        tree = "command-chip" if suite == "commands" else "board-chip"
+    if suite in ("commands", "reply", "tracking"):
+        tree = {"commands": "command-chip", "reply": "board-chip", "tracking": "tracking-chip"}[suite]
         require((folder / "netlist.sha256").read_text().split() == [nl, "gate_level_netlist.v"],
                 "Wrong netlist")
         require(digest(work / tree / "test/gate_level_netlist.v") == nl, "Changed gates")
-        run = pins.receipt(folder / "tests.xml", CASES if suite == "commands" else REPLY_CASES)
+        run = pins.receipt(folder / "tests.xml",
+                           {"commands": CASES, "reply": REPLY_CASES, "tracking": TRACK_CASES}[suite])
         require(run["duration_ns"] > 0, "Empty gate test")
         messages = messages_in(folder / "gates.log", suite)
         result.update(run, messages=messages, xml=digest(folder / "tests.xml"))
@@ -102,7 +121,8 @@ def check(work, suite):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("work", type=Path)
-    parser.add_argument("suite", choices=["gate", "logic", "commands", "reply", "rtl"])
+    parser.add_argument("suite", choices=["gate", "logic", "commands", "reply", "tracking", "rtl", "tracking-rtl"])
     a = parser.parse_args()
-    result = compare_pins(a.work.resolve()) if a.suite == "rtl" else check(a.work.resolve(), a.suite)
+    rtl = {"rtl": compare_pins, "tracking-rtl": tracking_pins}
+    result = rtl[a.suite](a.work.resolve()) if a.suite in rtl else check(a.work.resolve(), a.suite)
     print(json.dumps(result, indent=2))
