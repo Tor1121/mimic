@@ -1,5 +1,7 @@
 # CAN: a node on three state machines
 
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** Examples assume reset settings unless stated otherwise. Earlier build and board results belong to their recorded revisions. [E1 physical record](adopting-e1.md#physical-record).
+
 It needs one setting of the line coder, `CODER_CTRL.LEVELS`, which went
 into the chip on December 6, 2026, after the trial builds at the end of
 this page. Everything else is programs.

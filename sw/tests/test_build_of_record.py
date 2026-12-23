@@ -22,7 +22,7 @@ def test_the_front_pages_name_one_build():
                  "docs/info.md", "docs/verification.md", "docs/architecture.md",
                  "docs/check-it-yourself.md"):
         page = " ".join(read(path).split())
-        assert reference in page and "`main`'s build of this source" in page, path
+        assert reference in page and "the archived build of `main`" in page.lower() and "E1 rehearsal" in page, path
         assert "exp/codex-design" not in page, path
         if path in ("README.md", "STATUS.md", "docs/start-here.md", "docs/tour.md"):
             assert set(re.findall(r"[Rr]un (\d{11})", page)) == {BUILD_RUN}, path

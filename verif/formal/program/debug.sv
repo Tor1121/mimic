@@ -9,7 +9,8 @@ module pair(input [`OBSERVATIONS-1:0] observations);
     wire [127:0] xs, ys, isrs, osrs, configs;
     wire [23:0] ins, outs;
     wire [19:0] delays, pcs;
-    wire [3:0] forced, phase, pending;
+    wire [3:0] forced, phase, pending, blocked;
+    wire [7:0] compat;
     edge_core dut(.*);
     always @* begin
         if (h_addr == 2)
@@ -22,7 +23,7 @@ module pair(input [`OBSERVATIONS-1:0] observations);
         localparam integer BASE = 32 + 16*g;
         always @* begin
             if (h_addr == BASE+1)
-                assert (bus_rdata == {forced[g], configs[g*32 +: 31]});
+                assert (bus_rdata == {forced[g] | (compat[6] & blocked[g]), configs[g*32 +: 31]});
             if (h_addr == BASE+3) assert (bus_rdata == pcs[g*5 +: 5]);
             if (h_addr == BASE+9) assert (bus_rdata == xs[g*32 +: 32]);
             if (h_addr == BASE+10) assert (bus_rdata == ys[g*32 +: 32]);

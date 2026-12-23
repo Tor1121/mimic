@@ -1,5 +1,7 @@
 # What runs together?
 
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** PIO_COMPAT affects all four machines. Check timing and virtual inputs across the whole workload before turning any bit on. Earlier build and board results belong to their recorded revisions. [E1 physical record](adopting-e1.md#physical-record).
+
 **UART, SPI, DMX512 and PS/2 ran together. A standard CAN node
 leaves one machine free. The shipped USB device and Ethernet drivers each take all four.
 A separate full-size Ethernet send test uses just one.**

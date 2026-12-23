@@ -1,5 +1,7 @@
 # Held-out round 4B · five more wire protocols
 
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** Examples assume reset settings unless stated otherwise.
+
 **Registration only.** Draw four of five from DSView. The candidates
 span a programming port, a processor service bus, a serial peripheral
 bus, RF front-end control and pulse-coded radio control. Each has a

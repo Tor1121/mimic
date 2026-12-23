@@ -1,5 +1,7 @@
 # Faults planted in eleven protocol programs
 
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** With measured mode on, a watchdog redirect can leave up to 31 delay ticks before recovery executes.
+
 [Layer 8 of verification](verification.md#8-faults-planted-in-the-verilog-verifmutation)
 asks whether a test would notice if the chip were wrong. Here the change
 is to one instruction of one program in a scratch copy. [Generator

@@ -1,5 +1,7 @@
 # The documents, and which one to open
 
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** Start here for the register changes, verification results, board plan and rollback. Earlier build and board results belong to their recorded revisions. [E1 physical record](adopting-e1.md#physical-record).
+
 Every page in this folder, by what you want to know. The project's front
 page is [../README.md](../README.md); where the project stands today is in
 [../STATUS.md](../STATUS.md).

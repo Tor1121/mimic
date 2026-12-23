@@ -1,5 +1,7 @@
 # The held-out round, a second time
 
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** Examples assume reset settings unless stated otherwise. Earlier build and board results belong to their recorded revisions. [E1 physical record](adopting-e1.md#physical-record).
+
 **In one sentence:** the test of December 10, in which eight protocols
 nobody here chose were given to sessions that had never seen the chip, is
 run once more on the chip as it is now, with eight new protocols drawn by

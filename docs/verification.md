@@ -1,5 +1,7 @@
 # Verification
 
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** Use the adoption record for fresh counts. The earlier campaigns below used different sources. Earlier build and board results belong to their recorded revisions. [E1 physical record](adopting-e1.md#physical-record).
+
 *New here? [start-here.md](start-here.md) explains the ideas first, and the [glossary](glossary.md) defines the terms.*
 
 > **In short.** A chip cannot be patched after it is made, so the question
@@ -39,7 +41,7 @@ Three words used throughout:
 | 4. Lockstep, RTL vs model | Do core states agree on each tested clock? [Job](https://github.com/Tor1121/mimic/actions/runs/50136308744/job/154651534197) | Random comparison at the register bus | Both storage modes use 20 seeds of 5,000 cycles in CI and 20 seeds of 4,000 cycles locally by default. The optional long run uses 40 seeds of 5,000 cycles. Protocol replay compares external signals separately |
 | 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 58 tests (27 + 15 `test_store_chip.py` + 4 `filter_frames.py` + 12 `test_experiment.py`) passed on RTL and the routed netlist. The December 14 local gate rerun covered 38 |
 | 6. Formal properties | Do the stated properties hold for all inputs allowed by each proof? | Yes: a solver, not a test | [Proof job for ten blocks](https://github.com/Tor1121/mimic/actions/runs/50136308744/job/154651534896) including the FIFO pair, the write sequencer, the SPI block, the stall watchdog, the reset synchroniser, the store's engine, the configuration latches, the CRC unit, the Manchester receiver and a machine's control |
-| 7. Latch enables in the netlist | Can a latch enable glitch, or its data move, after synthesis and place-and-route have had their way? | Yes: a script that reads the gate-level netlist, not the RTL | 2,931 latches pass on the netlist of the current build and of run 49671923461; three planted faults caught; runs on the final netlist in the `gds` workflow |
+| 7. Latch enables in the netlist | Can a latch enable glitch, or its data move, after synthesis and place-and-route have had their way? | Yes: a script that reads the gate-level netlist, not the RTL | 2,931 latches pass on the netlist of the December baseline and of run 49671923461; three planted faults caught; runs on the final netlist in the `gds` workflow |
 | 8. Faults planted in the Verilog | Would the checks notice a fault? | A tool picks each small change to the circuit | New pin tests catch wrong page selections and missing stuffing bits that the earlier checks missed. [Results](../verif/mutation/unnoticed/results.md) |
 | 9. The routed netlist against the Verilog | Does the routed netlist compute the same next state and outputs as the RTL? | Yes: ABC's equivalence checker, on the library's own description of each cell | Equivalent for every input and every state: 19,265 outputs over 5,572 inputs; all 2,931 latches and all 2,559 registers accounted for; a netlist with one gate changed fails |
 
@@ -463,7 +465,7 @@ ties those two together).
 > **In short.** Layer 4 checks the core from the inside. These 58 tests
 > use nothing but the chip's pins, the way a board will: programs go in
 > over SPI and the protocol comes out of the pads. All 58 passed on
-> RTL and the routed netlist from `main`'s build of this source on
+> RTL and the routed netlist from the archived build of `main` on
 > December 17 (`gds` run 50136308829, commit `e8f5b9d`).
 
 `make gl` synthesizes local gates. The [December 14 rerun](../flow/reports/gates-after-host-fix-2026-12-14.md)

@@ -1,5 +1,7 @@
 # Sample testbench for a Tiny Tapeout project
 
+> **[E1 rehearsal](../docs/adopting-e1.md) · Do not merge.** Examples assume reset settings unless stated otherwise.
+
 This is a sample testbench for a Tiny Tapeout project. It uses [cocotb](https://docs.cocotb.org/en/stable/) to drive the DUT and check the outputs.
 See below to get started or for more information, check the [website](https://tinytapeout.com/hdl/testing/).
 

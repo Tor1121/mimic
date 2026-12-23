@@ -1,6 +1,8 @@
 # Status
 
-Last updated: 2026-12-20.
+> **[E1 rehearsal](docs/adopting-e1.md) · Do not merge.** The adoption decision is open. A complete passing build of this source and explicit owner approval are both required before merge. Earlier build and board results belong to their recorded revisions. [E1 physical record](docs/adopting-e1.md#physical-record).
+
+The table below records the pre-E1 baseline. See the [rehearsal results](docs/adopting-e1.md) for this branch.
 
 Where the project stands today, what is next, and what is known to be
 missing. [The log](docs/verification-log.md) records selected checks. The reasons for the
@@ -8,14 +10,14 @@ design are in [docs/architecture.md](docs/architecture.md).
 
 ## Where it stands
 
-For the frozen chip, see [the memory waiver](docs/memory-waiver.md),
+For the December baseline, see [the memory waiver](docs/memory-waiver.md),
 [timing at each corner](docs/timing-margins.md) and
 [what runs together](docs/running-together.md).
 
 | Area | State |
 | --- | --- |
 | The design | Four state machines with the Raspberry Pi Pico's PIO instruction set, a 32-instruction program memory each, and what a chip with no processor beside it needs: FIFO links between machines, a stall watchdog, a CRC unit, a line coder (NRZI, two kinds of bit stuffing, Manchester), a Manchester receiver for Ethernet, a clock divider that follows the line's edges, loopback and readable state for testing. Beside the machines, since December 10, a memory of 1,024 words ("the store", a macro from the process's library): it holds further 32-instruction pages that a machine can swap in by itself, and streams of data that the chip feeds to a machine's queue or collects from one ([docs/store-study.md](docs/store-study.md)). An SPI port is the only way in |
-| Can it be made? | `main`'s build of this source passed on December 17 (`gds` run 50136308829, commit `e8f5b9d`). The build used LibreLane 3.1.0rc1 and Yosys 0.71. Verilog replay also passed on that commit. No LVS or antenna error, none of the router's design rules broken; Tiny Tapeout's precheck, which runs the process's own design-rule check, passes; the whole-chip tests pass on the routed circuit. **Magic still checks the whole layout.** Its errors alone no longer stop the flow. The [replacement check](docs/memory-waiver.md) found all 115,239 boxes inside the foundry memory and none naming the power stripe layer. **Since December 14 the chip is placed, routed and written out with the foundry's outline file of the memory block as it comes.** That file calls sixteen gaps in the block's supply columns occupied, where its layout has no metal, and three of the flow's checks stop on them. For those three checks only, a step of the build makes a temporary copy with the sixteen rectangles cut out, and refuses if the layout has metal in any of them; the checks keep their settings ([docs/store-study.md](docs/store-study.md), "The foundry's outline throughout the build"). Before, the whole build read such a copy |
+| Can it be made? | The archived build of `main` passed on December 17 (`gds` run 50136308829, commit `e8f5b9d`). The build used LibreLane 3.1.0rc1 and Yosys 0.71. Verilog replay also passed on that commit. No LVS or antenna error, none of the router's design rules broken; Tiny Tapeout's precheck, which runs the process's own design-rule check, passes; the whole-chip tests pass on the routed circuit. **Magic still checks the whole layout.** Its errors alone no longer stop the flow. The [replacement check](docs/memory-waiver.md) found all 115,239 boxes inside the foundry memory and none naming the power stripe layer. **Since December 14 the chip is placed, routed and written out with the foundry's outline file of the memory block as it comes.** That file calls sixteen gaps in the block's supply columns occupied, where its layout has no metal, and three of the flow's checks stop on them. For those three checks only, a step of the build makes a temporary copy with the sixteen rectangles cut out, and refuses if the layout has metal in any of them; the checks keep their settings ([docs/store-study.md](docs/store-study.md), "The foundry's outline throughout the build"). Before, the whole build read such a copy |
 | Clock | The 48 MHz build (20.833333 ns period) passes all three corners. The smallest setup margin is 0.833579 ns at 1.08 V and 125 °C. The smallest hold margin is 177.135 ps at 1.32 V and −40 °C. [The reports](docs/timing-margins.md) include 0.25 ns of clock uncertainty. We chose 48 MHz because our [full-speed USB implementation](sw/tests/test_usb_full_speed.py) uses four clock cycles per bit at 12 Mbit/s. The competition sets no clock target. |
 | Size | 602,818 µm² of cells occupy 49.90% of the core (49.20% of the die). Memory takes another 79,673.7 µm² (6.59% of the core). [area report](https://github.com/Tor1121/mimic/actions/runs/50190708259/job/154787012471). 2.993470 m of wire |
 | Violations | Setup / hold 0 / 0, slew / capacitance / fanout 0 / 0 / 0, routing / antenna / LVS 0 / 0 / 0 |
@@ -250,8 +252,8 @@ Hardware:
 The [review of program limits](docs/program-limits.md) separates the limits
 of the loaded programs from those of the hardware.
 
-- `OUT_STICKY` and `INLINE_OUT_EN`, two rarely used PIO settings, are not
-  implemented.
+- `OUT_STICKY` and `INLINE_OUT_EN`, two rarely used PIO settings, are available
+  with PIO_COMPAT bit 0.
 - One hardware CRC at a time. Ethernet ping leaves it with the receiver
   while the host composes the reply and computes its frame check sequence (FCS).
 - **I2C depends on the loaded program.** At 48 MHz the
@@ -268,7 +270,7 @@ of the loaded programs from those of the hardware.
 - The shipped USB device takes all four machines. The standard 11-bit
   CAN node takes three. [Concurrent tests and smaller trials](docs/running-together.md)
   show what can share the chip and which features the trials left out.
-- **Ethernet reception needs a 40 MHz board clock.** The [ping driver](sw/board/eth_ping.py)
+- **The original Ethernet demo uses a 40 MHz board clock.** E1 also has fixed and tracking windows at 48 MHz. **Retest both.** The [ping driver](sw/board/eth_ping.py)
   can receive one frame into the store (1,518 bytes including FCS) while
   replying (100 bytes before FCS). New frames pass by until the host reads
   and rearms. [Model and Verilog results](flow/reports/ping-second-reply-2026-12-17.md)

@@ -1,5 +1,7 @@
 # Working notes: a low-speed USB device on Mimic
 
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** Examples assume reset settings unless stated otherwise. Earlier build and board results belong to their recorded revisions. [E1 physical record](adopting-e1.md#physical-record).
+
 > **Read this first.** This page is a lab notebook, not an explanation:
 > notes kept while the USB device was being worked out, most recent first
 > after the summary, with the versions that failed left in. For the

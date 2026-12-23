@@ -1,5 +1,7 @@
 # Mimic is a chip that learns protocols after it is made
 
+> **[E1 rehearsal](docs/adopting-e1.md) · Do not merge.** Existing programs start with the original behavior. E1 adds a second pad comparison, 48 MHz receive windows, rotating page grants and selectable PIO behavior. Earlier build and board results belong to their recorded revisions. [E1 physical record](docs/adopting-e1.md#physical-record).
+
 Four tiny processors set pins, read pins and count time. A protocol is
 a short program you load over a serial link. The controller on that link is
 the **host**. The **USB host** is the computer on the USB wires.
@@ -65,9 +67,9 @@ and watch the pins without installing anything.
 | Unchanged PIO programs | [56 run unchanged](docs/tour.md#do-existing-pio-programs-run-unchanged), all 34 official examples and 22 others. Some of the 22 have only an instruction comparison |
 | At once | [Four protocols at once](sw/tests/test_together.py), or four machines sharing one protocol |
 | Memory | 1,024 words. A program can continue on the next 32-instruction page by itself. One machine can send a full-size Ethernet frame |
-| Clock | 48 MHz in the worst case, with 0.833579 ns to spare. We chose 48 MHz because our [full-speed USB implementation](sw/tests/test_usb_full_speed.py) uses four clock cycles per bit at 12 Mbit/s. The competition sets no clock target. |
-| [Protocol emulator ASIC entry](https://blog.janestreet.com/protocol-emulator-asic-competition/) | Designed for [130 nm manufacture](https://tinytapeout.com). 602,818 µm² of cells occupy 49.90% of the core (49.20% of the die). Memory takes another 79,673.7 µm² (6.59% of the core). [area report](https://github.com/Tor1121/mimic/actions/runs/50190708259/job/154787012471) |
-| Build | Passes the complete flow and precheck with a [separate check of every layout marker](docs/memory-waiver.md). The workflow pins LibreLane 3.1.0.dev4, the version recommended for this memory block. The recorded build used 3.1.0rc1 |
+| Clock | 48 MHz target. [E1 timing](docs/adopting-e1.md#physical-record). We chose 48 MHz because our [full-speed USB implementation](sw/tests/test_usb_full_speed.py) uses four clock cycles per bit at 12 Mbit/s. The competition sets no clock target. |
+| [Protocol emulator ASIC entry](https://blog.janestreet.com/protocol-emulator-asic-competition/) | Designed for [130 nm manufacture](https://tinytapeout.com). [E1 area](docs/adopting-e1.md#physical-record) · [December area report](https://github.com/Tor1121/mimic/actions/runs/50190708259/job/154787012471) |
+| December baseline | Passed the complete flow and precheck with a [separate check of every layout marker](docs/memory-waiver.md). The workflow pins LibreLane 3.1.0.dev4, the version recommended for this memory block. The recorded build used 3.1.0rc1 |
 | [Evidence](docs/verification.md) | The guide distinguishes tests, proofs and board observations. We plant faults to see which ones the tests catch |
 
 <details>
@@ -84,7 +86,7 @@ the count to **19 distinct device protocols**. By December 17 we had
 
 ![The chip in blocks: an SPI port, four state machines with a program memory each, pin logic, and four shared units](docs/img/architecture.svg)
 
-The live layout preview shows the roughly 1.7 mm by 0.7 mm die. It can change
+The live preview is not evidence for E1. It shows the roughly 1.7 mm by 0.7 mm die. It can change
 with deployment. Use the [dated build](https://github.com/Tor1121/mimic/actions/runs/50136308829) for measurements
 ([turn it in 3D](https://tor1121.github.io/mimic/)):
 
@@ -136,7 +138,7 @@ does on the wire from the work that remains on the host.
 | **Acknowledges a valid CAN frame and yields to a winning sender.** Three machines check the CRC, wait one delimiter bit and drive the ACK slot. | Supplies outgoing frames. | [72 tests against a second node](sw/tests/test_can.py) |
 | **Checks CRCs and inserts or removes stuff bits as data flows.** Modbus and HDLC reuse the USB circuits. CAN adds a setting for runs of either bit value. | Configures the CRC unit and line coder. | [Modbus and HDLC](docs/tour.md) and [CAN](docs/can-notes.md) |
 | **Recovers when a bus goes silent.** The watchdog redirects a machine stalled on a pin wait to its recovery instruction. | Sets the timeout and recovery address. | [Discarding a partial PS/2 frame](sw/tests/test_own_protocols.py), timing [Ethernet link pulses](sw/tests/test_ethernet.py#L148-L195) and detecting silence in [Modbus](sw/tests/test_modbus.py), [LIN](sw/tests/test_lin.py) and [DALI](sw/tests/test_dali_rx.py) |
-| **Switches from listening to replying on low-speed USB by loading another 32-instruction page.** A machine can run longer programs from the 1,024-word store. An uncontended swap takes 100 clocks (2.0833 µs at 48 MHz). Simultaneous requests take turns. | Preloads pages and replies with their CRCs. | [Three-machine exchange at 48 MHz](docs/running-together.md#can-pages-save-a-machine) and [page swaps](docs/store-study.md) |
+| **Switches from listening to replying on low-speed USB by loading another 32-instruction page.** A machine can run longer programs from the 1,024-word store. An uncontended swap takes 100 clocks (2.0833 µs at 48 MHz). Simultaneous requests default to lowest first. Enable PAGE_ORDER to rotate. | Preloads pages and replies with their CRCs. | [Three-machine exchange at 48 MHz](docs/running-together.md#can-pages-save-a-machine) and [page swaps](docs/store-study.md) |
 | **Records its own pins at up to one sample per clock.** The sampling loop takes one instruction. An edge trigger adds two waits and each relay uses two instructions. | Arms capture and reads the samples. | [Logic analyser and limits](docs/logic-analyser.md) |
 
 [docs/tour.md](docs/tour.md), section 4, has the list of additions;
@@ -193,7 +195,7 @@ The last row records our own limits. See the [full rules check](flow/reports/rul
 | Anything unique the architecture makes possible | Existing PIO programs as they are; machines that feed each other without a host; a watchdog that gets a program off a dead bus; answers inside USB's and CAN's time limits with the host on a slow serial link; a logic analyser with a one-instruction sampling loop and no dedicated hardware | [docs/tour.md](docs/tour.md), section 4; [docs/architecture.md](docs/architecture.md), section 7; [docs/logic-analyser.md](docs/logic-analyser.md) |
 | How it was designed | Design decisions, reasons and costs, including the design that did not fit and how it was made to | [docs/architecture.md](docs/architecture.md), section 6 above all |
 | How it was verified | From the assembler to the routed chip, including how pin tests exposed faults the other checks missed | [docs/verification.md](docs/verification.md) |
-| A passing GDS and precheck from the Tiny Tapeout flow | `main`'s build of this source passed on December 17 (`gds` run 50136308829, commit `e8f5b9d`). The layout check covers the whole chip. Its automatic stop is disabled globally. The replacement check found all 115,239 boxes inside SRAM and none naming Metal4. | [STATUS.md](STATUS.md) |
+| A passing GDS and precheck from the Tiny Tapeout flow | The archived build of `main` passed on December 17 (`gds` run 50136308829, commit `e8f5b9d`). The layout check covers the whole chip. Its automatic stop is disabled globally. The replacement check found all 115,239 boxes inside SRAM and none naming Metal4. | [STATUS.md](STATUS.md) |
 | Gate-level simulation (strongly recommended) | [All 58 whole-chip pin tests passed on the routed netlist](https://github.com/Tor1121/mimic/actions/runs/50136308829/job/154742780025) | [docs/verification.md](docs/verification.md), layer 5 |
 | Architecture and instruction set documentation | | [docs/architecture.md](docs/architecture.md), [docs/isa.md](docs/isa.md), [docs/registers.md](docs/registers.md) |
 | Assembler or toolchain with example programs | The project's own assembler, checked against the official one, which can be used instead | `sw/mimic/asm.py`, `sw/examples/` |
@@ -292,16 +294,16 @@ of a decision, not an oversight.
   machine reads and evaluates its instruction in the same clock. Delays
   and stalls add ticks. The shared store holds up to 32 further pages.
   A swap takes 100 clocks without contention, or 2.0833 microseconds at
-  48 MHz and 2.5 at 40 MHz. Simultaneous requests take turns. Each machine
+  48 MHz and 2.5 at 40 MHz. Simultaneous requests default to lowest first. Enable PAGE_ORDER to rotate. Each machine
   still holds only 32 instructions at one moment, and the original USB
   and CAN demos use four and three machines respectively. See the
   [smaller variants and their limits](docs/running-together.md).
-- **The clock.** The chip is built for 48 MHz in the worst case (125 C,
-  1.08 V). In the current build (December 17) the slowest path takes
+- **December baseline.** The old chip was built for 48 MHz in the worst case (125 C,
+  1.08 V). In the December 17 build the slowest path takes
   20.000 ns there, 0.833579 ns inside the 20.833333, and 15.727 ns under
   ordinary conditions (63.6 MHz). The [December 10 attempt](docs/verification-log.md)
   to reach 48 MHz by fetching instructions early made the chip slower.
-  The [current design](docs/codex-experiment.md) shortened the path
+  The [December design](docs/codex-experiment.md) shortened the path
   to the pins and shares more logic. The build also measures the routed
   wires and adds buffers or strengthens gates where needed.
 
@@ -311,7 +313,7 @@ of a decision, not an oversight.
   it gave the most hold margin. The [placement trials](docs/codex-experiment.md#three-placements-at-48-mhz)
   gives all three results and the digital full-speed USB tests. These
   tests do not establish whether the pads meet USB electrical limits.
-- **Cells occupy 49.90% of the core (49.20% of the die).** Memory takes
+- **December cells occupied 49.90% of the core (49.20% of the die).** Memory takes
   another 6.59% of the core. With only one horizontal signal layer, the
   first design ran out of routing tracks.
   [docs/architecture.md](docs/architecture.md), section 6, has the

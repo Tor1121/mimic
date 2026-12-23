@@ -1,5 +1,7 @@
 # Glossary
 
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** Examples assume reset settings unless stated otherwise. Earlier build and board results belong to their recorded revisions. [E1 physical record](adopting-e1.md#physical-record).
+
 Words used in this repository, in plain language. If you are new, read
 [start-here.md](start-here.md) first; it introduces most of these in order.
 

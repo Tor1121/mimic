@@ -1,6 +1,8 @@
 # Time left at 48 MHz
 
-**The frozen layout passed all three corners.** The least time left was
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** 48 MHz is a target. The following margins belong to the earlier layout. Earlier build and board results belong to their recorded revisions. [E1 physical record](adopting-e1.md#physical-record).
+
+**The December 17 layout passed all three corners.** The least time left was
 **0.833579 ns for setup** and **0.177135 ns for hold**. Both include the
 flow's **0.250 ns clock uncertainty**. Subtracting it again would count
 the same allowance twice.

@@ -1,5 +1,7 @@
 # From the pads to the bus
 
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** Examples assume reset settings unless stated otherwise. Earlier build and board results belong to their recorded revisions. [E1 physical record](adopting-e1.md#physical-record).
+
 The demo board uses **3.3 V digital I/O**. Tiny Tapeout's
 [GPIO guide](https://tinytapeout.com/specs/gpio/#limitations) warns that inputs are **not 5 V
 tolerant**. Use level shifting for 5 V signals. This is board wiring

@@ -1,5 +1,7 @@
 # Mimic architecture
 
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** The input path gains a second mask and an optional register stage. A machine can retain one main pin write. The store can rotate grants when a load finishes. Earlier build and board results belong to their recorded revisions. [E1 physical record](adopting-e1.md#physical-record).
+
 Mimic is a protocol emulator: four small processors whose only job is to read
 pins, write pins and count clock cycles exactly. A protocol (UART, SPI, I2C,
 ...) is a short program, loaded after fabrication over SPI.
@@ -464,7 +466,7 @@ A program sees 32 pin numbers:
 | 24, 25 | CRC unit: `CRC_OK`, `CRC_BIT` | CRC unit: `CRC_EN`, `CRC_SEND`, for a machine attached to it; otherwise ignored |
 | 26 | "the pads match": every pad named in `PIN_MATCH` had its level, a clock ago (0 while none is named) | CRC unit: `CRC_SET`, likewise |
 | 27 | Zero unless `PAIR_EN` is set. Then frame arriving with `MANCH`, otherwise pair driven | Page bit 0 with `EXTCTRL.PAGES` |
-| 28 to 31 | 0 | Page bits 1 to 4 with `EXTCTRL.PAGES` |
+| 28 to 31 | 30 reads the second registered match (PIN_MATCH_B), others zero | Page bits 1 to 4 with `EXTCTRL.PAGES` |
 
 With SET or side-set based at 27 these writes request a page swap.
 Without paging they are ignored. See [the store](registers.md#the-store).
@@ -490,9 +492,9 @@ inside the chip. Two examples:
   PIO program cannot wait for "address lines 1011 and the strobe low": it
   can only wait for one line after another, and is then fooled by lines
   that were right in turn but never together. The register `PIN_MATCH`
-  names the pads that count and a level for each; one comparator, shared
-  by the four machines, compares them on every clock and pin 26 carries
-  the result a clock later. Both held-out rounds met protocols that
+  names the pads that count and a level for each. The first comparator
+  drives input 26 one clock later. A second compares PIN_MATCH_B in
+  parallel and drives input 30. All four machines see both. Both held-out rounds met protocols that
   needed this (a parallel bus with a handshake, a clocked memory with a
   chip select). It is one flip-flop late on purpose: taken straight, the
   comparison would lie in the chip's slowest path, from a pad through a
@@ -655,6 +657,8 @@ configuration code written for a Pico carries over almost line for line.
 
 ## 6. Size, speed and the physical build
 
+Only the [E1 physical record](adopting-e1.md#physical-record) applies to this branch. The placement history below predates E1.
+
 > **In short.** This is the story of getting the design to fit on the
 > silicon, and it did not go the way we expected.
 >
@@ -675,7 +679,7 @@ configuration code written for a Pico carries over almost line for line.
 >   Its [FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/)
 >   recommends choosing a clock that meets timing and suits the protocols.
 >   The slowest signal path takes 20.000 ns in the worst case in
->   the current build (December 17); the build of December 11, before
+>   the archived build (December 17); the build of December 11, before
 >   the four changes of December 12, took 23.8 ns. The first build with the memory
 >   block took 23.2 ns; without that block it took 22.2 ns, and 24.6 ns
 >   in the build before, made
@@ -693,7 +697,7 @@ configuration code written for a Pico carries over almost line for line.
 ### Where the design stands
 
 **The 48 MHz design passed the complete Tiny Tapeout build.** The last
-column shows `main`'s build of this source
+column shows the archived build of `main`
 (`gds` run 50136308829, commit `e8f5b9d`). The first two columns show
 earlier designs. The December 11 build included the [store](store-study.md),
 four data lines and memory look-up. The December 13 build added a host
@@ -745,7 +749,7 @@ Yosys 0.71. The left column shows the result on December 8.
 Changing tools moved the worst case by 2.4 ns while the typical case
 hardly moved. The left column suggested 45 MHz for that layout alone,
 so the December 8 design kept its 40 MHz rating. The
-[current design](codex-experiment.md) meets 48 MHz.
+[December design](codex-experiment.md) met 48 MHz.
 
 Two settings made 40 MHz possible then. The Ethernet receiver routed at
 40% density and failed at 42%. We also turned on timing-driven placement.
@@ -2361,5 +2365,4 @@ RP2040", has the measurement.
   in a program that has none to spare. Postponed until a protocol needs
   one.
 - Not planned: a timer with edge capture (a program can time edges by
-  counting), and two rarely used PIO options (`OUT_STICKY`,
-  `INLINE_OUT_EN`) that no program in any of our example sets uses.
+  counting). E1 implements `OUT_STICKY` and `INLINE_OUT_EN` behind PIO_COMPAT bit 0.

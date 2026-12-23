@@ -1,5 +1,7 @@
 # When the host stops
 
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** Examples assume reset settings unless stated otherwise. Earlier build and board results belong to their recorded revisions. [E1 physical record](adopting-e1.md#physical-record).
+
 Each experiment starts from reset. The host loads programs over SPI.
 Its last write enables the machines. **Keep the 40 MHz clock running.**
 Mimic then serves the controller or answers frames, with no SPI polling,

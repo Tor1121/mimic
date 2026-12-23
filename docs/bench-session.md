@@ -1,5 +1,7 @@
 # DE10-Standard bench run · Monday, December 21, 2026
 
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** Repeat the board runs with new images at both frequencies. Keep default and option-enabled logs separate. Earlier build and board results belong to their recorded revisions. [E1 physical record](adopting-e1.md#physical-record).
+
 **This is the plan as written before the session.** Four runs were made that evening (3, 8, 16 and 18, with timing for the 48 and 40 MHz images) and all four passed. [The results](../flow/fpga/de10_standard/README.md#december-21-2026) are on the board page. The rest is still open.
 
 ## One-day order

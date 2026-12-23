@@ -1,5 +1,7 @@
 # The page that runs the model in a browser
 
+> **[E1 rehearsal](../docs/adopting-e1.md) · Do not merge.** Examples assume reset settings unless stated otherwise.
+
 `index.html` and `worker.js` are the page. `runner.py` is the only Python
 written for it: it hands the boxes of the page to the assembler, the model
 and the host library in `sw/mimic`, which are used as they are. `presets/`

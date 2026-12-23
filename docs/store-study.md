@@ -1,5 +1,7 @@
 # A memory macro for Mimic: the store
 
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** The starvation examples use fixed priority. PAGE_ORDER bit 0 rotates grants after each load while work remains. Host traffic still matters. Earlier build and board results belong to their recorded revisions. [E1 physical record](adopting-e1.md#physical-record).
+
 **What this page is.** It began on December 9 as a plan and grew into the
 record of what was built from it: the store's model, its Verilog, its
 proofs and tests, and complete builds of the chip with the macro in it.
@@ -800,7 +802,7 @@ checks. See the register map for the current pin functions.
    pins as well, a command byte that has just arrived could choose the
    page that handles it. The CRC unit's pins do not allow this, and the
    study has not decided whether the page pins should.
-4. **Pins 28 to 31 as inputs** are free and could read "the outgoing
+4. **Pins 28, 29 and 31 as inputs** are free and could read "the outgoing
    stream is finished" and "the incoming stream is full", so that a
    program can wait for them. Cheap, probably in.
 

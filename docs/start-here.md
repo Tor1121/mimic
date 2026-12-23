@@ -1,5 +1,7 @@
 # Start here with Mimic
 
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** Try the examples after reset. The new options are off until the host selects them. Earlier build and board results belong to their recorded revisions. [E1 physical record](adopting-e1.md#physical-record).
+
 **Mimic turns a stage-lighting signal into an LED-strip signal.**
 The host loads two programs. A FIFO link, a queue that delivers the
 oldest value first, passes brightness levels from
@@ -402,7 +404,7 @@ manufacturing variation, so timing is checked at several **corners**: a slow
 one (hot, low voltage), a typical one and a fast one (cold, high voltage).
 Setup is hardest in the slow corner, hold in the fast one.
 
-`main`'s build of this source passed on December 17
+The archived build of `main` passed on December 17
 (`gds` run 50136308829, commit `e8f5b9d`).
 
 | | |

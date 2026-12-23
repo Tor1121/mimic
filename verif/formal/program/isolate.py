@@ -28,6 +28,7 @@ class Core:
         self.inputs = [b for port in mod["ports"].values() if port["direction"] == "input"
                        for b in port["bits"]]
         indexed = {b: i for name in PER_MACHINE for i, b in enumerate(self.nets[name])}
+        indexed.update({b: i // 7 for i, b in enumerate(self.nets["output_modes"])})
         shared = set()
         for name, cell in mod["cells"].items():
             con = cell["connections"]
@@ -121,9 +122,10 @@ class Core:
         outputs = {key: self.nets[key] for key in names}
         storage = dict(xs="x", ys="y", isrs="isr", osrs="osr", pcs="pc", delays="delay",
                        ins="isr_cnt", outs="osr_cnt", forced="forced", phase="phase",
-                       pending="exec_valid")
+                       pending="exec_valid", blocked="child_blocked")
         for port, name in storage.items():
             outputs[port] = [b for i in MACHINES for b in self.local(i, "u_sm." + name)]
+        outputs["compat"] = self.nets["pio_compat"]
         outputs["configs"] = [b for i in MACHINES for b in self.local(i, "r_execctrl")]
         file = work / "debug.json"
         self.write(file, {"observations": observations}, outputs)
@@ -140,13 +142,13 @@ class Core:
             return [self.next[b] if isinstance(b, int) else b for b in bits]
 
         names = """bus_addr bus_we sw_addr sw_setup sw_data iw_mask iw_addr phys
-                   irq line_on match_q crc_send_bit crc_ok""".split()
+                   irq line_on match_q match_b_q crc_send_bit crc_ok pio_compat h_addr h_we h_wdata""".split()
         inputs = {key: self.nets[key] for key in names}
         inputs.update(mem=bank("mem"), pc=bank("pc"))
         outputs = dict(pins=self.nets["pins"], hostw=self.nets["hostw"],
                        mem_instr=bank("mem_instr"), force_v=bank("force_v"),
                        next_mem=after(bank("mem")))
-        for label, key, mask in (("exec", "r_execctrl", 0x7f01ff9f),
+        for label, key, mask in (("exec", "r_execctrl", 0x7fffff9f),
                                  ("ext", "r_extctrl", 0xdfffff00)):
             bits = bank(key)
             for i, b in enumerate(bits):

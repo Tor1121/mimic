@@ -1,5 +1,7 @@
 # Stop and step one machine
 
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** Check the shared mode before interpreting INSTR or EXEC_STALLED. Measured mode shows the word at the PC and can report a blocked EXEC child.
+
 Run this session from `sw/`. Machine 2 sends the low two bits of a word
 to the pads and returns the remaining bits through RX. We stop just
 before the push to see what will arrive.

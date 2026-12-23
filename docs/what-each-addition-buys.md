@@ -1,5 +1,7 @@
 # What each addition buys
 
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** E1 can recognize two independent pad patterns in parallel. The original address experiment uses only the first. Earlier build and board results belong to their recorded revisions. [E1 physical record](adopting-e1.md#physical-record).
+
 | Addition | Same job on Mimic | With it | Without it |
 | --- | --- | --- | --- |
 | FIFO links | Send 144 Ethernet bytes without the store | 0 host writes after launch | 30 host writes after launch |

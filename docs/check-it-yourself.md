@@ -1,5 +1,7 @@
 # Check it yourself
 
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** Use the adoption checklist for E1. Reproduce the archived routed results only from their matching checkout. Earlier build and board results belong to their recorded revisions. [E1 physical record](adopting-e1.md#physical-record).
+
 *New here? [start-here.md](start-here.md) explains what the chip is, and
 the [glossary](glossary.md) defines the terms.*
 
@@ -264,9 +266,9 @@ sudo env "PATH=$PATH" python3 verif/linux/tap_ping.py --count 5 --udp
 
 ### Routed circuit
 
-`main`'s build of this source passed on December 17
+The archived build of `main` passed on December 17
 ([`gds` run 50136308829, commit `e8f5b9d`](https://github.com/Tor1121/mimic/actions/runs/50136308829)).
-To check your copy, run `git rev-parse HEAD:src`. The source tree used
+Use the archived revision for this section. To check your copy, run `git rev-parse HEAD:src`. The source tree used
 for this build is `63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb`.
 
 Get the netlist, the file listing the cells and their connections.

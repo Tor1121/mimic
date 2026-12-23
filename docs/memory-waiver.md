@@ -1,5 +1,7 @@
 # What the memory waiver covers
 
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** The dev4 flow uses the original outline. It checks extraction overlaps individually as well as rule boxes. Counts and temporary views below describe the earlier build. Earlier build and board results belong to their recorded revisions. [E1 physical record](adopting-e1.md#physical-record).
+
 **Magic checked the whole layout. All 115,239 boxes it marked were inside
 the foundry SRAM. None crossed the edge.** Tiny Tapeout's precheck passed
 on the final chip, including the foundry's own design-rule check (DRC).

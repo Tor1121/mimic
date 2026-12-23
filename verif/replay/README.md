@@ -1,5 +1,7 @@
 # Replay: the Verilog under the tests of the model
 
+> **[E1 rehearsal](../../docs/adopting-e1.md) · Do not merge.** Examples assume reset settings unless stated otherwise.
+
 Most tests of protocols run on the reference model (`sw/mimic/`), because
 it is fast and a test can look inside it. The chip is the Verilog
 (`src/`). This directory lets any such test run the Verilog too, without

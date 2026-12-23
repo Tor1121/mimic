@@ -1,5 +1,7 @@
 # First day with Mimic on a Tiny Tapeout demo board
 
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** The identity word is unchanged. Check the image digest before using new registers. After reset read 0x67, 0x69, 0x6A and 0x6B back as zero. Earlier build and board results belong to their recorded revisions. [E1 physical record](adopting-e1.md#physical-record).
+
 Read the chip's identity first, then test one more part at a time so you can
 locate the first fault. Nothing on this page has been done with a real Mimic chip.
 

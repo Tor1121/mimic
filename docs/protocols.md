@@ -1,5 +1,7 @@
 # Protocols: what runs on the chip, and how far each was tested
 
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** The examples retain their original clock choices. A separate receive setting accepts a 48 MHz board clock. It does not retime the transmit programs. Earlier build and board results belong to their recorded revisions. [E1 physical record](adopting-e1.md#physical-record).
+
 We have pin checks for **64 wire families**. Sigrok reads **24** of them.
 On those buses, sigrok also reads **39** [device protocols](#device-trials-on-december-18).
 We count each family or device once across roles. We chose these devices
@@ -20,10 +22,9 @@ replies and the chip transmitted them
 *New here? [start-here.md](start-here.md) explains what a program for this
 chip is.*
 
-**Set the board clock for the protocol.** The board must clock the whole
-chip at **40 MHz for 10 Mbit Ethernet reception** and **48 MHz for
-full-speed USB**. These programs cannot run together at one
-clock setting. An Ethernet bit takes 100 ns. At 40 MHz the receiver
+**Set the board clock for the protocol.** The original examples use **40 MHz for 10 Mbit Ethernet reception** and **48 MHz for
+full-speed USB**. E1 also accepts a 48 MHz receive clock via MRX_CLOCK.
+This does not demonstrate simultaneous operation. An Ethernet bit takes 100 ns. At 40 MHz the receiver
 samples both edges of four clocks, giving eight samples per bit. The
 full-speed USB program uses four clocks per bit at 12 Mbit/s.
 The [USB tests](../sw/tests/test_usb_full_speed.py) check digital

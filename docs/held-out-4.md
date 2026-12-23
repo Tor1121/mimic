@@ -1,5 +1,7 @@
 # Held-out round four · infrared codes with several bits per symbol
 
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** Examples assume reset settings unless stated otherwise.
+
 See also [round 4B](held-out-4b.md), a separate draw from DSView covering several types of signal.
 
 **Registration only.** Four fresh chats will each get one infrared code

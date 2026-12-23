@@ -1,5 +1,7 @@
 # See it work: six demonstrations, five minutes
 
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** Examples assume reset settings unless stated otherwise. Earlier build and board results belong to their recorded revisions. [E1 physical record](adopting-e1.md#physical-record).
+
 Each demonstration below runs on your own computer with nothing but
 Python 3.9 or later. Each one loads programs into the software model of the chip,
 puts a model of *the other end of the wire* next to it (a computer, another

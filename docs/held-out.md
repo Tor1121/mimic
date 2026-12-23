@@ -1,5 +1,7 @@
 # A held-out round: protocols nobody here chose
 
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** Examples assume reset settings unless stated otherwise. Earlier build and board results belong to their recorded revisions. [E1 physical record](adopting-e1.md#physical-record).
+
 *New here? [start-here.md](start-here.md) explains what a program for this
 chip is.*
 

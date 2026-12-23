@@ -1,5 +1,7 @@
 # One program on two chips
 
+> **[E1 rehearsal](../../docs/adopting-e1.md) · Do not merge.** Examples assume reset settings unless stated otherwise. Earlier build and board results belong to their recorded revisions. [E1 physical record](../../docs/adopting-e1.md#physical-record).
+
 **Rehearsed in simulation. No board result yet.** One Pico is the host,
 first chip under test and recorder. Leave all jumpers in place. The
 DE10-Standard runs the unmodified 24 MHz image. Allow 45–75 minutes for
@@ -312,8 +314,8 @@ visible when interpreting a result. The comparison makes no exceptions.
   RP2040 has 30 GPIOs. Mimic has eight bidirectional pads, eight split
   input/output pins and virtual IRQ, CRC, match, pair and store functions.
 * Forced instructions run immediately on RP2040 and on the following
-  clock on Mimic. This setup executes them while stopped. Mimic lacks
-  sticky and inline output enable and output-enable selection.
+  clock on Mimic. This setup executes them while stopped. The comparison keeps E1 sticky output,
+  inline enable and bit selection disabled.
 * Mimic adds MOV to PINDIRS, WAIT on JMP_PIN, watchdogs, divider tracking,
   line coding, CRC, FIFO links, peek, store and register inspection.
   The paired programs do not require those extensions. There is no

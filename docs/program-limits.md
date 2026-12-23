@@ -1,5 +1,7 @@
 # Which limits can a program change?
 
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** The limits of programs using reset settings still apply. Enabling one mode can affect all four machines. Earlier build and board results belong to their recorded revisions. [E1 physical record](adopting-e1.md#physical-record).
+
 At 48 MHz one machine can clock I2C at **400 kbit/s** with 65 clocks low
 and 55 high, or **100 kbit/s** with 228 low and 252 high. Both lines stay
 released during setup. The replacement Maple sender separates data
@@ -291,7 +293,7 @@ buffering another whole frame are separate requirements.
 
 | Stated limit | Verdict | What it would take |
 | --- | --- | --- |
-| 40 MHz RX and 48 MHz full-speed USB cannot share this clock | Needs hardware | RX takes eight half-clock samples per bit. Changing a machine divider does not retime that sampler. Independent clocks or a different receiver are needed for those two exact programs together. |
+| Receiver clock with 48 MHz USB | Selectable on E1 | Configure MRX_CLOCK before enabling reception. Recheck program timing, machine allocation and shared resources before combining workloads. |
 | 100 bytes in before FCS, 144 out or 104 out while listening | Could be lifted by a program | Use the store for RX or TX. Store RX already captures 1,518 bytes including FCS. Keep the small queue for the other direction and budget shared resources. |
 | No address filtering or collision handling | Could be lifted by a program | Reject unwanted destinations during header capture. For half duplex monitor receive activity while driving, abort, jam and schedule randomized retries. The interface must expose collision information. |
 | Empty TX queue mid-frame corrupts the frame and leaves drive asserted | Could be lifted by a program | The driver already prequeues. Add a bounded stall exit that releases the pins and restores link pulses. |
@@ -363,11 +365,11 @@ See [the instruction differences](isa.md#differences-from-the-rp2040),
 | A longer sequence or fewer free machines | Could be lifted by a program | Use pages at quiet boundaries, split work across machines, precompute tables on the host or replace loops with streamed instructions. Allow 100 clocks per uncontended page swap, more for competing requests. |
 | Four FIFO words per direction or eight joined, links only to the next machine | Needs hardware | Extra independent queue slots and arbitrary routing require storage and interconnect. Pack data or use the store for more effective depth. |
 | No native add, no spare register for repeated comparisons, single-pin waits and limited simultaneous pin actions | Could be lifted by a program | Use complement and decrement for increment, table walks for arithmetic, TX peek for constants, PIN_MATCH for a masked pattern, side-set or a synchronized helper for another action. |
-| General single-cycle arithmetic, extra register, multiple independent comparators, arbitrary pin truth tables or edge capture | Needs hardware | One shared registered match costs an extra clock, and counting edges consumes instructions. Bypass removes synchronization only where input timing permits. |
+| General single-cycle arithmetic, extra register, more than two independent comparators, arbitrary pin truth tables or edge capture | Needs hardware | Each of the two registered matches costs an extra clock, and counting edges consumes instructions. Bypass removes synchronization only where input timing permits. |
 | One bit-serial CRC up to 32 bits. No two independent live accumulations | Needs hardware | Two seed banks can start different checks but share state. Precompute a known outgoing checksum or check buffered data on the host when a concurrent line-rate verdict is unnecessary. |
 | Coder stuffing consumes a tick and constrains counting jumps. Manchester overrides NRZI | Needs hardware | Independent simultaneous encoders on one shift path would require more logic. Pre-encode fixed data or assign separate machines instead. |
-| No OUT_STICKY, INLINE_OUT_EN, OUT_EN_SEL, neighboring IRQ blocks or indexed RX FIFO moves. Reserved MOV operation 3 differs. Forced instruction runs next clock | Needs hardware | Exact binary semantics are fixed. Port individual sources with explicit direction updates, flags, ordinary pulls, two MOVs or a compensated schedule. |
-| Faster worst-case clock, routing capacity and pad timing margin | Needs hardware | These depend on cells, wires, process, voltage and temperature. A typical-corner estimate cannot raise the guaranteed 48 MHz. |
+| No neighboring IRQ blocks or indexed RX FIFO moves. E1 enables sticky and inline outputs with bit 0 and combined MOV operation 3 with bit 1. Forced instruction runs next clock | Needs hardware | Exact binary semantics are fixed. Port individual sources with explicit direction updates, flags, ordinary pulls, two MOVs or a compensated schedule. |
+| Faster worst-case clock, routing capacity and pad timing margin | Needs hardware | These depend on cells, wires, process, voltage and temperature. A typical-corner estimate cannot raise the 48 MHz target. |
 | 16 output signals, eight releasable. Dedicated outputs start low and cannot float. Inputs cannot take 5 V | Needs hardware | Choose a bidirectional pad and pull-up where possible. Otherwise use isolation, inversion, latching or level translation outside the chip. Software cannot run before reset releases. |
 | Multiple writers can contend and pin assignment checks are static | Could be lifted by a program | Reserve complete coder pairs, direction and side-set windows, IRQ and host lanes. Stop writers before remapping and recheck every owner. Hardware enforcement would need an interlock. |
 | 1,024 × 16 volatile store, unknown power-up data, reset retains contents. One port, one stream each way, one lookup in flight | Needs hardware | More capacity, automatic reset clearing, byte write strobes, simultaneous clients or independent lookup FIFOs need hardware. Initialize explicitly and schedule access. |

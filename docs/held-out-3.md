@@ -1,5 +1,7 @@
 # The third held-out round · 23 eligible protocols
 
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** Examples assume reset settings unless stated otherwise. Earlier build and board results belong to their recorded revisions. [E1 physical record](adopting-e1.md#physical-record).
+
 **Round three tested all 23 eligible protocols with a different AI tool.**
 The same AI model that built the chip wrote rounds one and two in fresh
 sessions, one per protocol. Each had the frozen checkout (docs, tests

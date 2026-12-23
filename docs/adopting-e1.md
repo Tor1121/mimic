@@ -1,0 +1,292 @@
+# Adopting E1 in January
+
+**Draft rehearsal. Do not merge.** No adoption decision has been made.
+The branch changes `src/`. Require a complete passing build of the exact
+proposed revision and an explicit yes from the owner. Review again after
+any source change. A successful simulation or an earlier routed chip
+cannot satisfy this gate.
+
+## What a user changes
+
+Existing binaries, host sequences, SPI pin assignments, ID and page format
+stay the same at reset. The ID cannot distinguish the images. Identify the
+image by its build digest. Leave the four new words at zero to reproduce
+legacy behavior. Older code must avoid writing formerly unused addresses.
+
+| Word | How to opt in | Effect |
+| --- | --- | --- |
+| 0x67 PIN_MATCH_B | `host.pin_match({2: 1, 5: 0}, second=True)` | Independent of 0x60 on input 26. High half selects pads, low half gives levels. Input 30 reports a nonempty match one clock later. Writes to pin 30 still serve paging. |
+| 0x69 MRX_CLOCK | `host.manchester_rx_clock(48, follow=True)` | 0 selects 40 MHz, 1 fixed 48 MHz, exactly 2 tracking 48 MHz. Other words use bit 0. Disable the receiver first or hardware ignores the write. The helper verifies readback. Set the board clock separately and budget transmit timing again. |
+| 0x6A PIO_COMPAT | `host.pio_compat(outputs=False, measured=True)` | Selects only bit 6. Calling without arguments enables bit 0. Each call replaces the whole setting. |
+| 0x6B PAGE_ORDER | `StoreHost.page_fair()` on the connected instance | Bit 0 rotates from the last serviced machine on handoff, wrapping to the lowest pending request. Idle starts lowest. Zero restores fixed priority. |
+
+The second comparison uses the configuration write sequencer. Wait for
+completion before relying on it. The other three controls are direct.
+Use the same host instance for setup and clear. Its software remembers
+options it wrote. Reset after another host or raw writes.
+
+With rotation enabled, a fresh request on a quiet edge completes within
+396 further clocks for machines 0–2 or 397 for machine 3 if the host stays
+quiet. This counts through hold release. The first new instruction comes
+later. One pending page per machine means a host can still replace a request.
+Unrestricted host accesses can still starve the engine.
+
+## PIO options
+
+Configure the block after reset or stop and restart **all** machines
+before changing modes. Never switch into measured mode in a live IRQ
+wait. The saved flag index can be stale. Install EXECCTRL after enabling
+outputs. Clearing bit 0 clears its extra fields.
+
+| Bit | Meaning when set |
+| --- | --- |
+| 0 OUTPUTS | EXECCTRL bit 17 retains the last main write, bit 18 qualifies OUT, bits 23–19 select the enable bit in the shifted value before pin mapping. Use `cfg.set_out_special(True, True, 8)` to use data bit eight. A suppressed write releases the claim on that edge. A lower writer can win. Side-set remains independent. |
+| 1 MOV | Reserved operation 3 inverts and reverses. |
+| 2 IGNORE_DELAY | Ignore a host-forced instruction's own delay. Issue still takes the next clock. |
+| 3 PAD_INPUTS | Read zero on virtual pins 16–31. Leave clear to read matches, IRQs, line and CRC status through pins. |
+| 4 INPUT_STAGE | Add one clock to sampled pad input, including feedback and match sampling. Retest cycle budgets. |
+| 5 | Reserved, always reads zero. |
+| 6 MEASURED | Qualify MOV PINS by the post-operation data bit when inline enabled. Nonzero FIFO indices transfer ordinary words with TX_PEEK off. INSTR reads the program at PC. EXEC_STALLED includes a blocked child after issue. Forced children can run while disabled. A force can replace an EXEC but preserves a paused delay and IRQ wait. |
+| 7 V0 | Suppress MOV PINDIRS and WAIT JMPPIN independently of bit 6. Leave clear when using those extensions. |
+
+With bit 6, IRQ WAIT advances the PC and writes side-set once on issue.
+A lower writer can take over while the flag is pending. The final poll
+consumes a tick. Ordinary WAIT still repeats side-set. A new IRQ WAIT can
+replace the saved flag. **Watchdog hazard** — if a timeout redirects a
+measured IRQ WAIT with delay, the recovery PC can be correct while the
+first recovery instruction waits up to 31 extra ticks. Avoid relying on
+immediate recovery in this combination. The rehearsal preserves E1 exactly.
+
+## Source and review
+
+Start at `d369219` on main. Merge `d7801d5` first. In a separate clean
+checkout of `25a1fff418cd6f2331195b4dfbae7309fe1f4255` run
+`python3 experiments/design3/stage.py ../e1 --variant e1`.
+Apply its indexed patch against its original base with three-way merging.
+The staged tree is `7b1f0c7a9351f63507c05f35999b32d04a915a90`.
+The staged src is `7239f6f45000627f9e97f9d0e987a4254d120329`.
+On this branch the resulting src is `670df8fed0f74085bc86fdf5545da82c62756535`.
+
+From this checkout, `git diff 7b1f0c7 HEAD -- src sw/mimic` must show
+only **src/config.json**. The dev4 flow uses the original memory outline
+throughout. CheckPowerGrid replaces the older custom grid step. Native
+IR and extraction replace the two temporary-outline substitutions.
+The global illegal-overlap stop is off because the mandatory supply job
+checks each overlap against stripe and macro geometry. Rule boxes still
+get their own check. E1's repair code, RTL and generated header are intact.
+
+## Local evidence
+
+See [the run record](#run-record) for commands and outcomes. The
+[recording adapter](../verif/silicon/replay_e1.py) replays the saved
+transactions with mask 0xDF and rebuilds the comparisons. Of 1,036
+observations, 1,011 agree. This includes 300 inferred from an old aggregate.
+Of 736 individual observations, 711 agree. The 25 differences are 23
+unsupported width cases and two enabled restart observations. There is
+no remaining idle-host discrepancy in supported programs in this sample.
+This says nothing about exact restart latency or analog edges.
+
+## Physical record
+
+**E1 LAYOUT PENDING — no physical results for this source.**
+
+After a complete successful build, download its original GDS_logs zip.
+Run `python3 tools/e1_layout.py ARTIFACT_ID PATH_TO_ZIP` in a clean
+checkout with the build commit fetched and authenticated read access
+through gh. It reads the artifact and run metadata, checks the digest,
+both Git source trees, clock, flow and final metrics, then fills the single
+record linked throughout the docs. Review the diff. It never dispatches a
+build. Check the replacement independently against the archived reports.
+
+Require the full flow, extraction, all three corners including electrical
+limits, power continuity and voltage drop, every rule marker and overlap,
+antenna, LVS, precheck, routed pin suite, latch checks, equivalence and
+published artifacts. Inspect timing with delays, memory paths and both
+sample edges. Reconcile the build-of-record test and front pages against
+that reviewed evidence before approval. Repeat the complete build on the
+final candidate. Keep the historical build identifiable.
+
+## Board session
+
+Rebuild and label both 40 and 48 MHz images from the reviewed commit.
+Record tool versions, timing, image and host hashes, clock, wiring, raw
+serial output and captures. Repeat the [bench sheet](bench-session.md)
+from cold reset with options off, including self-test, store, analyser,
+peers, keyboard enumeration and cable pings with losses counted.
+Repeat after reconfiguration. Verify default readback and clear.
+
+Then exercise two addresses at once, empty masks and input latency.
+Compare fixed and tracking windows on the same 48 MHz receive traffic
+against 40 MHz, including drift, phase, bad frames and back-to-back
+replies. Check live clock writes are rejected. Contend all four page
+loads with and without polling. Record grants, holds, release and stream
+integrity. Capture sticky handoff on both levels and enables. Repeat the
+Pico probes with default and selected modes, including forced EXEC, FIFO
+indices, restart parity, IRQ WAIT side-set, watchdog recovery and feedback.
+Archive mismatches and repeat with a second capture. Board success cannot
+establish manufactured pad performance.
+
+## Rollback
+
+Before adoption, leave main alone and close the draft. Use a clean
+`git switch main` and fast-forward to the reviewed main revision. Restore
+its matching host and known image together. Reset and reload programs,
+store data and settings. After a merge, create a rollback branch from
+current main and use `git revert --no-commit -m 1 MERGE_SHA` for the
+single adoption merge, after verifying its first parent was main. Commit
+with `[skip ci]`, inspect the result against that parent, preserve subsequent
+unrelated changes and repeat build, approval and board gates. Clearing
+options alone leaves different hardware installed.
+
+## C2 fallback differences only
+
+Stage `--variant c2` at the same revision. Its pre-dev4 src is
+`5aa1621c16e379abdc66c1c9c7df9bf86a45f6b4`. Only mimic_core.v,
+mimic_sm.v, mimic_regs.vh and the host, model and regs Python modules
+differ between staged variants. The PIO mask falls to 0x1F. Bits 6 and 7
+and their helper arguments disappear. MOV PINS loses qualification,
+MOV PINDIRS and WAIT JMPPIN remain active, indexed FIFO and EXEC status
+return to legacy rules, and forcing can discard a wait or delay.
+IRQ WAIT repeats side-set. The measured watchdog interaction disappears.
+The recorded comparison falls to 910/1,036 with 16 supported idle-host
+differences. Replace E1-specific expectations, proof and mutation targets
+and report source pin with C2's independently reviewed equivalents.
+Rebuild and repeat the same gates for that source. No fallback code is
+applied here.
+
+## Run record
+
+Run from the repository root with the simulator, board tools, cell
+models, example directories and assembler on the environment paths.
+Use a fresh output directory for each run. Here `../d3` is the clean
+reference checkout above and `$D` is its absolute experiments/design3
+directory. The two staged worktrees share the local Git objects.
+
+### Reproduction
+
+```sh
+make lint
+(cd sw && python3 -m mimic.regs | cmp - ../src/mimic_regs.vh)
+python3 -m unittest discover -s verif/layout
+make -C verif/replay check
+# Use bash. In sw, first with the packaged decoders, then with the pinned
+# CLI, decoder paths and library from tools/setup_device_decoders.sh.
+cd sw
+export PYTHONPATH=../verif/replay:. IR_IRMP_40MHZ=1
+mapfile -t device < <(grep -lE 'MIMIC_DECODERS|^from test_device_protocols import .*\bpinned\b' tests/test_*.py)
+REPLAY_LOG="$out/common.tsv" python3 -m pytest -v -ra -p recorder tests "${device[@]/#/--ignore=}"
+# Switch decoder environments here. Include MIMIC_DECODERS.
+REPLAY_LOG="$out/device.tsv" python3 -m pytest -v -ra -p recorder "${device[@]}"
+REPLAY_LOG="$out/repeat.tsv" python3 -m pytest -q -ra -p recorder tests/test_board_limits.py -k 'display_nine or caliper'
+cd ..
+make lockstep
+make -C verif/lockstep STORAGE=latch
+make -C verif/lockstep SEEDS=20 CYCLES=5000 STORAGE=ff
+make -C verif/lockstep SEEDS=20 CYCLES=5000 STORAGE=latch
+make -C verif/lockstep COCOTB_TEST_MODULES=pin_contract,test_collisions,wait_edges,long_run_finds,window_bus
+(cd test && make FST=-none)
+make formal
+(cd verif/formal && sby -f pin_plan.sby)
+python3 verif/formal/programs/run.py
+sh verif/formal/program/run.sh
+python3 -B verif/formal/e1/legacy.py ../d3 "$out/legacy"
+python3 -B "$D/measured/equivalent.py" a "$out/a" --separate
+python3 -B "$D/measured/equivalent.py" c2 "$out/c2" --separate
+python3 -B verif/silicon/replay_e1.py ../d3 "$out/recordings"
+python3 verif/mutation/e1.py
+# Materialize the C2 source object for the change inventory only.
+python3 "$D/stage.py" ../c2 --variant c2
+python3 -B "$D/faults/e1/worker.py" "$out/faults"
+```
+
+The original formal target and the additions now in it ran as separate
+jobs. The additions are `sby -f mrx48.sby` and `sby -f mrx_track.sby`
+in verif/formal and `sh verif/formal/e1/run.sh` at root.
+Each proof or cover needs its own successful exit, including intentional
+counterexamples where required.
+
+### Results and failures
+
+- Lint and generated-header comparison passed. All 43 layout utility
+  unit tests passed on fixtures. No chip layout was used.
+- Pinned decoder suite passed 123 tests, 123 models, 3,860,031 clocks.
+  Four extra display and caliper checks passed over 108,557 clocks.
+  A focused rerun including the eight new report tests passed 62 tests,
+  87 models and 794,594 clocks. These counts overlap the full suite.
+- The Pico replay passed 318 plus one tests, 353 models and 163,603
+  clocks. Every regenerated E1 prediction equals its archived entry.
+  See the board differences above.
+- Output selector, history and mapping induction passed and caught
+  all three controls. Page structure, idle and safe polling passed with
+  12, 16 and 19 witnesses. Fixed priority and occupied host gave both
+  required counterexamples. Measured properties passed for all four
+  machines with eight witnesses each and caught all ten seeded faults.
+- The direct old-address proof compared 5,380 shared state bits, all
+  outputs, instruction selections and 94 memory interface bits against
+  main. Both fills passed, including a positive activation witness and
+  a nonempty legal-input check. It holds 72 controls at reset and leaves
+  175 added bits free. This is the flip-flop implementation.
+- Against C2, 5,608 shared bits agreed with the added controls off.
+  Against the two-feature parent, 5,418 agreed with PIO options and
+  rotation off. Both initialization fills and activation witnesses passed.
+- The independent E1 fault campaign uses the byte-identical staged RTL,
+  changing one expression per build relative to C2. Clean replay passed
+  11,671 clocks. Of 120 edits, 117 caused known-value mismatches. Edits
+  2 and 79 failed compilation checks on nonconstant resets. Edit 80
+  changed wait_index reset from 0 to 1 and survived the external trace.
+  The separate internal lockstep detected that exact edit at reset.
+  The directed campaign detected six of six including that repeat,
+  spanning core, machine, receiver, store and header. Do not add the
+  counts across campaigns or call the survivor equivalent.
+- Setup failures included an incompatible simulator runtime and no USB
+  directory for offline decoding. Used the native simulator executable
+  with system libraries and an empty USB directory for the decoder.
+  Interrupted the first misconfigured run at 106 passes and two decoder
+  failures and restarted the full split suite. Built the pinned decoder
+  library and CLI from source locally. No expectations were relaxed.
+
+### Existing checks affected
+
+- The dev4 merge changes test_sram_checks.py and test_build_of_record.py
+  to require native outline handling and the replacement overlap gate.
+  It extends test_macro_supply.py to exercise invalid overlaps.
+- The front-page assertion in test_build_of_record.py requires the
+  archived build label and E1 warning. **Its original source-tree
+  comparison stays red** until the reviewed build replaces the record.
+  The documentation and build-record run had 310 passes and that failure.
+- The old fixed-priority store proof failed on rotating grants. The store
+  harness now proves the original 200/300 bounds for fixed mode and
+  checks rotating rank separately, with witnesses in both modes. The
+  additional four-machine proof gives tighter rotation bounds.
+- The isolation harness, boundary and debug assertions include all new
+  settings, input 30, the virtual-input switch, field clearing, and
+  EXEC_STALLED for blocked children. The four machine comparisons,
+  merge, debug, boundary and negative controls passed.
+- The tick fault generator now locates the WAIT comparison inside its
+  V0 gate and the IRQ phase assignment on the stalled path. The original
+  search found zero and two sites respectively. Both edits remain active.
+  The imported output proof also accounts for MOV gating, V0 direction
+  suppression and preserved delay on measured forces.
+- The first starvation replay found the 198-clock recurrence but failed
+  the known-value check. The simulator also dumps five function-local
+  temporaries used only by the tracking receiver. The fixture exercises
+  tracking before a second reset, checks reset modes, then repeats the
+  original 640-clock experiment. All state bits remain checked. The
+  recurrence at 0 and 198 now passes.
+- The receiver proofs and covers for both added modes, four pin-plan
+  jobs, all seven instruction cover jobs, all four decode and tick
+  comparisons, and 32/32 tick fault witnesses passed. The scheduler
+  proof covered four machines and detected 13/13 errors, including a
+  change to the retained watchdog delay. That detection checks what E1
+  does, without endorsing the behavior.
+- Replay self-check passed. Of 35 passing SPI target tests, 34 failed
+  after doubling the watchdog increment. All 36 extra bus and edge tests
+  passed.
+- In verif/oracle, `npm ci --offline --no-audit --no-fund` followed by
+  `python3 differential.py --cases 10000 --seed 1`, then the same driver
+  with `--examples "$PIO_EXAMPLES" --cases 3400` and
+  `--examples "$PIO_THIRD_PARTY" --cases 3000`, found zero differing
+  cases over 1,194,029, 609,513 and 500,226 compared instructions.
+  The oracle's normal early stops still apply. In sw,
+  `PIO_EXAMPLES="$PIO_THIRD_PARTY" python3 -m pytest -q tests/test_asm_vs_pioasm.py`
+  passed all 70 cases.

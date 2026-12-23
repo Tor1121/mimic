@@ -1,5 +1,7 @@
 # A fifteen-minute tour
 
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** The existing tour uses reset settings. E1 can compare two pad patterns and rotate service among waiting machines. Earlier build and board results belong to their recorded revisions. [E1 physical record](adopting-e1.md#physical-record).
+
 **Mimic acknowledges a CAN message after one delimiter bit following the checksum.**
 At 1 Mbit/s that leaves **one microsecond**. The programmable I/O
 (PIO) machines use a dedicated checksum unit. Mimic checks it as the bits
@@ -184,8 +186,8 @@ The design passed precheck and the whole-chip tests on the resulting netlist.
 
 | | |
 | --- | --- |
-| Complete build | `main`'s build of this source passed on December 17 (`gds` run 50136308829, commit `e8f5b9d`). The layout check covers the whole chip. Its automatic stop is disabled globally. The replacement check found all 115,239 boxes inside SRAM and none naming Metal4. ([STATUS.md](../STATUS.md)) |
-| Clock | The chip meets 48 MHz in the slow corner (125 C, 1.08 V). The slowest path takes 20.000 ns there, leaving 0.833579 ns of the 20.833333 ns period, and 15.727 ns in typical conditions (63.6 MHz). We chose 48 MHz because our [full-speed USB implementation](../sw/tests/test_usb_full_speed.py) uses four clock cycles per bit at 12 Mbit/s. The competition sets no clock target. |
+| Complete build | The archived build of `main` passed on December 17 (`gds` run 50136308829, commit `e8f5b9d`). The layout check covers the whole chip. Its automatic stop is disabled globally. The replacement check found all 115,239 boxes inside SRAM and none naming Metal4. ([STATUS.md](../STATUS.md)) |
+| Clock | The December baseline met 48 MHz in the slow corner (125 C, 1.08 V). The slowest path takes 20.000 ns there, leaving 0.833579 ns of the 20.833333 ns period, and 15.727 ns in typical conditions (63.6 MHz). We chose 48 MHz because our [full-speed USB implementation](../sw/tests/test_usb_full_speed.py) uses four clock cycles per bit at 12 Mbit/s. The competition sets no clock target. |
 | Area | 602,818 µm² of cells occupy 49.90% of the core (49.20% of the die). Memory takes another 79,673.7 µm² (6.59% of the core). [area report](https://github.com/Tor1121/mimic/actions/runs/50190708259/job/154787012471) |
 
 The first design did not fit. [Section 6 of the architecture guide](architecture.md#6-size-speed-and-the-physical-build)
@@ -200,7 +202,7 @@ records each experimental build on the way to one that did.
 | FIFO links | Machines pass data directly to one another for bridges and long frames |
 | CRC unit | The chip checks the checksum before the reply is due. SPI is too slow for that |
 | Edge-following clock divider, line coder | Follow the sender’s clock for USB and CAN. Handle NRZI, both kinds of bit stuffing and Manchester coding |
-| Manchester receiver | For reception the board clocks the whole chip at 40 MHz. Each bit lasts four clocks. A fixed circuit finds the edges and a program takes the bits |
+| Manchester receiver | The default receiver uses 40 MHz. E1 can also select 48 MHz. At 40 MHz the timing is as follows. Each bit lasts four clocks. A fixed circuit finds the edges and a program takes the bits |
 | Loopback, pad inverts, readable state | The chip can be tested with nothing connected |
 
 ### Who did what

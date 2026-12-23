@@ -1,5 +1,7 @@
 # Mimic on a DE10-Standard FPGA board
 
+> **[E1 rehearsal](../../../docs/adopting-e1.md) · Do not merge.** Examples assume reset settings unless stated otherwise. Earlier build and board results belong to their recorded revisions. [E1 physical record](../../../docs/adopting-e1.md#physical-record).
+
 This directory builds the chip's Verilog, unchanged, for a Terasic
 DE10-Standard, so that it can be tried against real hardware (a computer's
 USB port, to begin with) before any silicon exists.

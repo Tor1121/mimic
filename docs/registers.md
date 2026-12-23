@@ -1,5 +1,7 @@
 # Register map
 
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** All four new words reset to zero. Configure shared modes before enabling any machine. Earlier build and board results belong to their recorded revisions. [E1 physical record](adopting-e1.md#physical-record).
+
 *New here? [start-here.md](start-here.md) explains the ideas first, and the [glossary](glossary.md) defines the terms.*
 
 > **In short.** The host controls the chip by reading and writing
@@ -86,6 +88,10 @@ value, low byte first ([SPI framing](#spi-framing), at the end).
 | 0x60 | `PIN_MATCH` | [31:16] which pads count, [15:0] the level each must have. Input pin 26 then reads 1 when every pad that counts had its level a clock ago ([A combination of pads](#a-combination-of-pads), below) |
 | 0x61 | `CRC_INIT_A` | [31:0] Set A start value, left-aligned (write only) |
 | 0x62 | `CRC_INIT_B` | [31:0] Set B start value, left-aligned (write only) |
+| 0x67 | `PIN_MATCH_B` | As 0x60, independent input 30, empty mask reads false |
+| 0x69 | `MRX_CLOCK` | 0 for 40 MHz, 1 fixed 48 MHz, exactly 2 tracking 48 MHz. Other words use bit 0. Writes ignored during reception mode |
+| 0x6A | `PIO_COMPAT` | [Block-wide options](adopting-e1.md#pio-options), writable mask 0xDF |
+| 0x6B | `PAGE_ORDER` | Bit 0 rotates page grants after each completion while requests remain |
 
 ## Per state machine
 
@@ -94,10 +100,10 @@ Machine *n* is at `0x20 + 0x10 * n + offset`.
 | Offset | Name | Contents |
 | --- | --- | --- |
 | 0x0 | `SM_CLKDIV` | [31:16] INT [15:8] FRAC |
-| 0x1 | `SM_EXECCTRL` | RP2040 layout |
+| 0x1 | `SM_EXECCTRL` | RP2040 layout. With OUTPUTS set, bit 17 retains the last write, 18 enables qualification and 23:19 selects the data bit |
 | 0x2 | `SM_SHIFTCTRL` | RP2040 layout |
 | 0x3 | `SM_ADDR` | [4:0] program counter (read only) |
-| 0x4 | `SM_INSTR` | read: current instruction; write: execute immediately |
+| 0x4 | `SM_INSTR` | Read current instruction (word at PC with MEASURED). Write to force on the next clock |
 | 0x5 | `SM_PINCTRL` | RP2040 layout |
 | 0x6 | `SM_TXF` | write: push TX FIFO |
 | 0x7 | `SM_RXF` | read: pop RX FIFO |
@@ -120,7 +126,7 @@ pushed word the store takes (`HOSTRX_TOP`), the CRC unit's polynomial.
 
 ### SMx_EXTCTRL
 
-Everything Mimic adds to a state machine is switched on here. All bits are
+These per-machine extensions are independent of the shared PIO_COMPAT word. All bits are
 0 after reset, and a machine with 0 here behaves like one of a PIO.
 
 | Bits | Field | Meaning |
@@ -217,7 +223,7 @@ host.pin_match({7: 1, 6: 0, 5: 1, 4: 1, 3: 0})    # pads 7..4 = 1011 and pad 3 l
   pins` has its answer on the pad five clocks after the pads matched.
 - **With no pad counting** (the value after reset) pin 26 reads 0, as it
   did before this register existed.
-- There is one comparator, for all four machines. As an *output*, pin 26
+- Both comparators serve all four machines. Use `host.pin_match(levels, second=True)` for input 30. INPUT_STAGE adds one clock to both paths. As an *output*, pin 26
   is still the CRC unit's `CRC_SET`; the two do not meet.
 
 The two lines of program above are `sw/examples/address_match.pio`,
@@ -350,8 +356,11 @@ is not ours, so a program cannot find the bits. With `MANCH` and `PAIR_EN`
 both set, a small fixed block, the *Manchester receiver*, does it, on the
 one pad named in `PAIR`:
 
-- It samples the pad on both edges of the clock. The clock must be 40 MHz:
-  eight samples of a bit.
+- It samples the pad on both edges of the clock. The default clock is 40 MHz. For 48 MHz select MRX_CLOCK before enabling the pair. At 40 MHz:
+  eight samples of a bit. At 48 MHz there are 9.6 samples per bit.
+  Fixed mode accepts a midpoint 7–12 samples after the previous one.
+  Tracking mode advances phase by 5/48 per sample and adjusts the
+  window by 1/48 for a displaced edge.
 - It follows the edge in the middle of each bit and moves by one sample
   when the sender's clock has drifted that far.
 - It takes a frame to begin with a 1 after a 1 that follow six or more
@@ -440,7 +449,7 @@ A swap is asked for in one of two ways:
   the page the machine is in: that starts the page again from its top.
 
 If several machines ask at once they are served one after another, the
-lowest number first, and each is held from the clock it asks. If the host
+lowest number first by default, and each is held from the clock it asks. If the host
 and a program ask for the same machine in one clock, the host's page is
 the one loaded.
 
@@ -637,7 +646,7 @@ at the program counter. `Host.read_program()` does this.
 
 The configuration registers (`SMx_CLKDIV`, `SMx_EXECCTRL`, `SMx_SHIFTCTRL`,
 `SMx_PINCTRL`, `SMx_EXTCTRL`, `SMx_WDT_LIMIT`, `INPUT_SYNC_BYPASS`, `INTE`, `SYSCFG`, the three
-`PAD_*_INV`, `PIN_MATCH`, `CODER_CTRL`, the `CRC_POLY`, `CRC_RES`, `CRC_INIT` and
+`PAD_*_INV`, `PIN_MATCH`, `PIN_MATCH_B`, `CODER_CTRL`, the `CRC_POLY`, `CRC_RES`, `CRC_INIT` and
 `CRC_CTRL` registers) and `IMEM_DATA` are held in latches, written through a small
 sequencer (see `docs/architecture.md`). Such a write takes effect two clocks
 after the bus write instead of one. The sequencer takes one write at a time

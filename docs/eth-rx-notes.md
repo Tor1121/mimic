@@ -1,5 +1,7 @@
 # Ethernet reception and host-composed ping replies
 
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** These notes describe the 40 MHz decoder. E1 also offers fixed and tracking windows at 48 MHz. Earlier build and board results belong to their recorded revisions. [E1 physical record](adopting-e1.md#physical-record).
+
 **In `main` since December 7**, after the complete build below passed. The
 project owner asked for it on December 6: the chip already sends 10 Mbit Ethernet, and "both ways" is a
 stronger claim than "it can talk". This page says what was built, what the

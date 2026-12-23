@@ -5,6 +5,8 @@ sections.
 
 ## How it works
 
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** Use reset settings for the examples. E1 adds a second input match, selectable receive timing, rotating page service and optional PIO modes. Earlier build and board results belong to their recorded revisions. [E1 physical record](adopting-e1.md#physical-record).
+
 Mimic is a protocol emulator. It contains four small state machines that each
 hold 32 instructions at a time. Count one tick per instruction plus
 any delay or stall ticks. The store can load another page. The
@@ -33,7 +35,7 @@ loads programs over SPI. GPIO17, 18 and 19 drive `ui_in[0]` (select),
 `ui_in[1]` (clock) and `ui_in[2]` (data). GPIO36 reads `uo_out[3]`.
 These pins support SPI0. The supplied driver uses software SPI.
 
-The chip meets 48 MHz (20.833333 ns). `main`'s build of this source passed on
+E1 targets 48 MHz (20.833333 ns). The archived build of `main` passed on
 December 17 (`gds` run 50136308829, commit `e8f5b9d`). Verilog replay
 passed on the same commit. Across three placements the smallest margins
 were +0.6223 ns for slow setup and +0.0291 ns for fast hold.
