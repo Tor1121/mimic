@@ -83,6 +83,13 @@ class Patterns(unittest.TestCase):
         spans=[(2,10)]+i2c(320)[2:]+i2c(322)
         self.assertEqual(packets('i2c',spans,40000000),['S',322])
 
+    def test_i2c_simultaneous(self):
+        # 282 has SDA falling on the SCL rising sample. There was no
+        # high SCL before the change, so this is data, not a START.
+        spans=i2c(324)
+        spans[4]=(1,10)
+        self.assertEqual(packets('i2c',spans,40000000),['S',324])
+
     def test_sensor(self):
         # 35, 972 us request and 30 us release before the response.
         data=bytes.fromhex('00dd01a987')
