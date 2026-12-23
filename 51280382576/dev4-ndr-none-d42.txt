@@ -123,8 +123,14 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2600
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
+[INFO DRT-0199]   Number of violations = 8.                                     
+Viol/Layer      Metal2 Metal4                                                   
+Short                5      3                                                   
+[INFO DRT-0267] cpu time = 00:00:01, elapsed time = 00:00:00, memory = 2961.66  
+(MB), peak = 3317.54 (MB)                                                       
+Total wire length = 3192967 um.                                                 
 Total wire length on LAYER Metal1 = 0 um.                                       
-Total wire length on LAYER Metal2 = 908074 um.                                  
+Total wire length on LAYER Metal2 = 908073 um.                                  
 Total wire length on LAYER Metal3 = 1682894 um.                                 
 Total wire length on LAYER Metal4 = 601998 um.                                  
 Total wire length on LAYER TopMetal1 = 0 um.                                    
@@ -141,10 +147,4 @@ Up-via summary (total 370779):
         370779                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 16th stubborn tiles iteration.                            
-    Completing 10% with 8 violations.                                           
-    elapsed time = 00:00:33, memory = 3189.62 (MB).                             
-    Completing 20% with 8 violations.                                           
-    elapsed time = 00:01:12, memory = 3143.34 (MB).                             
-    Completing 30% with 8 violations.                                           
-    elapsed time = 00:01:32, memory = 3116.01 (MB).
+[INFO DRT-0195] Start 19th stubborn tiles iteration.
