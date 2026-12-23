@@ -43,6 +43,10 @@ def capture(chip):
         raise ValueError("Missing provisional database")
     files = {initial, state, guide, step/"config.json", step/"openroad-detailedrouting.log",
              run/"resolved.json", chip/"src/config_merged.json", *paths(data)}
+    # The outer route produces its own reports. Keep the probe's DRC locations
+    # and guide coverage too, even for a nonzero preliminary count.
+    files.update(path for path in step.rglob("*") if path.is_file() and
+                 path.suffix in {".rpt", ".drc", ".csv"})
     manifest = {}
     for path in sorted(files):
         if path.is_symlink() or path.resolve() != path:

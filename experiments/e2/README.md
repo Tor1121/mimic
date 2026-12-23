@@ -402,7 +402,8 @@ docker exec -i -w "$trial/chip" "$worker" python3 -B - --capture \
 python3 -B "$lab/probe_archive.py" --verify "$trial" "$trial-probe.tar.zst"
 ```
 
-The probe captures the routed database before repair and fill. The
-route, timing and violation counts at this step are provisional.
+The probe captures the routed database before repair and fill, including
+any routing reports and guide coverage files. The route, timing and
+violation counts at this step are provisional.
 The independent precheck and physical reviews are still required.
 No command here starts a hosted run.
