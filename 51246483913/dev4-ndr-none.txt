@@ -147,4 +147,4 @@ Up-via summary (total 369984):
         369984                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 51st guides tiles iteration.
+[INFO DRT-0195] Start 53rd stubborn tiles iteration.
