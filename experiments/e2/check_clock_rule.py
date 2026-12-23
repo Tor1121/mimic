@@ -83,3 +83,32 @@ def test_signed_path_and_spread(tmp_path):
     clock.write_text(clock.read_text().replace("0.5 skew", "0.2 skew"))
     with pytest.raises(ValueError):
         rule.skew(tmp_path, "test", state, state)
+
+
+def test_congestion(tmp_path, monkeypatch):
+    policy = {rule.NDR: "none", rule.ITERS: 50}
+    monkeypatch.setattr(rule, "settings", lambda _: policy)
+    step = tmp_path / "chip/runs/wokwi/41-openroad-globalrouting"
+    step.mkdir(parents=True)
+    (step/"runtime.txt").write_text("00:02:03.456")
+    path = step / "openroad-globalrouting.log"
+    log = """[INFO GRT-0096] Final congestion report:
+Metal1  0  0  0.00%  0 /  0 /  0
+Metal2  8  6 75.00%  0 /  2 /  3
+Metal3 20 10 50.00%  1 /  1 /  5
+Metal4 12  6 50.00%  0 /  0 /  0
+Total  40 22 55.00%  1 /  3 /  8
+[INFO GRT-0018] Total wirelength: 100 um
+[INFO GRT-0014] Routed nets: 10
+"""
+    path.write_text(log)
+    with pytest.raises(ValueError):
+        rule.global_route(tmp_path)
+    (step/"state_out.json").write_text("{}")
+    result = rule.global_route(tmp_path)
+    assert result["overflow"] == 8 and result["settings"] == policy
+    for old, new in ((" 3 /  8", " 3 /  7"), ("Metal2", "Metal3"),
+                     ("Total  40", "Total  41"), ("Total  40 22", "Total  40 21")):
+        path.write_text(log.replace(old, new))
+        with pytest.raises(ValueError):
+            rule.global_route(tmp_path)

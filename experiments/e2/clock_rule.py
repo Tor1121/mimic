@@ -118,3 +118,42 @@ def post_route(run, corners):
     timed = json.loads((sta / "state_out.json").read_bytes())["metrics"]
     final = json.loads((run / "final/metrics.json").read_bytes())
     return {corner: skew(sta / corner, corner, timed, final) for corner in corners}
+
+
+def global_route(work):
+    """Congestion at the end of global routing, before guide and timing repair."""
+    policy = settings(work)
+    meta = work / "evidence"
+    if (meta / "selection.json").exists():
+        record = json.loads((meta / "placement/original.json").read_bytes())["initial_global_route"]
+        need(record["settings"] == policy, "Hold pass changed its parent routing policy")
+        return record
+    step, = (work / "chip/runs/wokwi").glob("*-openroad-globalrouting")
+    need((step / "state_out.json").is_file(), "Unfinished global routing")
+    log = step / "openroad-globalrouting.log"
+    raw = log.read_text()
+    _, report = raw.split("[INFO GRT-0096] Final congestion report:")
+    rows = re.findall(r"^(Metal\d+|Total)\s+(\d+)\s+(\d+)\s+[\d.]+%\s+"
+                      r"\d+ / +\d+ / +(\d+)\s*$", report, re.M)
+    need([r[0] for r in rows] == ["Metal1", "Metal2", "Metal3", "Metal4", "Total"],
+         "Incomplete layer report")
+    for i in range(1, 4):
+        need(sum(int(r[i]) for r in rows[:-1]) == int(rows[-1][i]), "Congestion totals")
+    nets, = re.findall(r"GRT-0014\] Routed nets: (\d+)", report)
+    length, = re.findall(r"GRT-0018\] Total wirelength: (\d+) um", report)
+    duration = (step / "runtime.txt").read_text().strip()
+    need(re.fullmatch(r"\d+:\d\d:\d\d\.\d+", duration), "Missing global route runtime")
+    return dict(settings=policy, log_sha256=sha(log), elapsed=duration, nets=int(nets),
+                wire_um=int(length), ndr_drops=raw.count("GRT-0273"),
+                overflow_by_layer={name: int(n) for name, _, _, n in rows[:-1]},
+                overflow=int(rows[-1][3]))
+
+
+if __name__ == "__main__":
+    from pathlib import Path
+    import sys
+
+    records = [global_route(Path(d).resolve()) for d in sys.argv[1:]]
+    need(records and all(r["settings"] == records[0]["settings"] for r in records),
+         "Supply only routes with identical clock and iteration settings")
+    print(json.dumps(records, indent=2))

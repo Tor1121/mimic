@@ -104,7 +104,8 @@ def views(work):
                 requested=config["PL_TARGET_DENSITY_PCT"], clock_ns=config["CLOCK_PERIOD"],
                 reported_checks=status, toolchain=dev4.identify(), power=load(meta / "power.json"),
                 corners=detail, clock_rule=clock_rule.settings(work),
-                path_skew=clock_rule.post_route(run, corners.CORNERS))
+                path_skew=clock_rule.post_route(run, corners.CORNERS),
+                initial_global_route=clock_rule.global_route(work))
 
 
 def validate(row):

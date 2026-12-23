@@ -1,0 +1,34 @@
+{
+  "reply": {
+    "passed": 4,
+    "cases": [
+      "reply_pins.early_control",
+      "reply_pins.guarded",
+      "reply_pins.independent_ack",
+      "reply_pins.no_ack"
+    ],
+    "duration_ns": 6656984.684,
+    "messages": [
+      "REPLY delay=0 phase=23 ppm=-750 fault=clean eop_ps=55991043 gap_ps=146170 serial=64",
+      "REPLY delay=2 phase=23 ppm=-750 fault=clean eop_ps=55991043 gap_ps=187838 serial=64",
+      "REPLY delay=2 phase=9 ppm=750 fault=eth eop_ps=55908426 gap_ps=249621 serial=0",
+      "REPLY delay=2 phase=23 ppm=-750 fault=usb eop_ps=55991043 gap_ps=None serial=0"
+    ]
+  },
+  "board": {
+    "passed": 4,
+    "cases": [
+      "reply_pins.early_control",
+      "reply_pins.guarded",
+      "reply_pins.independent_ack",
+      "reply_pins.no_ack"
+    ],
+    "duration_ns": 6656984.684,
+    "messages": [
+      "REPLY delay=0 phase=23 ppm=-750 fault=clean eop_ps=55991043 gap_ps=146170 serial=64",
+      "REPLY delay=2 phase=23 ppm=-750 fault=clean eop_ps=55991043 gap_ps=187838 serial=64",
+      "REPLY delay=2 phase=9 ppm=750 fault=eth eop_ps=55908426 gap_ps=249621 serial=0",
+      "REPLY delay=2 phase=23 ppm=-750 fault=usb eop_ps=55991043 gap_ps=None serial=0"
+    ]
+  }
+}

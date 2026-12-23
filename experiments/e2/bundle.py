@@ -48,6 +48,10 @@ def gather(work):
     if "hold_pass" in receipt:
         for name in ("selection.json", "compare.json", "reserve-pins.txt", "reserve.json", "placement/original.json"):
             add("evidence/" + name, meta / name)
+    else:
+        grt, = run.glob("*-openroad-globalrouting")
+        for name in ("openroad-globalrouting.log", "runtime.txt"):
+            add(f"route/{grt.name}/{name}", grt / name)
     for name in ("resolved.json", "final/metrics.json"):
         add("route/" + name, run / name)
     # Keep the complete timed design, including the database and parasitics.
