@@ -1,0 +1,18 @@
+{
+  "passed": 5,
+  "cases": [
+    "tracking_pins.damaged_command",
+    "tracking_pins.damaged_frame",
+    "tracking_pins.fast_peer",
+    "tracking_pins.interrupted",
+    "tracking_pins.slow_peer"
+  ],
+  "duration_ns": 8857393.844999999,
+  "messages": [
+    "TRACK ppm=-2500 fault=clean gap_ps=289312 serial=64",
+    "TRACK ppm=2500 fault=clean gap_ps=272594 serial=64",
+    "TRACK ppm=-2500 fault=eth gap_ps=289312 serial=0",
+    "TRACK ppm=2500 fault=usb gap_ps=None serial=0",
+    "TRACK reset at 529, idle CRCs, page and stream"
+  ]
+}

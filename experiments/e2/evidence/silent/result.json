@@ -1,0 +1,19 @@
+{
+  "storage": [
+    "flop",
+    "latch"
+  ],
+  "jobs": {
+    "original": "544 Ethernet shifts, no ACK, no serial data",
+    "disabled": "544 Ethernet shifts, no ACK, no serial data",
+    "enabled": "clocks 9407 ethernet 544 usb 528 both 99 first 1093 last 3205 idle 8812"
+  },
+  "host_silent_clocks": 8788,
+  "single_sha256": "82dcb5266a37ba50f422aaaede4bfedea0acfddf9c724144bf4df94314a6852d",
+  "dual_sha256": "252bfab1577d6d2aa49f71b73f18e8ec18637a9ea4dff64d37157adf2fae1206",
+  "common_edges": 99,
+  "first_common": 1093,
+  "last_common": 3205,
+  "usb_bytes_sent": 64,
+  "command_sha256": "ee4ae43507f2653e52721d2e9546cbbac7bd2b85a486ffe507e853b4e763051e"
+}

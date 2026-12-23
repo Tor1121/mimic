@@ -8,6 +8,33 @@ image, its two-clock reply correction, the board readback routine
 and an image that tracks the sender clock.
 The older design3 variant called e2 is unrelated.
 
+## Replay one job first
+
+From the repository root, use Git, Python 3 and Icarus. The command
+creates two detached worktrees in a new directory and compiles three
+simulations. Use a fresh path for another run. Omit `--latch` for
+the flip-flop version.
+
+```sh
+python3 -B experiments/e2/demo.py /tmp/e2-job --latch
+```
+
+The two compressed jobs are [here](evidence/silent). The single-unit
+control addresses the available OK input. The dual program changes
+that one instruction and the route register. The simulator checks
+identical incoming USB and Ethernet pins on both halves of every job
+clock. All buses remain idle for the same 8,788 clocks. The extra 24
+clocks in the simulator's idle count let inputs settle after setup.
+
+E1 and disabled E2 should report 544 Ethernet shifts, no ACK and
+no serial data. Enabled E2 should show 99 edges with both units
+shifting and send 64 bytes. Inspect `enabled/shifts.txt` for the
+per-edge operands and both running remainders. The reader recomputes
+both final residues and checks every serial sample against the USB
+bytes. Each trace includes the bus setup and readback. The job is
+simulated at the core ports, with separate cold-start tests through
+the actual SPI pads in the full suite.
+
 ## Digital
 
 Supply the same HDL tools, Python test dependencies, assemblers, board

@@ -33,6 +33,15 @@ cmp "$here/evidence/tracking.svg" "$work/tracking.svg"
 python3 -B "$here/tracking_bound.py" | tee "$work/track-bound.json"
 python3 -B "$here/tracking_timing.py" "$chip" "$work/track-timing" | tee "$work/track-timing.json"
 bash "$here/tracking_probes.sh" "$work/base" "$chip" "$work/track-probes"
+gzip -dc "$here/evidence/silent/two.bin.gz" | cmp - "$work/track-probes/0-clean/job.bin"
+(
+    mkdir "$work/demo-one"
+    cd "$work/demo-one"
+    REPLAY_LOG="$PWD/test.tsv" E2_PRIMARY_ONLY=1 REPLAY_SIM="$work/track-probes/capture" \
+        SIM="$here/pair_replay.py" python3 -B -m pytest -q -s -p no:cacheprovider -p recorder \
+        "$here/check_track_offsets.py::test_start[333]"
+    gzip -dc "$here/evidence/silent/one.bin.gz" | cmp - job.bin
+)
 python3 -B "$here/tracking_board.py" "$chip" "$work/track-probes" "$work/track-port" |
     tee "$work/track-port.json"
 python3 -B "$here/tracking_errors.py" "$work/base" "$work/track-probes" | tee "$work/track-errors.json"
