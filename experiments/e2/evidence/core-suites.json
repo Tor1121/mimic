@@ -1,0 +1,238 @@
+{
+  "ff": {
+    "tree": "42da2a23bbc94c41e45693db9f15b66cc2c42ab7",
+    "storage": "ff",
+    "suites": {
+      "lockstep": {
+        "passed": 15,
+        "cases": [
+          "test_isa_encodings.irq_index_aliases",
+          "test_isa_encodings.reserved_in_and_mov",
+          "test_lockstep.crc_start_words",
+          "test_lockstep.exact_watchdogs",
+          "test_lockstep.linked_pipelines",
+          "test_lockstep.pull_peek_stalled_and_refilled",
+          "test_lockstep.random_lockstep",
+          "test_lockstep.reset_state",
+          "test_lockstep.store_looks_words_up",
+          "test_lockstep.store_stream_in_to_its_last_word",
+          "test_lockstep.store_under_load",
+          "test_lockstep.store_write_then_question",
+          "test_lockstep.store_written_at_addresses",
+          "test_lockstep.wide_tx_interrupted_between_halves",
+          "test_watchdog_pin.watchdog_releases_miso"
+        ],
+        "duration_ns": 6962295.0,
+        "log_sha256": "834c60760038c27ffc2e23c45a772a76e4fbd635f202a852a9066abec14ca435",
+        "random_cycles": 109379,
+        "xml_sha256": "48f336f0693aaac9c66a5adaf687338843162bbe36cb5ac22d3a7324b74148c3"
+      },
+      "edges": {
+        "passed": 36,
+        "cases": [
+          "long_run_finds.no_second_half_after_manchester_is_switched_off",
+          "long_run_finds.page_asked_in_the_clock_side_set_moves",
+          "pin_contract.crc_set_is_independent",
+          "pin_contract.mixed_sampling",
+          "pin_contract.register_edges",
+          "pin_contract.shared_response",
+          "test_collisions.blocked_streams",
+          "test_collisions.config_sampling",
+          "test_collisions.crc",
+          "test_collisions.crc_controls",
+          "test_collisions.divider_and_refill",
+          "test_collisions.engine_order",
+          "test_collisions.execution_slot",
+          "test_collisions.fifo_edges",
+          "test_collisions.flags",
+          "test_collisions.page_sequencer",
+          "test_collisions.pages",
+          "test_collisions.pins",
+          "test_collisions.receiver",
+          "test_collisions.store_link",
+          "test_collisions.store_port",
+          "test_collisions.stream_flush",
+          "test_collisions.streams",
+          "test_collisions.tx_halves",
+          "wait_edges.disable_pages",
+          "wait_edges.each_target_each_phase",
+          "wait_edges.queued_pages",
+          "wait_edges.replace_or_reset",
+          "wait_edges.rx_on_extctrl_commit",
+          "wait_edges.rx_without_swap",
+          "wait_edges.spacing_after_replay",
+          "window_bus.change_filter_while_match_waits",
+          "window_bus.host_store_replaces_waiting_config",
+          "window_bus.replay_and_refill",
+          "window_bus.reset_either_side_of_store_write",
+          "window_bus.restart_on_commit_boundary"
+        ],
+        "duration_ns": 202171.99999999997,
+        "log_sha256": "c34d8296da76b264f3248666533fef1de007badd12b2aca970e83d903180673a",
+        "xml_sha256": "b951504d29c0859c3f43ee425f6fd64997e3241ff75bfd10c3804321af5a0c02"
+      },
+      "two": {
+        "passed": 4,
+        "cases": [
+          "address_and_frame.compare_during_frame",
+          "mrx48.both_clocks",
+          "mrx_track.clock_tracking",
+          "two_matches.two_matches"
+        ],
+        "duration_ns": 351644.0,
+        "log_sha256": "47fe6af339037581673b0d0e960d66a6ce2706dcaffcf4a44c7537244d4587c0",
+        "xml_sha256": "dea6c0079b069c5cb18e190a446d708909d172ba3e4464f40a135882c6cabc02"
+      },
+      "measured": {
+        "passed": 1,
+        "cases": [
+          "measured_lockstep.pending_words_and_writes"
+        ],
+        "duration_ns": 205141.0,
+        "log_sha256": "6d2ab556c925a45aba9177763e46bf863e4d3cbdaf19d64aad5edf6e4b372c16",
+        "xml_sha256": "84a924663021d4d50502a5e6cf70384c62e19377e21b2e5373efb81fecf98a0a"
+      },
+      "outputs": {
+        "passed": 1,
+        "cases": [
+          "output_lockstep.live_changes"
+        ],
+        "duration_ns": 119501.0,
+        "log_sha256": "04a8212c7262c623c3c6a58f299c4880565b49cf0ee89146e6a38ecbe98874d1",
+        "xml_sha256": "a4426872bfe279ae8827d3aaeb787cb8e97bc678936193a6e8a3df7603451a96"
+      },
+      "order": {
+        "passed": 1,
+        "cases": [
+          "order_lockstep.rotating_priority"
+        ],
+        "duration_ns": 77281.0,
+        "log_sha256": "18e350ee54f4d2491a19cd00a760182bfdb2f016c5a3fb4de96589dc46796b8b",
+        "xml_sha256": "5e7153cde0dafba244911b0a06331dddc48cb1ffa91a29e45f31dff1cc1a1f07"
+      }
+    },
+    "passed": 58,
+    "receipts": [
+      "a72173022776465d3c4bd958532bc2b4fbd2bf72bcc0f654b46d7d92dabc9341",
+      "7179290a728eb5bd8af2ce2255614249eba9beaf8fca5b54a67ee34c3fecd0ea"
+    ]
+  },
+  "latch": {
+    "tree": "42da2a23bbc94c41e45693db9f15b66cc2c42ab7",
+    "storage": "latch",
+    "suites": {
+      "lockstep": {
+        "passed": 15,
+        "cases": [
+          "test_isa_encodings.irq_index_aliases",
+          "test_isa_encodings.reserved_in_and_mov",
+          "test_lockstep.crc_start_words",
+          "test_lockstep.exact_watchdogs",
+          "test_lockstep.linked_pipelines",
+          "test_lockstep.pull_peek_stalled_and_refilled",
+          "test_lockstep.random_lockstep",
+          "test_lockstep.reset_state",
+          "test_lockstep.store_looks_words_up",
+          "test_lockstep.store_stream_in_to_its_last_word",
+          "test_lockstep.store_under_load",
+          "test_lockstep.store_write_then_question",
+          "test_lockstep.store_written_at_addresses",
+          "test_lockstep.wide_tx_interrupted_between_halves",
+          "test_watchdog_pin.watchdog_releases_miso"
+        ],
+        "duration_ns": 6962295.0,
+        "log_sha256": "9b4eac5850ccec2e2e8e06c062f2f47e529166310f37a00804263c87a1e8f012",
+        "random_cycles": 109379,
+        "xml_sha256": "6ad6f2db99c588428c9de0370594f109fcdbe3175e5e709de013f34bb21a1595"
+      },
+      "edges": {
+        "passed": 36,
+        "cases": [
+          "long_run_finds.no_second_half_after_manchester_is_switched_off",
+          "long_run_finds.page_asked_in_the_clock_side_set_moves",
+          "pin_contract.crc_set_is_independent",
+          "pin_contract.mixed_sampling",
+          "pin_contract.register_edges",
+          "pin_contract.shared_response",
+          "test_collisions.blocked_streams",
+          "test_collisions.config_sampling",
+          "test_collisions.crc",
+          "test_collisions.crc_controls",
+          "test_collisions.divider_and_refill",
+          "test_collisions.engine_order",
+          "test_collisions.execution_slot",
+          "test_collisions.fifo_edges",
+          "test_collisions.flags",
+          "test_collisions.page_sequencer",
+          "test_collisions.pages",
+          "test_collisions.pins",
+          "test_collisions.receiver",
+          "test_collisions.store_link",
+          "test_collisions.store_port",
+          "test_collisions.stream_flush",
+          "test_collisions.streams",
+          "test_collisions.tx_halves",
+          "wait_edges.disable_pages",
+          "wait_edges.each_target_each_phase",
+          "wait_edges.queued_pages",
+          "wait_edges.replace_or_reset",
+          "wait_edges.rx_on_extctrl_commit",
+          "wait_edges.rx_without_swap",
+          "wait_edges.spacing_after_replay",
+          "window_bus.change_filter_while_match_waits",
+          "window_bus.host_store_replaces_waiting_config",
+          "window_bus.replay_and_refill",
+          "window_bus.reset_either_side_of_store_write",
+          "window_bus.restart_on_commit_boundary"
+        ],
+        "duration_ns": 202171.99999999997,
+        "log_sha256": "5ee718d83a827a23f52d3211c84e3f09e1f957578e62946e6ff47812b8eca5cd",
+        "xml_sha256": "e8264abd082a0313015657db91aa705bc7f8592fdffdc5d1580c27b7708b193c"
+      },
+      "two": {
+        "passed": 4,
+        "cases": [
+          "address_and_frame.compare_during_frame",
+          "mrx48.both_clocks",
+          "mrx_track.clock_tracking",
+          "two_matches.two_matches"
+        ],
+        "duration_ns": 351644.0,
+        "log_sha256": "4a2057a8aeab05255a15ecf59f2ddd9dedccafc5302f033e14f2e9f576876f5d",
+        "xml_sha256": "4b6953d45daeda71e79a597008970d02e737f33dc836509a005e6cb8b7790357"
+      },
+      "measured": {
+        "passed": 1,
+        "cases": [
+          "measured_lockstep.pending_words_and_writes"
+        ],
+        "duration_ns": 205141.0,
+        "log_sha256": "fabbf92d65affebb9b78f69db9218e7f3d42cbc081e807d93d782d74270e60d2",
+        "xml_sha256": "95d7c850905e10cc22591c0fabf4568bbfb520b33ddd3f541e33a324640de92e"
+      },
+      "outputs": {
+        "passed": 1,
+        "cases": [
+          "output_lockstep.live_changes"
+        ],
+        "duration_ns": 119501.0,
+        "log_sha256": "453e803519edd92b02854cac9e0a1a0d59b6bcdc18639f4ff5f1bd77f66c8d90",
+        "xml_sha256": "edcab9f9888ab7035901de4f65b2ae51a55d3227850efc4778ea8323277cdd12"
+      },
+      "order": {
+        "passed": 1,
+        "cases": [
+          "order_lockstep.rotating_priority"
+        ],
+        "duration_ns": 77281.0,
+        "log_sha256": "518235fe991f03875fbf1880b06ac749a14b8738bf480b8245b50c3fa79d0789",
+        "xml_sha256": "69eee9522a6ac97f9f4775c427e591cd3bb03c64349a0f27be024bdac7ef5ac4"
+      }
+    },
+    "passed": 58,
+    "receipts": [
+      "48a996eb3f89d77e7448603d46965fb3a8be8f2bbab074198322da9f36f14299",
+      "289d6f5684e58393cb14d7a32328d70e80fabcedd7882965ef511d16a74fb0a7"
+    ]
+  }
+}

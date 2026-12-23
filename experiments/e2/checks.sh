@@ -105,10 +105,31 @@ for storage in flop latch; do
 done
 make -C "$work/base" lockstep COCOTB_TEST_MODULES=test_lockstep,test_isa_encodings,test_watchdog_pin,dual_crc
 FST=-none python3 -B "$here/../design3/checks/pins.py" "$work/base" "$work/core-all" \
-    lockstep edges two issue measured outputs order
+    lockstep edges two
 FST=-none python3 -B "$here/../design3/checks/pins.py" "$work/base" "$work/core-latch" \
-    lockstep edges two issue measured outputs order --storage latch
+    lockstep edges two --storage latch
+for storage in ff latch; do
+    FST=-none python3 -B "$here/../design3/checks/pins.py" "$work/base" "$work/$storage-extra" \
+        measured outputs order --storage "$storage"
+done
 python3 -B "$here/original.py" "$work" cores | tee "$work/core-suites.json"
+# The immediate-issue option belongs to the separate D2 variant. Exercise
+# its test on all three circuits. Check each XML, including the failure site.
+python3 -B experiments/design3/stage.py --variant d2 "$work/issue-d2"
+for storage in ff latch; do
+    FST=-none python3 -B "$here/../design3/checks/pins.py" "$work/issue-d2" \
+        "$work/issue-d2-$storage" issue --storage "$storage"
+    for variant in e1 e2; do
+        chip=$work/e1
+        if [[ $variant == e2 ]]; then chip=$work/base; fi
+        if FST=-none python3 -B "$here/../design3/checks/pins.py" "$chip" \
+                "$work/issue-$variant-$storage" issue --storage "$storage"; then
+            echo "Unexpected immediate issue on $variant" >&2
+            exit 1
+        fi
+    done
+done
+python3 -B "$here/original.py" "$work" issue | tee "$work/issue.json"
 python3 -B "$here/stage.py" "$work/pack"
 FST=-none python3 -B "$here/../design3/checks/pins.py" "$work/pack" "$work/package-rtl" \
     pages chip additional features
@@ -136,5 +157,6 @@ for group in additions deadlines quiet; do
     python3 -B "$here/legacy.py" "$work" "$group" > "$work/legacy-$group.json"
     python3 -B "$here/legacy.py" "$work" "$group" --check | cmp - "$work/legacy-$group.json"
 done
+bash "$here/quiet.sh" "$work"
 bash "$here/../design3/checks/digital.sh" "$work/base" "$work/oracle" examples
 python3 -B "$here/examples.py" "$work" | tee "$work/example-results.json"

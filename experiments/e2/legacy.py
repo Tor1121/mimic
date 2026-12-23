@@ -17,6 +17,7 @@ OLD = LAB / "additions"
 sys.path.insert(0, str(OLD))
 import receipt
 import deadlines
+import disconnect
 
 INPUTS = {
     "additions": (receipt.UPSTREAM, receipt.EXTRAS),
@@ -116,13 +117,22 @@ def verify(mode, staged, out):
         need(rec["upstream"] == ref["reference"], "New reference")
         need(re.search(r"^7 passed in ", (out / "model.log").read_text(), re.M), "Missing model test")
         need("TESTS=2 PASS=2 FAIL=0 SKIP=0" in (out / "chip.log").read_text(), "Missing pin test")
-        rec.update(model_tests=7, pin_tests=2, trace_sha256={})
+        need(digest(OLD/"disconnect.py") == ref["driver"], "Expansion driver")
+        rec.update(model_tests=7, pin_tests=2, csv_sha256={}, expanded_sha256={})
         for key in ("i2c", "ethernet"):
+            example = ref["examples"][key]
             raw = gzip.decompress((out / f"measured/{key}.csv.gz").read_bytes())
-            need(raw == gzip.decompress((chip / f"sw/no_host/traces/{key}.csv.gz").read_bytes()),
-                 "Changed waveform")
-            need(sha256(raw).hexdigest() == ref["examples"][key]["expanded_sha256"], "E1 waveform mismatch")
-            rec["trace_sha256"][key] = sha256(raw).hexdigest()
+            trace = chip / f"sw/no_host/traces/{key}.csv.gz"
+            need(digest(trace) == example["trace_sha256"] and raw == gzip.decompress(trace.read_bytes()),
+                 "Changed CSV waveform")
+            # expand() reads the same hash-pinned compressed file and fills
+            # every omitted clock. The E1 receipt hashes this binary stream.
+            data, cutoff, transactions = disconnect.expand(key)
+            need(cutoff == example["cutoff"] and transactions == example["transactions"] and
+                 len(data) == example["clocks"] * disconnect.SIZE, "E1 clock counts")
+            need(sha256(data).hexdigest() == example["expanded_sha256"], "E1 waveform mismatch")
+            rec["csv_sha256"][key] = sha256(raw).hexdigest()
+            rec["expanded_sha256"][key] = sha256(data).hexdigest()
     return rec
 
 

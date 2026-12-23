@@ -73,6 +73,13 @@ verdicts and simulator digest. It accounts for the 60 extra E2 cases
 separately. Some tests never create a replayable chip, so use the
 recorder totals for RTL coverage.
 
+The original E1 core list is `order lockstep edges two outputs measured`.
+It has 58 cases for each storage type. The separate `issue` test targets
+immediate issue on D2. Keep its XML apart from the E1 count. The reader
+requires D2 to pass and both E1 and E2 to reach the same failing opcode
+coverage assertion on 1,536 queued requests. An earlier assertion, a
+skipped test or an unexpected pass fails the comparison.
+
 For an additional comparison, run the entire E1 software directory
 with its ordinary decoder environment on the E2 simulator. After
 the pinned common and device runs, check the union by test ID. This
@@ -95,8 +102,13 @@ The page tests capture unchanged bus transactions on E1 and replay each
 on E2 with three page policies. The other three extract pinned sets of
 additional test files into private copies of E2. They check program fit,
 48 MHz reply deadlines, and two 40 MHz waveforms after host disconnect.
-The last comparison uses every decompressed sample in the pin recordings.
+The last comparison checks the change-only CSV byte for byte. It then
+verifies the hash of the expanded 13-byte record for every clock.
 The unmodified E1 receipts supply the reference values for all four.
+After `legacy.py quiet`, `quiet.sh` reruns both pin examples on E1 and
+executes the archived SPI monitor on E2, including its four damaged
+output controls. For a fresh output, use the same `work` as the other
+programs and run the full digital script once.
 
 The simultaneous check replays one complete binary trace twice. The
 second bench reads the RTL enables, owners and shift signals on every
