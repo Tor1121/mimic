@@ -6887,3 +6887,79 @@ through the input to timing repair.
   tree with all 91 rules and a 50-iteration cap. The 113
   routing, archive and connection tests passed. The workflow
   passed actionlint. No other density is enabled.
+
+#### 07:03 UTC · Measure the congestion at its source
+
+* [Hosted ordinary spacing at 49%](https://github.com/Tor1121/mimic/actions/runs/51269938222/job/158372051856)
+  on `fbce177` began at 06:54:33 UTC and its build at 06:54:53.
+  One layout job. No other density. Rechecked both local
+  continuations. All inputs and the chain of states into the
+  custom step matched. The eight inactive files from the
+  ten-iteration run compressed from 146 to 22 MiB. Verified each
+  digest after decompression. At 06:56:14 confined the local
+  default router's main thread to CPU 1 and the ordinary-spacing
+  probe to the other four virtual CPUs. They continue to share
+  the same four-CPU quota. OpenROAD still has five threads per
+  command. Local times include that competition for CPU.
+* Found a reason to read each skew report separately. On the
+  [pre-placement control](../experiments/design3/layout/routing/e1-49-skew-control.json)
+  the unqualified fields matched the fast corner while the slow
+  one was worse. This is a test of the reader only. All six
+  signed skews matched the raw corner entries within 0.0000004 ns.
+  The six slack values matched exactly. The reader now names every
+  limiting corner and records clock pin names and edges to show
+  when the worst pair changes. The first inspection looked for
+  a mid-route corner subdirectory. Those reports are one level
+  up. All 36 clock and continuation controls passed.
+* Counts from the guides alone were ambiguous. Counting horizontal
+  cell boundaries using nominal width gave 246,539 on Metal3.
+  Correcting the oversize last cells gave 246,164 horizontal and
+  seven vertical. They do not reproduce the router's 246,180,
+  so keep the official table. A separate estimate based only on
+  Metal1 guides peaked at 1,509. Replaced that shortcut with a
+  [direct geometric bound](../experiments/design3/layout/routing#why-is-ordinary-clock-spacing-still-crowded).
+  Count each net only once per vertical cut, and only when two
+  complete pin boxes lie on opposite sides. Verified the boxes
+  against every terminal shape in a second pass. The first pass
+  and the shape-checked pass agree at all 238 cuts at each stage.
+* The maximum is 1,502 nets before timing repair, at 568.8 µm.
+  Only 22 are clock nets. After repair it is 1,522 at 612.0 µm,
+  with 23 clocks. The 30% reserve leaves at most 1,100 preferred
+  horizontal tracks on an ideal unobstructed cut in this model.
+  127 of 238 cuts exceed that budget at both stages. This does
+  not count detailed wires or predict their spacing violations.
+* The 17 new controls include a direct comparison of all
+  21,952 ordered triples of positive-width intervals on an
+  eight-point grid. Repeated the browser checks over all 70,266
+  grid cells. The new cut plot matched the recorded signal and
+  clock counts at every position before and after repair, at
+  desktop and phone widths, for six displayed budgets. Only
+  the original 30% was used for these runs.
+
+#### 07:06 UTC · Rank the next checks before changing anything
+
+1. Finish ordinary spacing at 49% and read the actual worst
+   paths. This can demonstrate a complete hosted build under
+   six hours. The default continuation is needed separately to
+   quantify the change in skew. No change to the circuit, clock
+   constraints, density or checks.
+2. Locate where the 1,502-net peak develops by reading the
+   existing placements at fixed coordinates. This costs a few
+   database reads. It can distinguish extra wire introduced
+   during placement from crossings introduced by clock and
+   timing buffers without running another layout.
+3. If congestion defeats a real route, prefer reducing physical
+   demand at 49% over reporting more estimated capacity. The
+   [earlier experiment](architecture.md#lesson-1-getting-it-to-fit-at-all) found that
+   reducing the reserve on every layer from 30% to 20% raised
+   the first detailed routing count from 48,900 to 57,500
+   despite eliminating reported global overflow. In dev4
+   `gpl.tcl` also reads layer adjustments before placement.
+   Changing them can move the cells. Either a placement test or
+   a change on Metal3 alone would need its own full build and
+   checks. Neither has started.
+
+All 639 layout tests, 99 verification tests and 73 decision
+tests passed. Actionlint passed. The default local router logged
+the same six cost reductions on its first restart as before the
+machine interruption.

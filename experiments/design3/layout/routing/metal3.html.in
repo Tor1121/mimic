@@ -40,7 +40,20 @@ th:first-child{text-align:left;padding-left:0;position:sticky;left:0;background:
 td:nth-child(7){background:#e0ede7;color:var(--ink);font-weight:700}
 summary{cursor:pointer;font-weight:650}
 code{word-break:break-all}
-@media(max-width:850px){.pair{grid-template-columns:1fr;gap:.75rem}body{padding-top:1rem}.tools{margin-top:.2rem}.under p{margin:0}details{margin-top:.7rem}h2:after{content:"Scroll for more columns";font-size:.75rem;color:var(--mid);font-weight:450;float:right;line-height:2}}
+#projection{border-top:1px solid var(--line);margin:1.3rem 0}
+#projection h2{font-size:1.45rem;letter-spacing:-.02em;line-height:1.2}
+#projection button{font-size:.82rem;padding:.34rem .46rem}
+#projection button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:white}
+#projection .row{gap:.46rem}
+.budget{display:flex;gap:.26rem;flex-wrap:wrap;align-items:center}
+.section{position:relative;margin:.8rem 0 0;background:#eff3ee;touch-action:pan-y;cursor:crosshair}
+#profile{display:block;width:100%;height:clamp(125px,14vw,195px)}
+#profile *{vector-effect:non-scaling-stroke}
+#section-dot{width:11px;height:11px;border:2px solid white;box-shadow:0 0 0 1px #102a31;border-radius:50%;background:#102a31;position:absolute;transform:translate(-50%,-50%);pointer-events:none}
+#projection .reading{color:var(--ink);font-weight:650}
+#projection .axis{font-size:.75rem;color:var(--mid);padding:.22rem 0 .7rem}
+#cut-stats{font-size:.93rem}
+@media(max-width:850px){.pair{grid-template-columns:1fr;gap:.75rem}body{padding-top:1rem}.tools{margin-top:.2rem}.under p{margin:0}details{margin-top:.7rem}main>h2:after{content:"Scroll for more columns";font-size:.75rem;color:var(--mid);font-weight:450;float:right;line-height:2}}
 @media(max-width:540px){
  .key{width:100%;display:grid;grid-template-columns:repeat(7,1fr);gap:.3rem;text-align:center}
  .key b{grid-column:1/-1;text-align:left}.key i{display:block;width:100%;margin:0 0 .22rem}
@@ -70,6 +83,27 @@ code{word-break:break-all}
 </div>
 <details><summary>Database identities and map totals</summary>
 <p>The dotted outline is the SRAM. The origin is at the lower left. Grid cells are 7.2 µm square except at the top and right edges. The map sums only positive differences between stored usage and capacity.</p><div id="hashes"></div></details>
+<section id="projection">
+<h2>How many nets must cross the chip?</h2>
+<p>At each vertical cut, count every net with pins fully on opposite sides. The curve shows this minimum for ordinary clock spacing. The dashed line shows an ideal Metal3 budget, ignoring blockages. The amber area shows where the minimum exceeds that budget.</p>
+<div class="row">
+  <div class="budget" role="group" aria-label="Placement stage"><button id="before" aria-pressed="true">Before timing repair</button><button id="after" aria-pressed="false">After repair</button></div>
+  <div class="budget under" id="budget" role="group" aria-label="Metal3 reserve"><b>Reserve</b></div>
+</div>
+<div class="section">
+<svg xmlns="http://www.w3.org/2000/svg" id="profile" viewBox="0 0 1724160 1800" preserveAspectRatio="none" tabindex="0" role="slider" aria-label="Vertical cut across the chip" aria-valuemin="1" aria-valuemax="238">
+<defs><clipPath id="over"><rect id="above" width="1724160" height="700"/></clipPath></defs>
+<path id="area" fill="#a0d2c3"/><path id="extra" fill="#f7be57" clip-path="url(#over)"/>
+<path id="line" fill="none" stroke="#095a54" stroke-width="1.8"/>
+<path id="ceiling" stroke="#954000" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path id="section-mark" stroke="#142b36" stroke-width="1.2"/>
+</svg>
+<span id="section-dot"></span></div>
+<div class="row axis"><span>0 µm</span><span>Vertical cut position</span><span>1,724 µm</span></div>
+<div class="row"><span class="reading" id="section-reading"></span><button id="peak">Go to peak</button></div>
+<p id="cut-stats"></p>
+<p class="under">Both measurements used a 30% reserve. Other percentages change only the estimate on this plot. Wires may jog on another layer, and some tracks are obstructed. The plot cannot predict the number of detailed routing errors.</p>
+</section>
 </main>
 <script>
 "use strict";
@@ -154,5 +188,51 @@ by("cut").oninput=draw;
 by("eight").onclick=()=>{by("cut").value=8;draw()};
 by("reset").onclick=()=>{by("cut").value=1;x=119;y=49;choice[0]=0;choice[1]=initialB;draw()};
 draw();
+const cuts=%%CUTS%%;
+let stage=0, reserve=0, position=0;
+const graph=by("profile");
+function inspectCut(i){
+ const s=cuts[stage];
+ position=Math.max(0,Math.min(s.x.length-1,i));
+ const pos=s.x[position],needed=s.total[position];
+ by("section-mark").setAttribute("d","M"+pos+" 0V1800");
+ by("section-dot").style.left=(pos/DX*100)+"%";
+ by("section-dot").style.top=(100-needed/18)+"%";
+ const desc=(pos/1000).toFixed(1)+" µm · "+fmt(needed)+" nets · "+fmt(s.signals[position])+" signals and "+fmt(s.clocks[position])+" clocks";
+ by("section-reading").textContent=desc;
+ graph.setAttribute("aria-valuenow",position+1);
+ graph.setAttribute("aria-valuetext",desc);
+}
+function drawCuts(peak){
+ const s=cuts[stage], b=s.ideal[reserve], h=1800-b.tracks;
+ const pts=s.x.map((u,i)=>u+" "+(1800-s.total[i])).join("L");
+ const area="M"+s.x[0]+" 1800L"+pts+"V1800Z";
+ by("area").setAttribute("d",area);
+ by("extra").setAttribute("d",area);
+ by("above").setAttribute("height",h);
+ by("line").setAttribute("d","M"+pts);
+ by("ceiling").setAttribute("d","M0 "+h+"H"+DX);
+ by("before").setAttribute("aria-pressed",stage===0);
+ by("after").setAttribute("aria-pressed",stage===1);
+ [...by("budget").querySelectorAll("button")].forEach((v,i)=>v.setAttribute("aria-pressed",i===reserve));
+ by("cut-stats").textContent="Peak demand is "+fmt(s.peak)+" nets. At "+b.adjustment_pct+"% reserve the ideal budget is "+fmt(b.tracks)+" tracks. Demand exceeds it at "+b.cuts_over+" of "+s.x.length+" cuts.";
+ inspectCut(peak?s.x.indexOf(s.at[0]):position);
+}
+for(const [i,b] of cuts[0].ideal.entries()){
+ const button=document.createElement("button");button.textContent=b.adjustment_pct+"%";
+ button.onclick=()=>{reserve=i;drawCuts(false)};by("budget").append(button);
+}
+by("before").onclick=()=>{stage=0;drawCuts(true)};
+by("after").onclick=()=>{stage=1;drawCuts(true)};
+by("peak").onclick=()=>drawCuts(true);
+graph.onpointermove=graph.onpointerdown=e=>{
+ const b=graph.getBoundingClientRect();
+ inspectCut(Math.round((e.clientX-b.left)*DX/b.width/7200)-1);
+};
+graph.onkeydown=e=>{
+ const to={ArrowLeft:position-1,ArrowRight:position+1,ArrowUp:position+1,ArrowDown:position-1,Home:0,End:237}[e.key];
+ if(to!==undefined){e.preventDefault();inspectCut(to)}
+};
+drawCuts(true);
 </script>
 </html>

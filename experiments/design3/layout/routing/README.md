@@ -227,3 +227,60 @@ working directory as for the map commands above.
 ```sh
 python3 -B ../partial_grt.py e1-49-hosted-default-archives.json --cache "$zips" | cmp - e1-49-hosted-default.json
 ```
+
+## Why is ordinary clock spacing still crowded?
+
+The only layer with horizontal capacity in this global routing
+model is Metal3. Changing the clock rule leaves every pin in
+place at entry. Count the nets that must cross each of the 238
+vertical boundaries of the routing grid. At the busiest one,
+1,480 of the 1,502 nets are ordinary signals. Spacing on the
+clock wires alone cannot change that lower bound.
+
+| Ordinary spacing · dev4 | Nets | Cell pins | Top pins | Peak x (µm) | Signals | Clocks | Total at peak |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [First global route](e1-49-ndr-none-cuts.json) | 43,889 | 144,947 | 42 | 568.8 | 1,480 | 22 | 1,502 |
+| [After timing repair](e1-49-resized-cuts.json) | 44,189 | 145,608 | 42 | 612.0 | 1,499 | 23 | 1,522 |
+
+For each pin, the [reader](cuts.py) checks that the bounding
+box covers all its metal shapes along x. A net counts once if
+it has a complete pin box strictly left of the cut and another
+strictly right. A touch does not count. Multi-drop nets still
+count only once. Ignore supplies and the unused `ena` terminal.
+Every counted net must cross somewhere. There is no assumption
+about which branch crosses, where on the line, or which layer
+it actually uses.
+
+Metal3 has 1,691 horizontal tracks in 98 grid rows. The
+[global router](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/grt/src/GlobalRouter.cpp#L1612-L1660)
+reduces the capacity of each edge individually and rounds down.
+For an ideal cut without obstructions, the 30% reserve gives
+84 × 11 + 13 × 12 + 20 = 1,100 tracks. Only the 30% setting
+was used to make these two placements in the flow. The other
+rows are arithmetic on the same pin positions.
+
+| Reserve | Ideal tracks | Cuts over before repair | Cuts over after repair | Largest excess after repair |
+| ---: | ---: | ---: | ---: | ---: |
+| 30% | 1,100 | 127 | 127 | 422 |
+| 20% | 1,297 | 76 | 83 | 225 |
+| 15% | 1,395 | 27 | 27 | 127 |
+| 10% | 1,494 | 1 | 4 | 28 |
+| 5% | 1,592 | 0 | 0 | 0 |
+| 0% | 1,691 | 0 | 0 | 0 |
+
+Reducing the reserve gives the guide planner more of the existing
+tracks. It adds no physical metal. Detours, vias, clock spacing
+and blockages can raise real demand. Pin access and short jogs
+on another layer can move a crossing. These estimates neither
+replace the measured overflow nor predict a detailed routing pass.
+
+To reproduce the two reads, set `ROUTE_ODB` to the output database
+of `OpenROAD.GlobalRouting`, then to the output database of
+`OpenROAD.ResizerTimingPostGRT`. Use a fresh `ROUTE_CUTS` filename
+for each. The second input is the same database used by the
+pin guide check. The map reader checks both database digests.
+
+```sh
+openroad -no_init -no_splash -exit -python cuts.py
+python3 -B check_section.py map.html --chromium /usr/bin/chromium
+```

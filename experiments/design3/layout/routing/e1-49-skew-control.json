@@ -1,0 +1,25 @@
+{
+  "scope": "Parser control only. Before placement or extraction.",
+  "step": "12-openroad-staprepnr",
+  "version": "3.1.0.dev4",
+  "source": "7239f6f45000627f9e97f9d0e987a4254d120329",
+  "state_sha256": "1f7fa0f658b6c2a3b7af9df9fe9b32fdf282bf12dd63a8a05708203584f45d4b",
+  "metrics": {
+    "clock__skew__worst_hold__corner:nom_fast_1p32V_m40C": -1.416155011119439,
+    "clock__skew__worst_setup__corner:nom_fast_1p32V_m40C": 1.416155011119439,
+    "clock__skew__worst_hold__corner:nom_slow_1p08V_125C": -2.97006339040583,
+    "clock__skew__worst_setup__corner:nom_slow_1p08V_125C": 2.97006339040583,
+    "clock__skew__worst_hold__corner:nom_typ_1p20V_25C": -1.9755668771168484,
+    "clock__skew__worst_setup__corner:nom_typ_1p20V_25C": 1.9755668771168484,
+    "clock__skew__worst_hold": -1.416155011119439,
+    "clock__skew__worst_setup": 1.416155011119439
+  },
+  "reports": {
+    "nom_fast_1p32V_m40C/skew.max.rpt": "\n===========================================================================\nClock Skew (Setup)\n============================================================================\n======================= nom_fast_1p32V_m40C Corner ===================================\n\nClock clk\n3.072471 source latency _51829_/CLK ^\n-1.906316 target latency _50681_/CLK ^\n0.250000 clock uncertainty\n0.000000 CRPR\n--------------\n1.416155 setup skew\n\n",
+    "nom_fast_1p32V_m40C/skew.min.rpt": "\n===========================================================================\nClock Skew (Hold)\n============================================================================\n======================= nom_fast_1p32V_m40C Corner ===================================\n\nClock clk\n1.906316 source latency _50651_/CLK ^\n-3.072471 target latency _51829_/CLK ^\n-0.250000 clock uncertainty\n0.000000 CRPR\n--------------\n-1.416155 hold skew\n\n",
+    "nom_slow_1p08V_125C/skew.max.rpt": "\n===========================================================================\nClock Skew (Setup)\n============================================================================\n======================= nom_slow_1p08V_125C Corner ===================================\n\nClock clk\n6.890215 source latency _51829_/CLK ^\n-4.170151 target latency _50681_/CLK ^\n0.250000 clock uncertainty\n0.000000 CRPR\n--------------\n2.970063 setup skew\n\n",
+    "nom_slow_1p08V_125C/skew.min.rpt": "\n===========================================================================\nClock Skew (Hold)\n============================================================================\n======================= nom_slow_1p08V_125C Corner ===================================\n\nClock clk\n4.170151 source latency _50651_/CLK ^\n-6.890215 target latency _51829_/CLK ^\n-0.250000 clock uncertainty\n0.000000 CRPR\n--------------\n-2.970063 hold skew\n\n",
+    "nom_typ_1p20V_25C/skew.max.rpt": "\n===========================================================================\nClock Skew (Setup)\n============================================================================\n======================= nom_typ_1p20V_25C Corner ===================================\n\nClock clk\n4.545444 source latency _51829_/CLK ^\n-2.819877 target latency _50681_/CLK ^\n0.250000 clock uncertainty\n0.000000 CRPR\n--------------\n1.975567 setup skew\n\n",
+    "nom_typ_1p20V_25C/skew.min.rpt": "\n===========================================================================\nClock Skew (Hold)\n============================================================================\n======================= nom_typ_1p20V_25C Corner ===================================\n\nClock clk\n2.819877 source latency _50651_/CLK ^\n-4.545444 target latency _51829_/CLK ^\n-0.250000 clock uncertainty\n0.000000 CRPR\n--------------\n-1.975567 hold skew\n\n"
+  }
+}

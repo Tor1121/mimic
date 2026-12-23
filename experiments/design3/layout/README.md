@@ -82,9 +82,11 @@ settings affect different parts of the run.
 | ndr-none | 50 | none | Clock tree synthesis |
 
 The half-tree setting gives part of the clock tree twice the
-ordinary spacing. The router can remove that rule from some nets
-and start another sequence of congestion iterations. The iteration
-limit applies to each sequence. With `none`, the clock tree has to
+ordinary spacing. The global router can reduce its cost on some
+nets and start another sequence of congestion iterations. The
+[output DEFs](routing#what-did-the-router-relax) retain all 91
+rule assignments in both short trials. The iteration limit applies
+to each sequence. With `none`, the clock tree has to
 be built again. Run that trial from the placed database before CTS.
 Both of the shorter limits use exactly the same database and
 constraints after CTS and timing repair.
@@ -155,11 +157,23 @@ the adjustment for a shared clock path. The individual terms
 are in the skew reports. Subtract half-tree results from ordinary
 spacing results. A more negative hold skew is worse. Slacks are
 compared independently, with larger values better for both.
-The original pilot predates the additional skew reports and CTS
-input hashes. If its timing state survives, it still contains
-the individual corner metrics. The reader flags the absence of
-a byte-for-byte placement comparison in that case.
-An incomplete route cannot supply a timing reference.
+Read `limiting` for the smallest setup slack, smallest hold
+slack, largest setup skew and smallest hold skew over the three
+corners. It lists every corner tied at each extreme.
+`worst_none_minus_half_ns` subtracts the separately chosen
+extremes. Use `none_minus_half_ns` for changes within a corner.
+The pair of clock pins producing the worst skew can also change.
+`same_reported_clock_pins` compares printed names and transitions.
+It cannot establish that a renamed pin is electrically equivalent.
+
+In a [control before placement](routing/e1-49-skew-control.json)
+the aggregate skew values matched the fast corner while the slow
+corner was worse for both setup and hold. All six named corner
+metrics matched their corresponding reports within half a unit
+of the last printed digit. Use the named corners even when an
+overall entry is present. This control supplies no routed data.
+The [original pilot](routing#hosted-default-at-the-same-49-request)
+stopped in timing repair. There is no extracted reference from it.
 
 The [placement archive](placement.py) stores the ten input files
 from the transition between detailed placement and CTS. These are

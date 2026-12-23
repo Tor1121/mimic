@@ -8,6 +8,11 @@ import json
 from pathlib import Path
 import sys
 
+if __package__:
+    from . import cuts
+else:
+    import cuts
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent))
 import grt_read
@@ -78,10 +83,38 @@ def records(root=HERE):
     return rows
 
 
+def projections(root=HERE):
+    prefix = "e1-49-ndr-none"
+    trial = load(root/(prefix+".json"))["trials"]["ndr-none"]
+    guides = load(root/(prefix+"-guides.json"))
+    repair = load(root/(prefix+"-repair.json"))
+    require(guides["log_sha256"]==repair["log_sha256"], "Different timing repair")
+    stages = []
+    for name,db,n in (("ndr-none",trial["output_sha256"]["odb"],trial["nets"]),
+                      ("resized",guides["odb_sha256"],repair["completed"][-1]["nets"])):
+        rec=load(root/("e1-49-"+name+"-cuts.json"))
+        require(rec["odb_sha256"]==db and rec["ignored"]==["ena"] and
+                sum(rec["nets"].values())==n and rec["top_pins"]==42, "Different database or nets")
+        x = rec["x"]
+        require(x==[7200*i for i in range(1,239)] and rec["dbu"]==1000,"Different vertical cuts")
+        capacity=rec["tracks_per_row"]
+        require(len(capacity)==98 and sum(capacity)==1691, "Different track pattern")
+        counts=rec["crossings"]
+        for k in ("SIGNAL","CLOCK"):
+            require(len(counts[k])==len(x) and all(type(t) is int and 0<=t<=rec["nets"][k]
+                    for t in counts[k]), "Invalid crossing count")
+        total = [a+b for a,b in zip(counts["SIGNAL"],counts["CLOCK"])]
+        values = cuts.assess(x,total,capacity)
+        require(all(rec[k]==v for k,v in values.items()), "Inconsistent crossing summary")
+        stages.append(dict(x=x,signals=counts["SIGNAL"],clocks=counts["CLOCK"],total=total,**values))
+    return stages
+
+
 def render(rows):
     payload=json.dumps(rows,separators=(",",":"),allow_nan=False)
-    require("<" not in payload,"Unexpected input")
-    return (HERE/"metal3.html.in").read_text().replace("%%DATA%%",payload)
+    profiles=json.dumps(projections(),separators=(",",":"),allow_nan=False)
+    require("<" not in payload+profiles,"Unexpected input")
+    return (HERE/"metal3.html.in").read_text().replace("%%DATA%%",payload).replace("%%CUTS%%",profiles)
 
 
 if __name__=="__main__":
