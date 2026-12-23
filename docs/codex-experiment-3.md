@@ -9788,3 +9788,65 @@ Ranked experiments, all with frozen E1 at 49% on dev4.
   tests plus the workflow lint and whitespace check. On the
   hosted seven-sink checkpoint the formal job passed. The
   physical run is still building.
+
+#### 19:42–21:03 UTC · Check the seven-sink commit and both local controls
+
+* Reattached to the running local jobs. The command session
+  had closed. The container process listing gave `unable to
+  get all container pids` on the system's cgroup path. The
+  process table showed the original two OpenROAD processes,
+  both LibreLane drivers and the five capture processes still
+  running. Verified their identities and CPU progress. Neither
+  local trial restarted. The hosted pilot stayed in the build.
+* [All six standard verification jobs](https://github.com/Tor1121/mimic/actions/runs/51417143152),
+  both test jobs and documentation passed on `6f1892fe`.
+  Software reported 2,434 passed, nine skipped and 32 expected
+  failures, then 18, 63, two and 26 passes in separate suites.
+  The positive replay control passed all 35 tests. Its deliberate
+  mutation failed 34. The normal replay covered 97,561,839
+  clocks in 6,727 instances, excluding 42 modified models. It
+  reported 2,368 passed, 75 skipped and 32 expected failures.
+  These jobs use the branch checkout. [E1's ten original
+  suites](../experiments/design3/checks/evidence/e1.json)
+  exercise the separately staged frozen design.
+* Local ordinary spacing reached 158 markers in iteration
+  50, down from 181 at iteration 46. Iteration 50 alone
+  spent 45 min 42 s to clear three. Default spacing had
+  relaxed 52 rule assignments in the third global call
+  at 21:03 UTC. No timing inferred from either partial pass.
+
+#### 21:38–22:10 UTC · Both original-layer controls finished all three global calls
+
+* The monitor detached again at 21:38 UTC. Confirmed the
+  original process IDs and CPU progress, reattached and left
+  the running routes alone. At 22:07:36 the default reached
+  the next STA step. The middle global call took 24,841 s
+  and the third took 15,540 s, relaxing 58 clock rules each.
+  All three [default calls](../experiments/design3/layout/routing/e1-49-original-repair.json)
+  took 54,760 s against 1,583 s for ordinary spacing.
+  Metal3 overflow on the last call was 32,251 versus 32,151.
+  Total overflow was 32,628 versus 33,084. Both used 50.
+* The default had 1,000 printed pin warnings. All 334 pins
+  on 157 nets had guides over the pins. The custom guide step
+  rerouted five nets, replacing 41 boxes with 39, and moved
+  one short link onto horizontal tracks. At 22:08:20 the
+  detailed router had started pin access. Attached the five
+  read-only observers. No change to either layout.
+* Recounted 82 added delays, 14 other buffers and 33 retained
+  cells with new strengths, +1,567.6416 µm². The internal
+  hold margin warning remains. All 598 clock nets kept their
+  sinks. [Matched typical estimates](../experiments/design3/layout/routing#a-control-before-detailed-routing)
+  moved by +0.199505 ns setup, +0.028778 ns hold,
+  +0.031390 ns setup skew and −0.114555 ns hold skew with
+  ordinary spacing. Each skew comparison changed one pin.
+  Neither control has a post-route result at this point.
+* Verified all four first grids and the resized grids in the
+  offline viewer. The comparison at 360 pixels and all
+  23,422 colour bins passed for default resizing. Despite
+  similar final Metal3 totals, no cell was short by eight
+  tracks or more in both grids. The four new tests passed.
+
+* 22:14 UTC. The complete local suites passed 1,066 layout,
+  99 functional, 73 decision and 231 documentation tests.
+  Workflow lint and the whitespace check passed. Both long
+  local jobs were in detailed routing.

@@ -99,6 +99,39 @@ clock net except the disconnected `ena` input. It follows only
 resistors in the extracted network to check continuity, including
 on nets beyond the warning limit. LVS remains required.
 
+| Default spacing at 49% | Router | Metal3 overflow | All layers | Routed nets |
+| --- | ---: | ---: | ---: | ---: |
+| [First global route](e1-49-original.json) | 14,379 s | 32,109 | 32,453 | 43,889 |
+| [Before resizing](e1-49-original-repair.json) | 24,841 s | 34,996 | 35,373 | 43,889 |
+| [After resizing](e1-49-original-repair.log.gz) | 15,540 s | 32,251 | 32,628 | 43,985 |
+
+The default took **15 h 12 min 40 s** for the same three
+calls. Both later calls relaxed 58 clock rules. The two
+lists share 56 names. The message cap hid the iteration
+starts after the first 1,000 in that process. The last
+call has zero **printed** starts. Its duration and overflow
+are in the log. Setup repair reached +1.208 ns internally.
+Hold repair stopped at +0.244 ns against its +0.250 ns
+target with `[WARNING RSZ-0064] Unable to repair all hold checks within margin.`
+The [334 pins on 157 nets](e1-49-original-guides.json) in
+the capped warning log all had positive Metal1 overlap
+with their guides. All [598 clock nets](e1-49-original-resized-clocks.json.gz)
+kept their sinks. The guide count rose from 13,446 to 13,506
+intervals. No detailed wires enter these measurements.
+
+The third calls differ by only **100** in Metal3 overflow.
+The [default](e1-49-original-resized-metal3.json.gz) and
+[ordinary](e1-49-ndr-none-resized-metal3.json.gz) maps show
+why this total is a poor guide to where routing gets hard.
+Of 23,422 cells, 9,301 changed their stored excess. Of the
+10,035 above capacity on both maps, **none** needed eight
+extra tracks on both. Nine cells on the default map needed
+at least eight, against 91 on ordinary spacing. For at
+least ten, the counts were two and 32. The [comparison](../check_default_resized.py)
+ties both maps to the same placement and separate routing
+databases. These are the maps after resizing, before the
+custom step that moves guides away from the SRAM.
+
 The ten-iteration cap changes the work **per attempt**.
 The router can relax more clock rules and start another
 attempt. With the half-spacing option, the two calls inside
@@ -159,6 +192,8 @@ earlier antenna repair. The area change is for standard cells.
 
 | Route | Hold count in log | Delay cells added | Other cells added | Retained cells resized | Added area µm² |
 | --- | ---: | ---: | ---: | ---: | ---: |
+| [Default](e1-49-original-repair-cells.json.gz) | 0 | 82 | 14 | 33 | 1,567.6416 |
+| [Half, cap 10](e1-49-iters10-repair-cells.json.gz) | 0 | 133 | 9 | 20 | 2,311.5456 |
 | [Ordinary](e1-49-ndr-none-repair-cells.json.gz) | 2 | 287 | 13 | 26 | 4,886.1792 |
 | [Grouped, Metal1 at routing](e1-49-groups-floor-repair-cells.json.gz) | 18 | 336 | 0 | 1 | 5,494.0032 |
 
@@ -173,6 +208,14 @@ agree between DEF and Verilog. The 287 new delay cells added
 4,686.5952 µm². Thirteen buffers added 94.3488 µm². Changes
 in drive strength added 105.2352 µm². This is an intermediate
 measurement before either detailed route.
+
+The default DEF count rose from 44,085 to 44,181 with 144
+antenna cells already present. The 82 new delays and 14 other
+buffers account for all 96 new cells. The net growth in drive
+strength adds 66 more sites. The setup resizer logged 39
+resizes. Comparing the complete input and output identifies
+33 retained instances with different masters. No flip-flop
+changed strength in that run.
 
 For the grouped control the same comparison gave 336 delay
 cells and one three-input NOR gate that grew by four sites.
@@ -205,6 +248,7 @@ uncertainty and clock reconvergence pessimism removal (CRPR).
 | --- | ---: | ---: | ---: | ---: |
 | [Default before global routing](e1-49-original-after-cts.json) | +5.511657 | +0.562118 | +0.717237 | −0.486071 |
 | [Ordinary before global routing](e1-49-ndr-none-after-cts.json) | +5.511657 | +0.562118 | +0.717237 | −0.486071 |
+| [Default after global routing and repair](e1-49-original-after-global.json) | +5.695819 | +0.408945 | +0.795693 | −0.779174 |
 | [Ordinary after global routing and repair](e1-49-ndr-none-after-global.json) | +5.895324 | +0.437723 | +0.827083 | −0.893729 |
 
 Before routing, the two clock rules produced byte-identical
@@ -215,6 +259,13 @@ before adding −0.250000 ns uncertainty and −0.078977 ns CRPR.
 The [test](../check_estimates.py) ties the reports back to
 the corresponding ODB, netlist and SDC and verifies that
 the three-corner comparison rejects these measurements.
+
+Ordinary minus default after global repair, before detailed
+routing, is +0.199505 ns setup, +0.028778 ns hold, +0.031390 ns
+setup skew and −0.114555 ns hold skew. These are differences
+of the unrounded typical estimates. The setup skew changed
+source clock pin. The hold skew changed target clock pin.
+Comparing the same endpoints alone would miss both changes.
 
 Read the reports made by the step itself. Its cumulative
 `state_out.json` can also contain slow and fast corner metrics
@@ -246,7 +297,7 @@ until detailed routes and the extracted clocks are available.
 
 ## Inside the first detailed route
 
-The ordinary [local log excerpt](e1-49-ndr-none-probe46.log.gz)
+The ordinary [local log excerpt](e1-49-ndr-none-probe50.log.gz)
 is from the first invocation of the repair probe. The first
 three steps in the [router strategy](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/drt/src/dr/FlexDR.cpp#L1570-L1581)
 request a full rip-up. Iteration 3 starts targeted repairs.
@@ -307,10 +358,14 @@ check and can have a different number.
 | 44 | 33 min 14 s | 1 h 15 min 40 s | 180 | 24 | 7 | 211 |
 | 45 | 14 min 19 s | 22 min 28 s | 160 | 20 | 8 | 188 |
 | 46 | 9 min 44 s | 18 min 32 s | 154 | 19 | 8 | 181 |
+| 47 | 17 min 25 s | 26 min 10 s | 146 | 16 | 8 | 170 |
+| 48 | 12 min 02 s | 18 min 57 s | 137 | 16 | 8 | 161 |
+| 49 | 2 min 23 s | 5 min 57 s | 137 | 16 | 8 | 161 |
+| 50 | 45 min 42 s | 1 h 09 min 12 s | 134 | 16 | 8 | 158 |
 
-These 47 iterations took 12 h 30 min 13 s of wall
-time and 25 h 56 min 24 s of CPU. Iteration 46 ended with
-50 spacing markers and 131 shorts. The repair probe has
+These 51 iterations took 13 h 47 min 45 s of wall
+time and 27 h 56 min 40 s of CPU. Iteration 50 ended with
+50 spacing markers and 108 shorts. The repair probe has
 to finish before the main flow can run its own detailed route.
 
 The [reader](iterations.py) sums each table twice, by category
@@ -320,7 +375,7 @@ without guessing its count or its duration. Even an iteration
 with zero markers cannot certify the layout.
 
 ```sh
-python3 -B iterations.py e1-49-ndr-none-probe46.log.gz --all
+python3 -B iterations.py e1-49-ndr-none-probe50.log.gz --all
 python3 -B iterations.py "$work/chip/runs/ndr-none-post.log"
 ```
 
