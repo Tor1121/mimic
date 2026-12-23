@@ -34,8 +34,8 @@ jobs:
           if-no-files-found: error
 
   design3-routes:
-    # Only the 49% E1 pilot with normal clock spacing, eight groups and Metal1.
-    if: github.ref == 'refs/heads/exp/design3' && startsWith(github.event.head_commit.message, '[dev4 combined]')
+    # Only 49% E1 with normal spacing, eight groups, Metal1 and a seven-sink limit.
+    if: github.ref == 'refs/heads/exp/design3' && startsWith(github.event.head_commit.message, '[dev4 sinks7]')
     runs-on: ubuntu-24.04
     timeout-minutes: 359
     permissions:
@@ -44,7 +44,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {variant: e1, density: 49, plan: original, router: groups8-m1}
+          - {variant: e1, density: 49, plan: original, router: groups8-m1-s7}
     steps:
       - uses: actions/checkout@v6
         with:

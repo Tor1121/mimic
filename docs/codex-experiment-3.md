@@ -9645,3 +9645,56 @@ Ranked experiments, all with frozen E1 at 49% on dev4.
   `c425749c158339626b3d45715d440b3aeff727e23132abc1479747a3d5c32d44`.
   The suites passed 1,026 layout, 99 functional, 73 comparison
   and 231 documentation checks. The workflow linter passed.
+
+#### 18:50–19:15 UTC · Check the inherited tests and the first full repair list
+
+* The [software job](https://github.com/Tor1121/mimic/actions/runs/51386715824/job/158770352853)
+  passed on the restored tree. The main suite reported 2,434
+  passed, nine skipped and 32 expected failures. The
+  [older replay](https://github.com/Tor1121/mimic/actions/runs/51383033726/job/158757510627)
+  stopped at `AssertionError: record a complete build of the new src/ tree`
+  with 2,367 passed and one failure. It saw the same old
+  plugin hash mismatch. The planted watchdog fault test did
+  detect its fault separately. No change to existing tests.
+* The [full E1 pilot](https://github.com/Tor1121/mimic/actions/runs/51377657190/job/158738802423)
+  with eight placement groups and Metal1 was the first hosted
+  run with the independent dev4 timing reader. The three global
+  calls took 292, 459 and 456 s. Metal3 overflow 999, 1,631,
+  1,158. Total 1,300, 2,071, 1,468. The [three detailed passes](../experiments/design3/layout/routing/e1-49-hosted-groups8-m1-drt.log.gz)
+  took 8, 5 and 4 iterations. All finished with zero markers.
+  Antenna rechecks went from 51 nets and 53 pins to four of
+  each to zero.
+* Dev4 at 49%, first extraction only. Slack −2.864230 ns
+  setup, +0.164878 ns hold, signed setup and hold skew
+  +1.066387 and −0.805626 ns. 43 setup violations, none
+  for hold. Wire length 3,210,388 µm. Standard cells 43,810
+  occupying 643,018 µm². The signal check then stopped the
+  build at 19:15:01 with
+  `Error: mimic_repair.tcl, 266 expected a routed internal signal on clknet_leaf_0_clk_regs`.
+  Collection reported `ValueError: Incomplete project-repairrouting`.
+  [Exact errors](../experiments/design3/layout/routing/e1-49-hosted-groups8-m1-errors.log)
+  reported before another layout. No credit for later checks.
+
+#### 19:16–19:18 UTC · Compare the proposal and select the next 49% trial
+
+* Verified both ZIPs, the identical flow logs and both metric
+  copies. The first offline trace reader invocation preceded
+  archiving the metric file and returned
+  `FileNotFoundError: [Errno 2] No such file or directory: 'e1-49-hosted-groups8-m1-trial-metrics.json.gz'`.
+  Preserved the inputs and repeated the read.
+* The [actual proposal](../experiments/design3/layout/routing/e1-49-hosted-groups8-m1-repairs.json.gz)
+  has 122 nets. The first 106 are exactly the clocks predicted
+  on the saved post-resize database, including each driver,
+  load, limit and diode count in all three corners. The first
+  has 14 loads against eight allowed. The next eleven are
+  signals from slew or capacitance, then five hold nets for
+  seven pins. All 60 strength changes were proposals. The
+  guard stopped the first split. No change to that guard.
+* First choice after this stop is explicit seven-sink clock
+  clustering. It cleared those 106 clock hits locally with
+  two leaves at the limit. Eight would leave 133 there. A
+  fresh staging of seven reproduced the frozen E1 tree,
+  independent reader and configuration. Its layout suite
+  passed 43 tests and 42 subtests. Another 48 checks passed
+  including the new replay of the emitted plan. Enable only
+  this 49% pilot. Retain every check.
