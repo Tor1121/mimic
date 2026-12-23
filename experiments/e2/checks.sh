@@ -52,8 +52,17 @@ python3 -B "$here/sweep.py" "$work" | tee "$work/sweep.json"
 (cd "$work/base/sw" && PYTHONPATH=../verif/replay:.:tests REPLAY_LOG="$work/focused.tsv" \
     python3 -B -m pytest -q -p recorder tests/test_{crc_seed_paths,dual_crc}.py)
 bash "$here/coincident.sh" "$work/base" "$work/probe"
+for fault in clean usb eth both; do
+    bash "$here/coincident.sh" "$work/base" "$work/probe-$fault" "$work/portable" "$fault"
+done
+PYTHONPATH="$here/../design3/overlap:$PWD:$work/base/sw:$work/base/sw/tests" \
+    python3 -B "$here/capture.py" "$work/traces" --pack "$work"
+python3 -B "$here/scope.py" "$work/traces" "$work/scope.svg"
+cmp "$here/evidence/scope.svg" "$work/scope.svg"
+cmp "$here/evidence/traces/summary.json" "$work/traces/summary.json"
 python3 -B "$here/pico.py" "$work/e1" "$work/base" "$work/pico"
 for storage in flop latch; do
+    bash "$here/replay_capture.sh" "$work/base" "$here/evidence/traces" "$work/trace-$storage" "$storage"
     PYTHONPATH="$here" make -C "$work/e1/verif/lockstep" SRC="$work/base/src" STORAGE="$storage" \
         COCOTB_TEST_MODULES=off_lockstep COCOTB_RESULTS_FILE="$storage-off.xml" | tee "$work/$storage-off.log"
 done

@@ -23,9 +23,11 @@ test ! -e grid-input
 python3 -B "$here/physical.py" "$work" source
 python3 -B "$layout/grid.py" prepare runs/wokwi grid-input
 mkdir runs/grid
+configuration=src/config_merged.json
+if [[ -f "$meta/selection.json" ]]; then configuration=reserve.json; fi
 docker exec -w "$chip" "$container" python3 -m librelane --manual-pdk \
     --pdk-root "$PDK_ROOT" --pdk "$PDK" --run-tag grid --force-run-dir runs/grid \
-    --hide-progress-bar -j 4 src/config_merged.json --from Mimic.CheckPowerGrid \
+    --hide-progress-bar -j 4 "$configuration" --from Mimic.CheckPowerGrid \
     --to Mimic.CheckPowerGrid --with-initial-state "$chip/grid-input/state.json" \
     >"$meta/grid.log" 2>&1
 python3 -B "$layout/grid.py" check runs/wokwi runs/grid | tee "$meta/grid.json"

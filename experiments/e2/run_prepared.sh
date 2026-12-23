@@ -26,6 +26,10 @@ for path, rw in zip(sys.argv[1:], [True, False]):
 test -s "$PDK_ROOT/$pdk/libs.tech/librelane/config.tcl"
 python3 -B "$here/physical.py" "$work" source
 python3 -B "$layout/dev4.py" config src/config_merged.json
+flow=(src/config_merged.json)
+if [[ -f "$meta/selection.json" ]]; then
+    flow=(reserve.json --from Project.RestoreObstructions --with-initial-state "$PWD/initial.json")
+fi
 docker image inspect --format '{{.Id}}' "$image_id" | tee "$meta/image.txt"
 test "$(cat "$meta/image.txt")" = "$image_id"
 docker exec "$worker" python3 -c '
@@ -44,8 +48,11 @@ date -u +%FT%TZ > "$meta/start"
 rc=0
 docker exec -w "$PWD" "$worker" python3 -m librelane --manual-pdk \
     --pdk-root "$PDK_ROOT" --pdk "$pdk" --run-tag wokwi --force-run-dir runs/wokwi \
-    --hide-progress-bar -j 4 src/config_merged.json > flow.log 2>&1 || rc=$?
+    --hide-progress-bar -j 4 "${flow[@]}" > flow.log 2>&1 || rc=$?
 date -u +%FT%TZ > "$meta/end"
 echo "$rc" > "$meta/exit.code"
 tail -n 30 flow.log
+if [[ $rc == 0 && -f "$meta/selection.json" ]]; then
+    python3 -B "$here/../design2/reserve/verify.py" "$PWD" "$PWD/runs/wokwi" | tee "$meta/compare.json"
+fi
 exit "$rc"

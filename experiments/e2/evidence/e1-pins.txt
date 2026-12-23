@@ -1,0 +1,5 @@
+RELEASE dual=0 start=25 fault=clean silent=8788 ethernet=0 ack=77 uart=None sha256=c556956890ab9647de636728dc7e7bd576899aabd5a201fd2100f890faf400a0
+RELEASE dual=0 start=333 fault=clean silent=8788 ethernet=1 ack=0 uart=None sha256=c556956890ab9647de636728dc7e7bd576899aabd5a201fd2100f890faf400a0
+RELEASE dual=0 start=333 fault=usb silent=8788 ethernet=1 ack=0 uart=None sha256=c556956890ab9647de636728dc7e7bd576899aabd5a201fd2100f890faf400a0
+RELEASE dual=0 start=333 fault=eth silent=8788 ethernet=0 ack=0 uart=None sha256=c556956890ab9647de636728dc7e7bd576899aabd5a201fd2100f890faf400a0
+** TESTS=4 PASS=4 FAIL=0 SKIP=0             7300088.60        1922.70       3796.79  **

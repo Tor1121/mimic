@@ -24,8 +24,15 @@ def census(text):
     return frozenset(names)
 
 
+def synthesis(chip):
+    meta = chip.parent / "evidence"
+    search = meta / "placement" if (meta / "selection.json").exists() else chip / "runs/wokwi"
+    synth, = search.glob("*-yosys-synthesis/*.nl.v")
+    return synth
+
+
 def check(chip, netlist):
-    synth, = (chip / "runs/wokwi").glob("*-yosys-synthesis/*.nl.v")
+    synth = synthesis(chip)
     names = census(netlist.read_text())
     if names != census(synth.read_text()):
         raise ValueError("Post-route inventory differs from synthesis")

@@ -47,6 +47,30 @@ rising edge. Clocks include setup and readout. Columns in forward.txt
 count model register changes, not strobes. Even a shift can leave a
 remainder unchanged. The independent RTL strobe count is in coincident.txt.
 
+To replay just the four saved command traces, use a fresh dual tree.
+Both simulations compare every shift record byte for byte. The Python
+checker reads the two register states around each rising edge. It uses
+reflected polynomials and compares each data bit and its precise clock.
+The figure uses only the captured inputs, pad outputs and RTL strobe logs.
+
+```sh
+root=$lab/evidence/traces
+for form in flop latch; do
+    bash "$lab/replay_capture.sh" "$work/dual" "$root" "$work/replay-$form" "$form"
+done
+PYTHONPATH="$lab/../design3/overlap:$PWD:$work/dual/sw:$work/dual/sw/tests" \
+    python3 -B "$lab/capture.py" "$root"
+python3 -B "$lab/scope.py" "$root" "$work/scope.svg"
+cmp "$work/scope.svg" "$lab/evidence/scope.svg"
+```
+
+Each decompressed job.bin has the 16-byte little-endian records used by
+the existing recorder. Each line of shifts.txt holds the zero-based clock
+from the start of that file, two strobes, two bits, the two active
+remainders before the edge, both stored remainders after the edge and
+both OK bits. Pairs always put Ethernet first. Only a set strobe makes its
+lane's data bit meaningful. The diagram subtracts the 516 setup clocks.
+
 The later held-out deliveries are on the fetched main revision, outside
 the frozen test suite. Use the test interpreter, registered wire decoder,
 and checked infrared jar from the round-four reproduction notes.
@@ -139,8 +163,22 @@ independent reader and matching counts. The E2 latch census checks
 the original 2,963 and the 198 named copies against synthesis.
 The independent extraction reader also needs the two-crc commit pinned
 in identity.json available locally. It checks that the timed DEF and
-extraction DEF match, including the original inputs. All three runs must
-clear both timing floors at every corner.
+extraction DEF match, including the original inputs. The GDS comparison
+also runs the original stream reader. If the HDL environment lacks the
+KLayout Python bindings, set E2_GEOMETRY_PYTHON to the absolute path of
+the precheck environment's Python. All three runs must clear both timing
+floors at every corner.
+
+If a completed placement needs more hold, keep its directory and use a
+separate new work directory mounted on the same worker. Prepare that
+directory using build.sh with PREPARE_ONLY=1 and the same density. Run
+`python3 -B "$lab/hold_pass.py" "$base" "$held"` before run_prepared.sh
+and post.sh on the new directory. The default data and reset selection
+thresholds are 355 and 400 ps. The check reads the six endpoint reports,
+checks each original view and preserves the original placement. It
+compares every original placement and connection after the new route.
+This is an optional attempt. Only measured, independently checked
+outputs may enter qualify.py.
 
 For supplemental checks on the reviewed nets, stage the command tree
 once and use the same PDK_ROOT and HDL tool paths as in the digital run.

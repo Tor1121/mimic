@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import runpy
 import subprocess
@@ -21,6 +22,8 @@ from reserve.decision import FAST, TYP, SLOW
 from reserve import completion
 import corners
 import metrics
+import restore
+from latches import synthesis
 
 
 def source(work):
@@ -45,6 +48,9 @@ def source(work):
     require((chip / "src/config_merged.json").read_bytes() == (meta / "config_merged.json").read_bytes(),
             "Different build configuration")
     require(load(meta / "flow-inputs.json") == dev4.fingerprint(chip), "Modified flow")
+    if (meta / "selection.json").exists():
+        from hold_pass import check_inputs
+        check_inputs(work)
     return spec["src"]
 
 
@@ -65,14 +71,34 @@ def views(work):
     kit = load(meta / "kit.json")
     require(dev4.kit(Path(kit["root"])) == kit, "Modified kit")
     files = {}
-    for key in ("gds", "lef", "def", "nl", "odb", "sdc"):
+    for key in ("gds", "lef", "def", "nl", *restore.DATABASE):
         path, = (run / "final" / key).iterdir()
         actual = digest(path)
         require(actual == hashes[path.relative_to(run).as_posix()], "Changed " + key)
         if key not in ("gds", "lef"):
             require(actual == timed[key], "Timing view mismatch for " + key)
         files[key] = actual
-    return dict(src=source(work), verified_sha256=files)
+    # Trace all seven timed inputs through every surviving step and
+    # independently re-hash the original paths before any archiving.
+    held = (meta / "selection.json").is_file()
+    selection = load(meta / "selection.json") if held else None
+    restore.track(run, files, selection, version=dev4.VERSION)
+    sta, = run.glob("*-openroad-stapostpnr/state_out.json")
+    state = load(sta)
+    for key in ("def", "nl", *restore.DATABASE):
+        require(digest(Path(state[key])) == files[key], "Original timing input " + key)
+    detail = load(meta / "corners.json")
+    require(detail == corners.extract(run) and detail["sta_sha256"] == digest(sta), "Different STA")
+    config = load(run / "resolved.json")
+    src = source(work)
+    stage = load(HERE / "identity.json")["layers"][-1][2]
+    # Include the original field names consumed by the frozen delay selector.
+    return dict(src=src, source=src, staged_tree=stage, variant="e2-dual", verified_sha256=files,
+                reported_views=files,
+                synth_sha256=digest(synthesis(work / "chip")),
+                requested=config["PL_TARGET_DENSITY_PCT"], clock_ns=config["CLOCK_PERIOD"],
+                reported_checks=status, toolchain=dev4.identify(), power=load(meta / "power.json"),
+                corners=detail)
 
 
 def validate(row):
@@ -137,6 +163,28 @@ def check_extraction(chip, power):
     return dict(**record, reader_sha256=expected)
 
 
+def check_stream(work, verified):
+    """Check the actual GDS hierarchy, stripe polygons and macro against the kit."""
+    run = work / "chip/runs/wokwi"
+    meta = work / "evidence"
+    extract, = run.glob("*-magic-spiceextraction")
+    script = HERE.parent / "design3/layout/feedback_cases/stream.py"
+    pdk = load(meta / "kit.json")["root"]
+    python = os.environ.get("E2_GEOMETRY_PYTHON", sys.executable)
+    with TemporaryDirectory() as td:
+        report = Path(td) / "stream.json"
+        output = subprocess.check_output([python, "-B", script, pdk, run / "final", extract,
+                                          meta / "verified.json", report])
+        record = load(report)
+        require(json.loads(output) == record, "Stream report changed")
+    require(record["gds"] == verified["verified_sha256"]["gds"] and
+            record["extraction"] == verified["power"]["overlap_review"], "Stream input mismatch")
+    require(record["metal4_shapes"] == 56 and record["stripes"] == 22, "Missing geometry")
+    if record["extraction"]["entries"]:
+        require(record["clearance_nm"] > 0, "Marker touches memory metal")
+    return record
+
+
 def review(work):
     chip = work / "chip"
     meta = work / "evidence"
@@ -144,7 +192,8 @@ def review(work):
     require(verified == load(meta / "verified.json"), "Changed after review")
     report = meta / "physical"
     run = chip / "runs/wokwi"
-    row = metrics.measurements(run)
+    held = (meta / "selection.json").is_file()
+    row = metrics.measurements(run, placement_run=meta / "placement" if held else None)
     require(row == load(meta / "measure.json"), "Measurements changed")
     row["corners"] = corners.extract(run)
     require(row["corners"] == load(meta / "corners.json"), "Timing changed")
@@ -167,6 +216,7 @@ def review(work):
     power = load(meta / "power.json")
     require(row["magic__illegal_overlap__count"] == power["illegal_overlaps"], "Raw count")
     extraction = check_extraction(chip, power)
+    stream = check_stream(work, verified)
     top = load(chip / "runs/wokwi/resolved.json")["DESIGN_NAME"]
     for kind, suffix in (("gds", "gds"), ("lef", "lef"), ("nl", "v")):
         require(digest(chip / "submission" / f"{top}.{suffix}") == hashes[kind], "Precheck " + kind)
@@ -175,8 +225,13 @@ def review(work):
     require(digest(xml) == digest(chip / "tt/precheck/reports/results.xml"), "Changed precheck")
     names = prechecks.check(xml)
     require(names == load(meta / "precheck/names.json"), "Precheck names")
+    extra = {}
+    if held:
+        from hold_pass import check_final
+        extra["hold_pass"] = check_final(work)
     return dict(**verified, **validate(row), metrics=row, prechecks=names, results_sha256=digest(xml),
-                power=power, rules=rules_record, extraction=extraction, latch_check=digest(report / "latches.log"))
+                rules=rules_record, extraction=extraction, stream=stream,
+                latch_check=digest(report / "latches.log"), **extra)
 
 
 if __name__ == "__main__":
