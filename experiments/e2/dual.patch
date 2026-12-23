@@ -1,0 +1,784 @@
+diff --git a/src/mimic_core.v b/src/mimic_core.v
+index 8833b7620b3c300dd0674b79d88c42c44f610255..94fc32739079dc58659bfff038f4d1d6d8030159 100644
+--- a/src/mimic_core.v
++++ b/src/mimic_core.v
+@@ -114,8 +114,11 @@ module mimic_core #(
+     wire [15:0] sampled = (sync1 & ~sync_bypass) | (raw_in & sync_bypass);
+     wire [15:0] phys = pio_compat[PIO_COMPAT_INPUT_STAGE_LSB] ? input_stage : sampled;
+     wire        crc_ok, crc_send_bit;
+-    wire [N_SM-1:0] crc_send;
+-    // Pin 27 is high when either side of the enabled pair is high.
++    wire [N_SM-1:0] crc_send, aux_send;
++    wire aux_ok, aux_send_bit;
++    reg [N_SM-1:0] crc_route;
++    // ... and pin 27 "the pair is driven": not both lines of the pair of
++    // pads named in CODER_CTRL are low
+     wire [11:0] cod_ctrl;
+     wire [16:0] phys_x = {1'b0, phys};
+     wire [4:0]  cod_pair = {1'b0, cod_ctrl[CODER_PAIR_LSB +: 4]};
+@@ -142,7 +145,7 @@ module mimic_core #(
+                           && ((phys ^ pin_match_b[15:0]) & pin_match_b[31:16]) == 16'd0;
+     end
+     wire [7*N_SM-1:0] output_modes;
+-    wire [15:0] virtual_pins = {1'b0, match_b_q, 2'd0, line_on, match_q, crc_send_bit, crc_ok, irq};
++    wire [15:0] virtual_pins = {1'b0, match_b_q, aux_send_bit, aux_ok, line_on, match_q, crc_send_bit, crc_ok, irq};
+     wire [31:0] pins = {pio_compat[PIO_COMPAT_PAD_INPUTS_LSB] ? 16'd0 : virtual_pins, phys};
+     wire [N_SM*16-1:0] f_pins_val, f_pins_mask;
+     wire [N_SM*8-1:0]  f_dirs_val, f_dirs_mask;
+@@ -279,7 +282,8 @@ module mimic_core #(
+                 .rx_full(rx_full[g]), .rx_level(rxl),
+                 .rx_push(sm_push), .rx_data(sm_push_data),
+                 .pins_val(pv), .pins_mask(pm), .dirs_val(dv), .dirs_mask(dm),
+-                .crc_send(crc_send[g]), .crc_send_bit(crc_send_bit),
++                .crc_send(crc_send[g] | aux_send[g]),
++                .crc_send_bit(crc_route[g] ? aux_send_bit : crc_send_bit),
+                 .crc_step(crc_step[g]), .crc_step_bit(crc_step_bit[g]), .crc_sent(crc_sent[g]),
+                 .crc_pins_val(f_vpin_val[3*g +: 3]), .crc_pins_mask(f_vpin_mask[3*g +: 3]),
+                 .pages_en(st_pages_en[g]),
+@@ -445,15 +449,42 @@ module mimic_core #(
+         .valid(mrx_valid), .bit_o(mrx_bit), .frame(mrx_frame));
+ 
+     // -------------------------------------------------------------- CRC unit
+-    wire [31:0] crc_value, crc_ctrl_rd;
++    // Only the control writes need steering. Each lane already ignores all
++    // shifts except those of its owner. Both receive the same bank writes.
++    wire [31:0] crc_value, crc_ctrl_rd, aux_value, aux_ctrl_rd;
++    wire [N_SM*3-1:0] route_mask;
++    wire [N_SM-1:0] en_write;
++    genvar lane;
++    generate
++        for (lane = 0; lane < N_SM; lane = lane + 1) begin : g_route
++            assign route_mask[3*lane +: 3] = {3{crc_route[lane]}};
++            assign en_write[lane] = f_vpin_mask[3*lane];
++        end
++    endgenerate
++    // A write on the same edge as an EN command must not strand an owner.
++    always @(posedge clk or negedge rst_n)
++        if (!rst_n)
++            crc_route <= {N_SM{1'b0}};
++        else if (h_we && h_addr == A_CRC_ROUTE &&
++                 !crc_ctrl_rd[16] && !aux_ctrl_rd[16] && !(|en_write))
++            crc_route <= h_wdata[N_SM-1:0];
++
+     mimic_crc #(.N_SM(N_SM), .LATCH(LATCH)) u_crc (
+         .clk(clk), .rst_n(rst_n),
+         .sw_setup(sw_glob_setup), .sw_go(sw_glob_go), .sw_addr(sw_addr), .sw_data(sw_data),
+-        .vpin_val(f_vpin_val), .vpin_mask(f_vpin_mask),
++        .vpin_val(f_vpin_val), .vpin_mask(f_vpin_mask & ~route_mask),
+         .step(crc_step), .step_bit(crc_step_bit), .sent(crc_sent),
+         .send(crc_send), .send_bit(crc_send_bit), .ok(crc_ok),
+         .value(crc_value), .ctrl_rd(crc_ctrl_rd));
+ 
++    mimic_crc #(.N_SM(N_SM), .LATCH(LATCH)) u_aux_crc (
++        .clk(clk), .rst_n(rst_n),
++        .sw_setup(sw_glob_setup), .sw_go(sw_glob_go), .sw_addr(sw_addr), .sw_data(sw_data),
++        .vpin_val(f_vpin_val), .vpin_mask(f_vpin_mask & route_mask),
++        .step(crc_step), .step_bit(crc_step_bit), .sent(crc_sent),
++        .send(aux_send), .send_bit(aux_send_bit), .ok(aux_ok),
++        .value(aux_value), .ctrl_rd(aux_ctrl_rd));
++
+     // ------------------------------------------------------------- registers
+     always @(posedge clk or negedge rst_n) begin
+         if (!rst_n) begin
+@@ -549,6 +580,8 @@ module mimic_core #(
+                 A_PINS:              bus_rdata = pins;
+                 A_CRC_CTRL:          bus_rdata = crc_ctrl_rd;
+                 A_CRC_REG:           bus_rdata = crc_value;
++                A_CRC_ROUTE:         bus_rdata = |crc_route ? {13'd0, aux_ctrl_rd[18:16], {(16-N_SM){1'b0}}, crc_route} : 32'd0;
++                A_CRC_AUX:           bus_rdata = |crc_route ? aux_value : 32'd0;
+                 A_CODER_CTRL:        bus_rdata = {20'd0, cod_ctrl};
+                 A_ID:                bus_rdata = ID_VALUE;
+                 A_IMEM_PTR: begin
+diff --git a/src/mimic_crc.v b/src/mimic_crc.v
+index 1c43ee3adce87b0e8675d1a6523bb0769b161d7e..a630097d197c44789b2a013755d26ba6d2a70396 100644
+--- a/src/mimic_crc.v
++++ b/src/mimic_crc.v
+@@ -129,23 +129,23 @@ module mimic_crc #(
+     wire        init_ones = setb ? ctrl[8] : ctrl[0];
+     wire        send_inv  = setb ? ctrl[9] : ctrl[1];
+ 
+-    // ones from the polynomial's lowest term upward
+-    reg [31:0] span;
++    // Fill from the lowest term upwards, doubling the reach on each pass.
++    reg [30:0] span;
+     integer i;
+     always @* begin
+-        span[0] = poly[0];
+-        for (i = 1; i < 32; i = i + 1)
+-            span[i] = span[i-1] | poly[i];
++        span = poly[30:0];
++        for (i = 0; i <= 4; i = i + 1)
++            span = span | (span << (1 << i));
+     end
+     wire        use_init = setb ? ctrl[10] : ctrl[2];
+-    wire [31:0] init = use_init ? (setb ? seed_b : seed_a)
+-                                : init_ones ? span : 32'd0;
++    wire [30:0] init = use_init ? (setb ? seed_b[30:0] : seed_a[30:0])
++                                : init_ones ? span : 31'd0;
+ 
+     // ----------------------------------------------------------- register
+     reg [31:0] crc;
+     reg        was_en;
+-    wire [31:0] now = (en & was_en) ? crc : init;
+-
++    wire [31:0] now;
++    assign now[30:0] = (en & was_en) ? crc[30:0] : init;
+     // only the owner's shifts count; in send mode only the bits it takes from the unit
+     wire        data_bit = step_bit[owner];
+     wire        shift = snd ? sent[owner] : step[owner];
+@@ -168,8 +168,22 @@ module mimic_crc #(
+     end
+ 
+     assign send     = (en & snd) ? ({{(N_SM-1){1'b0}}, 1'b1} << owner) : {N_SM{1'b0}};
++
++    // On the first clock the initial top bit only depends on whether
++    // the polynomial has a term anywhere or the custom seed sets it.
++    wire first_a = ctrl[2] ? seed_a[31] : ctrl[0] && |poly_a;
++    wire first_b = ctrl[10] ? seed_b[31] : ctrl[8] && |poly_b;
++    assign now[31] = (en && was_en) ? crc[31] : setb ? first_b : first_a;
++
+     assign send_bit = en & (now[31] ^ send_inv);
+-    assign ok       = en & (now == residue);
++
++    // To match the ones mask, residue[0] must equal poly[0]. Then
++    // each next bit must equal the previous residue bit OR the new
++    // polynomial bit. These comparisons can all run at the same time.
++    wire [31:0] check_fill = {residue[30:0], 1'b0} | poly;
++    wire [31:0] check_init = use_init ? (setb ? seed_b : seed_a)
++                                      : init_ones ? check_fill : 32'd0;
++    assign ok = en & (was_en ? crc == residue : check_init == residue);
+     // the host reads the stored register: what a run left there stays
+     // readable after EN falls, until the next run begins
+     assign value    = crc;
+diff --git a/src/mimic_regs.vh b/src/mimic_regs.vh
+index 323d02b1c5ed9dea2a8b54dc234456ecc4ded23b..ed37da9f8c93bc0fdd27a18c21aaeb94b62473fa 100644
+--- a/src/mimic_regs.vh
++++ b/src/mimic_regs.vh
+@@ -45,6 +45,8 @@ localparam [6:0]  A_CRC_INIT_B = 7'h62;
+ localparam [6:0]  A_PIN_MATCH_B = 7'h67;
+ localparam [6:0]  A_PAGE_ORDER = 7'h6B;
+ localparam [6:0]  A_MRX_CLOCK = 7'h69;
++localparam [6:0]  A_CRC_ROUTE = 7'h63;
++localparam [6:0]  A_CRC_AUX = 7'h64;
+ localparam [31:0] ID_VALUE = 32'h4D494D43;
+ localparam [6:0]  A_IMEM_WORDS = 7'h20;
+ localparam integer IMEM_PTR_ADDR_LSB = 0;
+@@ -156,6 +158,8 @@ localparam integer CODER_MANCH_LSB = 10;
+ localparam integer CODER_LEVELS_LSB = 11;
+ localparam integer VPIN_LINE = 27;
+ localparam integer VPIN_MATCH_B = 30;
++localparam integer VPIN_AUX_OK = 28;
++localparam integer VPIN_AUX_BIT = 29;
+ localparam integer VPIN_MATCH = 26;
+ localparam [6:0]  A_PIO_COMPAT = 7'h6A;
+ localparam integer PIO_COMPAT_OUTPUTS_LSB = 0;
+diff --git a/sw/mimic/host.py b/sw/mimic/host.py
+index d9263190e2530b517282a2c0411d1c35ac1e8d9d..eb46d9d572d8e24da37da7e35c4f017b7c78ca73 100644
+--- a/sw/mimic/host.py
++++ b/sw/mimic/host.py
+@@ -171,6 +171,7 @@ class Host:
+         self.bus = bus
+         self.n_sm = n_sm
+         self._enable = 0
++        self._crc_routed = False
+         self._second_match = False
+         self._rx48 = False
+         self._pio_options = 0
+@@ -257,6 +258,15 @@ class Host:
+             self.pio_compat(False)
+         if self._second_match:    # keep the old sequence of bus clocks until first use
+             self.pin_match(second=True)
++        if self._crc_routed:
++            # Only an owner can drop EN. Give each stopped machine one
++            # control write so that clearing a script also releases both lanes.
++            cfg = SMConfig().set_set_pins(R.VPIN_CRC_LSB, R.VPIN_CRC_COUNT).set_crc()
++            for sm in range(self.n_sm):
++                self.sm_init(sm, cfg)
++                self.sm_exec(sm, isa.encode_set(isa.SET_PINS, 0))
++            self.bus.idle(1)
++            self.crc_route(0)
+         for reg in (R.SYSCFG, R.INTE, R.INPUT_SYNC_BYPASS, R.PAD_OUT_INV, R.PAD_OE_INV, R.PAD_IN_INV,
+                     R.CODER_CTRL, R.CRC_CTRL, R.PIN_MATCH):
+             self.bus.write(reg, 0)
+@@ -415,9 +425,18 @@ class Host:
+             v |= (1 << R.CODER_PAIR_EN_LSB) | (pair << R.CODER_PAIR_LSB)
+         self.bus.write(R.CODER_CTRL, v)
+ 
+-    def crc_value(self, width=32):
++    def crc_route(self, mask):
++        """Move the selected machines to the second CRC while both units are idle."""
++        if not 0 <= mask < 1 << self.n_sm:
++            raise ValueError("invalid CRC machine mask")
++        self.bus.write(R.CRC_ROUTE, mask)
++        if self.bus.read(R.CRC_ROUTE) & 15 != mask:
++            raise ValueError("CRC route is busy")
++        self._crc_routed = bool(mask)
++
++    def crc_value(self, width=32, aux=False):
+         """The CRC register, as a `width`-bit number."""
+-        return self.bus.read(R.CRC_REG) >> (32 - width)
++        return self.bus.read(R.CRC_AUX if aux else R.CRC_REG) >> (32 - width)
+ 
+     def tx_level(self, sm):
+         return (self.bus.read(R.FLEVEL) >> (8 * sm)) & 0xF
+diff --git a/sw/mimic/model.py b/sw/mimic/model.py
+index e602542cb56f186ec516812dfbee7d93923bf77c..29bd9bd913b1a00747457adcdeebeb853a327ec7 100644
+--- a/sw/mimic/model.py
++++ b/sw/mimic/model.py
+@@ -235,7 +235,93 @@ def mrx_sample(state, x, clock48=False):
+     return (x, st, q, seen, alt, last), what, moved
+ 
+ 
+-class Mimic:
++class _Accumulator:
++    """Two owners can shift on the same clock. Both see the same bank writes."""
++
++    def _reset_crc(self):
++        self.vpin_out = 0           # latches of the virtual output pins 24..26 (CRC controls)
++        self.crc_owner = 0          # the machine that switched the CRC unit on
++        self.crc_reg = 0            # CRC unit: the register,
++        self.crc_was_en = 0         #   whether it was enabled in the clock before,
++        self.crc_poly = [0, 0]      #   and per parameter set the polynomial,
++        self.crc_res = [0, 0]       #   the residue to compare with,
++        self.crc_seed = [0, 0]      #   the optional start word,
++        self.crc_ctrl = 0           #   and the start value / send inversion bits
++
++    # -------------------------------------------------------------- CRC unit
++    crc_en = property(lambda s: s.vpin_out & 1)
++    crc_send = property(lambda s: (s.vpin_out >> 1) & 1)
++    crc_set = property(lambda s: (s.vpin_out >> 2) & 1)
++
++    @property
++    def crc_init(self):
++        """Start word of the selected set, or zero or ones across the CRC's
++        width. The width is where the polynomial's lowest term is: a W-bit
++        polynomial is written in the top W bits, and its constant term is 1."""
++        k = self.crc_set
++        flags = self.crc_ctrl >> (8 * k)
++        if flags & 4:
++            return self.crc_seed[k]
++        if not flags & 1 or not self.crc_poly[k]:
++            return 0
++        low = self.crc_poly[k] & -self.crc_poly[k]          # lowest set bit
++        return MASK32 & ~(low - 1)
++
++    @property
++    def crc(self):
++        """The CRC as the unit has it now. Until the unit has been enabled
++        for a whole clock that is the start value of the set selected now,
++        so one `set pins` can choose the set and enable the unit together."""
++        return self.crc_reg if self.crc_en and self.crc_was_en else self.crc_init
++
++    @property
++    def crc_ok(self):
++        # both virtual input pins read 0 while the unit is disabled, so a
++        # program that knows nothing of it sees pins 24 and 25 low, as before
++        return int(self.crc_en and self.crc == self.crc_res[self.crc_set])
++
++    @property
++    def crc_send_bit(self):
++        if not self.crc_en:
++            return 0
++        return (self.crc >> 31) ^ ((self.crc_ctrl >> (8 * self.crc_set + 1)) & 1)
++
++    def _clock_crc(self, effects, host, members):
++        # CRC unit, on its controls as they were at the start of the clock.
++        if self.crc_en:
++            now = crc = self.crc
++            poly = self.crc_poly[self.crc_set]
++            for i, e in enumerate(effects):
++                if i != self.crc_owner:
++                    continue                # the unit takes bits only from the machine that switched it on
++                if self.crc_send:
++                    if e.crc_sent:
++                        crc = (now << 1) & MASK32
++                elif e.crc_bit >= 0:
++                    fb = (now >> 31) ^ e.crc_bit
++                    crc = ((now << 1) & MASK32) ^ (poly if fb else 0)
++            self.crc_reg = crc
++        self.crc_was_en = self.crc_en
++        for k in (0, 1):
++            self.crc_poly[k] = host.get(("crc_poly", k), self.crc_poly[k])
++            self.crc_res[k] = host.get(("crc_res", k), self.crc_res[k])
++            self.crc_seed[k] = host.get(("crc_seed", k), self.crc_seed[k])
++        self.crc_ctrl = host.get("crc_ctrl", self.crc_ctrl)
++
++        for i, e in enumerate(effects):
++            if not (members >> i) & 1:
++                continue
++            was, mask = self.vpin_out, e.vpin_mask
++            # a unit that is on belongs to the machine that switched it on;
++            # nobody else can change its controls
++            if was & 1 and self.crc_owner != i:
++                mask = 0
++            self.vpin_out = (was & ~mask) | (e.vpin_val & mask)
++            if self.vpin_out & ~was & 1:
++                self.crc_owner = i
++
++
++class Mimic(_Accumulator):
+     """The whole core: state machines, instruction memory, FIFOs, pins, IRQ flags."""
+ 
+     def __init__(self, n_sm=4, fifo_depth=4, imem_size=32):
+@@ -270,19 +356,15 @@ class Mimic:
+         self.pin_match_b = self.match_b_q = 0
+         self.match_q = 0            # pin 26: they all had their levels, a clock ago
+         self.pad_out = 0            # 16 output latches
+-        self.vpin_out = 0           # latches of the virtual output pins 24..26 (CRC controls)
+-        self.crc_owner = 0          # the machine that switched the CRC unit on
++        self._reset_crc()
++        self.aux = _Accumulator()
++        self.aux._reset_crc()
++        self.crc_route = 0
+         self.edge_synced = []
+         self.cod_ctrl = 0           # line coder settings (CODER_CTRL), shared by the machines' coders
+         self.coded = []             # what the coders did in this clock (for coverage)
+         self.status_held = 0        # machines that read STATUS as all-ones because of an IRQ flag alone (for coverage)
+         self.cod_flips = 0          # second halves of Manchester bits sent in this clock (for coverage)
+-        self.crc_reg = 0            # CRC unit: the register,
+-        self.crc_was_en = 0         #   whether it was enabled in the clock before,
+-        self.crc_poly = [0, 0]      #   and per parameter set the polynomial,
+-        self.crc_res = [0, 0]       #   the residue to compare with,
+-        self.crc_seed = [0, 0]      #   the optional start word,
+-        self.crc_ctrl = 0           #   and the start value / send inversion bits
+         self.pad_oe = 0             # 8 output enables (bidirectional pads only)
+         self.sync0 = 0
+         self.sync1 = 0
+@@ -334,7 +416,8 @@ class Mimic:
+             return phys
+         v = (phys | ((self.irq & 0xFF) << R.VPIN_IRQ_LSB)
+              | (self.crc_ok << R.VPIN_CRC_OK) | (self.crc_send_bit << R.VPIN_CRC_BIT)
+-             | (self.match_q << R.VPIN_MATCH) | (self.match_b_q << R.VPIN_MATCH_B))
++             | (self.match_q << R.VPIN_MATCH) | (self.match_b_q << R.VPIN_MATCH_B)
++             | (self.aux.crc_ok << R.VPIN_AUX_OK) | (self.aux.crc_send_bit << R.VPIN_AUX_BIT))
+         # pin 27: the pair is driven (not both of its lines low); with
+         # Manchester, a frame is arriving
+         if self.cod_pair is not None:
+@@ -359,44 +442,6 @@ class Mimic:
+         return ((side != "tx" and sm.cod_rx_run >= self.cod_stuff)
+                 or (side != "rx" and sm.cod_tx_run >= self.cod_stuff))
+ 
+-    # -------------------------------------------------------------- CRC unit
+-    crc_en = property(lambda s: s.vpin_out & 1)
+-    crc_send = property(lambda s: (s.vpin_out >> 1) & 1)
+-    crc_set = property(lambda s: (s.vpin_out >> 2) & 1)
+-
+-    @property
+-    def crc_init(self):
+-        """Start word of the selected set, or zero or ones across the CRC's
+-        width. The width is where the polynomial's lowest term is: a W-bit
+-        polynomial is written in the top W bits, and its constant term is 1."""
+-        k = self.crc_set
+-        flags = self.crc_ctrl >> (8 * k)
+-        if flags & 4:
+-            return self.crc_seed[k]
+-        if not flags & 1 or not self.crc_poly[k]:
+-            return 0
+-        low = self.crc_poly[k] & -self.crc_poly[k]          # lowest set bit
+-        return MASK32 & ~(low - 1)
+-
+-    @property
+-    def crc(self):
+-        """The CRC as the unit has it now. Until the unit has been enabled
+-        for a whole clock that is the start value of the set selected now,
+-        so one `set pins` can choose the set and enable the unit together."""
+-        return self.crc_reg if self.crc_en and self.crc_was_en else self.crc_init
+-
+-    @property
+-    def crc_ok(self):
+-        # both virtual input pins read 0 while the unit is disabled, so a
+-        # program that knows nothing of it sees pins 24 and 25 low, as before
+-        return int(self.crc_en and self.crc == self.crc_res[self.crc_set])
+-
+-    @property
+-    def crc_send_bit(self):
+-        if not self.crc_en:
+-            return 0
+-        return (self.crc >> 31) ^ ((self.crc_ctrl >> (8 * self.crc_set + 1)) & 1)
+-
+     # -------------------------------------------------------------- one cycle
+     def step(self, pads_in=0, bus=None, mid=None):
+         """Advance one clock.
+@@ -468,27 +513,13 @@ class Mimic:
+             and self.sw_stage == 0
+ 
+         # 3. commit ------------------------------------------------------
+-        # CRC unit, on its controls as they were at the start of the clock.
+-        # One step a clock; of several attached machines the highest wins.
+-        if self.crc_en:
+-            now = crc = self.crc
+-            poly = self.crc_poly[self.crc_set]
+-            for i, e in enumerate(effects):
+-                if i != self.crc_owner:
+-                    continue                # the unit takes bits only from the machine that switched it on
+-                if self.crc_send:
+-                    if e.crc_sent:
+-                        crc = (now << 1) & MASK32
+-                elif e.crc_bit >= 0:
+-                    fb = (now >> 31) ^ e.crc_bit
+-                    crc = ((now << 1) & MASK32) ^ (poly if fb else 0)
+-            self.crc_reg = crc
+-        self.crc_was_en = self.crc_en
+-        for k in (0, 1):
+-            self.crc_poly[k] = host.get(("crc_poly", k), self.crc_poly[k])
+-            self.crc_res[k] = host.get(("crc_res", k), self.crc_res[k])
+-            self.crc_seed[k] = host.get(("crc_seed", k), self.crc_seed[k])
+-        self.crc_ctrl = host.get("crc_ctrl", self.crc_ctrl)
++        # Never move an active owner, even on the clock it takes control.
++        route = self.crc_route
++        if ("crc_route" in host and not self.crc_en and not self.aux.crc_en
++                and not any(e.vpin_mask & 1 for e in effects)):
++            self.crc_route = host["crc_route"]
++        self._clock_crc(effects, host, ~route)
++        self.aux._clock_crc(effects, host, route)
+         self.cod_ctrl = host.get("cod_ctrl", self.cod_ctrl)
+ 
+         # pads: higher-numbered state machines win
+@@ -497,14 +528,6 @@ class Mimic:
+         self.status_held = sum(e.status_held for e in effects)
+         self.cod_flips = sum(e.cod_flip for e in effects)
+         for i, e in enumerate(effects):
+-            was, mask = self.vpin_out, e.vpin_mask
+-            # a unit that is on belongs to the machine that switched it on;
+-            # nobody else can change its controls
+-            if was & 1 and self.crc_owner != i:
+-                mask = 0
+-            self.vpin_out = (was & ~mask) | (e.vpin_val & mask)
+-            if self.vpin_out & ~was & 1:
+-                self.crc_owner = i
+             self.pad_out = ((self.pad_out & ~e.pins_mask) | (e.pins_val & e.pins_mask)) & 0xFFFF
+             self.pad_oe = ((self.pad_oe & ~e.dirs_mask) | (e.dirs_val & e.dirs_mask)) & 0xFF
+ 
+@@ -874,8 +897,9 @@ class Mimic:
+ 
+         elif op == isa.OP_OUT:
+             n = idx or 32
+-            crc_send = bool(sm.crc_attach and n == 1 and self.crc_en and self.crc_send
+-                            and self.crc_owner == sm.index)
++            unit = self.aux if (self.crc_route >> sm.index) & 1 else self
++            crc_send = bool(sm.crc_attach and n == 1 and unit.crc_en and unit.crc_send
++                            and unit.crc_owner == sm.index)
+             coded = bool(sm.coder and n == 1 and hi == isa.OUT_PINS)
+             stuffed = coded and self._cod_stuff_due(sm, "tx")
+             if not crc_send and not stuffed and sm.autopull and osr_cnt >= sm.pull_thresh:
+@@ -887,7 +911,7 @@ class Mimic:
+                 elif crc_send:
+                     # the bit comes from the CRC unit; the OSR, its count and
+                     # the TX FIFO are not involved
+-                    data = self.crc_send_bit
++                    data = unit.crc_send_bit
+                     e.crc_sent = True
+                 else:
+                     if sm.out_shiftdir:
+@@ -1226,6 +1250,10 @@ class Mimic:
+             return self.out_inv
+         if addr == R.PAD_OE_INV:
+             return self.oe_inv
++        if addr == R.CRC_ROUTE:
++            return (self.crc_route | (self.aux.vpin_out << 16)) if self.crc_route else 0
++        if addr == R.CRC_AUX:
++            return self.aux.crc_reg if self.crc_route else 0
+         if addr == R.CRC_REG:
+             return self.crc_reg
+         if addr == R.CRC_CTRL:
+@@ -1303,6 +1331,8 @@ class Mimic:
+             host[("crc_res", int(addr == R.CRC_RES_B))] = data
+         elif addr in (R.CRC_INIT_A, R.CRC_INIT_B):
+             host[("crc_seed", int(addr == R.CRC_INIT_B))] = data
++        elif addr == R.CRC_ROUTE:
++            host["crc_route"] = data & mask
+         elif addr == R.CRC_CTRL:
+             host["crc_ctrl"] = data & R.CRC_CTRL_WMASK
+         elif addr == R.CODER_CTRL:
+diff --git a/sw/mimic/regs.py b/sw/mimic/regs.py
+index be7a460ef054e5a36e9024c3c8c3e1b69a36caa4..3fd33c2684e2f8a485dda6411df134c715574d61 100644
+--- a/sw/mimic/regs.py
++++ b/sw/mimic/regs.py
+@@ -52,6 +52,8 @@ CRC_INIT_B = 0x62
+ PIN_MATCH_B = 0x67        # same format and delay as PIN_MATCH, read on input pin 30
+ PAGE_ORDER = 0x6B        # bit 0 selects round-robin page grants. Reset to lowest first.
+ MRX_CLOCK = 0x69         # 0 for 40 MHz, 1 for 48 MHz, 2 for 48 MHz with tracking. Bit 0 wins.
++CRC_ROUTE = 0x63          # machine mask for the second CRC. Read also its controls in bits 18..16
++CRC_AUX = 0x64            # second accumulator, left aligned, read only
+ 
+ ID_VALUE = 0x4D494D43
+ 
+@@ -211,6 +213,8 @@ CODER_MANCH_LSB = 10               # Manchester: a sent bit is two ticks, the pa
+ CODER_LEVELS_LSB = 11              # stuffing counts equal levels of either kind, and the stuff bit is the opposite level (CAN)
+ VPIN_LINE = 27
+ VPIN_MATCH_B = 30
++VPIN_AUX_OK = 28
++VPIN_AUX_BIT = 29
+ VPIN_MATCH = 26        # in: the pads named in PIN_MATCH all had their levels, a clock ago
+ 
+ 
+diff --git a/sw/tests/test_crc_seed_paths.py b/sw/tests/test_crc_seed_paths.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..b2d2554767d5e1970a303c26d65dbbd450a9b508
+--- /dev/null
++++ b/sw/tests/test_crc_seed_paths.py
+@@ -0,0 +1,44 @@
++"""Both units observe the new profile on the very first enabled clock."""
++import pytest
++
++from mimic import regs as R
++from util import Bench, start
++
++
++@pytest.mark.parametrize("width", range(1, 33))
++def test_first_comparison_and_step(width):
++    # No wait between selecting the profile, reading OK and giving it data.
++    b = Bench()
++    b.host.crc_route(2)
++    expected = []
++    for sm, size in enumerate((width, 33 - width)):
++        mask = (1 << size) - 1
++        poly = (0xA1B2C3D5 >> (32 - size)) | 1
++        if sm:
++            seed = 0xA55A3579 & mask
++            b.host.crc_config(1, size, poly, residue=seed, init=seed)
++        else:
++            seed = mask
++            b.host.crc_config(0, size, poly, residue=seed, init_ones=True)
++        bit = size & 1
++        shifted = (seed << 1) & mask
++        if (seed >> (size - 1)) != bit:
++            shifted ^= poly
++        expected.append(shifted << (32 - size))
++        start(b, f"""
++            .program first
++            set pins, {1 + 4 * sm}
++            jmp pin matched
++            irq {sm}
++        matched:
++            out x, 1
++            set pins, 0
++        done:
++            jmp done
++        """, sm=sm, set_pins=(24, 3), crc=(), tx=(bit,),
++              out_shift=(True, True, 1), enable=False,
++              jmp_pin=(R.VPIN_AUX_OK if sm else R.VPIN_CRC_OK,))
++    b.host.enable_in_sync(3)
++    b.run(16)
++    assert b.model.irq == 0
++    assert [b.host.crc_value(aux=aux) for aux in (False, True)] == expected
+diff --git a/sw/tests/test_dual_crc.py b/sw/tests/test_dual_crc.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..a068a6ef0ca8f5143f6ed61501026bdaeca48b97
+--- /dev/null
++++ b/sw/tests/test_dual_crc.py
+@@ -0,0 +1,89 @@
++"""Process both ends of an actual packet while the same bits are on the wire."""
++import binascii
++
++import pytest
++
++from mimic import regs as R
++from mimic.asm import assemble
++from util import Bench, EXAMPLES, start
++from test_crc import line_bits, lsb_first, send_bits
++
++
++@pytest.mark.parametrize("tx_aux", [False, True])
++@pytest.mark.parametrize("flip", [None, 0, 71, 72, 87])
++def test_both_ends_of_a_crc16_usb_frame(tx_aux, flip):
++    # The two shipped programs normally take turns using the single CRC.
++    # Give the transmitter only the payload. Feed its output to the receiver.
++    b = Bench()
++    b.host.crc_config(1, 16, 0x8005, residue=0x800D, init_ones=True, send_inverted=True)
++    b.host.crc_route(8 if tx_aux else 4)
++    progs = assemble((EXAMPLES / "crc.pio").read_text())
++    common = dict(set_pins=(24, 3), crc=(), clkdiv_int_frac=(4,), enable=False)
++    start(b, progs["crc_send"], sm=3, out_pins=(13, 1), sideset_pins=(13,),
++          out_shift=(True, True, 32), fifo_join=("tx",), **common)
++    start(b, progs["crc_check"], sm=2, in_pins=(13,), in_shift=(True, True, 32),
++          jmp_pin=(R.VPIN_CRC_OK if tx_aux else R.VPIN_AUX_OK,), **common)
++    b.host.sm_set_pins(3, 1 << 13, 1 << 13)
++    bits = lsb_first(b"123456789")
++    send_bits(b, 3, len(bits) - 2, bits)
++    b.host.put(2, len(bits) + 15)
++    b.pads_in = 1 << 13
++    begin = len(b.out)
++    b.host.enable_in_sync(12)
++    first = None
++    for clock in range(16 * 96):
++        level = b.out[-1] >> 13 & 1
++        if first is None and not level:
++            first = clock
++        if first is not None and (clock - first) // 16 - 1 == flip:
++            level ^= 1
++        b.pads_in = level << 13
++        b.run(1)
++    assert line_bits(b.wave(13)[begin:], 88) == bits + lsb_first(b"\xc8\xb4")
++    assert b.model.irq == (1 if flip is None else 2)
++    assert (b.host.crc_value(16, aux=not tx_aux) == 0x800D) == (flip is None)
++    assert b.bus.read(R.CRC_ROUTE) == (8 if tx_aux else 4)
++
++
++@pytest.mark.parametrize("mask", range(16))
++def test_ownership_banks_stalls_and_route_interlock(mask):
++    b = Bench()
++    b.host.crc_route(mask)
++    b.host.crc_config(0, 16, 0x1021, init=0x1357)
++    b.host.crc_config(1, 16, 0x1021, init=0x2468)
++    for sm in range(4):
++        control = 5 if mask & (1 << sm) else 1
++        start(b, f".program bits\n set pins, {control}\n.wrap_target\n out x, 1\n.wrap",
++              sm=sm, set_pins=(24, 3), out_shift=(False, True, 8), host_width=(8,),
++              crc=(), tx=(sm + 1,), enable=False)
++    b.host.enable_in_sync(15)
++    b.run(2)
++    b.bus.write(R.CRC_ROUTE, ~mask)
++    b.run(20)
++    assert b.bus.read(R.CRC_ROUTE) == (5 << 16 if mask else 0) | mask
++    for aux, group, init in [(False, 15 ^ mask, 0x1357), (True, mask, 0x2468)]:
++        first = (group & -group).bit_length()
++        expected = binascii.crc_hqx(bytes([first]), init) if first else 0
++        assert b.host.crc_value(16, aux=aux) == expected
++
++
++def test_bad_route_is_refused_before_it_can_move_a_machine():
++    b = Bench()
++    for bad in (-1, 16, 0x80000002):
++        with pytest.raises(ValueError):
++            b.host.crc_route(bad)
++        assert b.bus.read(R.CRC_ROUTE) == 0
++
++
++def test_clear_releases_both_active_owners():
++    b = Bench()
++    b.host.crc_route(1 << 3)
++    for sm in (2, 3):
++        start(b, ".program own\n set pins, 7\n hold:\n jmp hold", sm=sm,
++              set_pins=(24, 3), crc=())
++    b.run(8)
++    assert b.bus.read(R.CRC_CTRL) >> 16 == 7
++    assert b.bus.read(R.CRC_ROUTE) == (7 << 16) | 8
++    b.host.clear()
++    assert b.bus.read(R.CRC_ROUTE) == 0
++    assert b.bus.read(R.CRC_CTRL) == 0
+diff --git a/test/dual_crc_pins.py b/test/dual_crc_pins.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..562f550c7c6deda40ec02637118eef1759e319db
+--- /dev/null
++++ b/test/dual_crc_pins.py
+@@ -0,0 +1,59 @@
++# SPDX-License-Identifier: Apache-2.0
++"""Clock out two distinct words and check both remainders over SPI."""
++from binascii import crc_hqx
++
++import cocotb
++from cocotb.triggers import FallingEdge
++
++import test as chip
++from mimic.asm import assemble_one
++from mimic.host import SMConfig
++
++
++@cocotb.test()
++async def simultaneous_words(dut):
++    _, bus, host = await chip.start(dut)
++    words = [b"\x8f\x08\x55\x61", b"\xc1\x34\x28\xa5"]
++    seeds = [0, 0xFFFF]
++
++    def setup():
++        host.crc_route(2)
++        for i in range(2):
++            host.crc_config(i, 16, 0x1021, init=seeds[i])
++            prog = assemble_one(f""".program bits
++                pull block
++                set x, 31
++                set pins, {1 | (i << 2)}
++            data:
++                out pins, 1
++                jmp x-- data
++                set pins, 0
++            done:
++                jmp done
++            """)
++            host.load_program(prog, i)
++            config = SMConfig.for_program(prog).set_crc().set_set_pins(24, 3)
++            config.set_out_pins(i, 1).set_out_shift(False, False, 32)
++            host.sm_init(i, config)
++            host.sm_set_pindirs(i, 1 << i, 1 << i)
++            host.put(i, int.from_bytes(words[i], "big"))
++
++    await chip.bridge(setup)()
++    samples = []
++
++    async def sample():
++        while True:
++            await FallingEdge(dut.clk)
++            assert int(dut.uio_oe.value) == 3
++            samples.append(int(dut.uio_out.value) & 3)
++
++    task = cocotb.start_soon(sample())
++    await chip.bridge(lambda: host.enable_in_sync(3))()
++    await chip.cycles(dut, 80)
++    task.cancel()
++    start = samples.index(3)
++    for i in range(2):
++        observed = sum((samples[start + k * 2] >> i & 1) << (31 - k) for k in range(32))
++        assert observed.to_bytes(4, "big") == words[i]
++        got = await chip.bridge(lambda: host.crc_value(16, aux=bool(i)))()
++        assert got == crc_hqx(words[i], seeds[i])
+diff --git a/verif/lockstep/dual_crc.py b/verif/lockstep/dual_crc.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..c5fa6efe7d4a2364a3f85f6546ffac122b3698ec
+--- /dev/null
++++ b/verif/lockstep/dual_crc.py
+@@ -0,0 +1,54 @@
++"""Check the second accumulator on every clock, including handovers."""
++import random
++
++import cocotb
++
++from mimic import regs as R
++from test_lockstep import start, u
++
++
++@cocotb.test()
++async def concurrent_checksums(dut):
++    ls = await start(dut)
++    rng = random.Random(63)
++    unit = dut.dut.u_aux_crc
++
++    async def cycle(bus=None):
++        await ls.step(rng.getrandbits(16), bus, peek=rng.choice((R.CRC_ROUTE, R.CRC_AUX)))
++        ref = ls.model.aux
++        assert u(dut.dut.crc_route) == ls.model.crc_route
++        assert (u(unit.crc), u(unit.owner), u(unit.vpin), u(unit.was_en)) == (
++            ref.crc_reg, ref.crc_owner, ref.vpin_out, ref.crc_was_en)
++        assert (u(unit.ok), u(unit.send_bit)) == (ref.crc_ok, ref.crc_send_bit)
++
++    async def write(address, data):
++        await cycle(("w", address, data))
++        if R.is_sequenced(address):
++            await cycle()
++            await cycle()
++
++    for sm in range(4):
++        await write(R.sm_reg(sm, R.SM_PINCTRL), 24 << R.PINCTRL_SET_BASE_LSB | 3 << R.PINCTRL_SET_COUNT_LSB)
++        await write(R.sm_reg(sm, R.SM_EXTCTRL), 1 << R.EXTCTRL_CRC_LSB)
++
++    for mask in range(16):
++        await write(R.CRC_ROUTE, mask)
++        assert ls.model.crc_route == mask
++        for reg in (R.CRC_POLY_A, R.CRC_POLY_B, R.CRC_RES_A, R.CRC_RES_B,
++                    R.CRC_INIT_A, R.CRC_INIT_B, R.CRC_CTRL):
++            await write(reg, rng.getrandbits(32))
++        await write(R.sm_reg(0, R.SM_INSTR), 0xE001)
++        await write(R.CRC_ROUTE, 15 ^ mask)  # same clock as the EN command
++        assert ls.model.crc_route == mask
++        for sm in range(1, 4):
++            await write(R.sm_reg(sm, R.SM_INSTR), 0xE005)
++        for _ in range(180):
++            sm = rng.randrange(4)
++            op = rng.choice([0x4001, 0x4001, 0x6001, 0xE001, 0xE005, 0xE003, 0xE007])
++            await write(R.sm_reg(sm, R.SM_INSTR), op)
++        for sm in range(4):
++            await write(R.sm_reg(sm, R.SM_INSTR), 0xE000)
++        await cycle()
++    await ls.reset()
++    await cycle()
++    assert not ls.model.crc_route and not ls.model.aux.crc_reg

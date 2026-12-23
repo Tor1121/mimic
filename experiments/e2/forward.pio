@@ -1,0 +1,30 @@
+; SPDX-License-Identifier: Apache-2.0
+; SM3. Reply immediately to a good USB packet. Commit the buffered
+; 64 bytes to a 6 Mbaud 8N1 output only after the Ethernet FCS passes.
+.program forward
+.side_set 1 opt
+    wait 1 irq 1 side 1
+    set pindirs, 3
+ack:
+    out pins, 2 [2]
+    jmp x-- ack
+    set pins, 0 [7]
+    set pins, 2 [3]
+    set pindirs, 0
+    wait 1 irq 3
+word:
+    pull block
+byte_loop:
+    set y, 7 side 0 [5]
+bit_loop:
+    out x, 1
+    jmp !x bit_low
+    jmp next_bit side 1 [4]
+bit_low:
+    nop side 0 [4]
+next_bit:
+    jmp y-- bit_loop
+    nop [1]
+    nop side 1 [7]
+    jmp !osre byte_loop
+    jmp word

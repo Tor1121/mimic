@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Build the dual-CRC tree. Only the layout copy receives the edge guide fix."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parents[1]))
+from experiments.design3.stage import create, git, require
+
+
+def stage(path, layout=False):
+    spec = json.loads((HERE / "identity.json").read_bytes())
+    create(path, "e1")
+    require(git(path, "write-tree", "--prefix=src/"), spec["parent"])
+    for name, digest, tree in spec["layers"][:2 if layout else 1]:
+        data = (HERE / name).read_bytes()
+        require(hashlib.sha256(data).hexdigest(), digest)
+        git(path, "apply", "--index", "--whitespace=error", "-", data=data)
+        require(git(path, "write-tree"), tree)
+        require(git(path, "write-tree", "--prefix=src/"), spec["src"])
+        require(git(path, "diff", "--name-only"), "")
+        print(name, tree, spec["src"])
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("path", type=Path)
+    parser.add_argument("--layout", action="store_true")
+    args = parser.parse_args()
+    stage(args.path.resolve(), args.layout)

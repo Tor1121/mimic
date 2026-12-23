@@ -1,0 +1,191 @@
+diff --git a/verif/layout/obstacle.py b/verif/layout/obstacle.py
+index 821885e23298ce6621fbf43a6a6c50f8609a8599..1df38993634f427550be3b62489ea6fde65f4ebb 100644
+--- a/verif/layout/obstacle.py
++++ b/verif/layout/obstacle.py
+@@ -11,13 +11,20 @@ class Guide(NamedTuple):
+     Y: int
+ 
+ 
+-def bridge(original, right, top, pitch, index):
++def bridge(original, right, top, pitch, index, *, keep_rim=False):
+     """Clip guides at two grid lines and reconnect every crossing on the outside.
+ 
+     The upper ends use Metal2 or Metal4, the right ends Metal3. Distribute
+     the new bends over several rows and columns to avoid putting every
+     long signal in one narrow strip. Coordinates are in database units.
+     """
++    # Keep the bend strictly outside the macro. When a terminal is on
++    # the rim the cut must include the last cell of each approach.
++    x = right + (index % 10) * pitch
++    y = top + ((index * 7) % 16) * pitch
++    if keep_rim:
++        right -= pitch
++        top -= pitch
+     up, across = [], []
+     for g in original:
+         if g.low < 2 or g.high > 4:
+@@ -33,8 +40,6 @@ def bridge(original, right, top, pitch, index):
+     if not up or not across:
+         raise ValueError("expected crossings of both edges")
+ 
+-    x = right + (index % 10) * pitch
+-    y = top + ((index * 7) % 16) * pitch
+     paths = set()
+ 
+     def via(layer, u, v):
+@@ -99,6 +104,48 @@ def nearby(net, pitch, layers):
+     return len(old)
+ 
+ 
++def shape(g):
++    b = g.getBox()
++    return Guide(g.getLayer().getRoutingLevel(), g.getViaLayer().getRoutingLevel(),
++                 b.xMin(), b.yMin(), b.xMax(), b.yMax())
++
++
++def describe(net, g):
++    a, b, *box = shape(g)
++    return (f"net={net.getName()} layers=Metal{a}/Metal{b} box={tuple(box)} "
++            f"special={bool(net.isSpecial())} terminal={bool(g.isConnectedToTerm())} "
++            f"jumper={bool(g.isJumper())}")
++
++
++def connected_cells(shapes, pitch):
++    """Require a single component. Only explicit vias join layers."""
++    edges = {}
++    for a, b, x, y, X, Y in shapes:
++        if (any(k % pitch for k in (x, y, X, Y)) or X <= x or Y <= y
++                or b not in (a, a + 1) or (a != b and (X-x, Y-y) != (pitch, pitch))
++                or (X-x > pitch and Y-y > pitch)):
++            raise ValueError("unsupported guide geometry")
++        previous = None
++        for layer in range(a, b+1):
++            for u in range(x, X, pitch):
++                for v in range(y, Y, pitch):
++                    node = layer, u, v
++                    edges.setdefault(node, set())
++                    if previous is not None:
++                        edges[previous].add(node)
++                        edges[node].add(previous)
++                    previous = node
++    seen, todo = set(), [next(iter(edges))]
++    while todo:
++        node = todo.pop()
++        if node not in seen:
++            seen.add(node)
++            todo.extend(edges[node] - seen)
++    if len(seen) != len(edges):
++        raise ValueError("disconnected guides")
++    return seen
++
++
+ def detour(block):
+     """Edit only guides. Do not move cells, pins, wires or the supply grid."""
+     import odb
+@@ -117,10 +164,16 @@ def detour(block):
+ 
+     tech = block.getDb().getTech()
+     layers = {i: tech.findLayer("Metal" + str(i)) for i in (2, 3, 4)}
+-    plans, near = {}, []
++
++    def interior(x, y, X, Y):
++        return (x < box.xMax() - pitch and y < box.yMax() - pitch
++                and X > box.xMin() + pitch and Y > box.yMin() + pitch)
++
++    plans, near, pins = {}, [], []
+     for net in block.getNets():
+         blocked = []
+-        deep = short = False
++        deep = []
++        short = False
+         for g in net.getGuides():
+             b = g.getBox()
+             if (b.xMax() - b.xMin() == 2 * pitch and b.yMax() - b.yMin() == pitch
+@@ -130,37 +183,70 @@ def detour(block):
+                 continue
+             blocked.append(g)
+             # Leave the rim alone. The memory itself has pins along it.
+-            if (b.xMin() < box.xMax() - pitch and b.yMin() < box.yMax() - pitch
+-                    and b.xMax() > box.xMin() + pitch and b.yMax() > box.yMin() + pitch):
+-                deep = True
+-        if short and not net.isSpecial():
++            if interior(b.xMin(), b.yMin(), b.xMax(), b.yMax()):
++                deep.append(g)
++        restricted = net.isSpecial() or net.getSigType() in ("POWER", "GROUND", "SUPPLY")
++        protected = [g for g in blocked if g.isConnectedToTerm() or g.isJumper()]
++        if deep and (restricted or protected):
++            reason = " ".join(describe(net, g) for g in (protected or deep))
++            # Never pass a protected crossing to the independent short-link
++            # pass. Preserve even unrelated guides on a skipped net.
++            if restricted or any(g.isJumper() for g in net.getGuides()) or any(
++                    g.isConnectedToTerm() for g in deep):
++                print("Leaving protected crossing intact:", reason)
++            else:
++                pins.append((net.getName(), net, deep, reason))
++            continue
++        if short and not restricted:
+             near.append(net)
+-        if not deep:
++        if deep:
++            plans[net.getName()] = net, blocked
++
++    # Preflight before any destructive edits. Ordinary bridges retain
++    # their original indices, independent of the protected crossings.
++    edits, expected = [], {}
++    for index, (_, (net, blocked)) in enumerate(sorted(plans.items())):
++        try:
++            new = bridge([shape(g) for g in blocked], right, top, pitch, index)
++        except ValueError as exc:
++            raise ValueError(f"{exc}: {describe(net, blocked[0])}") from exc
++        edits.append((net, blocked, new))
++
++    for index, (_, net, deep, reason) in enumerate(sorted(pins), len(plans)):
++        try:
++            original = [shape(g) for g in net.getGuides()]
++            keep = [g for g in original if not interior(*g[2:])]
++            new = bridge([shape(g) for g in deep], right, top, pitch, index, keep_rim=True)
++            before = connected_cells(original, pitch)
++            after = connected_cells(keep + new, pitch)
++            if any(interior(*g[2:]) for g in new) or any(
++                    not interior(u, v, u+pitch, v+pitch) for _, u, v in before - after):
++                raise ValueError("lost exterior cell or new interior crossing")
++        except ValueError as exc:
++            print(f"Leaving protected crossing intact: {reason}: {exc}")
+             continue
+-        if net.isSpecial() or any(g.isConnectedToTerm() or g.isJumper() for g in blocked):
+-            raise ValueError("a special net or a pin would be disturbed")
+-        plans[net.getName()] = net, blocked
++        print("Detouring around retained pin:", reason)
++        expected[net.getName()] = reason, sorted(keep + new)
++        edits.append((net, deep, new))
+ 
+     replaced = added = 0
+-    for index, (_, (net, blocked)) in enumerate(sorted(plans.items())):
+-        original = []
+-        for g in blocked:
+-            b = g.getBox()
+-            original.append(Guide(g.getLayer().getRoutingLevel(), g.getViaLayer().getRoutingLevel(),
+-                                  b.xMin(), b.yMin(), b.xMax(), b.yMax()))
+-        new = bridge(original, right, top, pitch, index)
++    for net, blocked, new in edits:
+         congested = any(g.isCongested() for g in blocked)
+         for g in blocked:
+             odb.dbGuide_destroy(g)
+         for g in new:
+             rect = odb.Rect(g.x, g.y, g.X, g.Y)
+             odb.dbGuide_create(net, layers[g.low], layers[g.high], rect, congested)
++        if net.getName() in expected:
++            reason, shapes = expected[net.getName()]
++            if sorted(shape(g) for g in net.getGuides()) != shapes:
++                raise ValueError(f"Guide readback differs from the connected plan: {reason}")
+         replaced += len(blocked)
+         added += len(new)
+-    print(f"Rerouted guides on {len(plans)} nets, replacing {replaced} boxes with {added}.")
++    print(f"Rerouted guides on {len(edits)} nets, replacing {replaced} boxes with {added}.")
+     turns = sum(nearby(net, pitch, layers) for net in near)
+     print(f"Moved {turns} short links to horizontal tracks.")
+-    return len(plans)
++    return len(edits)
+ 
+ 
+ if __name__ == "__main__":
