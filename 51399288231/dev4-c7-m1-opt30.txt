@@ -564,7 +564,6 @@ Violator List
 ============================================================================
 
 ## Tail of the flow log
-No such file or directory                                                       
 Creating new cell                                                               
 > def read                                                                      
 /home/runner/work/mimic/mimic/runs/wokwi/56-odb-cellfrequencytables/tt_um_tor112
@@ -588,4 +587,5 @@ Generating LEF output
 ef for cell tt_um_tor1121_mimic:                                                
 Diagnostic:  Write LEF header for cell tt_um_tor1121_mimic                      
 Diagnostic:  Writing LEF output for cell tt_um_tor1121_mimic                    
-Diagnostic:  Scale value is 0.005000
+Diagnostic:  Scale value is 0.005000                                            
+gave up after 345 minutes
