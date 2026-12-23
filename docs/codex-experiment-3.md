@@ -4656,3 +4656,44 @@ clearance. The six negative controls failed as intended, including
 a 1 nm hole and exact contact. This checks the archived chip and
 controlled markers. Its own original feedback was empty.
 The E1 pilot still needs its own checks.
+
+#### 00:01 UTC · Standalone extractor build
+
+The parallel build completed with a zero make exit, but a search
+of its log caught `Error:  Cannot open file scmos.tech.out for reading.`
+The generic submicron technology file was empty. Four recipes in
+the same Makefile write that temporary name. Before invoking the
+extractor, rebuild those targets in serial and compare all installed
+files. This is a local tool build issue before testing the archived
+DEF. No E1 job used this binary.
+
+#### 00:05 UTC · Ranked check of the proof inputs
+
+1. Reuse the E1 player and recorder jobs to read the elaborated
+   option pins. The shared step harness was written for a narrower
+   port. Check the four actual bits in the solver model before using
+   its results. Cost is two elaborations, no circuit or test edits.
+2. Compare the receive proof sources against C2 and D2. Keep the
+   E1 controls and read its actual witnesses back even for unchanged
+   modules. The two machine proofs just passed with 66 player and
+   47 recorder witnesses. Both changed programs were detected.
+
+All seven standalone Magic technology files rebuilt correctly in
+serial and matched the installed copies. The exact source reports
+8.3.677. Started the previously planned extraction rehearsal against
+the archived C2 DEF. This is independent of the queued E1 layout.
+
+#### 00:06 UTC · C2 independent reply results
+
+Both [E1 and C2](../experiments/design3/additions/REPLIES.md)
+passed the 26 unmodified reply checks. C2 used a different replay
+binary and passed the separate readback. Compared both full TSV files
+against the saved one. The 26 rows, 820 instances and 4,392,322 clocks
+are identical per circuit. Ten receipt checks passed with both
+records present. No change to RTL or existing tests.
+
+Both machine steps also survived a separate elaboration ending
+immediately before the first SAT command. In each RTLIL file the
+actual option connection reads `connect \dut.pio_options 4'0000`.
+The recorder proof therefore applies to the default program. Do not
+count it as proof of nonzero PIO options.

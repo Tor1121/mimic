@@ -1,8 +1,8 @@
 # Reply deadlines at 48 MHz
 
-**E1 passed all 26 cases.** The reference model and RTL agreed for
-820 instances over 4,392,322 clocks. This run uses E1's default
-settings. The host is idle from the start of each message through
+**E1 and C2 each passed all 26 cases.** The reference model and RTL
+agreed for 820 instances over 4,392,322 clocks per circuit. Each used
+its default settings. The host is idle from the start of each message through
 the reply. Each row below is a separate program. The number of
 unused machines does not describe the other shared resources.
 
@@ -31,8 +31,9 @@ tests also check silence at the wrong device address.
 | USB, other address | 4 | 4 | 23,914 |
 | Published numbers | 1 | 0 | 0 |
 
-The [E1 receipt](deadlines-e1.json) and [individual cases](deadlines.tsv)
-come from the unedited test and accompanying description at
+The [E1](deadlines-e1.json) and [C2](deadlines-c2.json) receipts
+identify different compiled simulators. Both produced byte-identical
+[case records](deadlines.tsv) using the unedited test and description at
 `2a397131`. The timing ranges are checked by that test. The TSV records
 which model and RTL runs agreed and how many clocks ran. It does
 not contain a per-edge waveform. The first ACK edge does not imply
@@ -50,11 +51,16 @@ or newer, pytest, Verilator and a C++ compiler.
 ```sh
 set -eu
 mkdir "$work"
-python3 -B stage.py --variant e1 "$work/e1"
-make -C "$work/e1/verif/replay"
-python3 -B additions/deadlines.py e1 "$work/e1" "$work/run"
-python3 -B additions/deadlines.py e1 "$work/e1" "$work/run" --check
-cmp "$work/run/recorder.tsv" additions/deadlines.tsv
+for variant in e1 c2
+do
+    chip="$work/$variant"
+    run="$work/run-$variant"
+    python3 -B stage.py --variant "$variant" "$chip"
+    make -C "$chip/verif/replay"
+    python3 -B additions/deadlines.py "$variant" "$chip" "$run"
+    python3 -B additions/deadlines.py "$variant" "$chip" "$run" --check
+    cmp "$run/recorder.tsv" additions/deadlines.tsv
+done
 python3 -B -m pytest -q additions/check_deadlines.py
 ```
 
