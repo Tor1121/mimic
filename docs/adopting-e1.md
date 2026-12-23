@@ -160,7 +160,10 @@ Run from the repository root with the simulator, board tools, cell
 models, example directories and assembler on the environment paths.
 Use a fresh output directory for each run. Here `../d3` is the clean
 reference checkout above and `$D` is its absolute experiments/design3
-directory. The two staged worktrees share the local Git objects.
+directory. Set `$out` to an absolute path and `$p` to the SRAM model
+directory (local kit revision `e73adb4045731ddec21634146d536380057f6a26`).
+Use separate build and results paths for concurrent simulator jobs.
+The two staged worktrees share the local Git objects.
 
 ### Reproduction
 
@@ -178,13 +181,25 @@ REPLAY_LOG="$out/common.tsv" python3 -m pytest -v -ra -p recorder tests "${devic
 # Switch decoder environments here. Include MIMIC_DECODERS.
 REPLAY_LOG="$out/device.tsv" python3 -m pytest -v -ra -p recorder "${device[@]}"
 REPLAY_LOG="$out/repeat.tsv" python3 -m pytest -q -ra -p recorder tests/test_board_limits.py -k 'display_nine or caliper'
+python3 examples/dmx_demo.py "$out/dmx.vcd"
 cd ..
 make lockstep
 make -C verif/lockstep STORAGE=latch
 make -C verif/lockstep SEEDS=20 CYCLES=5000 STORAGE=ff
 make -C verif/lockstep SEEDS=20 CYCLES=5000 STORAGE=latch
 make -C verif/lockstep COCOTB_TEST_MODULES=pin_contract,test_collisions,wait_edges,long_run_finds,window_bus
+python3 -B "$D/checks/pins.py" . "$out/latch-edges" edges --storage latch
 (cd test && make FST=-none)
+(cd test && PYTHONPATH=../sw/tests make FST=-none COCOTB_TEST_MODULES=window_pins,wait_bursts,test_ethernet_store_chip)
+(cd test && make FST=-none SIM_BUILD="$out/macro" COCOTB_TEST_MODULES=test_store_chip \
+  MACRO_ARGS="-DMIMIC_SRAM_MACRO $p/RM_IHPSG13_1P_core_behavioral_bm_bist.v $p/RM_IHPSG13_1P_1024x16_c2_bm_bist.v")
+FST=-none python3 -B "$D/checks/pins.py" . "$out/links" features overlap reports retry timer recover return image
+python3 verif/mutation/unnoticed/host.py
+python3 verif/mutation/window/host.py
+python3 verif/mutation/unnoticed/more.py
+PYTHONPATH=sw python3 verif/store_edges.py model
+python3 verif/store_edges.py rtl
+make -C flow/fpga/de10_standard/sim
 make formal
 (cd verif/formal && sby -f pin_plan.sby)
 python3 verif/formal/programs/run.py
@@ -194,6 +209,7 @@ python3 -B "$D/measured/equivalent.py" a "$out/a" --separate
 python3 -B "$D/measured/equivalent.py" c2 "$out/c2" --separate
 python3 -B verif/silicon/replay_e1.py ../d3 "$out/recordings"
 python3 verif/mutation/e1.py
+python3 -B verif/mutation/main_e1.py ../d3 "$out/mainfaults"
 # Materialize the C2 source object for the change inventory only.
 python3 "$D/stage.py" ../c2 --variant c2
 python3 -B "$D/faults/e1/worker.py" "$out/faults"
@@ -209,6 +225,16 @@ counterexamples where required.
 
 - Lint and generated-header comparison passed. All 43 layout utility
   unit tests passed on fixtures. No chip layout was used.
+- Each storage implementation passed 22/22 tests at both lockstep
+  settings. The 20-seed random test compared 89,379 cycles at 4,000
+  clocks per seed and 109,379 at 5,000, including setup. Each storage
+  implementation also passed 36/36 bus and edge tests.
+- Formal jobs reported 54 passes including covers and the pin plan.
+  All three required counterexamples occurred, including the nested
+  job with exit 2 that the parent checks. The 11 program timing checks
+  passed and all 11 negative controls failed as required. The original
+  formal target caught 70 SPI faults, 12 unit faults and seven host
+  faults, each with the required mismatch.
 - Pinned decoder suite passed 123 tests, 123 models, 3,860,031 clocks.
   Four extra display and caliper checks passed over 108,557 clocks.
   A focused rerun including the eight new report tests passed 62 tests,
@@ -253,7 +279,9 @@ counterexamples where required.
 - The front-page assertion in test_build_of_record.py requires the
   archived build label and E1 warning. **Its original source-tree
   comparison stays red** until the reviewed build replaces the record.
-  The documentation and build-record run had 310 passes and that failure.
+  Moved that assertion last so the archived figures are still checked.
+  The documentation, report and build-record run had 318 passes and
+  that source failure.
 - The old fixed-priority store proof failed on rotating grants. The store
   harness now proves the original 200/300 bounds for fixed mode and
   checks rotating rank separately, with witnesses in both modes. The
@@ -280,8 +308,7 @@ counterexamples where required.
   change to the retained watchdog delay. That detection checks what E1
   does, without endorsing the behavior.
 - Replay self-check passed. Of 35 passing SPI target tests, 34 failed
-  after doubling the watchdog increment. All 36 extra bus and edge tests
-  passed.
+  after doubling the watchdog increment. The waveform demo received all six bytes.
 - In verif/oracle, `npm ci --offline --no-audit --no-fund` followed by
   `python3 differential.py --cases 10000 --seed 1`, then the same driver
   with `--examples "$PIO_EXAMPLES" --cases 3400` and

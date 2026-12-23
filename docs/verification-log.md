@@ -1,5 +1,7 @@
 # Verification: the record of runs
 
+> **[E1 rehearsal](adopting-e1.md) · Do not merge.** See the new run record for checks on this branch. The entries below remain historical.
+
 Selected historical runs with dates and results. Each row describes the
 design and tests at that time. For current coverage see
 [verification](verification.md). Later protocol trials, including

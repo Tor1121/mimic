@@ -449,7 +449,11 @@ A swap is asked for in one of two ways:
   the page the machine is in: that starts the page again from its top.
 
 If several machines ask at once they are served one after another, the
-lowest number first by default, and each is held from the clock it asks. If the host
+lowest number first by default, and each is held from the clock it asks.
+With PAGE_ORDER bit 0 set, a handoff takes the next higher pending
+machine, wrapping to the lowest. Service after idle starts at the lowest.
+[The bounds](adopting-e1.md#what-a-user-changes) assume a quiet host.
+If the host
 and a program ask for the same machine in one clock, the host's page is
 the one loaded.
 

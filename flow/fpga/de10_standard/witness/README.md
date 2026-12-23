@@ -1,5 +1,7 @@
 # Records of runs on the board
 
+> **[E1 rehearsal](../../../../docs/adopting-e1.md) · Do not merge.** These captures predate E1. Use the board checklist for the repeat session.
+
 Printouts of runs on the real board, kept as they were printed, so that
 what the other pages say about those runs can be checked against something.
 

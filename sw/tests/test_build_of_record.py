@@ -29,16 +29,17 @@ def test_the_front_pages_name_one_build():
     guide = read("docs/check-it-yourself.md")
     assert f"/actions/runs/{BUILD_RUN})" in guide
     assert SOURCE_TREE in guide
-    # A shallow checkout has HEAD's trees even without the original build commit.
-    if (ROOT / ".git").exists():
-        tree = subprocess.check_output(["git", "rev-parse", "HEAD:src"], cwd=ROOT, text=True)
-        assert tree.strip() == SOURCE_TREE, "record a complete build of the new src/ tree"
 
     architecture = read("docs/architecture.md")
     for path in ("docs/architecture.md", "docs/store-study.md", "docs/verification-log.md"):
         assert "`gds` run " + DECEMBER_14_RUN in read(path), path
     for figure in ("602,818", "2.993470 m", "0.833579", "177.135 ps", "115,239", "58 / 58"):
         assert figure in architecture, figure
+
+    # A shallow checkout has HEAD's trees even without the original build commit.
+    if (ROOT / ".git").exists():
+        tree = subprocess.check_output(["git", "rev-parse", "HEAD:src"], cwd=ROOT, text=True)
+        assert tree.strip() == SOURCE_TREE, "record a complete build of the new src/ tree"
 
 
 def test_the_build_and_its_checks_read_the_foundrys_outline():

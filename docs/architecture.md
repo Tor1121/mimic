@@ -2184,8 +2184,13 @@ instructions, and "look at the pin and jump" is already two. There is no
 room for finding the edge in the middle of each bit, telling it from the
 edges that fall between bits, and following a sender whose clock drifts.
 
-**What was added: the Manchester receiver** (`src/mimic_mrx.v`, about 120
-lines, about twenty flip-flops). It does only the part that is too fast:
+**The Manchester receiver** (`src/mimic_mrx.v`) starts in its original
+40 MHz mode. E1 adds fixed and tracking 48 MHz windows. Both sample
+at twice the core frequency. The fixed window tests a sample count.
+Tracking carries fractional phase between edges. Configure
+[MRX_CLOCK](registers.md#line-coder) while the pair receiver is off.
+The selection changes neither the board clock nor transmit timing.
+All modes share the same interface to machine 0.
 
 - It samples the receive pad on *both* edges of the clock, so eight times
   a bit at 40 MHz. One flip-flop in the whole chip is clocked on the
@@ -2205,8 +2210,8 @@ checks the CRC-32 as they pass, and the FIFO chain holds a frame of up to
 machine beside it, because link pulses must go on while the chip listens:
 a port that hears none takes the cable for dead.
 
-**What it cost.** About 3,500 um^2 of cells, 0.6% of the chip, and two
-things that cost more than area. It needs a 40 MHz clock, where the chip
+**What the original receiver cost.** About 3,500 um^2 of cells, 0.6% of the chip, and two
+things that cost more than area. It needed a 40 MHz clock, where the chip
 was guaranteed only to 36 MHz; one setting of the flow that is off by
 default (timing-driven placement) closed that gap, after fourteen others
 had not. And the design then routed at placement density 40 and no longer

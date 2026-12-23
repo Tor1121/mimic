@@ -1,5 +1,7 @@
 # VGA from the store on the DE10-Standard
 
+> **[E1 rehearsal](../../../../docs/adopting-e1.md) · Do not merge.** Keep the original clock and reset settings for this program. Repeat the display check on the rebuilt image.
+
 The three [programs](vga.pio) generate a 640 × 480 raster with **80 × 48
 independent four-bit colour cells**. The host first loads vertical bars.
 Five seconds later it writes a picture into the same memory while the

@@ -1,5 +1,7 @@
 # Four block proofs
 
+> **[E1 rehearsal](../../docs/adopting-e1.md) · Do not merge.** The receiver also has fixed and tracking modes at 48 MHz. Run `sby -f mrx48.sby` and `sby -f mrx_track.sby` here for their proofs and covers.
+
 Run in this directory with SymbiYosys, Yosys, Yices and ABC. Tested on
 `52093d8` with SBY 0.65 and Yosys 0.65+71.
 
