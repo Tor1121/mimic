@@ -592,3 +592,70 @@ docker run --rm --network none "${image_args[@]}" -v "$pdk:$pdk:ro" \
     -e "CLOCK_ODB=$(realpath runs/wokwi/45-*/*.odb)" -e "CLOCK_LIST=$out/46.txt" \
     "$image" openroad -no_init -no_splash -exit "$d/clock_guard.tcl"
 ```
+
+### 20:35–20:39 · dev4 size-seven clock tree replay
+
+**Fanout violations fell from 108 to zero.** I mounted the saved pilot
+read-only. The first invocation stopped before loading the placement
+with `Invalid value for '--force-run-dir': Directory '/workspace/ds-cts7/run' does not exist.`
+I created the directory and retried. Only `OpenROAD.CTS` and its
+read-only `OpenROAD.STAMidPNR-1` estimate ran. Both CTS inputs match
+the same step 36 output byte for byte. The resolved configurations
+differ only in `CTS_SINK_CLUSTERING_SIZE`. Both use `CTS_APPLY_NDR=half`
+and `GRT_OVERFLOW_ITERS=50`. The running pilot remains untouched.
+
+[Comparison and digests](../experiments/double_store/results/dev4-cts7.txt)
+at the typical 1.20 V, 25 °C corner before hold repair or routing.
+Counts and instance areas include one SRAM. The die size is unchanged.
+
+| dev4 clustering | Max clock fanout | Fanout violations | Standard cells | All instances | Area (µm²) | Estimated setup slack (ns) | Estimated hold slack (ns) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Automatic | 18 | 108 | 38,783 | 38,784 | 701,677.80 | +5.303726 | −0.512962 |
+| 7 | 8 | 0 | 39,040 | 39,041 | 708,231.42 | +5.283426 | −0.535141 |
+
+The [reader](../experiments/double_store/cts_replay.py) checked the
+report counts against metrics and counted clock loads independently
+in both DEFs. The 257 additional cells are 206 clock buffers and 51
+clock inverters. Area rose by 6,553.62 µm². Setup slack fell by
+20.3 ps and hold slack by 22.2 ps. Both estimates show 94 hold
+violations, zero setup violations and no slew or capacitance violations.
+The replay cannot establish routed timing, skew or sign-off.
+
+To repeat from the saved pilot, use the dev4 environment above and a
+fresh output location.
+
+```sh
+cd /workspace/ds-dev4-first
+source "$d/dev4.sh"
+out=/workspace/ds-cts7
+state=$(realpath runs/wokwi/36-*/state_out.json)
+mkdir -p "$out"
+mkdir "$out/run"
+docker run --rm --network none "${image_args[@]}" -v "$pdk:$pdk:ro" \
+    -v "$PWD:$PWD:ro" -v "$out:$out" -w "$PWD" "$image" \
+    python3 -B -m librelane --manual-pdk --pdk-root "$pdk" --pdk ihp-sg13cmos5l \
+    --run-tag cts7 --force-run-dir "$out/run" --hide-progress-bar -j 4 \
+    src/config_merged.json --from OpenROAD.CTS --to OpenROAD.STAMidPNR-1 \
+    --override-config CTS_SINK_CLUSTERING_SIZE=7 --with-initial-state "$state"
+PYTHONPATH=".:$PYTHONPATH" python3 -B "$d/cts_replay.py" runs/wokwi "$out/run"
+```
+
+### 20:39 · Next layout and draft checks
+
+I reverted `5b5e61d` in `666ebe0`. The branch `src/` tree again equals
+`63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb`. Staging after the revert
+still produced `e6d9ac685ffef8eea574354f6ed3a8fd220752e3`. The separate
+`corner.patch` supplies the same timing recorder in the layout build.
+The document index now lists this notebook.
+
+The next staged tree is `4cd939ad898078e0e3520bc2383128ce42401186`.
+It adds only the integer cluster size 7 to the prior staged tree.
+New layouts use size 7 with `none` and 50. The launch check rejected
+6, 8, zero, −1, 7.0, a Boolean, a string, null and a missing key.
+The reader records the size and can still read the original pilot's
+automatic setting. The guard and electrical limits are unchanged.
+All 44 staged layout tests passed. No full layout has run with this
+setting or with the staged timing recorder.
+
+Before the push, the documentation and build-of-record suites passed
+all 239 tests together. No existing test was edited.

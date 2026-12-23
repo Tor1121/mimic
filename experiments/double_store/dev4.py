@@ -13,6 +13,7 @@ from hashlib import sha256
 NAME = "RM_IHPSG13_1P_1024x32_c2_bm_bist"
 VERSION = "3.1.0.dev4"
 PDK = "89d42ee6d2fd9b50b86a1aada6fee6673c3e6008"
+PILOT_CONFIG_SHA = "a4a28d3dd51c5ae63e6cfaffbd3190d5fe611968d49d19382ee1308941605044"
 CHECKER_SHA = "9ba746a9edc5729b6dff20efd3968782539efee95637763866678b9ffe0d5887"
 CORNER_FILES = {
     "src/librelane_plugin_mimic_repair.py": "0c3def0daa2683e062a3083b9c86b91dbffff06ca2e9f5449d0688818d832697",
@@ -35,13 +36,18 @@ def require(ok, message):
 
 
 def config(*, launch=True):
-    data = load("src/config_merged.json")
+    path = Path("src/config_merged.json")
+    data = load(path)
     steps = data["meta"]["substituting_steps"]
     require(steps["+OpenROAD.GeneratePDN"] == "Project.ExtendPowerStripes" and
             steps["+Project.ExtendPowerStripes"] == "Mimic.CheckPowerGrid" and
             steps["-OpenROAD.DetailedRouting"] == "Project.RepairRouting", steps)
     require("OpenROAD.IRDropReport" not in steps and "Magic.SpiceExtraction" not in steps
             and data["RUN_IRDROP_REPORT"] and data.get("RUN_LVS", True), steps)
+    # The original pilot predates this setting. Only read its saved default.
+    if launch or sha256(path.read_bytes()).hexdigest() != PILOT_CONFIG_SHA:
+        size = data.get("CTS_SINK_CLUSTERING_SIZE")
+        require(type(size) is int and size == 7, "Expected CTS_SINK_CLUSTERING_SIZE=7")
     if launch:
         require(has_corner_fix(), "Missing dev4 timing setup recorder (92d4f51b)")
         require(data.get("ERROR_ON_ILLEGAL_OVERLAPS") is False, "Check the dev4 overlap setting")
@@ -64,8 +70,10 @@ def resolved(run):
     require(data["meta"]["librelane_version"] == VERSION, "Expected a dev4 layout")
     lef = config(launch=False)
     requested = load("src/config_merged.json")
-    for key, default in (("CTS_APPLY_NDR", "half"), ("GRT_OVERFLOW_ITERS", 50)):
-        require(data[key] == requested.get(key, default), f"Changed {key}")
+    for key, default in (("CTS_APPLY_NDR", "half"), ("GRT_OVERFLOW_ITERS", 50),
+                         ("CTS_SINK_CLUSTERING_SIZE", None)):
+        expected = requested.get(key, default)
+        require(type(data[key]) is type(expected) and data[key] == expected, f"Changed {key}")
     require(data["MACROS"][NAME]["lef"] == [str(lef)], "Resolved LEF changed")
     require(data["RUN_IRDROP_REPORT"] and data["RUN_LVS"] and data["ERROR_ON_LVS_ERROR"]
             and data["RUN_MAGIC_DRC"] and data["RUN_ANTENNA_REPAIR"] and data["ERROR_ON_TR_DRC"],
@@ -73,9 +81,9 @@ def resolved(run):
     for path in run.glob("*/config.json"):
         step = load(path)
         require(step["meta"]["librelane_version"] == VERSION, path)
-        for key in ("CTS_APPLY_NDR", "GRT_OVERFLOW_ITERS"):
+        for key in ("CTS_APPLY_NDR", "GRT_OVERFLOW_ITERS", "CTS_SINK_CLUSTERING_SIZE"):
             if key in step:
-                require(step[key] == data[key], f"Changed {key} in {path}")
+                require(type(step[key]) is type(data[key]) and step[key] == data[key], f"Changed {key} in {path}")
         if step.get("MACROS"):
             require(step["MACROS"][NAME]["lef"] == [str(lef)], path)
     for path in run.glob("*/_env.tcl"):
@@ -157,7 +165,7 @@ def inspect(early=False):
     require(load(grid / "state_in.json") == stripes, "Grid did not use the extended stripes")
     row = dict(librelane=VERSION, pdk=PDK, early_grid=check_grid(grid))
     row["corner_fix_92d4f51b"] = has_corner_fix()
-    for key in ("CTS_APPLY_NDR", "GRT_OVERFLOW_ITERS"):
+    for key in ("CTS_APPLY_NDR", "GRT_OVERFLOW_ITERS", "CTS_SINK_CLUSTERING_SIZE"):
         row[key] = settings[key]
     if early:
         return row

@@ -1,0 +1,25 @@
+Placement state 75e4ab66d1483264d55e015cb8f7c3543d5b78c71d5700bc6076d4ec19f8e919 ODB 823605e4e6bd4aa247c633dbb0ef99e59cac9e0ce84acd1ffbd565e9d41a43c5
+dev4 half 50 cluster None nom_typ_1p20V_25C
+CTS log a4729a0aa0a4e0cc5bdc36a428109bac48140bc6db1fefec7e0dbbbc2805d269 checks f08f47262fd19c9dd98a102acbc36379f1c136e79bbb1be5dfba79be7b3fa5ac
+Total instances including the SRAM 38784 area um^2 701677.80
+stdcell 38783 561495
+class:clock_buffer 566 20862
+class:clock_inverter 57 547.949
+DEF 6792a7b8a354f6e085f01de63d5d569145f76d088f57c7cc38d557b456f06f8a clock nets 578 maximum fanout 18
+fanout violations 108
+slew violations 0
+cap violations 0
+setup estimated slack ns 5.303726 violations 0
+hold estimated slack ns -0.512962 violations 94
+dev4 half 50 cluster 7 nom_typ_1p20V_25C
+CTS log c445a03f5a521544be0c47a025859733724bf4cdde87fe9b5d004bca49a06e6e checks e3274623385bb2352f133cf39a32361c4c8432c3d563ac2a24416d17e6476b5f
+Total instances including the SRAM 39041 area um^2 708231.42
+stdcell 39040 568049
+class:clock_buffer 772 27092.6
+class:clock_inverter 108 870.912
+DEF e6948ac3527703e4eccbd9fa8eed55fe191a940ae61451c8957f69b8141e7b6a clock nets 765 maximum fanout 8
+fanout violations 0
+slew violations 0
+cap violations 0
+setup estimated slack ns 5.283426 violations 0
+hold estimated slack ns -0.535141 violations 94

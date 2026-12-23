@@ -98,16 +98,17 @@ index 7f44348..a7a4f3b 100644
 -        env["MACRO_LEFS"] = TclUtils.join([env["MIMIC_CHECK_LEF"]])
 -        return env
 diff --git a/src/config.json b/src/config.json
-index 573ecfb..36bcc4b 100644
+index 573ecfb..19f9c0c 100644
 --- a/src/config.json
 +++ b/src/config.json
-@@ -124,4 +124,5 @@
+@@ -124,4 +124,6 @@
    "FP_SIZING": "absolute",
 
 +  "CTS_APPLY_NDR": "none",
++  "CTS_SINK_CLUSTERING_SIZE": 7,
    "GRT_ALLOW_CONGESTION": 1,
 
-@@ -159,6 +160,5 @@
+@@ -159,6 +161,5 @@
    "//": "One macro, in the lower left corner of the block (FS: mirrored top to bottom).",
    "//": "Layout, abstract, circuit and timing all come from the PDK (pdk_dir::).",
 -  "//": "Only the checks below get a temporary copy with the empty gaps in the Metal4 supply",
@@ -115,7 +116,7 @@ index 573ecfb..36bcc4b 100644
 +  "//": "Every step uses the unmodified SRAM LEF from the process kit.",
    "MACROS": {
      "RM_IHPSG13_1P_1024x32_c2_bm_bist": {
-@@ -204,12 +204,12 @@
+@@ -204,12 +205,12 @@
    "//": "Measure an initial route of this build and compute the electrical, setup and hold",
    "//": "repairs in Project.RepairRouting. The regular detailed router and all checks follow.",
 +  "RUN_IRDROP_REPORT": true,
