@@ -1,0 +1,403 @@
+id	protocol	origin	first	candidate	change	received	rx_sha256
+2	ac97	hardware	not read	not read	unchanged	-	-
+3	ac97	hardware	not read	not read	unchanged	-	-
+7	ac97	hardware	not read	not read	unchanged	-	-
+11	am230x	hardware	not read	full	gain	9	e1c2386fe9ccf72534aa70c577a5e3af03663032ac1fa1e762a4495bcb5c8bec
+14	am230x	hardware	not read	full	gain	4	caa9ec68ba228a0caeab7d9e62135ca7dc386c96a2bcbf034dab283392f93c79
+17	am230x	hardware	wrong	full	gain	1	a290db59d89b509752c4f55bc25eea31a39fc6ddbf24a001a9f251d6620c447e
+18	am230x	hardware	not read	full	gain	88	609f2183cd8284d0c687f2237b409435af9f9ef72917f48ea02587874bb77447
+19	am230x	hardware	not read	full	gain	3	6bd5c048b4bf177520a94ad49abff19994cd79925b8ee0b64d82153b54e04d32
+21	am230x	hardware	not read	full	gain	8	6891f5774e5368c43f59ae4e0518cb5b6b90155ef648d8b6d1699ecaab92ac59
+23	am230x	hardware	full	full	same	3	3a7e07f6be1a7bf0bcf78a138615cb8dc81b2b504e051b00ed4b9224666889ed
+27	am230x	hardware	not read	not read	changed	3	840ab7af4a85d16d55abb8f610bfb756141e775f23340461a23282e2d863464f
+28	am230x	hardware	not read	full	gain	2	05f42cdf170d64baa46807bf112620e44834406f25f8158e3f59a25558aef272
+33	am230x	hardware	wrong	full	gain	1	538bd116ce2e51e3dd71d35ad155bd045a68f6def707db3afd7f1e95b11a0b69
+41	am230x	hardware	not read	full	gain	3	5b76134e74d54ff7d15d529ee221c3ae9e6ab5e60680ff14811be79410e1e022
+43	am230x	hardware	not read	full	gain	1	0486d83e172a7349e775d2d8124a77350b3642d7b60fedc085aa1f39c2e43c65
+44	am230x	hardware	not read	wrong	changed	3	54c722b47a4c4fe03d00c48e760b62c3df7b2c1eff995564b1b03482509c90ed
+45	am230x	hardware	not read	full	gain	2	f6e6cb4a0d480faa5e09902dc4f04f7ca50be153d0694e7b1cfd83686d0d40e6
+47	am230x	hardware	not read	full	gain	1	5c4424493cd03d7e3cf1663d23236082a5941375706b21f3a9aef89457c084dd
+64	spi	hardware	full	full	same	112	bcae95a9cb113cb8be22eaa978633462e1cb1056a62148037ead39c6defc7fbc
+65	spi	hardware	full	full	same	32872	ee01d57bca562bb2b705191878b50901c9954cb4d818425183d650517c8bcf61
+66	spi	hardware	full	full	same	108	54c2aa27e8f9452c778ae2b53a93d1a7f9ca56f7e9fcfac6fcc633a44636b5d5
+67	spi	hardware	full	full	same	104	c8a15b5db2bb5cb80340c761aafe6369231ecf8d4cee227191a0e97d1976ec89
+70	spi	hardware	full	full	same	260	d5804ea6489507b770ee156d4c9b0a0e774640ac928bd6499a8ea088514dcaa5
+72	spi	hardware	full	full	same	4	219cfe21b5f022f095565a09884a82e914bc0f2c38fc809b42f59def27f83b9e
+76	avr_pdi	hardware	not read	not read	unchanged	-	-
+77	avr_pdi	hardware	not read	not read	unchanged	-	-
+80	caliper	unclear	not read	full	gain	13	9083d44c43ef361338d8de5bba30a355efa14be96c39d14b28b514364c3f130d
+81	caliper	unclear	not read	full	gain	14	981e05db5a71cc4a9a3c53381ba5e5b8ee3b338508c2df82a6751fa7d337675f
+87	caliper	unclear	not read	full	gain	14	fc3717f06a393b8f9df2050d67bc7d98d5db927d4cc940f3f2a13cffdf407a44
+89	caliper	unclear	not read	full	gain	14	58c564e46779e542c2a1a0f7a24caea96cb3d11ffa0434df34711c70f18d7932
+90	caliper	unclear	not read	full	gain	14	b2452b0bf366e7539e672703995674bd3706824e1b925387fd23fd47c5f56398
+91	caliper	unclear	not read	full	gain	14	6a673361a906eaf20004033c8164884f3cf4bccdc7dd4055b7e27e5f6e59e0ad
+92	caliper	unclear	not read	full	gain	14	a541f0533fed823931781e730179fe1bd691ebf8f28c9b88714e8580e79385a4
+96	can	hardware	not read	not read	unchanged	-	-
+98	can	hardware	not read	not read	unchanged	-	-
+112	can	hardware	full	full	unchanged	27	1223c7541c72807cfcac3b05dc42a468240c60760a796b073c7ca3ba9325c2cc
+114	can	hardware	full	full	unchanged	5	23868fd151432a9a31de0c4914fe35626f9727772c1993431864516ddb8fe957
+115	can	hardware	full	full	unchanged	3	5daedfe9a100503fee3985f37599aba1b6ef125e193339bd7ab9dc8dd6007ffd
+117	can	hardware	wrong	wrong	unchanged	19474	c9312812247e95a2a18d26031899cd720646f6ae0ecdd680c3bba32e07a5ea3a
+118	can	hardware	wrong	wrong	unchanged	113	0c30fcebdebd127f088b304a9b676debf98db103032279a169de50fb405aae77
+121	cec	hardware	full	full	unchanged	288	da83c4927c68c813ba3c17efddd69561a498e9320703687a54f6365820e64c60
+123	cec	hardware	full	full	unchanged	12	31fe086dd14b99244715889710ac69805bb4cefcb500d5610677375ec99c4871
+143	dcf77	hardware	part	part	unchanged	10	663ef6344be2c7df26edab79d1ef7db8b599825f7430f39b1d30533698009c81
+144	dcf77	hardware	not read	not read	unchanged	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+145	dcf77	hardware	part	part	unchanged	1	5a86aa66ba624081b9d28d064e5749180166ca7565f0f8463a2f2745de058d2a
+176	dmx512	hardware	full	full	same	298	605d79cf0dbad4dc4f98aaac28680d403b20fc731d13d568e773c0e5d8d63a37
+178	dmx512	hardware	full	full	same	460	9449a192af0b31228e9f8f623357fcda33c4b3c30fbd4929039f76137046beec
+179	dmx512	hardware	full	full	same	281	e92c721055c5ef276bcfa285d038caf4ca77f1c19f5741796ed92a6dfa1b5c1f
+184	dmx512	hardware	wrong	full	gain	389	c5f6d9c80fbbb8ccda039d821ef480bc76348cea96e48677a931734cdd5f76af
+191	dmx512	hardware	wrong	full	gain	19677	86c21c8f3a83459bfd2e7b3487baf2a82c7c544bd484f224ed2a3ddd5c664ea7
+192	dmx512	hardware	full	full	same	19451	7ccf413ab1bb133fd98225a5cf0ddf0253ba755719bad88884ae44302a9f789d
+194	dmx512	hardware	full	full	same	7680	51c94c9d8de649802721baf89c584008c49087606cd8258085473703e0395419
+196	dmx512	hardware	wrong	full	gain	21095	d8b01f236d6eaf675c28bc52ec7734624b08894870dd54c00e0bdfe92e4604c0
+199	dsi	unclear	full	full	unchanged	39	d4187d95c6c76c62edc501a182e43f53d1c92621bbe233fdea90602fbb90da80
+201	flexray	synthetic	full	full	unchanged	2	748366462f9f22a456c53638a9eabbe75fc9b956bd81c72e4b80d603b266df79
+202	flexray	synthetic	full	full	unchanged	3	c489c2da8e400ba2437131667ae648c4d0d35eb41da4763e61645b0ebc50ccae
+208	gpib	hardware	full	full	unchanged	18	fedfa2d18920890692f07c63c3946388cfe8a3d6850f651f9089c802d3bf0897
+215	gpib	hardware	full	full	unchanged	74	c4c246ce79ad4318f980998c5d202af9a80422576b705b743ce176c448cc72e1
+217	gpib	hardware	not read	not read	unchanged	-	-
+227	i2c	hardware	full	full	same	2230	c62075d26a541d78f5697c0867f3e11554c71a8c58969ebcf9b7407fd9ce97fb
+230	i2c	hardware	full	full	same	295	6fe39fb2bbe3c1679677e0fa937bd7178550fe0aa4e7a8f81f8a4ea9f6b13def
+234	i2c	unclear	full	full	same	9	e5724f6fdf4c207564faa658aac97965384dadc9606fe89b888d82dd444fef8c
+239	i2c	unclear	full	full	same	512	f06a3ede75056a618319d7e107bac6e3450228f4d718f7d87a0cf0e6ffc75dac
+240	i2c	unclear	wrong	full	gain	508	f6fe24851e90055e0a8ab1a740f65c9e60b84ae46523fb13cad82195a35f3be7
+241	i2c	unclear	full	full	same	64	5e7d30c9de7f492a5d92275eb7a42db99fe0ded693522661507c02e266566a5c
+242	i2c	unclear	full	full	same	1024	e9cbbc3442934af5e662243ca4de4c5b9d8bb42f7484a69faac8f0b3f7baded3
+244	i2c	unclear	full	full	same	20	7c1706fc277b5a67e01d461d2d36e5b81209cfa98cadea6befadb6a8449a1f9f
+245	i2c	unclear	wrong	full	gain	16	701a03bf9e4e4ef49949f0d63970f6c8cb417662ed91da01a2794ef22a1734fb
+246	i2c	unclear	full	full	same	32	884e9ddb976899b4d860ae02f32c70e51819f7e9e5dbb3caa8aaf7f3f9a8ac31
+252	i2c	unclear	full	full	same	650	e32a8bd152aa2c2714011cc95dc7f47dd833871159a6fcb680fdde0220deadb8
+258	i2c	unclear	full	full	same	64	3c281749a21348953623ef183174bb29e9a63cfd40a9b160d4c27b5907e7d447
+260	i2c	unclear	wrong	full	gain	258	1475d5637b8fd6891e121b71ae7bf01feda1349f6e37d6431ceafdbcbd2b7f63
+261	i2c	unclear	full	full	same	93	21ff5f4065c6ee08919ef8e483bc029712256f63b0a1c3cfe8ab9136bea9cd3d
+263	i2c	unclear	full	full	same	37	2e78d4a4bacd67863a74ea0f01c9d16e8acc96d28574abd979f977d6a6ac1503
+266	i2c	hardware	full	full	same	16	2e9c3019db92c267ba5cec60ec18d13972a0ae52d79cb89898aba668d782a71d
+271	i2c	hardware	full	full	same	12	17f82ca79b13cccac8007d5ca40a3cf51fc6c3571f2e7e64668c19cf1f7f5157
+272	i2c	hardware	full	full	same	8185	22a3b86bace32d36d7ac73e42c1c1c2ff6fd47244b360fb5a9ed74a3ab9f6478
+273	i2c	hardware	full	full	same	6435	501456534aa02cb79296558a2e45f75739ddf312159fb44d45e77e98242c8137
+276	i2c	hardware	full	full	same	4120	fc7b3ba3ae3addd3db04868bf43f8d9e6ed8a9586178edd31e69c18323be61d2
+279	i2c	hardware	full	full	same	4614	4b5c98918081087f4d83bf47c06676e5894e1ec0434d959a3749e0add010e24a
+281	i2c	hardware	wrong	full	gain	60341	08d624627f1ba046f1447ff0ad20562c8c017e255cbc86ac47c7ddf2e96de68d
+286	i2c	hardware	full	full	outside timing	478	3c8cdb5a0ec3f11987ae4bbdcfa5e501832bf5a0351830e12bb1a2a77d8ceab1
+288	i2c	hardware	full	full	outside timing	67	031531c6437ddf82ec97f6ea9f09b623e27c8784c0c7d4185f6992d093c61147
+289	i2c	unclear	full	full	same	865	3022f8871fccca0ad6fdf1a746977b82674ebfaa1e002123751a15d548c6b86c
+295	i2c	hardware	wrong	wrong	changed	2210	591a62bd0b5fd443fefeb6596144a957c0ec1ee2613f44796b04e5d9a8cd2c5f
+298	i2c	hardware	full	full	same	481	2b4d07689e5a046dea67e11c4d800307c5b8b864f2f5b8b185a847f88bcd62a1
+299	i2c	hardware	full	full	same	1033	bbca893b35f935d61e7d0c8d905c32ccfad1d430af584ea795d1d2ce1c790275
+303	i2c	hardware	full	full	outside timing	192	a3e3e5a623af6dca4587a8d32f0060570cc4af0a0fb9053428899588d8dc23cd
+305	i2c	hardware	full	full	same	6	8b2452469cbe6d732477b6b370c5d926f8cc4c70884c5b2f3ca3d2ca08cf2ae5
+307	i2c	hardware	full	full	same	16	247e59802bbb5732c7f8ced040caae860d1d2ee4f0c1924cf32896ef2df69f13
+308	i2c	hardware	full	full	same	16	7c23633256b1045a69716d49a2a33ce206d2cddfb8cfe2b17694f5597a1ee966
+309	i2c	hardware	full	full	same	13	2ac192af4a02f01bcd0c4c9479b81aa6aa04faa4e2ba718831e7512b7976bc61
+310	i2c	hardware	full	full	same	13	2ac192af4a02f01bcd0c4c9479b81aa6aa04faa4e2ba718831e7512b7976bc61
+311	i2c	hardware	full	full	same	16	166e4901bab5c5bfd4ad124bb2134fabf52ce5008c9cd1d64d44e3188f367387
+312	i2c	hardware	full	full	same	105	5087625f98e55408e4a43de4335b3fc1d7d38d30b6da3eafa0df1d755636c371
+314	i2c	hardware	full	full	same	86	1eaaddc1e3e1f6f671db020c1dbe25a9ffd553631ca9198999132368be0e07f4
+315	i2c	hardware	full	full	same	6	2c9913e1f19d95699206d2757268759a0bf6e91a5e1de52ce1ea5cf2322d7a81
+317	i2c	hardware	full	full	same	6	2c9913e1f19d95699206d2757268759a0bf6e91a5e1de52ce1ea5cf2322d7a81
+318	i2c	hardware	full	full	same	6	2c9913e1f19d95699206d2757268759a0bf6e91a5e1de52ce1ea5cf2322d7a81
+321	i2c	hardware	wrong	wrong	outside timing	13229	af71ce7a17fb357db08f041d9841a525ee6bebedfc6f3f3e98e220de52ec830e
+323	i2c	hardware	wrong	wrong	changed	15007	a6782c8ad57ef9dafd00c9c22c9e90959c06f5390f082df0b1a39bfb35250a53
+326	i2c	hardware	full	full	same	7	5d213974e4bc3b4b275f727377b18c10504de8290aabec4f7feb658f4c88c2ff
+327	i2c	hardware	full	full	same	7	5d213974e4bc3b4b275f727377b18c10504de8290aabec4f7feb658f4c88c2ff
+329	i2c	hardware	full	full	same	12	eaa5adf48e0724da927dbb8fcec1846cae8a1590f809d14527fb9df5ce147c3c
+336	i2c	hardware	wrong	full	gain	1273	fa1567eed279db9ea23e5d1473b552ad34b0b4a858d5d9017f77e51e7921ae85
+337	i2c	hardware	full	full	same	889	cf53e9a8cb95a92ea37061189ead371d02602681ce0bd3362996168c0b2ea42a
+339	i2c	hardware	full	full	same	520	9bad240980488f22fc8438311cb8c8ac9623fdbcea35713a6a94c18e17dedccc
+341	i2c	hardware	full	full	same	28	22aaca38d0e0a20142c68d6bd33cc848810c096388a34ca6b4672e82803b37f9
+344	i2c	hardware	wrong	full	gain	84	ac4cad691914dbd2fe9706e9728277b5a741e2a7cc09222fcf46f7af0042d58e
+345	i2c	hardware	wrong	full	gain	84	ac4cad691914dbd2fe9706e9728277b5a741e2a7cc09222fcf46f7af0042d58e
+349	i2c	hardware	full	full	same	28	b3be123e0d375fe45f5c1cd721433b0a42b645621af9020807930216f607dd27
+351	i2c	hardware	full	full	same	313	4fb07803b7366bc38b8c2a1c67bd49f019d7cc29c3b16d6543d8c8c06f65f4e9
+352	i2c	hardware	full	full	same	115	af53ef5ddcdf6e70b579bce1147be5a1ef9e9fd7d68904963a365c0e207fe13f
+355	i2c	hardware	full	full	same	136	8b489374fa394200d75b74f36bbe26cb53a69c978ccd5a9be921931d00a912c4
+356	i2c	hardware	full	full	same	4126	76b1947431231f20ed4bfa3bd2650a67f0b9a94d3b0e7e5eaa35b1db5196d2fa
+357	i2c	hardware	full	full	same	31879	999bad6ae0f5390d762eefbf60a69d62002c773d7882417bdaf522e7e4841997
+358	i2c	hardware	part	part	same	31102	85d5fd8c2b295feb5b870b77929abfdd69b44fdf7f3650953f869116b9e54af0
+361	i2c	hardware	full	full	same	21012	0f57e72f3a7ec8b2a5039e8be52685da787674a73e6c101c974651bef93f3a36
+362	i2c	hardware	full	full	same	15781	106e0f9ebd6343975f1eb23813c2558eac17960b6c003c5cf80dbd0d44cd5b92
+363	i2c	hardware	full	full	same	20278	4bb9169b250735de2ce73ccad8daa00637eea89d922584b43fd4fee6eea79c2c
+364	i2c	hardware	full	full	same	17652	dd3e2f958fc5a79f166cfaad920b60f8e876e11036ee6c9c7e0f9c626792f1ba
+365	i2c	hardware	full	full	same	28212	526890ef35fe478517992c938590dc0f519c99ed666162fdc812dfb3005a0d8b
+366	i2c	hardware	full	full	same	55031	4207ed200f8bca1492d1e0ea96c75cf572ba71f83a70c2b409c60f1e9e526277
+376	i2c	unclear	full	full	same	1184	ae95b30a6f6ca5310b409ac4896cfda91b43d9cb3e60f9d6ec9eed6b5f4acb19
+378	i2c	hardware	full	full	same	404	2e341c9dc0a3d26f04ad8f3c4158bad940357e78cbd914a6108afc4d35e4e26e
+383	i2c	hardware	full	full	same	8	05492e142703e6938c779abf32148468891c9c4ddc91c780cf23e8817f9d36b6
+384	i2c	hardware	full	full	same	8	bf4428060c783333cf01270534f9bbdbdea81c3d267062644ff4c598d077fb96
+386	i2c	hardware	full	full	same	8	405dfac0e953edf7dd81535f294abc9636bd800efc76dc36e8a6bc9e56190dcb
+387	i2c	hardware	full	full	same	8	e089e55d13671b104950a2e36313cfc9034cbe231b377c11d65fd4f4291d91ae
+389	i2c	hardware	full	full	same	4	cc821c776bc28cdf049fc846d194032d4eb4988b90d03f386a5e5625c8ab2442
+393	i2c	hardware	full	full	same	8	fd4af5c789f4f6c1fd152306894a0f1c29f21bc1e27bd310c9fb27dcd6966145
+395	i2c	hardware	full	full	same	3	98fba1357ec7cec619bff953ca4b9bc93e1649a9d38ca7cfd2131cc0c93e5ca7
+401	nec	unclear	full	full	unchanged	1	936ef77262ac35275c83b310b8ef7c1e24504137cbca4d60dd47f07235703741
+405	nec	unclear	wrong	wrong	unchanged	6	9dfc41d0b1ac5f8e256728579fc252260596d8a4036a2d4aec38c9075c591254
+406	nec	unclear	part	part	unchanged	1	f6c23ab40d8e58d84fd17022faa1f6e6510c9fbc1df16f7626304bfa4fff52c6
+407	nec	unclear	not read	not read	unchanged	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+409	nec	hardware	full	full	unchanged	21	0a5827f6df40179cc10849c41b8a3f10c84e4079a50e3b6fcf89f16e3a4d8cfb
+410	nec	hardware	full	full	unchanged	5	f0e85f90eeba2b7d5e2bf8abd425ea4a58c87af2728adc9ed8993a815b80e02e
+415	rc5	unclear	full	full	unchanged	17	e2d26ebed2743062a558805bfa688b4d7c0e62e6d86762085571c1ccec914b6e
+416	rc5	unclear	wrong	wrong	unchanged	5	9aa23535d614b71e5e30e0749bb10e0ffa4a0555a1e87c17cc5ef9be3435dee5
+422	rc6	hardware	full	full	unchanged	23	b01df196c0683ab61b8d963c0c0c2f49b665972915751eaf67a29fe7103080f1
+426	sirc	hardware	full	full	unchanged	2	114229f1707c2c740a67d5e146059c0b87d352f0c4d8c2f3ca1089ba06e2c972
+427	jtag	unclear	not read	not read	unchanged	-	-
+429	jtag	unclear	not read	not read	unchanged	-	-
+431	jtag	unclear	not read	not read	unchanged	-	-
+435	jtag	hardware	not read	not read	unchanged	-	-
+438	jtag	hardware	not read	not read	unchanged	-	-
+440	jtag	hardware	not read	not read	unchanged	-	-
+447	jtag	hardware	not read	not read	unchanged	-	-
+448	jtag	hardware	not read	not read	unchanged	-	-
+449	jtag	hardware	not read	not read	unchanged	-	-
+450	jtag	hardware	not read	not read	unchanged	-	-
+451	jtag	hardware	not read	not read	unchanged	-	-
+452	jtag	hardware	not read	not read	unchanged	-	-
+455	i2c	hardware	not read	not read	outside timing	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+459	i2c	hardware	not read	not read	outside timing	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+460	i2c	hardware	full	full	outside timing	7	e0113f167979ced8e7534f1ce8769202e2a422413e10c6748b0168b1e7f62166
+461	i2c	hardware	full	full	outside timing	7	3a4add5030e0c86c890c562d73a3237b2cd3ca8faf2e828916d3383290c3dccc
+462	i2c	hardware	full	full	outside timing	7	3820f0c16c7539414c4eac790b7da0534bfc40b0e6346d0f61548bf6b5b639be
+464	i2c	hardware	full	full	outside timing	7	7ebe1f112373c3b1ffd07a90de39c44fd1c8c8f1ffe8f64fe011563d7d9ee010
+468	i2c	hardware	full	full	outside timing	7	75269d1a13eccf25dd116e09279bf1b38016152bc8759c2061003ef9590627da
+470	i2c	hardware	full	full	outside timing	7	1987e41ae824fcb62b81889cebf9dad18cf4368f5d5bcca73e57a70ac1df7cbc
+471	i2c	hardware	full	full	outside timing	7	75269d1a13eccf25dd116e09279bf1b38016152bc8759c2061003ef9590627da
+499	lpc	hardware	not read	not read	unchanged	-	-
+500	lpc	hardware	not read	not read	unchanged	-	-
+502	lpc	hardware	not read	not read	unchanged	-	-
+505	maple_bus	hardware	full	full	unchanged	366	f12305f1db5f2a38a65e43122b62db66c407f69aecce999e628c2ea707a6bf17
+508	mdio	unclear	full	full	unchanged	16	e83d68e09965ffaeadc1ef7b4f42cd7b26b0c318441bdf64c736182d2d82c462
+509	mdio	unclear	full	full	unchanged	64	4bf1c60ecd9773ae93d005582aa10534017b592359fcc66d91abea157ea1e3f1
+513	mdio	unclear	full	full	unchanged	6	213cc6a319262aa2c695561d8ae62f4fbb655cb712cd1c4ac4c595d9ccac4886
+517	microwire	hardware	not read	not read	unchanged	-	-
+522	microwire	hardware	not read	not read	unchanged	-	-
+621	spi	unclear	wrong	wrong	outside timing	386	0e73427753f3976e4beed9fe65f90a5b7d368258bc86c9b3bb4e7b9cb11cafaf
+622	spi	unclear	wrong	wrong	outside timing	113	3f86620cf19f48a3ba4b92b266755184091113456535b99a7fc5ad8a7d25b271
+623	spi	unclear	wrong	wrong	outside timing	149	28472497c465c97ff0e10859347979c14d7a4267dbbbb69d11c482df67a432b0
+627	sda2506	hardware	not read	not read	unchanged	-	-
+630	sda2506	hardware	not read	not read	unchanged	-	-
+631	sda2506	hardware	not read	not read	unchanged	-	-
+632	onewire	hardware	full	full	unchanged	10	262a7444f5ad1f58a34d9826461f190e26b32c42b9c490124232132a9b9a830e
+643	onewire	hardware	full	full	unchanged	2	e90d0230772da7d6766c34818188913c82ebfc5c5e47b194a9efb2652ec3312a
+644	onewire	hardware	full	full	unchanged	2	e90d0230772da7d6766c34818188913c82ebfc5c5e47b194a9efb2652ec3312a
+646	onewire	hardware	full	full	unchanged	2	e90d0230772da7d6766c34818188913c82ebfc5c5e47b194a9efb2652ec3312a
+647	onewire	hardware	full	full	unchanged	2	e90d0230772da7d6766c34818188913c82ebfc5c5e47b194a9efb2652ec3312a
+649	onewire	hardware	full	full	unchanged	5	d1123e97a8939af0698c9cfd83ff6b95542a6461ca56e2d4e97e68665d72eb56
+667	pjdl	hardware	not read	not read	unchanged	-	-
+670	ps2	hardware	full	full	unchanged	18	9304af078d26315cbae101dafde8e2c1f4e8218d29f6fbed2878dac08b15c174
+680	qi	hardware	wrong	wrong	unchanged	1	22d939d968ed6c62bc6c595aa646ca408c66cf9d41b9b10b06b73be6d34e49cf
+687	em4100	hardware	full	full	unchanged	8	caa49ffd72c00c649e45a099b763d2b411c5bc5f4d3f12beede7c3b05320e73a
+688	em4100	hardware	full	full	unchanged	9	39224e03674b3707db50df670e5d229d7a5f0149e6b5fa5961f567fa044b4aee
+689	em4100	hardware	full	full	unchanged	17	48940f359bec18feef13d47451cbfae0a76f236ae1b0147ae7ed8c8cec4770cd
+691	em4100	hardware	wrong	wrong	unchanged	8	c42a11cbaa1f828df30e4187659f4d96f5313c58d90db75ed5297157c1ca474a
+692	em4100	hardware	full	full	unchanged	14	92b7b206557e2e1940cd226233781bac26d1d7fb0c552026bb9dac77a993918d
+693	em4100	hardware	full	full	unchanged	6	387fc1b440988eb7f3797769852d2c831e2ff8f084824d39d4419a2011ebcc43
+697	em4100	hardware	not read	not read	unchanged	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+701	em4100	hardware	full	full	unchanged	19	d7059fff5c15aad1fec35739489af6662fb50382af87dde88e53f8e8a0353a89
+707	t55xx	hardware	not read	not read	unchanged	-	-
+727	spi	hardware	full	full	same	562	2deb692fef4905fe021743edce96e2464bec2bf31650448000e785f0e51eb29b
+730	spi	synthetic	full	full	same	529	12e102796f4b0fa454415a435b3abf0e991568f2aaae854780dc500e1c1beed4
+734	spi	hardware	full	full	same	1699	a821dc9bb2d91f75562cfc38bb06d331c49104a84df14e25ca3bb88b76ec9cf1
+737	sdq	hardware	not read	not read	unchanged	-	-
+739	sent	hardware	not read	not read	unchanged	-	-
+750	sle44xx	hardware	not read	not read	unchanged	-	-
+752	sle44xx	hardware	not read	not read	unchanged	-	-
+771	spi	hardware	full	full	same	5726	8b91a56390846ac060763ed737f8641c01a18419478825ea2c13207695e813bb
+773	spi	hardware	full	full	same	77	7f29e2df62265dad3744aa38db5a53f1c4a420861662d10e969162af2e25192f
+774	spi	hardware	full	full	same	114	b060782db7c434deef0c7aa1e22d837a1ae05e7d1c53f94deab6ffb274277537
+776	spi	hardware	full	full	same	3	89b004963f68a1a72dfea3994314966ce3a2c8ba867e0c68ec2b226072a7104e
+777	spi	hardware	part	part	same	2	383c02a9fb975d36352ed295bf11b3448009aac6117a3c6e7a3be15eb3c3bdd7
+800	spi	hardware	full	full	same	2	e27191047d1acfbdc542eaefe3b5ac003a86d2dfa3af6413460a5d6710545561
+803	spi	hardware	full	full	same	3	1848fe7cb1341a1af09cb9bb9a589e4e41d7a9b77e26fb6295533938e2d831ce
+832	spi	hardware	full	full	same	19	553d583ec99bb84a032887a80c8f49461ebde4ff169598fd38996b952bea8bb9
+833	spi	hardware	full	full	same	40	241ffb341a30e8d6246fc1050fcb7d60c7c1c13d0dce573fbbe1e15595920ba0
+837	spi	hardware	wrong	wrong	outside timing	1340	665efbcc8a9eeb62bd78f5d1790048cd77095253ec441d2f22980cdfe0b9bcbd
+842	spi	hardware	wrong	full	gain	957	49be2834f24eeecf79811e0c7d4523cc45708c00cb4626497b25507965951bc5
+844	spi	hardware	not read	not read	outside timing	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+845	spi	hardware	wrong	full	gain	2718	26b9fcc8b0c163d06bd8adb66ec34645f80bd14e79bde1c7a1e8304c2c33a98a
+851	spi	hardware	full	full	same	58	327bff24d8d195f81b3bb9fd85d667ce9372fcb0c41ee44d027f485e3a8ac20b
+856	spi	hardware	full	full	same	32832	f78cff4d28a3de9acf0cd2dcb474ef1caa7ad48e9cb32b45a5fe1bcde02ca33d
+857	spi	hardware	full	full	same	60499	ae63bdd2c1d1a8337262f526d5e45baead11fc4fae7f8a37a549ba96e7007dc7
+859	spi	hardware	wrong	full	gain	68	a49b121663b9df5ba5e2eeac79db09efec6558fd4055b313a9f7cf976337cf5b
+860	spi	hardware	wrong	full	gain	133	7a74561237ad9baeab9b6616f207641b12649a06c1e90e0da537bb79010ee8c2
+865	spi	hardware	wrong	wrong	outside timing	10102	d37baaaafdbc721fb5c81d577673a7139a49f8b33ba3f620b3ed5404c547611d
+881	spi	hardware	wrong	full	gain	132	7f917d9cb97f7331679308ca0fd2550a4300afa03ab01be70fb36b4053fdef38
+882	spi	hardware	wrong	full	gain	211	93efb6e9befad3b64c06eaf4c52d3826a0ba8177aa1c98b28cdae470acbb16c4
+885	spi	synthetic	full	full	same	56	ad2eecfb4f687ee590abbf4ef65033064884351d58cd2d73fc764d9b12b7b357
+886	spi	synthetic	full	full	same	3	b92e558d198775b90746456473dc982bdbeb8c050d090e418a2de73a73c889c0
+888	spi	synthetic	full	full	same	2	8264b26d7cbb241c12243697371f84c09eb49d23f117ad2d713199a62f496220
+889	spi	synthetic	full	full	same	4	a90d007c2fc57df6e0f2928df79a54a9677f79afcbd89399d8a7da5010264237
+893	spi	unclear	full	full	same	234	27ee58ebebdf72fe8b834af915cd26e4ababfd9fc14d17c8d95d9e64f9f47da7
+895	spi	unclear	full	full	same	256	ce694d5c7d7c923baab12ec1d6802c1c51fd2b080f75601205f07d9129708f35
+897	spi	hardware	full	full	same	6354	1f5146c930645e189c086208a48f25f6f842c70af4d8381bcf68f3d5e098b3b8
+900	spi	hardware	wrong	full	gain	1381	f4593368877f54d027d954311e621ffcdfc552690a7b11084972aabf79ff55c2
+902	spi	hardware	wrong	wrong	changed	43	95ef4147551b1892a5d1f562bf56b1133c89ceb36dc1c98381e2d19ffb510600
+904	spi	unclear	wrong	wrong	outside timing	1	bb92d74f1bc9cdecef174885f4461ee391d54dcd2ad4a229c79c89543c2a6b92
+905	spi	unclear	wrong	wrong	outside timing	16	579173e030731a434afa89d8ff0adadc753fd40f87134f72a107d77945b0c6c1
+906	spi	unclear	wrong	wrong	outside timing	32	6ea6cb1441bd230945859135db800d87a4a6e4ad5dc294223119950f9e9a04be
+909	spi	unclear	not read	not read	outside timing	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+910	spi	unclear	part	part	outside timing	1	d0bca111f8628137adc4c16f123496dcdd1d590d06cb5d9acd68b39fe656fb97
+912	spi	unclear	not read	not read	outside timing	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+917	spi	unclear	wrong	wrong	outside timing	24813	4bc063afafbc0d7f983f86a440638ffa919939f296114d4c352e9757d3e45f0a
+918	spi	unclear	wrong	wrong	outside timing	896	c13691faf929c39c213c03d0bbd4688e668be4ceff6f986662ed2ee41e21ae6d
+920	spi	hardware	wrong	wrong	outside timing	10501	35d7a78e17ff0f4b71efb698e4fe243da1dacba3ebcc91d482e4302850185a55
+924	spi	unclear	not read	not read	outside timing	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+925	spi	unclear	wrong	wrong	outside timing	2	a48552c6426952fb45e78102eb3e69c4aa484abda40904637f93a818a034d86e
+928	spi	unclear	wrong	wrong	outside timing	2	99d2ee7edf2a6888631c62360f365d99c1e00c335c0f4414cf0d3f3a254564fc
+931	spi	hardware	part	full	gain	297343	69a1faf642720e86665c9d214f9a40f83f7223fd214fbad9acb55a69906917b0
+932	spi	hardware	part	full	gain	317	228992d65c069d6cd7bab20abcfb0dfe0b7a1b7b8dbb9b0757584ac4143d41dc
+933	spi	hardware	full	full	same	16	a4e8d51902d4aec1c98cf3b34cbcc998e1c7dc256cdfbf1a8206730d02265149
+936	spi	unclear	not read	not read	unchanged	-	-
+943	spi	unclear	full	full	same	80	02ab0b7decf004d13d272428c5557024e34c1ae1c858794189363dbd6966fedf
+945	spi	unclear	full	full	same	80	02ab0b7decf004d13d272428c5557024e34c1ae1c858794189363dbd6966fedf
+948	spi	unclear	not read	not read	unchanged	-	-
+959	spi	unclear	full	full	same	20	b1f8aebdcf0d4acc7828eee12c5f441dd4cd735aedcc3e4aa4a7d9d022c766f2
+967	spi	hardware	not read	not read	unchanged	-	-
+977	spi	hardware	full	full	same	516	7c06f6327e73963baf955de2b90c454f5b62baa1d0b37b2b1ec23378ba510cff
+978	spi	hardware	full	full	same	136	b7d23ab0d726be2ef244068207d35387ac4477415a20644dda508666922e2140
+980	spi	unclear	not read	not read	outside timing	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+981	spi	unclear	wrong	wrong	outside timing	2	7bea257fe6613e208cf8bb55fd4fd3f042e44aea637e4aa45246ca966b78b321
+994	swd	hardware	not read	not read	unchanged	-	-
+996	swd	hardware	not read	not read	unchanged	-	-
+999	swd	hardware	not read	not read	unchanged	-	-
+1001	swd	hardware	not read	not read	unchanged	-	-
+1003	swd	hardware	not read	not read	unchanged	-	-
+1006	swd	hardware	not read	not read	unchanged	-	-
+1007	swd	hardware	not read	not read	unchanged	-	-
+1008	swd	hardware	not read	not read	unchanged	-	-
+1011	swd	hardware	not read	not read	unchanged	-	-
+1013	swd	hardware	not read	not read	unchanged	-	-
+1014	swd	hardware	not read	not read	unchanged	-	-
+1016	swd	hardware	not read	not read	unchanged	-	-
+1018	swd	hardware	not read	not read	unchanged	-	-
+1021	swd	hardware	not read	not read	unchanged	-	-
+1028	swim	hardware	not read	not read	unchanged	-	-
+1030	swim	hardware	not read	not read	unchanged	-	-
+1032	tdm_audio	hardware	full	full	unchanged	76	aea0f9f0f2ecf9eb13530d2edf11ea23798b853b549ee7a34db7a7c74dc01598
+1036	uart	hardware	full	full	same	2509	8b414ce756453e037abd5dd840ee09164e3dd7fcd16e09be136df62d5baedbe6
+1046	uart	unclear	full	full	same	9	a0db68c4dd761e1a73ac8fd2edd6a07491af84754b968f7112127eef1e8b93ac
+1047	uart	unclear	full	full	same	9	a0db68c4dd761e1a73ac8fd2edd6a07491af84754b968f7112127eef1e8b93ac
+1049	uart	unclear	not read	full	gain	1	bb92d74f1bc9cdecef174885f4461ee391d54dcd2ad4a229c79c89543c2a6b92
+1050	uart	unclear	not read	full	gain	1	bb92d74f1bc9cdecef174885f4461ee391d54dcd2ad4a229c79c89543c2a6b92
+1054	uart	unclear	not read	not read	same	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+1055	uart	unclear	not read	wrong	changed	1	38f4dadcf722e755691411270bf5f17f46127858a975cb5a99305a353c0f21a8
+1058	uart	unclear	not read	not read	same	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+1060	uart	unclear	not read	full	gain	1	a7bca156bd51a87238b0e129e375be31ab0d7c4bc7e9c7fbcaa5501765a56e71
+1061	uart	unclear	wrong	wrong	same	3	7444302d16a5bd85e49f74fb1816e4dccd84e39cb1fef85c0602e71315f82bc9
+1064	uart	unclear	part	full	gain	258	323bf916d196df08e99377cf3339f0c248b7010e3d04b7c3d60dad4e8950510a
+1066	uart	unclear	part	full	gain	259	6cddc1ae684419dcfd84b79722f72f4cff27e6017a106c648a312306aa63fa06
+1067	uart	unclear	full	full	same	1024	7af4173f3f3456878844d43df103d6789824c10a3a71fd12807fa00e14a712a8
+1068	uart	unclear	part	full	gain	260	f44314e5fb3807ee17b972f9af4e6c83d850513e17f3fb26a6af1b7e7e476b88
+1069	uart	unclear	part	full	gain	261	e57cbbf0f40bb0f88f0f56838d52968d6e2f2a48c5299496c63faa4e169fd04f
+1073	uart	hardware	wrong	full	gain	1351	0069219a0cb29e08cbb97be178041124242ab9aaecdd0347788c2d9d6baf969c
+1080	uart	hardware	part	full	gain	56	f314471516e019f99fd7075ada868d52947e2f0299a110cd75e80e59fbd7d86f
+1081	uart	hardware	part	full	gain	56	f314471516e019f99fd7075ada868d52947e2f0299a110cd75e80e59fbd7d86f
+1082	uart	hardware	part	full	gain	56	f314471516e019f99fd7075ada868d52947e2f0299a110cd75e80e59fbd7d86f
+1085	uart	hardware	part	full	gain	56	f314471516e019f99fd7075ada868d52947e2f0299a110cd75e80e59fbd7d86f
+1092	uart	hardware	full	full	same	14	4b86e15f196a1bd74f3d56b87a84e162d19be86881a84e9ba6d51be5fa0f819a
+1094	uart	hardware	full	full	same	15	3270aad97156c2f738059a311a44b52702402352e8eb688b1ebdf87311a5b419
+1096	uart	hardware	full	full	same	14	4453f61c86fc350e950602a17be8763e83a4c1a787e8328b239543f94bab0f7a
+1097	uart	hardware	full	full	same	14	86ae016d8317aedbe038e60bad03796f939a842068a9e87b7d5c703a3db2e32c
+1101	uart	hardware	full	full	same	14	0adc72f99858d75b5be2c37a175a9daee3a6dd14604b30b01726d5805e893227
+1102	uart	hardware	full	full	same	238	2cb7399f4266c3b5aa9e2877cecf42b2cf90db4e03cbe9319fbaff597481c608
+1103	uart	hardware	full	full	same	706	6c3b8dc36e0aceedd5ded1646f81125acd7cf1888dd9deb6ded26b45d2f78937
+1105	lin	synthetic	full	full	unchanged	60	bae0d1690179ccafa286d3bea6966fca1693e192c79a6dc704abfaf3b829c760
+1106	lin	synthetic	full	full	unchanged	39	2275d933112085f33a3daa78d4fc647daa8992adf87e4f5678e2558c7faa67c9
+1107	lin	synthetic	full	full	unchanged	724	e6c3b71cec51d3ad8f3464d32fa2c2a5d531a71adaf80cda42620b59f181ab2f
+1113	midi	synthetic	full	full	unchanged	21	23e2f3660b9c5d42046d417098d113dec7fc60e9d01c27853a57372cce8770fe
+1115	midi	synthetic	full	full	unchanged	59	60edf448c89997739f9e22a0949b5d40827b7b4b984497b6d287d6e26e4ee0a7
+1118	midi	synthetic	full	full	unchanged	8	bdcc73419ba61550a5f2bab9fc407373deccf679076dada7b74664c0f103c7df
+1119	midi	synthetic	full	full	unchanged	51	3f06b3bd6be60c9e37e79f823e6084e8a4e73a61dc81ce2b1021f85930902b4e
+1127	midi	hardware	full	full	unchanged	40	d3cc5172da7765b95ff24bd3029d1da9f872b013fd416ca9a4e141800a75251a
+1128	midi	hardware	full	full	unchanged	37	534c994bd3aaf7e065b701830435549511233ff051040bc178aba47a3cdc44e6
+1129	midi	hardware	full	full	unchanged	34	367cd9bdad0231910e82fe9eb59767add60ec5698ad4f91120bd4bc6f415d48a
+1130	midi	hardware	full	full	unchanged	852	42397ad7f18e4c731502fbb773f82d594f4cc162ebcee94478937c7ae8ecc970
+1135	modbus	unclear	full	full	unchanged	991	0c09b404d8953d73086d5c61de1baa1471b1e519d6840acd75de9ed120e09f0c
+1136	modbus	unclear	full	full	unchanged	1502	9a340b4ae07bd69cfe1a03638cc64f417a93314619386236bd7f29dcacc06b47
+1137	modbus	unclear	full	full	unchanged	1765	5ddc77a6a3bb30e7c9b82a0cb3cef77d7ae5ae943aac6071ab61fb5fae72b059
+1142	uart	hardware	full	full	same	112	39da321e0b362e44bf7ec4cc2042fe8af8dd585459cca44456c491cefcb18b98
+1143	uart	hardware	wrong	wrong	same	113	fe1e9f5168d7b8a0f6e2ca723de069149e42565cd5ed34bf1964f118d1ff4d0c
+1145	uart	hardware	wrong	full	gain	34	1d2f1966bcad9b5369f26b8b71e7bfa57057d131741049397921c627bb772a73
+1147	uart	hardware	full	full	same	127	7532df488ad2101607f4292d7286f2a92eb4f3f7ab289113bf92b834bdca7208
+1148	uart	hardware	full	full	same	11	fda53cb8e031b5e9eb57311aaab89fbeae179f7a5c5e97a0f308283796921e98
+1149	uart	hardware	full	full	same	11	d8cd902956e6c9490d9bd97c53b638add94a5247705c9f5411ea708d5cbf93bc
+1150	uart	hardware	full	full	same	20	de26290f43209d5ffcb0cbd3dfbee58d5885ab85f0d919e6cc4df325fa06cd3b
+1152	uart	hardware	full	full	same	11	ab634a6a754588a789e218092cf914ddca8ff5e836ad050f8602594d2c114e0f
+1154	uart	hardware	full	full	same	25	f52238846fb15dd48ff7ba1731ce9df204ec6d60c2c81b06a95d492682bbe1f5
+1158	uart	hardware	full	full	same	58	fc7db7c8ae65036570abd0c99abd1ec79c9967d57d923cab072d250887b87ac3
+1159	uart	hardware	full	full	same	11	cbb268f70720444f69b5e6e21dc6ce67d378b77d83e364d5afc116121c2506ed
+1160	uart	hardware	full	full	same	11	5612176b4ae2f4abbbd3a9192f2ff0848f69c0fb8c53dedef274d5b983641b68
+1166	uart	hardware	full	full	same	22	502705baebcc41c136edaf93e6f645e5b13af3542a1e4d01d4f03c6d974bd59a
+1167	uart	hardware	full	full	same	28	d3948b2bda4433226ddfcb8addf068851fb8fd7aeea7f07bea08f5a2f6ff155d
+1169	uart	hardware	full	full	same	39	1946326ad9009190c61d57cdadee9d17a9aa6780064259ffd82081384bdcf1e2
+1171	uart	hardware	full	full	same	9	3af4b8e71e68ea125fe2d0102d9be57661986eb8bd6a052ebb976f3f8ccdc285
+1173	uart	hardware	full	full	same	22	0b9c99eba3d5129aa9224717a40c899ac801a73f3c67be5c2589dfe59d4c6465
+1176	uart	hardware	full	full	same	9	e008185685ae7153dea454285d8d8a1ddf512a035d57b2ee3829da214b1ba24f
+1178	uart	hardware	full	full	same	8	e0483aec53edf4382c97f0c73ae1e06c98f20798fe86f948d4b1de8f71dd3117
+1179	uart	hardware	full	full	same	18	b335b1cae55b5189ff06e71c300aa5238b01dcd4e67de6fcbbd27bde331b016a
+1181	uart	hardware	full	full	same	24	b4c14562cd5bc621eebb3566185b261b0445679eb1defe3119e24d7b41e701df
+1184	uart	hardware	full	full	same	9	cb37a04b21e163b3af918fa788b11785789bec833f41b0b0ce1e4915636e187f
+1186	uart	hardware	full	full	same	72	6cb420e4491faed9135516428cffbb18ed84eddc5a167e6f61bfb5981748a711
+1188	uart	hardware	full	full	same	35	2d17ee8a981c7704bcf67a803bf802be0940b1d2bc9a3deea1c596f643979ee6
+1189	uart	hardware	full	full	same	35	2d17ee8a981c7704bcf67a803bf802be0940b1d2bc9a3deea1c596f643979ee6
+1191	uart	hardware	full	full	same	35	2d17ee8a981c7704bcf67a803bf802be0940b1d2bc9a3deea1c596f643979ee6
+1194	uart	hardware	full	full	same	35	1f16039659987ade432455ab7dad42e7b8783e6b8fba4ddcaf04ac3ab0be9686
+1195	uart	hardware	full	full	same	14	f75a9dd252e7788b915c5f90e5d9065e4fe3d2bdbcf5d2819c75400c6d45fb1c
+1196	uart	hardware	full	full	same	24	bf89c5129a2deb10f86ca3f5f8fff97df3e95cf7a5b63baaec738f74a4a52daf
+1197	uart	hardware	full	full	same	31	cd2251c1ce161d683b751de00c5423e4bac50cf8f20b8e7f52314f38f47d9dd3
+1199	uart	hardware	full	full	same	58	0b868c4f3c3f595b27a07c95a2ff6a5e830d75e782cc4a437640e9f625cf20d8
+1215	uart	unclear	full	full	same	294	e1de699fbf1a1d71730b39d9be04f8c9abe48ad6e8afca84c574da13db286c3a
+1217	uart	unclear	full	full	same	112	0a9bf5de916dc2435d2b92245aeebbd033d1e5236e096c733735a32a3f6bc434
+1218	uart	unclear	full	full	same	154	4121eb50f70f840fce76f49853c0742eaac8352a865a285e9a4d14987066f513
+1225	uart	unclear	full	full	same	49	3bfe413a7366382d1ea377dda9b08b7acfb2ddc62b2c850d97f9a8f34d8830db
+1226	uart	unclear	wrong	wrong	changed	289	06f9ec93a52a645b520e9597d09d27b127f9d22f38d75d6c564ec57360b97056
+1229	uart	unclear	full	full	same	112	fbf311419d296d8ac649248825e2db4be84a180b066c92b5c88a96f93c3f0562
+1230	uart	unclear	full	full	same	154	4121eb50f70f840fce76f49853c0742eaac8352a865a285e9a4d14987066f513
+1231	uart	unclear	full	full	same	154	4121eb50f70f840fce76f49853c0742eaac8352a865a285e9a4d14987066f513
+1232	uart	unclear	full	full	same	196	8a2a876be0b8cf7e265ef9e9dfb83910be8f897f1ff05f23cd7311137e83df1e
+1235	uart	unclear	wrong	full	gain	154	b99e3200e5f3074e90abd32fee94e3831e46e15a6795fff1e19577f792cd272a
+1236	uart	unclear	not read	not read	same	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+1237	uart	unclear	full	full	same	59	7dbb8193b548dae299047352bb9e17bac3621befa061a6d58dfa7c8b609fdee0
+1240	uart	unclear	full	full	same	70	8016c469de426a1b62ee6200f5efa307e47f8c6675df7007bdf333195fd01b87
+1243	uart	unclear	full	full	same	42	53f104cc51565fd3cc74e65d348d6b62c2f9d85777663033777df51f1d1345a0
+1245	uart	unclear	full	full	same	28	4f6169ad795ffa011f83a8e3cfea2183a3b1248088c29b7a2cf5df8dc1c7356e
+1246	uart	unclear	full	full	same	70	725f05a106b64f5aebb83dc4b56e7f5859754903043a0a31a85d8c33df033dc4
+1248	uart	unclear	full	full	same	70	b5e297869c849dd83a9fcba51b32aa25f8c06cc77c44eebfe9d903a9c6a4ad39
+1253	uart	unclear	full	full	same	28	ca917329cf0ccba38e382e8e445c8a64a3e043deb544db8a1ba796045270974e
+1256	uart	unclear	full	full	same	70	7ddb675e1b7d3e9bdb5d14c2b58d57818cab3ca16dbe54fd2e4bef395cfe0f1b
+1257	uart	unclear	full	full	same	70	668027b3d4b5e7814702cac41ae54917482b357dc6b6d48802cfd5bf467621e7
+1258	uart	unclear	full	full	same	28	736a212b1f06abad9b5e351526bf1f159a433868adb12bedbff9d2fa0e7983b5
+1260	uart	unclear	full	full	same	42	758409dfb0b476b79fd1b22cfedee549e7759be228ff0ed76367dc78f9ea7322
+1261	uart	unclear	full	full	same	70	dcbbfe96056d7bb06318b279b518dad0e4b01d7fbb5fa1d2d8ecc51742185eea
+1263	uart	unclear	full	full	same	70	e80b2a29d35bd4e99da363952a1defa7b0bea1d784147929301b42f57763ae4f
+1264	uart	unclear	full	full	same	70	5a3ea70aa2143c5d2f16fd6bfdb0411508797013f989b3e4609e1ddadf7fb70b
+1266	uart	unclear	full	full	same	42	49f7f36ca9c793858804c4b381f1b2a821a7375aaea5fea1936ec948b370ad2c
+1267	uart	unclear	full	full	same	56	a09b54499e309aed70dfe5234b04a86f2b0241e85bd4dd843c060dc0a7f306b7
+1270	uart	unclear	full	full	same	70	fc97216a3c4138740e73df2d5c8c41dcd3ddec0cf8c03d6de8168f3ce3651993
+1271	uart	unclear	full	full	same	28	3f35429f16f355a0b20e7a949cdb8578a73baa5d0a832f0139000f4cfd8baba4
+1274	uart	unclear	full	full	same	70	c3559c832e87830a02111f5a95692f608d66ce6e79cd2e9f303b3368683fa315
+1276	uart	unclear	full	full	same	42	275b251aeebfeecd92879f6ab6b18458e1a64e27cb27dc502c01951b65a41403
+1277	uart	unclear	full	full	same	70	edd755351c3eac3fe87d4aaa6a593ed21fa9c95dff76bd69c4c41056e54bd1e0
+1280	uart	unclear	full	full	same	1	5d8ee50cb72821e8288d96de7835f7672f5f77706e9efd3a2fac8fccdb986637
+1282	uart	hardware	full	full	same	392	016d7803f44e3ddef4af28e18e49fd5bb890bbe99307f98f3ecd92d3457da81d
+1284	uart	hardware	wrong	full	gain	448	df473936d4b25cb7f4e1ddcc0783181927230b86d6a6ff9a67f1a94d523cf7be
+1285	uart	hardware	wrong	full	gain	641	82b2cca1e07b490838ac85f54b941066543caa44ef6881f6c689e1ffdcf98e53
+1288	uart	hardware	full	full	same	48	eb27d6d44363644451d4185bfd8afb3046c0759e09988995d7adf723bfdff4ca
+1289	usb	unclear	not read	not read	unchanged	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+1293	usb	hardware	not read	not read	unchanged	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+1296	usb	hardware	not read	not read	unchanged	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+1301	usb	hardware	not read	not read	unchanged	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+1303	usb	hardware	not read	not read	unchanged	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+1309	usb	hardware	not read	not read	unchanged	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+1311	usb	hardware	not read	not read	unchanged	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+1314	usb	hardware	not read	not read	unchanged	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+1319	usb	hardware	not read	not read	unchanged	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+1322	usb	hardware	not read	not read	unchanged	0	4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+1327	usb_power_delivery	hardware	wrong	wrong	changed	88	931ed0b0f7118056bc3a8eef68df24483a019e8354e65f8e1f00ea96af51634f
+1328	usb_power_delivery	hardware	wrong	wrong	changed	61	517cac486974ff055df6600a323141c48d6954f2b6a7bf7d8b6fbf6d5d8e64e5
+1334	usb_power_delivery	hardware	wrong	wrong	same	8	df0c8ae7cf91fa7e18b58ba52003c6bf24d680ed06f45b4ac3a8ba4141c15291
+1335	usb_power_delivery	hardware	wrong	wrong	changed	138	48ceae0d0adbd6d5d21d8c9d4316561dd70815203ada70737af177f73faa60ac
+1338	usb_power_delivery	hardware	wrong	wrong	same	53	d6a79e6cac9fb605a5064193ee6701ced6eb5ad6b1fca6dd0d13141ec7d24893
+1342	wiegand	hardware	part	part	unchanged	54	bf7c8fc7898ff1352810515fcd0535455a2b709728e7bb2b314b2fe4df3af586
+1343	xy2-100	unclear	full	full	unchanged	5	7f95c217de28331c6af23c09dee0b32b9d97fe3f78895b17039c5cee47ecd0d5
+1347	z80	hardware	not read	not read	unchanged	-	-

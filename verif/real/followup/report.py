@@ -5,7 +5,8 @@ from collections import Counter
 import csv
 import sys
 import numpy as np
-from compare import BASE, HERE, table, play, FAMILIES
+from compare import BASE, HERE, table, play
+from evidence import sensor
 
 RX = "receiver program"
 SETTING = "driver setting"
@@ -27,6 +28,30 @@ BLOCKERS = {
     "pjdl": "Listener expects mode 4 and a supplied frame length",
     "sdq": "No adapter for the single-drop command exchange",
 }
+
+
+def packet_failures(path):
+    """Count the original parser's rejection reasons at FIFO boundaries."""
+    parser, _ = play.archive("usb_power_delivery")
+    bits, failures = [], Counter()
+    for line in path.with_suffix(".rtl").read_text().splitlines()[1:]:
+        word = int(line.split()[1])
+        bits.extend(map(int, bin(word)[3:]))
+        if word >= 1 << 31:
+            continue
+        try:
+            parser.packet(bits)
+        except ValueError as error:
+            label = str(error)
+            if not bits:
+                label = "empty timeout"
+            elif bits[:63] == [1, 0] * 31 + [1]:
+                label = "short alternating preamble"
+            elif label.startswith("tuple.index"):
+                label = "invalid symbol"
+            failures[label] += 1
+        bits = []
+    return ", ".join(f"{count} {reason}" for reason, count in failures.most_common())
 
 
 def diagnose(row, result, root):
@@ -54,14 +79,43 @@ def diagnose(row, result, root):
     (hz, pins, rate, invert), t, v = play.read(f)
     dt = np.diff(t)
     confidence = "reproduced" if result["change"] == "gain" else "inferred"
+    if len(v) == 1:
+        return (
+            HARNESS,
+            "observed",
+            (
+                "Selected probe was constant, folder specifies coil on probe 1"
+                if k == "em4100"
+                else "Selected bus remained constant, no testable transaction"
+            ),
+        )
+    if k == "dcf77" and t[-1] < 59 * hz:
+        return (
+            HARNESS,
+            "observed",
+            "Whole-minute comparison on a capture of only 20 seconds",
+        )
     if k == "am230x":
         low = dt[v == 0] * 1e6 / hz
         mark = next((x for x in low if x >= 100), 0)
         if row["expected"] == "0":
+            count = sum(good for _, good in sensor(hz, t, v))
+            if not count:
+                return (
+                    HARNESS,
+                    "observed",
+                    f"Requests around {mark:.0f} us, no complete reply for comparison",
+                )
+            if v[0] == 0:
+                return (
+                    HARNESS,
+                    "observed",
+                    "Request already low at sample zero, missing falling edge",
+                )
             return (
                 REF,
                 "inferred",
-                f"No complete reference frame. First request {mark:.0f} us, decoder range 750 to 25000 us",
+                f"{count} checksum-valid pulse groups, no annotated reply. First request {mark:.0f} us, decoder range 750 to 25000 us",
             )
         return (
             RX,
@@ -83,6 +137,20 @@ def diagnose(row, result, root):
                 confidence,
                 "Already low at attachment, first framing event has no observed start edge",
             )
+        if rate == 106000:
+            return (
+                SETTING,
+                "inferred",
+                "106000 baud from label, repeated 78 us runs suggest nine bits at 115200 baud",
+            )
+        if v[0] == 0:
+            return RX, confidence, "Attached inside a low symbol without a start edge"
+        if dt[0] * rate / hz < 0.5:
+            return (
+                RX,
+                confidence,
+                "Initial sub-bit pulses, reference flags invalid starts while receiver samples through them",
+            )
         if hz < 3 * rate:
             return COARSE, "inferred", f"Only {hz/rate:.2f} samples per bit"
         return RX, confidence, f"Start or sample phase disagreement at {rate} baud"
@@ -95,6 +163,19 @@ def diagnose(row, result, root):
                 "No rising clocks on the selected bus, no testable transaction",
             )
         if k == "i2c":
+            if row["outcome"] == "part" and "expected ['S']" in detail:
+                return (
+                    HARNESS,
+                    "inferred",
+                    "Last START near the file cut, host poll ends before listener reports it",
+                )
+            period = np.percentile(np.diff(t[rising]), 5)
+            if period < 3 and confidence != "reproduced":
+                return (
+                    COARSE,
+                    "inferred",
+                    f"Only {period:.1f} samples per clock period near the fast end",
+                )
             if v[0] == 2:
                 return (
                     RX,
@@ -105,13 +186,21 @@ def diagnose(row, result, root):
             return (
                 RX,
                 confidence,
-                f"START or word alignment disagreement. {coincident} simultaneous clock rises and data falls",
+                f"{detail}. {coincident} simultaneous clock rises and data falls",
             )
+        if row["outcome"] == "part" and v[0] == 2 and v[-1] & 2:
+            tail = np.diff((t[-2:] * int(row["clock"]) + hz - 1) // hz)[0]
+            if tail < 5:
+                return (
+                    RX,
+                    confidence,
+                    f"Selected with clock high at entry. Only {tail} chip ticks after final rise to latch and drain last byte",
+                )
         if len(rising) < 2:
             return HARNESS, "observed", "No complete clocked byte"
         period = np.percentile(np.diff(t[rising]), 5)
         ticks = period * int(row["clock"]) / hz
-        if period < 3:
+        if period < 3 and confidence != "reproduced":
             return (
                 COARSE,
                 "inferred",
@@ -120,13 +209,13 @@ def diagnose(row, result, root):
         return (
             RX,
             confidence,
-            f"{ticks:.2f} chip ticks per fast clock period, transmit work or select timing competes with sampling",
+            f"{ticks:.2f} chip ticks per fast period, transmit work or select timing competes with sampling. {detail}",
         )
     if k == "can" and hz / rate < 3:
         return (
             COARSE,
             "inferred",
-            f"{hz/rate:g} samples per bit, first frame CRC differs on wire and in reference",
+            f"{hz/rate:g} samples per bit, first frame fails independent CRC while reference skips CRC validation",
         )
     if k == "dmx512":
         return (
@@ -138,7 +227,7 @@ def diagnose(row, result, root):
         return (
             RX,
             confidence,
-            "Packet acquisition, short preamble or empty timeout marker in the receive path",
+            "First parser rejections include " + packet_failures(f),
         )
     if k == "modbus":
         return SETTING, "inferred", "Even parity on the wire, fixed 8N1 byte timing"
@@ -156,9 +245,9 @@ def diagnose(row, result, root):
         )
     if k == "nec" and row["expected"] == "0":
         return (
-            REF,
-            "inferred",
-            "Pulse pairs present, no complete annotated 32-bit group",
+            HARNESS,
+            "observed",
+            "Address warning between bit groups resets the adapter before 32 bits",
         )
     if (
         k == "em4100"
@@ -185,7 +274,7 @@ def diagnose(row, result, root):
     return RX, "inferred", reasons[k]
 
 
-def main(root):
+def main(root, destination):
     first = table(BASE / "results.tsv")
     split = table(HERE / "split.tsv")
     halves = {h: table(HERE / (h + ".tsv")) for h in ("choose", "evaluate")}
@@ -194,7 +283,7 @@ def main(root):
     candidates = {**halves["choose"], **halves["evaluate"]}
     rejected = {r["protocol"] for r in candidates.values() if r["change"] == "loss"}
     totals = Counter()
-    with (HERE / "comparison.tsv").open("w") as f:
+    with (destination / "comparison.tsv").open("w") as f:
         writer = csv.writer(f, delimiter="\t", lineterminator="\n")
         writer.writerow(
             "id half protocol origin first second cause evidence reason".split()
@@ -220,7 +309,46 @@ def main(root):
     for k in (RX, SETTING, HARNESS, COARSE, REF):
         print(k, totals["choose", k], totals["evaluate", k])
     assert sum(totals.values()) == 260
+    rows = list(table(destination / "comparison.tsv").values())
+    misses = sorted(
+        [r for r in rows if r["cause"] != "-"],
+        key=lambda r: (r["cause"], r["protocol"], int(r["id"])),
+    )
+    with (destination / "causes.tsv").open("w") as f:
+        fields = "cause protocol id half first second evidence reason".split()
+        out = csv.DictWriter(
+            f, fields, delimiter="\t", lineterminator="\n", extrasaction="ignore"
+        )
+        out.writeheader()
+        out.writerows(misses)
+    with (destination / "totals.tsv").open("w") as f:
+        out = csv.writer(f, delimiter="\t", lineterminator="\n")
+        out.writerow(
+            "origin half protocol files first_full second_full first_part second_part first_wrong second_wrong first_unread second_unread gains losses".split()
+        )
+        for origin in ("hardware", "unclear", "synthetic", "all"):
+            group = [r for r in rows if origin == "all" or r["origin"] == origin]
+            for half in ("choose", "evaluate", "both"):
+                subset = [r for r in group if half == "both" or r["half"] == half]
+                for k in ["all"] + sorted({r["protocol"] for r in subset}):
+                    matches = [r for r in subset if k == "all" or r["protocol"] == k]
+                    counts = [
+                        sum(r[attempt] == grade for r in matches)
+                        for grade in ("full", "part", "wrong", "not read")
+                        for attempt in ("first", "second")
+                    ]
+                    gains = sum(
+                        r["first"] != "full" and r["second"] == "full" for r in matches
+                    )
+                    losses = sum(
+                        r["first"] == "full" and r["second"] != "full" for r in matches
+                    )
+                    out.writerow(
+                        [origin, half, k, len(matches), *counts, gains, losses]
+                    )
+                    if k == "all":
+                        print(origin, half, *counts, gains, losses)
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    main(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else HERE)
