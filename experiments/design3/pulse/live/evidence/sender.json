@@ -1,0 +1,27 @@
+{
+  "module": "e6cf1f1d6306cc5b21d405fe5e865169f45860f1439a5483f6c0ff3e1061b84e",
+  "runs": {
+    "clean": {
+      "clocks": 1508236,
+      "commands": 648,
+      "pins": "029232ea8c676d7490ca6204be2ccb528f5a314172eed7e313eb4404093adee5",
+      "pulse": "a994e6ec490e47b1511ee4ecf5ac83163e1de13712757e0cac1fbe1a2f0895a8",
+      "pulses": [
+        160,
+        160,
+        162
+      ]
+    },
+    "changed": {
+      "clocks": 1508236,
+      "commands": 648,
+      "pins": "bd66288304a5f0297dbd876d2100fc1a51800a9ae06025d4c74188622a11b6ef",
+      "pulse": "a2a242037563212d12b065616a88865ae68ea2208e17cdb17d092015bb814109",
+      "pulses": [
+        162,
+        162,
+        163
+      ]
+    }
+  }
+}

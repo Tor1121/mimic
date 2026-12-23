@@ -17,6 +17,8 @@ shared pin low while the other waits for an interrupt to clear.
 [Step through tick 5](merge/irqwait/scope.html) or choose
 **IRQ WAIT · no host** in the table. The Pico and E1 in measured mode
 let the second write through. Main and C2 keep the pin high.
+See the [E1 fault campaign](faults/e1) for the individual
+register and pin observations that detect changes to these rules.
 Under **Capture**, a second chip watches both links. Try a one-clock
 error on TD− with four probes and then with only three.
 For a start at address zero, see the
@@ -45,7 +47,12 @@ For another workload, send [eight channels as a pulse train](pulse/tx).
 The source supplies new values through five pins. Three machines
 compute the check, pack the message and drive the wire. The 62
 case shows why an inserted zero just before a flag matters.
-This is a follow-up after the published draw.
+In [Pulse link](pulse/live), load the two simulated packages,
+move any channel slider and send a new frame. The receiver
+reports what actually arrived. Change one instruction and try
+again. The [receiver](pulse/rx) recovered all 504 requested
+channel values in one 63-frame run. These are follow-ups after
+the published draw.
 
 In the [pin viewer](viewer/mimic.html), switch to **Page loads** to see a machine wait
 forever, then finish within 397 clocks with [fair arbitration](fair).

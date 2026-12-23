@@ -1,0 +1,147 @@
+; SPDX-License-Identifier: Apache-2.0
+; One 16-byte PXX1 frame. The host configures the receiver during idle
+; high. All three machines leave all pads undriven.
+;
+; SM0, pad 0, divider 16 at 48 MHz. Tick 0 samples the falling edge.
+; A 0 has 24 ticks low and 24 high. A 1 has 48 low and 24 high.
+; Test the level at 21, 27 and (for a 1) 45, 51. Sample high again
+; at 44 or 68. The next edge must be seen at 46..51 or 70..75,
+; except after the closing flag. A six-tick watchdog protects NEXT.
+; The first high idle has no limit. IRQ0 is data and IRQ1 the strobe.
+
+.program pulse_width
+first:
+    jmp pin first
+    nop [18]
+    jmp test_low
+next_edge:
+    wait 0 gpio 0 [20]
+test_low:
+    jmp pin bad [5]
+    jmp pin short_bit
+    nop [16]
+    jmp pin bad [5]
+    jmp pin long_bit
+bad:
+    irq 7
+    jmp parked
+short_bit:
+    irq clear 0
+    irq 1 [11]
+    jmp check_end
+long_bit:
+    irq 0
+    irq 1 [12]
+check_end:
+    mov osr, pins            ; bit 0 is IRQ4, the flag check
+    out y, 1
+    jmp pin high_ok
+    jmp bad
+high_ok:
+    jmp !y next_edge
+parked:
+    jmp parked
+
+; SM1. A flag contains six ones. Check both flags, including the
+; leading and trailing zeros. Y counts down to the next stuffed zero.
+; Save 16 data bytes and two CRC bytes, MSB first. IRQ5 hands each
+; accepted bit to SM2. After the 144th bit X rolls over to all ones.
+
+.program pulse_frame
+    set x, 0
+flag:
+    wait 1 irq 1
+    jmp pin malformed
+    set y, 5
+ones:
+    wait 1 irq 1
+    jmp pin mark
+malformed:
+    irq 6
+stop:
+    jmp stop
+mark:
+    jmp y-- ones
+    wait 1 irq 1
+    jmp pin malformed
+    jmp !x head
+    irq 4
+    jmp stop
+head:
+    mov x, osr               ; 143, supplied once at setup
+reload:
+    set y, 5
+bit:
+    wait 1 irq 1
+    jmp pin data_one
+    jmp !y reload            ; stuffed zero
+    set y, 5
+    jmp take
+data_one:
+    jmp y-- take
+    jmp malformed
+take:
+    in pins, 1
+    irq wait 5
+    jmp x-- bit
+    push
+    jmp !y last_stuff
+    jmp flag
+last_stuff:
+    wait 1 irq 1             ; stuffing includes the low CRC byte
+    jmp pin malformed
+    jmp flag
+
+; Setup only. Execute in SM1 while stopped with a joined RX FIFO.
+; Build 0x8F without using a TX FIFO. This takes no instruction RAM.
+.program pulse_count
+    set x, 8
+    mov isr, x
+    set x, 15
+    in x, 4
+    mov osr, isr
+    mov isr, null
+
+; SM2. Polynomial 1 makes the 16-bit register rotate and XOR. For
+; each input byte D update H:L to (L:0) XOR T[H XOR D], where T is
+; a 256-word SRAM table. Finally XOR the 16 received CRC bits against
+; the state. IRQ2 means mismatch. IRQ3 marks a complete comparison.
+
+.program pulse_check
+.side_set 2 opt
+    set y, 16 side 1         ; CRC on, seed zero
+next_byte:
+    set x, 15
+    jmp !y accept_bit        ; last word is the CRC
+    set x, 7
+accept_bit:
+    wait 1 irq 5
+    mov osr, pins            ; IN base 25, so IRQ0 is bit 23
+    out null, 8
+    out null, 1
+    jmp x-- accept_bit
+    jmp !y finish
+    mov osr, null
+    set x, 7
+rotate:
+    out null, 1
+    jmp x-- rotate
+    set x, 7 side 3          ; CRC send mode
+address:
+    in pins, 1               ; pin 25 is the outgoing CRC bit
+    out null, 1
+    jmp x-- address
+    push side 1              ; T[H XOR D]
+    pull
+    set x, 15
+combine:
+    out null, 1
+    jmp x-- combine
+    jmp y-- next_byte
+finish:
+    jmp pin matched          ; virtual pin 24 tests the zero residue
+    irq 2
+matched:
+    irq 3 side 0
+halt:
+    jmp halt

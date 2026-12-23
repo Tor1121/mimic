@@ -1,0 +1,6 @@
+All six examples, pulse markers, four widths and twelve files pass
+Verified SPI boot changed
+changed 138dce3e8295ced4f97b9ee11c3b16eb11a603997bf2d25e5cdb64654cf69a6f 28
+Verified SPI boot clean
+clean a34e80f55564ad3991b9ec32e4644ddbd3ab63ed35eb938dba5a7b0b22cdb750 24
+Fresh channel extremes matched in slot two 3f0d05b01b40ac80b8b9f4c8a1c5a1a94a00b635e2a3084b64f1f7f42116f4ba
