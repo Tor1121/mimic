@@ -5,6 +5,19 @@ come from the [same run](https://github.com/Tor1121/mimic/actions/runs/511587538
 on source tree `7239f6f4`. All ten ZIPs were read again from their
 original bytes and checked against that frozen circuit.
 
+| Circuit | Source tree | Suites | Latch tests | Flip-flop tests | Package tests | Link tests |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| [E1, lead](evidence/e1.json) | `7239f6f4` | 10/10 | 58 | 58 | 73 | 10 |
+| [C2, fallback](evidence/c2.json) | `5aa1621c` | 10/10 | 57 | 57 | 73 | 10 |
+| [D2, comparison](evidence/d2.json) | `3e76f183` | 10/10 | 58 | 58 | 73 | 10 |
+
+The [last two interface jobs](https://github.com/Tor1121/mimic/actions/runs/51189364602)
+completed the digital evidence for C2 and D2. The reader reopened
+all 30 ZIPs and included the separate C2 supplement described below.
+All three circuits reached the same replay totals. D2 still
+disagrees with [measured instruction timing](../pico). No further
+D2 placements are planned.
+
 | E1 replay | Passed | Expected failures | Models replayed | Recorded clocks |
 | --- | ---: | ---: | ---: | ---: |
 | Common | 2,820 | 32 | 7,116 | 105,554,445 |
@@ -79,6 +92,10 @@ python3 -B checks/dossier.py "$results" e1 "$trial" > "$results/digital.json"
 cmp "$results/digital.json" checks/evidence/e1.json
 python3 -B -m pytest -q checks/check_*.py
 ```
+
+To verify either other circuit, substitute its variant name for
+`e1` in the staging, readback and comparison commands. Use a fresh
+staging directory for each circuit.
 
 The first read is useful while other jobs are running and reports
 `complete: false`. [The final comparison](../decision) always reopens
