@@ -1,0 +1,21 @@
+The "decode" command takes as input one or several sequences or signals,
+and output one or many protocol/parameter combinations that corresponds
+to the given input (within the specified tolerances). The input can
+be given either as Pronto Hex or in raw form, optionally with signs
+(ignored). Several raw format input sequences can be given by enclosing
+the individual sequences in brackets ("[]").
+
+For raw sequences, an explicit modulation frequency can be given with
+the --frequency option. Otherwise the default frequency, 38000Hz,
+will be assumed.
+
+Using the option --input, instead the content of a file can be taken
+as input, containing sequences to be analyzed, one per line, blank
+lines ignored. Using the option --namedinput, the sequences may have
+names, immediately preceeding the signal.
+
+Input sequences can be pre-processed using the options --clean, and
+--repeatfinder.
+
+The common options --absolutetolerance --relativetolerance, --minrepeatgap
+determine how the repeat finder breaks the input data.

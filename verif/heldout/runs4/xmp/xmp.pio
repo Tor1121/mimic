@@ -1,0 +1,47 @@
+; 4 MHz. SET pins from low to high: carrier, envelope, press complete.
+; Each word contains seven period corrections, a space count, and an end bit.
+.program xmp_tx
+symbol:
+    pull block
+    set y, 6
+period:
+    set pins, 3 [31]
+    nop         [20]       ; high for 53 ticks
+    set pins, 2 [31]
+    out x, 1    [17]
+stretch:
+    jmp x-- stretch
+    jmp y-- period         ; low for 52 or 53 ticks
+
+    set pins, 3 [31]
+    nop         [20]
+    set pins, 2 [31]
+    nop         [17]       ; last low 50 ticks, end mark at tick 840
+
+    set pins, 0 [2]
+    out x, 24
+    out y, 1
+space_loop:
+    jmp x-- space_loop [3]
+    jmp !y symbol          ; 8 fixed ticks including pull and set y
+    nop [1]                ; same cost at release
+    set pins, 4
+finished:
+    jmp finished
+
+; 2 MHz. Observe the modulated input. Report remaining 1 us counts for
+; each low run, or 0xffff (underflow) after 32.768 ms without a rise.
+.program xmp_rx
+    mov osr, !null
+    out y, 15
+.wrap_target
+    wait 1 pin 0
+    wait 0 pin 0
+    mov x, y
+low_loop:
+    jmp pin record
+    jmp x-- low_loop
+record:
+    mov isr, x
+    push block
+.wrap

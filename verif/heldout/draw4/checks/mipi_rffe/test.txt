@@ -1,0 +1,28 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.11[pypy-7.3.19-final], pytest-8.4.2, pluggy-1.7.0 -- /workspace/scratch/org4/pypy/usr/bin/pypy3
+rootdir: /workspace/scratch/org4/mipi_rffe
+collecting ... collected 9 items
+
+verif/heldout/runs4b/mipi_rffe/test_mipi_rffe.py::test_master[116] PASSED
+verif/heldout/runs4b/mipi_rffe/test_mipi_rffe.py::test_opposite_role[116] PASSED
+verif/heldout/runs4b/mipi_rffe/test_mipi_rffe.py::test_master[243] PASSED
+verif/heldout/runs4b/mipi_rffe/test_mipi_rffe.py::test_opposite_role[243] PASSED
+verif/heldout/runs4b/mipi_rffe/test_mipi_rffe.py::test_master[127] PASSED
+verif/heldout/runs4b/mipi_rffe/test_mipi_rffe.py::test_opposite_role[127] PASSED
+verif/heldout/runs4b/mipi_rffe/test_mipi_rffe.py::test_wrong_program[116] PASSED
+verif/heldout/runs4b/mipi_rffe/test_mipi_rffe.py::test_wrong_program[243] PASSED
+verif/heldout/runs4b/mipi_rffe/test_mipi_rffe.py::test_wrong_program[127] PASSED
+
+==================================== PASSES ====================================
+replayed on the Verilog: 9 tests, 9 chips, 123696 clocks
+=========================== short test summary info ============================
+PASSED verif/heldout/runs4b/mipi_rffe/test_mipi_rffe.py::test_master[116]
+PASSED verif/heldout/runs4b/mipi_rffe/test_mipi_rffe.py::test_opposite_role[116]
+PASSED verif/heldout/runs4b/mipi_rffe/test_mipi_rffe.py::test_master[243]
+PASSED verif/heldout/runs4b/mipi_rffe/test_mipi_rffe.py::test_opposite_role[243]
+PASSED verif/heldout/runs4b/mipi_rffe/test_mipi_rffe.py::test_master[127]
+PASSED verif/heldout/runs4b/mipi_rffe/test_mipi_rffe.py::test_opposite_role[127]
+PASSED verif/heldout/runs4b/mipi_rffe/test_mipi_rffe.py::test_wrong_program[116]
+PASSED verif/heldout/runs4b/mipi_rffe/test_mipi_rffe.py::test_wrong_program[243]
+PASSED verif/heldout/runs4b/mipi_rffe/test_mipi_rffe.py::test_wrong_program[127]
+============================== 9 passed in 4.02s ===============================

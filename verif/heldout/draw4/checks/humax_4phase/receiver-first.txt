@@ -1,0 +1,131 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.11[pypy-7.3.19-final], pytest-8.4.2, pluggy-1.7.0 -- /workspace/scratch/org4/pypy/usr/bin/pypy3
+rootdir: /workspace/scratch/org4/humax_4phase
+collecting ... collected 18 items
+
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_receiver[0-40000000] good (20, 27, 50) 40000000
+start/end 28977 7628977 periods 166 118574 714 716 Hz 55999 us [210, 525, 105, 315, 105, 210, 210, 315, 210, 315, 210, 420, 210, 315, 210, 630, 105, 315, 105, 89960, 210, 525, 105, 315, 105, 210, 210, 315, 210, 315, 210, 525, 105, 315, 210, 630, 105, 315, 105, 89960]
+stdout '\n' stderr ''
+bad (20, 27, 50) 40000000
+start/end 28977 7628977 periods 166 118570 714 716 Hz 56001 us [210, 525, 105, 315, 105, 210, 210, 315, 210, 525, 210, 210, 210, 315, 210, 630, 105, 315, 105, 89960, 210, 525, 105, 315, 105, 210, 210, 315, 210, 525, 210, 315, 105, 315, 210, 630, 105, 315, 105, 89960]
+stdout '\n' stderr ''
+loopback (20, 27, 50) (20, 24, 50)
+PASSED
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_pads[0-40000000] period error 1.7142857142856656 edge error -1.714285714286234 18.57142857136205
+period error 1.7142857142856656 edge error -1.714285714286234 18.57142857136205
+PASSED
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_judge[0-40000000] FAILED
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_receiver[0-5600000] good (20, 27, 50) 5600000
+start/end 28633 1092633 periods 166 16600 100 100 Hz 56000 us [210, 525, 105, 315, 105, 210, 210, 315, 210, 315, 210, 420, 210, 315, 210, 630, 105, 315, 105, 89960, 210, 525, 105, 315, 105, 210, 210, 315, 210, 315, 210, 525, 105, 315, 210, 630, 105, 315, 105, 89960]
+stdout '\n' stderr ''
+bad (20, 27, 50) 5600000
+start/end 28633 1092633 periods 166 16600 100 100 Hz 56000 us [210, 525, 105, 315, 105, 210, 210, 315, 210, 525, 210, 210, 210, 315, 210, 630, 105, 315, 105, 89960, 210, 525, 105, 315, 105, 210, 210, 315, 210, 525, 210, 315, 105, 315, 210, 630, 105, 315, 105, 89960]
+stdout '\n' stderr ''
+loopback (20, 27, 50) (20, 24, 50)
+PASSED
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_pads[0-5600000] period error 0.0 edge error 0.0 0.0
+period error 0.0 edge error 0.0 0.0
+PASSED
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_judge[0-5600000] FAILED
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_receiver[1-5600000] good (23, 62, 70) 5600000
+start/end 28633 1092633 periods 198 19800 100 100 Hz 56000 us [210, 525, 105, 315, 315, 210, 210, 210, 210, 210, 105, 525, 315, 525, 420, 525, 105, 89960, 210, 525, 105, 315, 315, 210, 210, 210, 210, 210, 105, 630, 210, 525, 420, 525, 105, 89960]
+stdout '\n' stderr ''
+bad (23, 62, 70) 5600000
+start/end 28633 1092633 periods 200 20000 100 100 Hz 56000 us [210, 525, 105, 315, 105, 210, 210, 210, 210, 210, 315, 525, 315, 525, 210, 210, 210, 315, 105, 89960, 210, 525, 105, 315, 105, 210, 210, 210, 210, 210, 315, 630, 210, 525, 210, 210, 210, 315, 105, 89960]
+stdout '\n' stderr ''
+loopback (23, 62, 70) (20, 2, 64)
+PASSED
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_pads[1-5600000] period error 0.0 edge error 0.0 0.0
+period error 0.0 edge error 0.0 0.0
+PASSED
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_judge[1-5600000] FAILED
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_receiver[1-40000000] good (23, 62, 70) 40000000
+start/end 28977 7628977 periods 199 142138 714 716 Hz 56002 us [210, 525, 105, 315, 315, 210, 210, 210, 210, 210, 105, 525, 315, 525, 420, 525, 105, 89960, 210, 525, 105, 315, 315, 210, 210, 210, 210, 210, 105, 630, 210, 525, 420, 525, 105, 89960]
+stdout '\n' stderr ''
+bad (23, 62, 70) 40000000
+start/end 28977 7628977 periods 201 143572 714 716 Hz 56000 us [210, 525, 105, 315, 105, 210, 210, 210, 210, 210, 315, 525, 315, 525, 210, 210, 210, 315, 105, 89960, 210, 525, 105, 315, 105, 210, 210, 210, 210, 210, 315, 630, 210, 525, 210, 210, 210, 315, 105, 89960]
+stdout '\n' stderr ''
+loopback (23, 62, 70) (20, 2, 64)
+PASSED
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_pads[1-40000000] period error 1.7142857142856656 edge error -1.714285714286234 18.57142857136205
+period error 1.7142857142856656 edge error -1.714285714286234 18.57142857136205
+PASSED
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_judge[1-40000000] FAILED
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_receiver[2-5600000] good (44, 30, 106) 5600000
+start/end 28633 1092633 periods 186 18600 100 100 Hz 56000 us [210, 210, 105, 315, 210, 420, 210, 315, 315, 210, 105, 525, 420, 525, 105, 315, 105, 315, 105, 89960, 210, 210, 105, 315, 210, 420, 210, 315, 315, 210, 105, 630, 315, 525, 105, 315, 105, 315, 105, 89960]
+stdout '\n' stderr ''
+bad (44, 30, 106) 5600000
+start/end 28633 1092633 periods 186 18600 100 100 Hz 56000 us [210, 210, 105, 525, 210, 210, 210, 315, 105, 210, 315, 525, 210, 210, 210, 315, 105, 315, 105, 315, 105, 89960, 210, 210, 105, 525, 210, 210, 210, 315, 105, 210, 315, 630, 105, 210, 210, 315, 105, 315, 105, 315, 105, 89960]
+stdout '\n' stderr ''
+loopback (44, 30, 106) (32, 18, 10)
+PASSED
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_pads[2-5600000] period error 0.0 edge error 0.0 0.0
+period error 0.0 edge error 0.0 0.0
+PASSED
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_judge[2-5600000] FAILED
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_receiver[2-40000000] good (44, 30, 106) 40000000
+start/end 28977 7628977 periods 186 132856 714 716 Hz 56000 us [210, 210, 105, 315, 210, 420, 210, 315, 315, 210, 105, 525, 420, 525, 105, 315, 105, 315, 105, 89960, 210, 210, 105, 315, 210, 420, 210, 315, 315, 210, 105, 630, 315, 525, 105, 315, 105, 315, 105, 89960]
+stdout '\n' stderr ''
+bad (44, 30, 106) 40000000
+start/end 28977 7628977 periods 186 132860 714 716 Hz 55999 us [210, 210, 105, 525, 210, 210, 210, 315, 105, 210, 315, 525, 210, 210, 210, 315, 105, 315, 105, 315, 105, 89960, 210, 210, 105, 525, 210, 210, 210, 315, 105, 210, 315, 630, 105, 210, 210, 315, 105, 315, 105, 315, 105, 89960]
+stdout '\n' stderr ''
+loopback (44, 30, 106) (32, 18, 10)
+PASSED
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_pads[2-40000000] period error 1.7142857142856656 edge error -1.714285714286234 18.57142857136205
+period error 1.7142857142856656 edge error -1.714285714286234 18.57142857136205
+PASSED
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_judge[2-40000000] FAILED
+
+=================================== FAILURES ===================================
+____________________________ test_judge[0-40000000] ____________________________
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py:225: in test_judge
+    assert good and not bad, f"expected tuple {fields}: original={good}, changed={bad}"
+E   AssertionError: expected tuple (20, 27, 50): original=False, changed=False
+E   assert (False)
+____________________________ test_judge[0-5600000] _____________________________
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py:225: in test_judge
+    assert good and not bad, f"expected tuple {fields}: original={good}, changed={bad}"
+E   AssertionError: expected tuple (20, 27, 50): original=False, changed=False
+E   assert (False)
+____________________________ test_judge[1-5600000] _____________________________
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py:225: in test_judge
+    assert good and not bad, f"expected tuple {fields}: original={good}, changed={bad}"
+E   AssertionError: expected tuple (23, 62, 70): original=False, changed=False
+E   assert (False)
+____________________________ test_judge[1-40000000] ____________________________
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py:225: in test_judge
+    assert good and not bad, f"expected tuple {fields}: original={good}, changed={bad}"
+E   AssertionError: expected tuple (23, 62, 70): original=False, changed=False
+E   assert (False)
+____________________________ test_judge[2-5600000] _____________________________
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py:225: in test_judge
+    assert good and not bad, f"expected tuple {fields}: original={good}, changed={bad}"
+E   AssertionError: expected tuple (44, 30, 106): original=False, changed=False
+E   assert (False)
+____________________________ test_judge[2-40000000] ____________________________
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py:225: in test_judge
+    assert good and not bad, f"expected tuple {fields}: original={good}, changed={bad}"
+E   AssertionError: expected tuple (44, 30, 106): original=False, changed=False
+E   assert (False)
+==================================== PASSES ====================================
+replayed on the Verilog: 18 tests, 12 chips, 55806720 clocks
+=========================== short test summary info ============================
+PASSED verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_receiver[0-40000000]
+PASSED verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_pads[0-40000000]
+PASSED verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_receiver[0-5600000]
+PASSED verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_pads[0-5600000]
+PASSED verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_receiver[1-5600000]
+PASSED verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_pads[1-5600000]
+PASSED verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_receiver[1-40000000]
+PASSED verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_pads[1-40000000]
+PASSED verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_receiver[2-5600000]
+PASSED verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_pads[2-5600000]
+PASSED verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_receiver[2-40000000]
+PASSED verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_pads[2-40000000]
+FAILED verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_judge[0-40000000]
+FAILED verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_judge[0-5600000]
+FAILED verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_judge[1-5600000]
+FAILED verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_judge[1-40000000]
+FAILED verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_judge[2-5600000]
+FAILED verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_judge[2-40000000]
+=================== 6 failed, 12 passed in 559.54s (0:09:19) ===================

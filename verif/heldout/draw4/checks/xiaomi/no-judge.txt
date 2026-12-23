@@ -1,0 +1,22 @@
+E                                                                        [100%]
+==================================== ERRORS ====================================
+_________________ ERROR at setup of test_strict_comparison[i0] _________________
+verif/heldout/runs4/xiaomi/test_xiaomi.py:160: in captures
+    output = decode(directory / f"{i}-{label}.txt", runs, hz)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+verif/heldout/runs4/xiaomi/test_xiaomi.py:119: in decode
+    assert hashlib.sha256(jar.read_bytes()).hexdigest() == JAR_HASH
+                          ^^^^^^^^^^^^^^^^
+../pypy/usr/lib/pypy3.11/pathlib.py:1050: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+../pypy/usr/lib/pypy3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/workspace/scratch/org4/absent.jar'
+---------------------------- Captured stdout setup -----------------------------
+0 good receiver [(235, 32), (235, 32)]
+carrier 534 pulses 510 periods in 566674 clocks 36000 Hz, onset 40 70 widths {382, 381} periods {1111, 1112} last low 526 681
+=========================== short test summary info ============================
+ERROR verif/heldout/runs4/xiaomi/test_xiaomi.py::test_strict_comparison[i0]
+1 error in 13.67s

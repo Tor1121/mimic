@@ -95,6 +95,16 @@ on both. On the true Verilog they pass; on the copy they must fail.
   `heldout3-2026-12-14.tsv` is its record, and
   `sw/tests/test_heldout_3_results.py` holds the page to it.
 
+- **The seven runnable deliveries of rounds 4 and 4B**, December 22,
+  2026. The [continuous replay](heldout4-2026-12-22.tsv) covers 106
+  test nodes, 83 chips and 272,136,176 clocks without a difference.
+  [Humax](../heldout/draw4/checks/README.md#humax-fixture-lifetime)
+  required running the receiver test first so the recorder saw setup
+  and readback together. The original order's six differences remain
+  archived. Fifteen infrared judge comparisons failed even though the
+  pins agreed. PXX1 supplied only a report. See [round 4](../../docs/held-out-4.md#results)
+  and [round 4B](../../docs/held-out-4b.md#results) for the separate scores.
+
 `heldout-2026-12-12.tsv` and `suite-2026-12-12.tsv` are the records of
 those two runs: a line for each test with its chips, its clocks and the
 verdict. `sw/tests/test_replay.py` holds the pages to them.

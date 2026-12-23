@@ -1,0 +1,22 @@
+E                                                                        [100%]
+==================================== ERRORS ====================================
+______________ ERROR at setup of test_external_comparison[8MHz-0] ______________
+verif/heldout/runs4/epson/test_epson.py:177: in press
+    good = transmit(mhz, i, False, directory)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+verif/heldout/runs4/epson/test_epson.py:89: in transmit
+    assert hashlib.sha256(jar.read_bytes()).hexdigest() == JAR_HASH
+                          ^^^^^^^^^^^^^^^^
+../pypy/usr/lib/pypy3.11/pathlib.py:1050: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+../pypy/usr/lib/pypy3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/workspace/scratch/org4/absent.jar'
+---------------------------- Captured stdout setup -----------------------------
+
+8 MHz i=0 original then changed
+=========================== short test summary info ============================
+ERROR verif/heldout/runs4/epson/test_epson.py::test_external_comparison[8MHz-0]
+1 error in 0.94s

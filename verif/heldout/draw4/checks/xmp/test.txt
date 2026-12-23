@@ -1,0 +1,88 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.11[pypy-7.3.19-final], pytest-8.4.2, pluggy-1.7.0 -- /workspace/scratch/org4/pypy/usr/bin/pypy3
+rootdir: /workspace/scratch/org4/xmp
+collecting ... collected 18 items
+
+verif/heldout/runs4/xmp/test_xmp.py::test_transmit[4MHz-i0] 4MHz-i0-flat.txt 37992 Hz 0 stdout '\n' stderr ''
+4MHz-i0.txt 37992 Hz 0 stdout '\tXMP: {F=48639,D=96,S=92,OEM=159}\n' stderr ''
+frame clocks 518968 518968 period errors -0.2631578947368354 0.7368421052631646
+PASSED
+verif/heldout/runs4/xmp/test_xmp.py::test_receiver[4MHz-i0] 4MHz-i0 RX {'F': 48639, 'D': 96, 'S': 92, 'OEM': 159}
+PASSED
+verif/heldout/runs4/xmp/test_xmp.py::test_wrong_program[4MHz-i0] 4MHz-i0-bad-flat.txt 37992 Hz 0 stdout '\n' stderr ''
+4MHz-i0-bad.txt 37992 Hz 0 stdout '\n' stderr ''
+frame clocks 393042 393042 period errors -0.2631578947368354 0.7368421052631646
+PASSED
+verif/heldout/runs4/xmp/test_xmp.py::test_transmit[4MHz-i1] 4MHz-i1-flat.txt 37992 Hz 0 stdout '\n' stderr ''
+4MHz-i1.txt 37992 Hz 0 stdout '\tXMP: {F=21731,D=98,S=78,OEM=51}\n' stderr ''
+frame clocks 492820 501524 period errors -0.2631578947368354 0.7368421052631646
+PASSED
+verif/heldout/runs4/xmp/test_xmp.py::test_receiver[4MHz-i1] 4MHz-i1 RX {'F': 21731, 'D': 98, 'S': 78, 'OEM': 51}
+PASSED
+verif/heldout/runs4/xmp/test_xmp.py::test_wrong_program[4MHz-i1] 4MHz-i1-bad-flat.txt 37992 Hz 0 stdout '\n' stderr ''
+4MHz-i1-bad.txt 37992 Hz 0 stdout '\n' stderr ''
+frame clocks 373431 379959 period errors -0.2631578947368354 0.7368421052631646
+PASSED
+verif/heldout/runs4/xmp/test_xmp.py::test_transmit[4MHz-i2] 4MHz-i2-flat.txt 37992 Hz 0 stdout '\n' stderr ''
+4MHz-i2.txt 37992 Hz 0 stdout '\tXMP: {F=11506,D=89,S=14,OEM=210}\n' stderr ''
+frame clocks 501524 510228 period errors -0.2631578947368354 0.7368421052631646
+PASSED
+verif/heldout/runs4/xmp/test_xmp.py::test_receiver[4MHz-i2] 4MHz-i2 RX {'F': 11506, 'D': 89, 'S': 14, 'OEM': 210}
+PASSED
+verif/heldout/runs4/xmp/test_xmp.py::test_wrong_program[4MHz-i2] 4MHz-i2-bad-flat.txt 37992 Hz 0 stdout '\n' stderr ''
+4MHz-i2-bad.txt 37992 Hz 0 stdout '\n' stderr ''
+frame clocks 379959 386487 period errors -0.2631578947368354 0.7368421052631646
+PASSED
+verif/heldout/runs4/xmp/test_xmp.py::test_transmit[40MHz-i0] 40MHz-i0-flat.txt 37992 Hz 0 stdout '\n' stderr ''
+40MHz-i0.txt 37992 Hz 0 stdout '\tXMP: {F=48639,D=96,S=92,OEM=159}\n' stderr ''
+frame clocks 5189680 5189680 period errors -2.6315789473683253 7.368421052631675
+PASSED
+verif/heldout/runs4/xmp/test_xmp.py::test_receiver[40MHz-i0] 40MHz-i0 RX {'F': 48639, 'D': 96, 'S': 92, 'OEM': 159}
+PASSED
+verif/heldout/runs4/xmp/test_xmp.py::test_wrong_program[40MHz-i0] 40MHz-i0-bad-flat.txt 37992 Hz 0 stdout '\n' stderr ''
+40MHz-i0-bad.txt 37992 Hz 0 stdout '\n' stderr ''
+frame clocks 3930420 3930420 period errors -2.6315789473683253 7.368421052631675
+PASSED
+verif/heldout/runs4/xmp/test_xmp.py::test_transmit[40MHz-i1] 40MHz-i1-flat.txt 37992 Hz 0 stdout '\n' stderr ''
+40MHz-i1.txt 37992 Hz 0 stdout '\tXMP: {F=21731,D=98,S=78,OEM=51}\n' stderr ''
+frame clocks 4928200 5015240 period errors -2.6315789473683253 7.368421052631675
+PASSED
+verif/heldout/runs4/xmp/test_xmp.py::test_receiver[40MHz-i1] 40MHz-i1 RX {'F': 21731, 'D': 98, 'S': 78, 'OEM': 51}
+PASSED
+verif/heldout/runs4/xmp/test_xmp.py::test_wrong_program[40MHz-i1] 40MHz-i1-bad-flat.txt 37992 Hz 0 stdout '\n' stderr ''
+40MHz-i1-bad.txt 37992 Hz 0 stdout '\n' stderr ''
+frame clocks 3734310 3799590 period errors -2.6315789473683253 7.368421052631675
+PASSED
+verif/heldout/runs4/xmp/test_xmp.py::test_transmit[40MHz-i2] 40MHz-i2-flat.txt 37992 Hz 0 stdout '\n' stderr ''
+40MHz-i2.txt 37992 Hz 0 stdout '\tXMP: {F=11506,D=89,S=14,OEM=210}\n' stderr ''
+frame clocks 5015240 5102280 period errors -2.6315789473683253 7.368421052631675
+PASSED
+verif/heldout/runs4/xmp/test_xmp.py::test_receiver[40MHz-i2] 40MHz-i2 RX {'F': 11506, 'D': 89, 'S': 14, 'OEM': 210}
+PASSED
+verif/heldout/runs4/xmp/test_xmp.py::test_wrong_program[40MHz-i2] 40MHz-i2-bad-flat.txt 37992 Hz 0 stdout '\n' stderr ''
+40MHz-i2-bad.txt 37992 Hz 0 stdout '\n' stderr ''
+frame clocks 3799590 3864870 period errors -2.6315789473683253 7.368421052631675
+PASSED
+
+==================================== PASSES ====================================
+replayed on the Verilog: 18 tests, 12 chips, 61509368 clocks
+=========================== short test summary info ============================
+PASSED verif/heldout/runs4/xmp/test_xmp.py::test_transmit[4MHz-i0]
+PASSED verif/heldout/runs4/xmp/test_xmp.py::test_receiver[4MHz-i0]
+PASSED verif/heldout/runs4/xmp/test_xmp.py::test_wrong_program[4MHz-i0]
+PASSED verif/heldout/runs4/xmp/test_xmp.py::test_transmit[4MHz-i1]
+PASSED verif/heldout/runs4/xmp/test_xmp.py::test_receiver[4MHz-i1]
+PASSED verif/heldout/runs4/xmp/test_xmp.py::test_wrong_program[4MHz-i1]
+PASSED verif/heldout/runs4/xmp/test_xmp.py::test_transmit[4MHz-i2]
+PASSED verif/heldout/runs4/xmp/test_xmp.py::test_receiver[4MHz-i2]
+PASSED verif/heldout/runs4/xmp/test_xmp.py::test_wrong_program[4MHz-i2]
+PASSED verif/heldout/runs4/xmp/test_xmp.py::test_transmit[40MHz-i0]
+PASSED verif/heldout/runs4/xmp/test_xmp.py::test_receiver[40MHz-i0]
+PASSED verif/heldout/runs4/xmp/test_xmp.py::test_wrong_program[40MHz-i0]
+PASSED verif/heldout/runs4/xmp/test_xmp.py::test_transmit[40MHz-i1]
+PASSED verif/heldout/runs4/xmp/test_xmp.py::test_receiver[40MHz-i1]
+PASSED verif/heldout/runs4/xmp/test_xmp.py::test_wrong_program[40MHz-i1]
+PASSED verif/heldout/runs4/xmp/test_xmp.py::test_transmit[40MHz-i2]
+PASSED verif/heldout/runs4/xmp/test_xmp.py::test_receiver[40MHz-i2]
+PASSED verif/heldout/runs4/xmp/test_xmp.py::test_wrong_program[40MHz-i2]
+======================== 18 passed in 658.72s (0:10:58) ========================

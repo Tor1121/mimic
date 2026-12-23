@@ -1,0 +1,20 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______________________________ test_master[116] _______________________________
+verif/heldout/runs4b/mipi_rffe/test_mipi_rffe.py:133: in test_master
+    lines = decode(pads, oe, value, False)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+verif/heldout/runs4b/mipi_rffe/test_mipi_rffe.py:58: in decode
+    result = subprocess.run(command, stdin=stream, capture_output=True, timeout=30)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../pypy/usr/lib/pypy3.11/subprocess.py:548: in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../pypy/usr/lib/pypy3.11/subprocess.py:1026: in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+../pypy/usr/lib/pypy3.11/subprocess.py:1968: in _execute_child
+    raise child_exception_type(errno_num, err_msg, err_filename)
+E   FileNotFoundError: [Errno 2] No such file or directory: PosixPath('/workspace/scratch/org4/nojudge/mipi_rffe/capture4')
+=========================== short test summary info ============================
+FAILED verif/heldout/runs4b/mipi_rffe/test_mipi_rffe.py::test_master[116] - F...
+1 failed in 1.77s

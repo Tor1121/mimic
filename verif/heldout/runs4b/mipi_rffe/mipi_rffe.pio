@@ -1,0 +1,71 @@
+; Pin 0 SCLK, pin 1 SDATA. SET controls CRC_EN and CRC_SEND.
+; One FIFO word: SA:4, 010:3, A:5, D:8, unused:12 (MSB first).
+.program rffe_master
+.side_set 1
+.wrap_target
+    pull block          side 0
+    mov pindirs, !null  side 0 [9]  ; take SDATA low
+    mov pins, !null     side 0 [9]  ; SSC
+    mov pins, null      side 0 [7]
+    set x, 11           side 0
+command:
+    set pins, 1         side 0
+    out pins, 1         side 1 [9]
+    jmp x-- command     side 0 [8]
+    set pins, 3         side 0
+    out pins, 1         side 1 [9]  ; command parity, OSR unchanged
+    set pins, 0         side 0 [6]
+    nop                 side 0      ; inter-frame padding
+    set x, 7            side 0
+payload:
+    set pins, 1         side 0
+    out pins, 1         side 1 [9]
+    jmp x-- payload     side 0 [8]
+    set pins, 3         side 0
+    out pins, 1         side 1 [9]  ; data parity
+    set pins, 0         side 0 [9]
+    mov pins, null      side 1 [9]  ; park
+    mov pindirs, null   side 0 [9]  ; release on falling edge
+.wrap
+
+; Separate one-shot receiver. PIN_MATCH detects SCLK=0 and SDATA=1.
+; CRC_EN via side-set, JMP pin CRC_OK. Y gets SA:4 | 010 from TX.
+.program rffe_slave
+.side_set 1
+    pull block          side 0
+    mov y, osr          side 0
+    wait 1 gpio 26      side 0
+    wait 0 gpio 1       side 0
+    set x, 12           side 1
+cmd_bit:
+    wait 1 gpio 0       side 1
+    wait 0 gpio 0       side 1
+    in pins, 1          side 1
+    jmp x-- cmd_bit     side 1
+    jmp pin unpack      side 1
+    jmp halt            side 0
+unpack:
+    mov osr, isr        side 0
+    out null, 1         side 0      ; discard parity
+    mov isr, !null      side 0      ; store write flag (upper bits ignored)
+    in null, 5          side 0
+    in osr, 5           side 0      ; address 00000AAAAA
+    out null, 5         side 0
+    out x, 7            side 0
+    jmp x!=y halt       side 0
+    in null, 8          side 0      ; high byte of 16-bit store word
+    set x, 8            side 1
+data_bit:
+    wait 1 gpio 0       side 1
+    wait 0 gpio 0       side 1
+    in pins, 1          side 1
+    jmp x-- data_bit    side 1
+    jmp pin commit      side 1
+    jmp halt            side 0
+commit:
+    mov osr, isr        side 0
+    out null, 1         side 0      ; strip P, aligning flag:address:word
+    mov isr, osr        side 0
+    push block          side 0
+halt:
+    jmp halt            side 0

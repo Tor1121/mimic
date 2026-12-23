@@ -1,0 +1,16 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+___________________________ test_write[51-40000000] ____________________________
+verif/heldout/runs4b/fsi/test_fsi.py:186: in test_write
+    rows = decode(f"m{rate//10**6}-{data:02x}", samples(sim), rate)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+verif/heldout/runs4b/fsi/test_fsi.py:113: in decode
+    subprocess.run([directory / "capture4", os.environ["DECODERS"], "fsi", "fsi", str(rate)],
+../pypy/usr/lib/pypy3.11/subprocess.py:571: in run
+    raise CalledProcessError(retcode, process.args,
+E   subprocess.CalledProcessError: Command '[PosixPath('/workspace/scratch/org4/nodecoder/fsi/capture4'), '/workspace/scratch/org4/nodecoder/empty', 'fsi', 'fsi', '40000000']' returned non-zero exit status 1.
+=========================== short test summary info ============================
+FAILED verif/heldout/runs4b/fsi/test_fsi.py::test_write[51-40000000] - subpro...
+1 failed in 2.67s
+srd: Failed to load decoder fsi: import by name failed:ModuleNotFoundError:No module named 'fsi'.
+srd_decoder_load(argv[2]) failed: DSView error

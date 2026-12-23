@@ -1,0 +1,52 @@
+Decode IR signal given as argument
+Usage: decode [options] durations in micro seconds, alternatively pronto hex
+  Options:
+    -c, --clean
+      Invoke cleaner on signal
+      Default: false
+    --describe
+      Print a possibly longer documentation for the present command.
+    -R, --dump-repeatfinder
+      Print the result of the repeatfinder.
+      Default: false
+    -f, --frequency
+      Set modulation frequency.
+    -G, --girrinput
+      Read raw input in Girr format.
+    -g, --girroutput
+      Generate output in Girr format (only)
+      Default: false
+    -h, -?, --help
+      Print help for this command.
+    -l, --ignoreleadinggarbage
+      Accept decodes starting with undecodable pairs.
+      Default: false
+    -i, --input
+      File/URL from which to take inputs, one per line.
+    -k, --keep-defaulted
+      In output, do not remove parameters that are equal to their defaults.
+      Default: false
+    -n, --namedinput
+      File/URL from which to take inputs, one line name, data one line.
+    -a, --all, --no-prefer-over
+      Output all decodes; ignore prefer-over.
+      Default: false
+    -p, --protocol
+      Comma separated list of protocols to try match (default all).
+    --radix
+      Radix used for printing of output parameters.
+      Default: 10
+    --recursive
+      Apply decoder recursively, (for long signals).
+      Default: false
+    -r, --repeatfinder
+      Invoke repeat finder on input sequence
+      Default: false
+    -s, --strict
+      Require intro- and repeat sequences to match exactly.
+      Default: false
+    -T, --trailinggap
+      Trailing gap (in micro seconds) added to sequences of odd length.
+    --xslt
+      File/URL name of XSLT transformation that will be applied to --input or
+      --namedinput argument

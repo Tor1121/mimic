@@ -1,0 +1,86 @@
+2026-12-22T19:19:37Z
+3be6fb809e5ec111b93070805ac1c254b660eddb
+2e9e2c8e726df4ef5687d39b83d4f797cc44b574
+bd65fa947bf0698fc0c9eed50ad8ed2e300fae8c8bbbf33e71219956fb2b494e  /workspace/scratch/draw4/irp.jar
+9f3903e2111b1e8f56740fd656aa26beda8e7771de35a761a7377f999e8f0221  -
+fbc5beb0d90b7dee3b28897218d45727e57283c50ad430bc74a5ee496f289385  verif/heldout/build4b.sh
+98a6ccde2b29643748f35e1c4c6534e5e09edb556ad5f2d99f2114fa8d688d48  verif/heldout/capture4.c
+1081b200431f036925611cb360d702ae70b9ce95407f7c79c8cc73b41db16da9  /workspace/scratch/draw4/tmp.e1sw98cXZ7/capture4
+Catalogue and frozen files match.
+Inventory, chip and task coverage match.
+runs4/epson/ORGANISER.md: OK
+runs4/humax_4phase/ORGANISER.md: OK
+runs4/xiaomi/ORGANISER.md: OK
+runs4/xmp/ORGANISER.md: OK
+runs4b/fsi/ORGANISER.md: OK
+runs4b/iec/ORGANISER.md: OK
+runs4b/mipi_rffe/ORGANISER.md: OK
+runs4b/pxx1/ORGANISER.md: OK
+a5899c22b7278f690e59b9200bade6684861bf95 parent ae2ad2d47c53db8e519b83241db508e46aecd1e6 committed 2026-12-22T14:09:04-05:00
+A	verif/heldout/runs4/epson/REPORT.md
+A	verif/heldout/runs4/epson/driver.py
+A	verif/heldout/runs4/epson/epson.pio
+A	verif/heldout/runs4/epson/test_epson.py
+Only run additions. RTL, software hash group, Sim and recorder identical to checked tree.
+219a2bdac09b2f1101c374de507c21df0b39e026 parent ae2ad2d47c53db8e519b83241db508e46aecd1e6 committed 2026-12-22T14:06:42-05:00
+A	verif/heldout/runs4/humax_4phase/REPORT.md
+A	verif/heldout/runs4/humax_4phase/driver.py
+A	verif/heldout/runs4/humax_4phase/humax_4phase.pio
+A	verif/heldout/runs4/humax_4phase/test_humax_4phase.py
+Only run additions. RTL, software hash group, Sim and recorder identical to checked tree.
+d6fb62651c2a4b2be866a77c89fc610514fb9600 parent ae2ad2d47c53db8e519b83241db508e46aecd1e6 committed 2026-12-22T14:07:15-05:00
+A	verif/heldout/runs4/xiaomi/REPORT.md
+A	verif/heldout/runs4/xiaomi/driver.py
+A	verif/heldout/runs4/xiaomi/test_xiaomi.py
+A	verif/heldout/runs4/xiaomi/xiaomi.pio
+Only run additions. RTL, software hash group, Sim and recorder identical to checked tree.
+f9badb44844fadafc1ad5f3b7f284db5366e5f52 parent ae2ad2d47c53db8e519b83241db508e46aecd1e6 committed 2026-12-22T14:12:28-05:00
+A	verif/heldout/runs4/xmp/REPORT.md
+A	verif/heldout/runs4/xmp/driver.py
+A	verif/heldout/runs4/xmp/test_xmp.py
+A	verif/heldout/runs4/xmp/xmp.pio
+Only run additions. RTL, software hash group, Sim and recorder identical to checked tree.
+677c306b538c40cc2617e8b6ed0570c3dbe01751 parent ae2ad2d47c53db8e519b83241db508e46aecd1e6 committed 2026-12-22T14:07:17-05:00
+A	verif/heldout/runs4b/fsi/REPORT.md
+A	verif/heldout/runs4b/fsi/driver.py
+A	verif/heldout/runs4b/fsi/fsi.pio
+A	verif/heldout/runs4b/fsi/test_fsi.py
+Only run additions. RTL, software hash group, Sim and recorder identical to checked tree.
+5bf4e0df2a59e3e59b9f0b59358b0123a85a55dd parent ae2ad2d47c53db8e519b83241db508e46aecd1e6 committed 2026-12-22T14:04:51-05:00
+A	verif/heldout/runs4b/iec/REPORT.md
+A	verif/heldout/runs4b/iec/driver.py
+A	verif/heldout/runs4b/iec/iec.pio
+A	verif/heldout/runs4b/iec/test_iec.py
+Only run additions. RTL, software hash group, Sim and recorder identical to checked tree.
+228c2dad47139f53c1a5f4682694218042730512 parent ae2ad2d47c53db8e519b83241db508e46aecd1e6 committed 2026-12-22T14:03:25-05:00
+A	verif/heldout/runs4b/mipi_rffe/REPORT.md
+A	verif/heldout/runs4b/mipi_rffe/driver.py
+A	verif/heldout/runs4b/mipi_rffe/mipi_rffe.pio
+A	verif/heldout/runs4b/mipi_rffe/test_mipi_rffe.py
+Only run additions. RTL, software hash group, Sim and recorder identical to checked tree.
+ce27700ffe04baca9058a6170aae5b75a55d6f3e parent ae2ad2d47c53db8e519b83241db508e46aecd1e6 committed 2026-12-22T14:00:35-05:00
+A	verif/heldout/runs4b/pxx1/REPORT.md
+Only run additions. RTL, software hash group, Sim and recorder identical to checked tree.
+fsi-master.h: OK
+fsi-master-gpio.c: OK
+crc4.c: OK
+iec.md: OK
+MIPI_RFFE.md: OK
+pxx.h: OK
+pxx1.h: OK
+pxx1.cpp: OK
+crc.cpp: OK
+pxx1.h:25:#include "crc.h"
+pxx1.h:48:      crc = (crc << 8) ^ (crc16tab_1189[((crc >> 8) ^ byte) & 0xFF]);
+pxx1.h:52:    static const uint16_t CRCTable[];
+crc.cpp:21:#include "crc.h"
+crc.cpp:23:static const unsigned short * crc16tab[] = {
+crc.cpp:24:  crc16tab_1021,
+crc.cpp:25:  crc16tab_1189
+crc.cpp:28:uint16_t crc16(uint8_t index, const uint8_t * buf, uint32_t len, uint16_t start)
+crc.cpp:31:  const unsigned short * tab = crc16tab[index];
+crc.cpp:39:const unsigned char crc8tab[256] = {
+crc.cpp:84:const unsigned char command_crc8tab[256] = {
+srd: Destroyed session 1.
+Loaded pxx1 (1 channels)
+2026-12-22T19:19:41Z

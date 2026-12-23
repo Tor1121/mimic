@@ -1,0 +1,18 @@
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_pads[0-40000000]	2	16179040	identical
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_receiver[0-40000000]	2	3360	DIFFERENT: clock 0: the Verilog drives 0x0000 (enables 0x00), the model drove 0x4000 (0x00)
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_judge[0-40000000]	0	0	identical
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_pads[0-5600000]	2	2416480	identical
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_receiver[0-5600000]	2	3360	DIFFERENT: clock 0: the Verilog drives 0x0000 (enables 0x00), the model drove 0x4000 (0x00)
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_judge[0-5600000]	0	0	identical
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_pads[1-5600000]	2	2416480	identical
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_receiver[1-5600000]	2	3360	DIFFERENT: clock 0: the Verilog drives 0x0000 (enables 0x00), the model drove 0x4000 (0x00)
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_judge[1-5600000]	0	0	identical
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_pads[1-40000000]	2	16179040	identical
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_receiver[1-40000000]	2	3360	DIFFERENT: clock 0: the Verilog drives 0x0000 (enables 0x00), the model drove 0x4000 (0x00)
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_judge[1-40000000]	0	0	identical
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_pads[2-5600000]	2	2416480	identical
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_receiver[2-5600000]	2	3360	DIFFERENT: clock 0: the Verilog drives 0x0000 (enables 0x00), the model drove 0x4000 (0x00)
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_judge[2-5600000]	0	0	identical
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_pads[2-40000000]	2	16179040	identical
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_receiver[2-40000000]	2	3360	DIFFERENT: clock 0: the Verilog drives 0x0000 (enables 0x00), the model drove 0x4000 (0x00)
+verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_judge[2-40000000]	0	0	identical
