@@ -6861,8 +6861,10 @@ through the input to timing repair.
   twice with the SHA-256, run, revision and flow log checks.
   The first global route took 10,607 s, 10,611.66 s for the
   full step. It reported 32,109 Metal3 overflow of 32,453
-  total. The 21 sequences contain 1,000 iteration starts and
-  57 nets had costs reduced. The second call stopped at 728
+  total. **Corrected at 09:49.** The log displayed 1,000
+  iteration starts from 21 sequences before suppressing
+  further messages. At least 1,006 starts and 22 sequences
+  were needed. Costs fell on 57 nets. The second call stopped at 728
   starts with 46 nets relaxed. Step 45 was still in progress.
   No final congestion table there, no detailed route, no
   extracted clock data and no verdict on the remaining checks.
@@ -7365,3 +7367,55 @@ reserve or provide a way around a checker.
   actionlint all passed. Two more tests passed on the control
   report and its inputs. The live default step had matched the
   first 50 names in the original hosted warning list.
+
+#### 09:50 UTC · Correct a limit in the default router log
+
+The local run reached `[INFO GRT-0102] message limit (1000)
+reached. This message will no longer print.` and kept working.
+Reopened the original two hosted archives and verified their
+digests. Their first route has that message as well. The earlier
+count of 1,000 was the number printed. The [source and bound](../experiments/design3/layout/routing/#hosted-default-at-the-same-49-request)
+show at least **1,006** actual starts and **22** sequences
+on the hosted default. Six more nets appear after printing
+stops. Changes can apply to a group, so do not count six
+sequences. Corrected the earlier entry and added the separate
+visible count and lower bound to the reader, stopped-run
+archive and interactive view. The actual runtime and all
+overflow figures are unchanged.
+
+The first 941 individual starts visible in the buffered local
+step log include 50 clock cost reductions in the same order as
+the hosted job. The local flow log has also printed 1,000 starts
+and 51 names. The original three routing results, including the
+ordinary timing repair, reread exactly. All 46 focused tests
+passed, including inherited suppression on a second call,
+a stop before a final table and three malformed logs.
+
+#### 09:58 UTC · First targeted repair on the ordinary clock route
+
+* The [new local excerpt](../experiments/design3/layout/routing/e1-49-ndr-none-probe3.log.gz)
+  extends the earlier bytes through iteration 3. It took
+  47 min 33 s wall and 2 h 00 min 47 s CPU. Four iterations
+  total 3 h 01 min 26 s and 8 h 26 min 45 s CPU. The first
+  targeted iteration removed 61.6% of the markers, leaving
+  14,080, including 10,297 shorts, 3,778 metal spacing,
+  four rechecks and one off-grid marker. There were 10,089
+  on Metal2, 3,453 on Metal3, 536 on Metal4 and two on Via2.
+  These numbers cannot substitute for final design rule checks.
+* The archived default flow log occurs twice in its report ZIP,
+  so the initial search for one filename ending in `flow.log`
+  stopped at `ValueError: too many values to unpack (expected 1)`.
+  The two hashes agree. Read the timestamped end of
+  `evidence/flow.log` and checked it against the raw step log.
+  Its last six clock warnings are 384–390 seconds apart.
+  The gap between the first warning after the message limit
+  and the final congestion warning is 2,332 s. The corresponding
+  first post-limit local warning came at 09:52:24 UTC.
+* Rechecked storage before extraction. The first scratch
+  destination already existed. The next command had unescaped
+  parentheses. On a new path 19 inactive local copies
+  compressed from 411 MiB to 77 MiB and rechecked by SHA-256.
+  No input to the two active flows changed. All 718 layout,
+  99 verification and 73 selection tests passed. Actionlint
+  passed. The routing pilot is still running on the hosted
+  runner.

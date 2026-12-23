@@ -79,6 +79,7 @@ code{word-break:break-all}
 <div class="row under"><div class="tools" id="repairs"></div><strong id="common"></strong></div>
 <p class="under" id="repair-note" hidden>Resized shows the last global route after timing repair, before the SRAM detour and detailed routing. The table below always shows the first global route.</p>
 <h2>First global route</h2>
+<p class="under" id="limited-note" hidden>≥ gives a lower bound. OpenROAD stopped printing iteration starts at 1,000. Later clock warnings show that the router kept working. Times and overflow use the final router reports.</p>
 <div class="scroll" role="region" aria-label="Global routing results" tabindex="0">
 <table><thead><tr><th>Clock rule<br>and cap</th><th>Router<br>min / s</th><th>Step<br>s</th><th>CPU<br>s</th><th>Sequences</th><th>Total<br>iterations</th><th>Metal3<br>overflow</th><th>All layers<br>overflow</th><th>Cells<br>above 0</th><th>Cells<br>at least 8</th><th>Cost<br>reductions</th></tr></thead><tbody id="rows"></tbody></table>
 </div>
@@ -134,6 +135,7 @@ code{word-break:break-all}
 const data=%%DATA%%;
 const resized=%%RESIZED%%;
 const by=id=>document.getElementById(id);
+by("limited-note").hidden=!data.some(r=>r.limited);
 const fmt=x=>x.toLocaleString("en-US");
 const labels=["0","1","2–3","4–5","6–7","8–11","12+"];
 const palette=["#0c192c","#143e62","#256c90","#369f9c","#98cc7b","#fac452","#fff1bf"];
@@ -147,7 +149,8 @@ for(let j=0;j<labels.length;j++)by("key").insertAdjacentHTML("beforeend",'<span>
 for(const r of data){
  r.grid=Uint8Array.from(atob(r.excess),ch=>ch.charCodeAt(0));
  const time=Math.floor(r.seconds/60)+"m "+String(r.seconds%60).padStart(2,"0")+"s";
- const cols=[time,r.step.toFixed(3),r.cpu.toFixed(3),r.rounds,fmt(r.iterations),fmt(r.m3),fmt(r.total),fmt(r.positive),fmt(r.eight),r.reduced];
+ const mark=r.limited?"≥":"";
+ const cols=[time,r.step.toFixed(3),r.cpu.toFixed(3),mark+r.rounds,mark+fmt(r.iterations),fmt(r.m3),fmt(r.total),fmt(r.positive),fmt(r.eight),r.reduced];
  by("rows").insertAdjacentHTML("beforeend","<tr><th>"+r.name+"</th><td>"+cols.join("</td><td>")+"</td></tr>");
  by("hashes").insertAdjacentHTML("beforeend","<p><b>"+r.name+"</b> · cell sum "+fmt(r.sum)+" · reported "+fmt(r.m3)+" · rules kept "+r.assigned+"<br><code>"+r.database+"</code></p>");
 }

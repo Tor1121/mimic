@@ -72,9 +72,12 @@ def records(root=HERE):
         require(data["odb"]==trial["output_sha256"]["odb"],"Different routed database")
         rules=load(stem.with_name(stem.name+"-rules.json"))
         require(rules["softened_in_router"]==len(trial["relaxed"]),"Different warnings")
+        limit=trial.get("iteration_messages")
         rows.append(dict(id=profile,name=label,seconds=trial["router_seconds"],
                          step=trial["step_seconds"],cpu=trial["cpu_seconds"],
-                         rounds=len(trial["rounds"]),iterations=trial["iterations"],
+                         rounds=limit["sequences_at_least"] if limit else len(trial["rounds"]),
+                         iterations=limit["starts_at_least"] if limit else trial["iterations"],
+                         limited=bool(limit),
                          reduced=len(trial["relaxed"]),assigned=rules["assigned_after"],
                          m3=trial["layers"]["Metal3"]["overflow"],
                          total=trial["layers"]["Total"]["overflow"],

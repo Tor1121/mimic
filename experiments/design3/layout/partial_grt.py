@@ -27,11 +27,13 @@ def scan(log, profile):
         text = log[begin.start():starts[i+1].start() if i+1<len(starts) else len(log)]
         cap = int(begin[1])
         require(cap==expected["GRT_OVERFLOW_ITERS"], "Unexpected iteration limit")
+        prior_limit=grt_read.LIMIT in log[:begin.start()]
         if re.search(r"Global routing runtime = "+grt_read.CLOCK+r"\s*$",text,re.M):
-            item = grt_read.log_metrics(text,profile)
+            item = grt_read.log_metrics(text,profile,prior_limit=prior_limit)
             out.append(dict(complete=True,seconds=item["router_seconds"],rounds=item["rounds"],
                             relaxed=len(item["relaxed"]),nets=len(set(item["relaxed"])),
-                            metal3=item["layers"]["Metal3"],total=item["layers"]["Total"]["overflow"]))
+                            metal3=item["layers"]["Metal3"],total=item["layers"]["Total"]["overflow"],
+                            **{k:item[k] for k in ("iteration_messages",) if k in item}))
             continue
         require(i+1==len(starts), "Truncated earlier call")
         rounds = []
@@ -47,7 +49,8 @@ def scan(log, profile):
         # Capacity, demand, peak, and total cannot be reconstructed from the
         # resource table near the start. Only the FINAL congestion table counts.
         out.append(dict(complete=False,seconds=None,rounds=rounds,relaxed=len(names),
-                        nets=len(set(names)),metal3=None,total=None))
+                        nets=len(set(names)),metal3=None,total=None,
+                        **grt_read.iteration_visibility(text,rounds,cap,prior_limit=prior_limit)))
     return out
 
 

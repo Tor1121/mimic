@@ -28,7 +28,38 @@ def match(pattern, text, label):
     return found[0]
 
 
-def log_metrics(text, profile):
+LIMIT = "[INFO GRT-0102] message limit (1000) reached. This message will no longer print."
+
+
+def iteration_visibility(text, rounds, cap, *, prior_limit=False, complete=False):
+    """`rounds` contains printed starts only. A logger is shared by both repair calls."""
+    if not prior_limit and LIMIT not in text:
+        return {}
+    if prior_limit:
+        require(not rounds and LIMIT not in text,"Starts printed after a process-wide limit")
+        tail=text
+    else:
+        require(text.count(LIMIT)==1 and rounds,"Invalid GRT-0102 limit")
+        _,tail=text.split(LIMIT)
+        require("Start extra iteration " not in tail,"Starts printed after the limit")
+    warnings=tail.count("Disabled NDR (to reduce congestion) for net: ")
+    n=sum(rounds)
+    sequences=len(rounds)
+    # In the pinned router, after a reset a group of cost reductions
+    # requires either cap-1 starts or 25 increases. The loop increments
+    # the increase counter at most once per start. A group can contain
+    # multiple nets and resets the loop to 1 with positive overflow.
+    if warnings and rounds:
+        n+=max(0,min(cap-1,25)-rounds[-1])
+        if complete:
+            n+=1
+            sequences+=1
+    return dict(iteration_messages=dict(limit=1000,inherited=prior_limit,
+                starts_shown=sum(rounds),sequences_shown=len(rounds),
+                later_reductions=warnings,starts_at_least=n,sequences_at_least=sequences))
+
+
+def log_metrics(text, profile, *, prior_limit=False):
     options = grt_profile.DEFAULTS | grt_profile.OPTIONS[profile]
     cap = options["GRT_OVERFLOW_ITERS"]
     require(text.count("+ global_route -congestion_iterations ")==1,"Missing or joined command")
@@ -61,7 +92,8 @@ def log_metrics(text, profile):
         require(passes and i==passes[-1]+1 and i<=n and n==cap,"Malformed iteration sequence")
         passes[-1]=i
     return dict(profile=profile,config=options,router_seconds=elapsed,rounds=passes,
-                iterations=sum(passes),relaxed=relaxed,wire_um=wire,nets=nets,layers=rows)
+                iterations=sum(passes),relaxed=relaxed,wire_um=wire,nets=nets,layers=rows,
+                **iteration_visibility(prefix,passes,cap,prior_limit=prior_limit,complete=True))
 
 
 def state(path):
@@ -93,7 +125,7 @@ def repair_log(text, profile, *, finished):
         if "Global routing runtime =" not in section:
             require(not finished and i+1==len(starts),"Incomplete routing call")
             continue
-        calls.append(log_metrics(section,profile))
+        calls.append(log_metrics(section,profile,prior_limit=LIMIT in text[:begin.start()]))
     if finished:
         require(len(calls)==2,"Missing a routing call in timing repair")
     return dict(started=len(starts),completed=calls)

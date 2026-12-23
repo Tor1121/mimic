@@ -88,7 +88,7 @@ python3 -B ../connections.py "$work/chip/runs/ndr-none-post"
 
 ## Inside the first detailed route
 
-The ordinary [local log excerpt](e1-49-ndr-none-probe2.log.gz)
+The ordinary [local log excerpt](e1-49-ndr-none-probe3.log.gz)
 is from the first invocation of the repair probe. The first
 three steps in the [router strategy](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/drt/src/dr/FlexDR.cpp#L1570-L1581)
 request a full rip-up. Iteration 3 starts targeted repairs.
@@ -101,6 +101,7 @@ check and can have a different number.
 | 0 | 48 min 55 s | 2 h 24 min 23 s | 43,237 | 22,367 | 2,765 | 68,369 |
 | 1 | 42 min 01 s | 1 h 59 min 37 s | 29,730 | 8,690 | 794 | 39,214 |
 | 2 | 42 min 57 s | 2 h 01 min 58 s | 27,625 | 8,203 | 830 | 36,658 |
+| 3 | 47 min 33 s | 2 h 00 min 47 s | 10,089 | 3,453 | 538 | 14,080 |
 
 The [reader](iterations.py) sums each table twice, by category
 and by layer. It keeps the probe, the final detailed route and
@@ -109,7 +110,7 @@ without guessing its count or its duration. Even an iteration
 with zero markers cannot certify the layout.
 
 ```sh
-python3 -B iterations.py e1-49-ndr-none-probe2.log.gz --all
+python3 -B iterations.py e1-49-ndr-none-probe3.log.gz --all
 python3 -B iterations.py "$work/chip/runs/ndr-none-post.log"
 ```
 
@@ -249,8 +250,9 @@ The [job](https://github.com/Tor1121/mimic/actions/runs/51189364602/job/15810414
 ran for the full 337 minutes allowed for the build. The
 [default global router](e1-49-hosted-default-globalrouting.log.gz)
 took **2 h 56 min 47 s**. It reported 32,109 Metal3 overflow
-and 32,453 total. It started 1,000 iterations in 21 sequences
-and reduced the routing cost on 57 nets. The next invocation in
+and 32,453 total. It started **at least 1,006 iterations in
+at least 22 sequences** and reduced the routing cost on 57 nets.
+The next invocation in
 [timing repair](e1-49-hosted-default-resizertimingpostgrt.log.gz)
 was on iteration 42 of sequence 15 when the build
 [timed out](e1-49-hosted-default-errors.log). There is no final
@@ -258,6 +260,30 @@ overflow table for that call and no extracted timing for this job.
 The [receipt](../evidence/e1-49-default.json) retains the last
 intermediate metrics separately. A local route and a hosted
 route can have different CPU and wall times.
+
+The logger printed 20 sequences of 49 starts, then 20 more
+starts before the 1,000-message limit on `GRT-0102`. Six
+`GRT-0273` cost reductions followed the limit. They may be
+in groups. The [loop](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/grt/src/fastroute/src/FastRoute.cpp#L1486-L1499)
+counts at most [one increase per start](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/grt/src/fastroute/src/FastRoute.cpp#L1692-L1719).
+After a reset the earliest possible reduction is at start 25
+from increases, or at start 49 from the limit of 50. So at
+least five more starts preceded the next group of reductions.
+The group resets the counter to one while overflow remains
+positive, forcing at least one further start. The precise count
+cannot be recovered from this log. Raw `rounds` and `iterations`
+are printed starts. Use `iteration_messages` for the bounds
+when reporting is limited. The second call inside timing repair
+can also inherit a limit reached in the preceding call.
+Runtime and final overflow come from separate messages.
+
+In the [timestamped end of the hosted log](e1-49-hosted-default-tail.log.gz)
+the first warning after the limit came at 03:41:16 UTC. The
+next five followed 384, 386, 386, 387 and 390 seconds apart.
+Routing ended with the congestion warning at 04:20:08, another
+399 seconds later. That leaves **at least 38 min 52 s** of work
+after the iteration messages stopped. The timestamps show the
+delay directly without estimating how long one iteration took.
 
 To verify the [stopped route](e1-49-hosted-default.json), use the
 two unmodified ZIP files named in the manifest. Use the same

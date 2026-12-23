@@ -69,7 +69,16 @@
             "max_v": 0,
             "overflow": 32109
           },
-          "total": 32453
+          "total": 32453,
+          "iteration_messages": {
+            "limit": 1000,
+            "inherited": false,
+            "starts_shown": 1000,
+            "sequences_shown": 21,
+            "later_reductions": 6,
+            "starts_at_least": 1006,
+            "sequences_at_least": 22
+          }
         }
       ]
     },
