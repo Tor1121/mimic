@@ -15,6 +15,7 @@ python3 -B "$here/prove.py" | tee "$work/proof.log"
 python3 -B "$here/partition.py" | tee "$work/partition.log"
 python3 -B "$here/stage.py" "$work/formal"
 bash "$here/../design3/checks/digital.sh" "$work/formal" "$work/properties" formal
+python3 -B "$here/original.py" "$work" formal | tee "$work/proof-suite.json"
 for name in e1 base; do
     chip=$work/$name
     make -C "$chip/verif/replay"
@@ -105,6 +106,15 @@ done
 make -C "$work/base" lockstep COCOTB_TEST_MODULES=test_lockstep,test_isa_encodings,test_watchdog_pin,dual_crc
 FST=-none python3 -B "$here/../design3/checks/pins.py" "$work/base" "$work/core-all" \
     lockstep edges two issue measured outputs order
+FST=-none python3 -B "$here/../design3/checks/pins.py" "$work/base" "$work/core-latch" \
+    lockstep edges two issue measured outputs order --storage latch
+python3 -B "$here/original.py" "$work" cores | tee "$work/core-suites.json"
+python3 -B "$here/stage.py" "$work/pack"
+FST=-none python3 -B "$here/../design3/checks/pins.py" "$work/pack" "$work/package-rtl" \
+    pages chip additional features
+FST=-none python3 -B "$here/../design3/checks/pins.py" "$work/base" "$work/links-rtl" \
+    overlap reports retry recover timer return image
+python3 -B "$here/original.py" "$work" packages | tee "$work/package-suites.json"
 (cd "$work/base/test" && make COCOTB_TEST_MODULES=dual_crc_pins)
 export REPLAY_SIM="$work/base/verif/replay/obj_dir/Vreplay_top"
 make -C "$work/base/verif/replay" check 2>&1 | tee "$work/mutant.log"
