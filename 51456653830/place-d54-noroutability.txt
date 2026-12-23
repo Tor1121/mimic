@@ -1,0 +1,105 @@
+## Steps reached
+  1 verilator-lint                         done            +   0.0 min
+  2 checker-linttimingconstructs           done            +   0.0 min
+  3 checker-linterrors                     done            +   0.0 min
+  4 checker-lintwarnings                   done            +   0.0 min
+  5 yosys-jsonheader                       done            +   0.0 min
+  6 yosys-synthesis                        done            +   1.2 min
+  7 checker-yosysunmappedcells             done            +   1.2 min
+  8 checker-yosyssynthchecks               done            +   1.2 min
+  9 checker-netlistassignstatements        done            +   1.2 min
+ 10 openroad-checksdcfiles                 done            +   1.2 min
+ 11 openroad-checkmacroinstances           done            +   1.2 min
+ 12 openroad-staprepnr                     done            +   1.9 min
+ 13 openroad-floorplan                     done            +   2.0 min
+ 14 openroad-dumprcvalues                  done            +   2.0 min
+ 15 odb-checkmacroantennaproperties        done            +   2.0 min
+ 16 odb-setpowerconnections                done            +   2.0 min
+ 17 odb-manualmacroplacement               done            +   2.0 min
+ 18 openroad-cutrows                       done            +   2.0 min
+ 19 openroad-tapendcapinsertion            done            +   2.1 min
+ 20 odb-addpdnobstructions                 done            +   2.1 min
+ 21 openroad-generatepdn                   RUNNING/FAILED  +   2.1 min
+
+## Area
+synthesis: 455,569 um^2
+ 13 openroad-floorplan                       29735 cells      535,322 um^2  util 0.443
+ 18 openroad-cutrows                         29735 cells      535,322 um^2
+ 19 openroad-tapendcapinsertion              29735 cells      535,322 um^2
+ 21 openroad-generatepdn                     29735 cells      535,322 um^2
+
+## Metrics
+clock__skew__worst_setup                                     1.3044657945272442
+design__instance__area                                       535322
+design__instance__area__stdcell                              455648
+design__instance__count                                      29735
+design__instance__count__stdcell                             29734
+design__instance__utilization                                0.443084
+design__instance__utilization__stdcell                       0.403765
+design__max_cap_violation__count                             50
+design__max_fanout_violation__count                          1004
+design__max_slew_violation__count                            8682
+power__total                                                 0.006559902336448431
+timing__hold__tns                                            -47.50786565279617
+timing__hold__tns__corner:nom_fast_1p32V_m40C                -47.50786565279617
+timing__hold__tns__corner:nom_slow_1p08V_125C                -14.34089509957535
+timing__hold__tns__corner:nom_typ_1p20V_25C                  -12.750360239626103
+timing__hold__wns                                            -0.6661940077042818
+timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.462411899637168
+timing__hold__wns__corner:nom_slow_1p08V_125C                -0.6661940077042818
+timing__hold__wns__corner:nom_typ_1p20V_25C                  -0.5309058898332323
+timing__hold__ws                                             -0.6661940077042818
+timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.462411899637168
+timing__hold__ws__corner:nom_slow_1p08V_125C                 -0.6661940077042818
+timing__hold__ws__corner:nom_typ_1p20V_25C                   -0.5309058898332323
+timing__hold_vio__count                                      1155
+timing__hold_vio__count__corner:nom_fast_1p32V_m40C          1072
+timing__hold_vio__count__corner:nom_slow_1p08V_125C          29
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            54
+timing__setup__tns                                           -272174.5190352739
+timing__setup__tns__corner:nom_fast_1p32V_m40C               -93892.53948003147
+timing__setup__tns__corner:nom_slow_1p08V_125C               -272174.5190352739
+timing__setup__tns__corner:nom_typ_1p20V_25C                 -170722.69593777155
+timing__setup__wns                                           -116.59874462638163
+timing__setup__wns__corner:nom_fast_1p32V_m40C               -47.04644629257108
+timing__setup__wns__corner:nom_slow_1p08V_125C               -116.59874462638163
+timing__setup__wns__corner:nom_typ_1p20V_25C                 -77.0230905301415
+timing__setup__ws                                            -116.59874462638163
+timing__setup__ws__corner:nom_fast_1p32V_m40C                -47.04644629257108
+timing__setup__ws__corner:nom_slow_1p08V_125C                -116.59874462638163
+timing__setup__ws__corner:nom_typ_1p20V_25C                  -77.0230905301415
+timing__setup_r2r__ws                                        -116.598747
+timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -47.046448
+timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -116.598747
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              -77.023094
+timing__setup_vio__count                                     7726
+timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2563
+timing__setup_vio__count__corner:nom_slow_1p08V_125C         2600
+timing__setup_vio__count__corner:nom_typ_1p20V_25C           2563
+
+## Tail of the flow log
+                    597.385um), layer: Metal2.                                  
+[23:05:17] WARNING  [PSM-0038] Unconnected shape on net VPWR at  openroad.py:321
+                    (187.950um, 604.655um) - (189.790um,                        
+                    604.945um), layer: Metal2.                                  
+[23:05:17] WARNING  [PSM-0038] Unconnected shape on net VPWR at  openroad.py:321
+                    (187.950um, 612.215um) - (189.790um,                        
+                    612.505um), layer: Metal2.                                  
+[23:05:17] WARNING  [PSM-0038] Unconnected shape on net VPWR at  openroad.py:321
+                    (187.950um, 619.775um) - (189.790um,                        
+                    620.065um), layer: Metal2.                                  
+[23:05:17] WARNING  [PSM-0038] Unconnected shape on net VPWR at  openroad.py:321
+                    (187.950um, 627.335um) - (189.790um,                        
+                    627.625um), layer: Metal2.                                  
+[23:05:17] WARNING  [PSM-0038] Unconnected shape on net VPWR at  openroad.py:321
+                    (187.950um, 634.895um) - (189.790um,                        
+                    635.185um), layer: Metal2.                                  
+[23:05:17] WARNING  [PSM-0038] Unconnected shape on net VPWR at  openroad.py:321
+                    (187.950um, 642.455um) - (189.790um,                        
+                    642.745um), layer: Metal2.                                  
+[23:05:17] WARNING  [PSM-0038] Unconnected shape on net VPWR at  openroad.py:321
+                    (187.950um, 650.015um) - (189.790um,                        
+                    650.305um), layer: Metal2.                                  
+[23:05:17] WARNING  [PSM-0038] Unconnected shape on net VPWR at  openroad.py:321
+                    (187.950um, 657.575um) - (189.790um,                        
+                    657.865um), layer: Metal2.
