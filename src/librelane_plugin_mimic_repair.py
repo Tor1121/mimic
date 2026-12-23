@@ -10,6 +10,7 @@ from librelane.steps import Odb, OpenROAD, Step, StepError
 from librelane.steps.openroad import GlobalRouting, OpenROADStep
 from librelane.steps.odb import OdbpyStep
 
+import verif.layout.repair
 from verif.layout.repair import plan, settings, verify_buffers
 
 
@@ -59,7 +60,12 @@ class RepairRouting(Step):
     def probe(self, state, build):
         run = build / "runs" / "wokwi"
         for i, cls in enumerate(_PROBE, 1):
-            step = cls(self.config, state)
+            config = self.config
+            if cls is OpenROAD.STAPostPNR:
+                # Record what the planner needs to repeat this timing run.
+                config = config.copy(STA_EXTRA_CORNER_TCL_FILE=str(
+                    Path(verif.layout.repair.__file__).with_name("corner.tcl")))
+            step = cls(config, state)
             directory = run / f"{i:02}-{step.id.lower().replace('.', '-')}"
             state = step.start(toolbox=self.toolbox, step_dir=str(directory))
             if cls is OpenROAD.DetailedRouting:
