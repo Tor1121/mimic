@@ -285,6 +285,12 @@ of the loaded programs from those of the hardware.
   on the FPGA with the same laptop [on December 21](flow/fpga/de10_standard/README.md#december-21-2026).
   Its electrical signal has not been measured. The driver keeps up to 16 sampled switch changes behind a
   pending report. Pulses between samples can still disappear.
+  **The stock program can miss a USB request completely** if the chip
+  sees one wire change one clock before the other. Repeating the same
+  request at that split can fail again. The [optional registered input](verif/usb_registered/README.md)
+  needs a spare grounded pad. It passed the digital enumeration tests.
+  Some IN tokens still went unanswered at addresses 125 and 126. The
+  option is off by default and has no bench result.
 - **CAN.** Classical CAN handles 11-bit and 29-bit identifiers. With
   `full_dlc=True` the four-machine 11-bit node supports all remote
   DLCs and caps data at eight bytes. The mixed-ID node still expects
