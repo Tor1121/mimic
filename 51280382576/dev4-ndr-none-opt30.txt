@@ -44,7 +44,7 @@
  43 odb-diodesonports                      done            +  10.6 min
  44 openroad-repairantennas                done            +  11.4 min
  45 openroad-stamidpnr-3                   done            +  11.8 min
- 46 project-repairrouting                  RUNNING/FAILED  +  11.8 min
+ 46 project-repairrouting                  RUNNING/FAILED  + 248.5 min
 
 ## Area
 synthesis: 455,569 um^2
@@ -62,7 +62,6 @@ synthesis: 455,569 um^2
  39 openroad-resizertimingpostcts            40840 cells      680,393 um^2
  41 openroad-globalrouting                   40840 cells      680,393 um^2
  44 openroad-repairantennas                  40890 cells      680,665 um^2
- 46 project-repairrouting                    98134 cells    1,201,713 um^2
 
 ## Global routing
 Metal2          194902        166963           85.67%             2 /  1 / 84
@@ -124,28 +123,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2600
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-                    'runs/wokwi/46-project-repairrouting/tmpw6919cs             
-                    3/runs/wokwi/08-openroad-rcx/nom/rcx.log'…                  
-[12:41:17] INFO     Finished RCX for corners matching nom_*.    openroad.py:2199
-────────────────────── Static Timing Analysis (Post-PnR) ───────────────────────
-[12:41:17] VERBOSE  Running 'OpenROAD.STAPostPNR' at                step.py:1138
-                    'runs/wokwi/46-project-repairrouting/tmpw6919cs             
-                    3/runs/wokwi/09-openroad-stapostpnr'…                       
-[12:41:17] INFO     Starting STA for the nom_fast_1p32V_m40C     openroad.py:759
-                    timing corner…                                              
-[12:41:17] INFO     Starting STA for the nom_slow_1p08V_125C     openroad.py:759
-                    timing corner…                                              
-[12:41:17] INFO     Starting STA for the nom_typ_1p20V_25C       openroad.py:759
-                    timing corner…                                              
-[12:41:17] VERBOSE  Logging subprocess to                           step.py:1338
-                    'runs/wokwi/46-project-repairrouting/tmpw6919cs             
-                    3/runs/wokwi/09-openroad-stapostpnr/nom_fast_1p             
-                    32V_m40C/sta.log'…                                          
-[12:41:17] VERBOSE  Logging subprocess to                           step.py:1338
-                    'runs/wokwi/46-project-repairrouting/tmpw6919cs             
-                    3/runs/wokwi/09-openroad-stapostpnr/nom_slow_1p             
-                    08V_125C/sta.log'…                                          
-[12:41:17] VERBOSE  Logging subprocess to                           step.py:1338
-                    'runs/wokwi/46-project-repairrouting/tmpw6919cs             
-                    3/runs/wokwi/09-openroad-stapostpnr/nom_typ_1p2             
-                    0V_25C/sta.log'…
+                                ~~~~~~~~^
+        initial_state=initial_state,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        starting_ordinal=starting_ordinal,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/nix/store/qs4izsy8n6gxz4zr31bjpwcq83nq2422-python3-3.13.13-env/lib/python3.13/site-packages/librelane/flows/sequential.py", line 383, in run
+    current_state = step.start(
+        toolbox=self.toolbox,
+        step_dir=self.dir_for_step(step),
+    )
+  File "/nix/store/qs4izsy8n6gxz4zr31bjpwcq83nq2422-python3-3.13.13-env/lib/python3.13/site-packages/librelane/steps/step.py", line 1166, in start
+    views_updates, metrics_updates = self.run(state_in_result, **kwargs)
+                                     ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/mimic/mimic/src/librelane_plugin_mimic_repair.py", line 69, in run
+    nets, sizes, delays = plan(build, strengthen=True, hold=True, follow=True)
+                          ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/mimic/mimic/verif/layout/repair.py", line 111, in plan
+    sizes = choose(build, follow=follow)
+  File "/home/runner/work/mimic/mimic/verif/layout/strength.py", line 67, in choose
+    raise ValueError("Expected units, a corner and three libraries")
+ValueError: Expected units, a corner and three libraries
