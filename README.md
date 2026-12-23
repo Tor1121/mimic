@@ -34,8 +34,9 @@ see [six demonstrations](docs/demo.md) in five minutes, or take the
 | Claim | Proof |
 | --- | --- |
 | **It runs existing Raspberry Pi Pico programs unchanged.** 56 so far: all 34 official examples and 22 by other people | [What was compared](docs/tour.md#do-existing-pio-programs-run-unchanged) |
-| **It answers faster than its controller could.** A USB device must begin its answer within 6.5 bit times. The chip checks the packet by itself and begins after 3.2 | [The wires, in simulation](docs/demo.md#2-usb-an-answer-that-cannot-wait-for-the-host) |
-| **It worked with real computers.** On an FPGA board it was a USB keyboard for a Windows laptop, and it sent 299 of 300 ping replies over an Ethernet cable | [The bench record](flow/fpga/de10_standard/README.md#december-21-2026) |
+| **It answers faster than its controller could.** A low-speed USB device must begin its answer within 6.5 bit times. The chip checks the packet by itself and begins after 3.2 | [The wires, in simulation](docs/demo.md#2-usb-an-answer-that-cannot-wait-for-the-host) |
+| **It runs full-speed USB, 12 Mbit/s, on real wires.** On an FPGA board at 48 MHz it was a USB keyboard that typed on a Windows laptop | [The bench record](flow/fpga/de10_standard/README.md#december-21-2026) |
+| **It answers over a real Ethernet cable.** On the same board at 40 MHz it sent that laptop 299 of 300 ping replies, each prepared by the controller | [The same record](flow/fpga/de10_standard/README.md#december-21-2026) |
 | **Four programs run at once,** or four machines share one protocol | [Four protocols together](sw/tests/test_together.py) |
 | **It fits and it is fast enough.** The layout passes Tiny Tapeout's complete flow at 48 MHz in the worst case | [The build](https://github.com/Tor1121/mimic/actions/runs/50136308829) |
 | **Its tests notice a broken chip.** We broke it on purpose, found ten faults that got through, and closed the gaps | [Every planted fault](verif/mutation/unnoticed/results.md) |
