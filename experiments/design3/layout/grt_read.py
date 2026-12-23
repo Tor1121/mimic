@@ -31,6 +31,7 @@ def match(pattern, text, label):
 def log_metrics(text, profile):
     options = grt_profile.DEFAULTS | grt_profile.OPTIONS[profile]
     cap = options["GRT_OVERFLOW_ITERS"]
+    require(text.count("+ global_route -congestion_iterations ")==1,"Missing or joined command")
     call = match(r"^\+ global_route -congestion_iterations (\d+) -verbose -allow_congestion$",text,"global_route")
     require(int(call)==cap, "Wrong iteration budget")
     parts = text.split("Final congestion report:")
@@ -68,9 +69,22 @@ def state(path):
     return {key:digest(Path(saved[key])) for key in ("odb","nl","sdc")}
 
 
+def handover(before, after):
+    """An identical ODB alone is insufficient when SDC, netlist or metrics differ."""
+    require(load(before)==load(after),"Different incoming state for "+str(after.parent))
+
+
+def clock_rule(cts, expected):
+    require(load(cts/"config.json")["CTS_APPLY_NDR"]==expected,"Different clock rule")
+    log = (cts/"openroad-cts.log").read_text()
+    actual = match(r"^\+ clock_tree_synthesis .*-apply_ndr (\S+)",log,"CTS rule")
+    require(actual==expected,"Clock synthesis used a different rule")
+
+
 def repair_log(text, profile, *, finished):
     """The dev4 timing resizer calls global_route both before and after repair."""
     starts = list(re.finditer(r"^\+ global_route -congestion_iterations ",text,re.M))
+    require(len(starts)==text.count("+ global_route -congestion_iterations "),"Joined global routes")
     calls = []
     require(len(starts)<=2,"Extra global routing call in timing repair")
     for i,begin in enumerate(starts):
@@ -181,7 +195,7 @@ def local(work, choices):
     require(original==load(chip/"src/config_merged.json") and grt_profile.identify(original)=="original",
             "Changed input")
     dev4.validate(original,classify=True)
-    require(len(choices)==len(set(choices)) and set(choices)<=set(TRIALS) and choices, "Unexpected trials")
+    require(len(choices)==len(set(choices)) and set(choices)<=set(grt_profile.OPTIONS) and choices, "Unexpected trials")
     pre = step(root/"base","detailedplacement")/"state_out.json"
     start = state(pre)
     outcomes = {}
@@ -203,12 +217,18 @@ def local(work, choices):
                 "Additional resolved change for "+name)
         require(load(chip/"src"/("config_"+name+".json"))==original|expected,"Changed merged settings")
         routed = step(run,"globalrouting")
-        cts = step(root/("iters5" if name=="iters10" else name),"cts")
+        shared = name in ("original","iters10")
+        tree = root/("iters5" if shared else name)
+        cts = step(tree,"cts")
+        handover(pre,cts/"state_in.json")
         require(state(cts/"state_in.json")==start,"Different input to CTS")
-        require(load(cts/"config.json")["CTS_APPLY_NDR"]==cfg["CTS_APPLY_NDR"],"Different clock rule")
+        clock_rule(cts,cfg["CTS_APPLY_NDR"])
         before = state(routed/"state_in.json")
-        if name=="iters10":
+        if shared:
+            require(load(tree/"resolved.json")==reference|grt_profile.OPTIONS["iters5"],
+                    "Different half-tree settings")
             first = step(root/"iters5","globalrouting")
+            handover(first/"state_in.json",routed/"state_in.json")
             require(before==state(first/"state_in.json"),"Different global routing input")
         data = read_step(routed,name)
         outcomes[name] = dict(**data,begin=begin.isoformat(),end=end.isoformat(),

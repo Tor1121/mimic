@@ -3,6 +3,7 @@
 from argparse import ArgumentParser
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import shutil
 import sys
@@ -105,5 +106,9 @@ if __name__ == "__main__":
     p.add_argument("--loading", action="store_true", help="inputs and log prefix only, no timing verdict")
     a = p.parse_args()
     pair = a.stock.resolve(), a.trial.resolve(), a.library.resolve(), a.prefix
-    receipt = partial(*pair) if a.loading else audit(a.chip.resolve(), a.variant, a.corner, *pair)
-    print(json.dumps(receipt, sort_keys=True, indent=2, allow_nan=False))
+    # The untouched preparation program prints two diagnostic lines. It runs
+    # in a child process, so redirect the descriptor it inherits too.
+    with os.fdopen(os.dup(sys.stdout.fileno()), "w") as output:
+        os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
+        receipt = partial(*pair) if a.loading else audit(a.chip.resolve(), a.variant, a.corner, *pair)
+        print(json.dumps(receipt, sort_keys=True, indent=2, allow_nan=False), file=output)

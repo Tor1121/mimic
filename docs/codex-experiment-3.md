@@ -6426,3 +6426,210 @@ digest. Fetching the large layer.
   also passed two live messages on a single boot, changing to
   model 1 with eight fresh values on the second send. Its wire
   hash matched slot one of the independent 63-model run.
+
+#### 05:26 UTC · Interrupted route controls
+
+* Pushed the first three settings, extracted timing reader and
+  independent replays in `fa9e91e` and its parent. The route and
+  GDS workflows were skipped as intended. The 99 verification
+  tests and 73 comparison tests passed, as did actionlint.
+  The current pilot is still building. Restricted the older
+  local layout and simulator jobs to three of the five logical
+  CPUs. This reserves time for dev4. Its thread settings remain
+  those of the hosted job (four flow workers, five OpenROAD
+  threads). Local wall times include contention.
+* Local E1 lint recorded zero errors, zero timing constructs and
+  214 warnings. Of these, 166 were unused parameters, 39 unused
+  signals, eight power pins on library cells and one undriven
+  SRAM black-box output. The three lint checkers passed.
+* The [stopped-run reader](../experiments/design3/layout/partial_grt.py)
+  needs both original archives with matching run, revision and
+  flow log. One of its first eight synthetic cases failed with
+  `Failed: DID NOT RAISE <class 'ValueError'>`. Joining a cut
+  line directly to a new command had left only one command
+  anchored at a line start. Both readers now reject that join.
+  All 55 focused checks passed. Cutting real historical B1
+  logs immediately before the last iteration preserved the
+  preceding complete calls and left the interrupted time and
+  overflow empty. No new layout figures come from this control.
+
+#### 05:33 UTC · Plan for the default comparison
+
+1. Use the original hosted 49% pilot as the half-tree, 50-iteration
+   reference if it reaches extracted STA. Compare the normal-spacing
+   pilot with the same E1 source and flow. This costs one new 49% run.
+2. If the job limit prevents a comparison, preserve the default
+   input to global routing. The first 5-iteration trial already has
+   the entire half-tree placement, clock and timing repair. The
+   dev4 scripts first read the cap in `common/grt.tcl`. The two
+   shorter caps and the original cap can therefore use that
+   identical checkpoint without repeating placement or CTS.
+   Require a different approach to the timeout, and keep the
+   default's full routing and all subsequent checks. A partial
+   result, a different chip or a shorter cap cannot stand in for
+   default timing. Continue to hold other densities.
+3. Compute local time from each complete process report as well
+   as from the router log. The local machine has four CPUs of
+   quota and five visible CPUs. Two short samples of host CPU
+   steal showed 53% and 62%. Keep hosted and local wall times
+   separate. Started reversible compression of 53 inactive local
+   intermediates, checking each uncompressed SHA-256, so that
+   the three router trials can retain their input databases.
+
+At step 6 of the local 49% flow the sequential mapping contains
+2,783 flip-flops, 2,963 latches and 40 clock gates. This is before
+combinational mapping. The area printed here omits all unmapped
+gates and cannot be used as a whole chip figure.
+
+#### 05:39 UTC · Retain the clock-tree inputs
+
+* In the [reference experiment](https://github.com/Tor1121/mimic/actions/runs/51246483913)
+  on main at 46%, step 41 went from minute 5.5 to 9.9 with
+  `none`, and 9.4 to 30.0 with `half` and a limit of five.
+  The respective final Metal3 overflows were 6,319 and 6,653.
+  Total overflow was 6,551 and 6,800. The step timings are
+  differences of rounded progress readings. They do not include
+  detailed routing. These are dev4 reference observations only.
+* Added an optional local `original` cap to the shared half-tree
+  route. Verify the actual command in the CTS log as well as
+  the resolved rule. Check the complete state on both sides of
+  the step boundary. The new [placement reader](../experiments/design3/layout/placement.py)
+  also saves both headers, all three pre-route SDFs, physical and
+  logical netlists, ODB, SDC and DEF. Checked the file naming on
+  an existing B1 checkpoint, then ran 79 passing routing and
+  timing controls. The revised one-row workflow draft passes
+  actionlint. It remains unlaunched.
+* On the historical D2 50% rc1 archive, the separate indexed
+  SDF experiment completed in 28,398.78 wall seconds with
+  8,092.00 CPU seconds. The checks on 8,388,608 common log bytes
+  and on the alternate runner's complete output passed, including
+  243 commands, 8,920 pin samples and 104 SRAM read responses.
+  Two diagnostic lines from the unmodified SDF preparation child
+  preceded the JSON. Kept that output. Redirected the child's
+  diagnostics to standard error in the comparison command.
+  Started a second audit over 29,360,128 common bytes. The
+  original simulator continues independently.
+
+#### 05:54 UTC · Recovery and ordinary clock spacing
+
+* The machine disconnected during step 12 at about 05:41 UTC.
+  The exact transport error was `exec-server transport disconnected; failed to resume exec-server session: recovery timed out after 45s`.
+  The E1 records from steps 1–11 survived. Both local containers
+  exited 255 when the workspace restarted. The hosted default
+  pilot did not stop. The two incomplete legacy rc1 runs stopped
+  at B1 routing repair and C2 355 ps Magic streamout. Their
+  existing measurements remain historical. No new rc1 launch.
+  The partial C2 address jobs each left the line
+  `Three receive windows and two fault controls passed` and no
+  address receipt. Do not count those as completed.
+* Recovered the dev4 runtime, PDK and original LEF at 05:48:09.
+  The first independent comparison of five restored directories
+  failed with `AssertionError` because the first archive uses
+  absolute names beginning with `/nix`. After accounting for
+  that prefix all 2,911 entries matched, including the hashes of
+  all 2,554 regular files totalling 2,479,193,350 bytes. The
+  version, PDK, OpenROAD and LEF selections also matched the
+  first launch byte for byte.
+* Verified compression of the interrupted 34th inactive file,
+  completed the other 19, then losslessly compressed 126
+  inactive rc1 intermediates, 2.9 GiB down to 578 MiB. All the
+  recovered hashes matched. The archive prefix audit and
+  regression jobs had no exit records. Repeated both from
+  scratch. All 573 layout tests, 99 verification tests, 73
+  comparison tests and actionlint passed. The indexed audit
+  agreed over 29,360,128 bytes. Restarted the original simulator
+  using the same image, VPI and delay hashes with a fresh output
+  directory. The alternate output is a separate control.
+* Rebuilt the identical E1 placement inputs at 05:48:12 UTC.
+  The [synthesis statistics](../experiments/design3/layout/routing/e1-49-synthesis.rpt.gz)
+  and the netlist both matched the first launch byte for byte.
+  The netlist SHA-256 is `8eb6d66f7e3e765f9fe63b8c039b4e67414367eec6b87338d8e0c76f71f1e1c0`.
+  Final counts are 2,779 flip-flops, 2,963 latches and 40 clock
+  gates. This is the expected 5,742 bits for timed tests. The
+  mapped area is 482,798.61 µm² before placement, excluding SRAM.
+* [GeneratePDN](../experiments/design3/layout/routing/e1-49-generate-pdn.log.gz)
+  reported `[ERROR PSM-0069] Check connectivity failed on VPWR.`
+  and `[ERROR PSM-0069] Check connectivity failed on VGND.`
+  **before** the SRAM stripes existed. The flow continued. Kept
+  both raw diagnostics. [ExtendPowerStripes](../experiments/design3/layout/routing/e1-49-stripes.txt)
+  replaced six tile stripes on each supply with eleven stripes
+  following the macro pins in 1.412 s. The required
+  [Mimic.CheckPowerGrid](../experiments/design3/layout/routing/e1-49-grid.txt)
+  started with that step's exact output, confirmed both nets
+  connected, and left two empty error reports in 0.710 s.
+  The later checker at step 32 passed. Both measured counts and
+  their sum were zero. All 35 step boundaries up to detailed
+  placement matched. Reported the two early diagnostics before
+  starting the next step.
+* The shared run ended successfully at 05:53:48. Initial placement
+  density was 49.00%. At 05:54:00 UTC launched local CTS with
+  ordinary spacing. Matched all ten input views, confirmed the
+  only resolved change was `CTS_APPLY_NDR` from `half` to `none`,
+  and verified `-apply_ndr none` in the actual command. Added a
+  [continuation](../experiments/design3/layout/grt_finish.sh)
+  through all remaining native steps. The reader verifies the
+  handover into the first antenna check and every state through
+  extracted timing. All 86 routing and clock controls passed.
+  Hosted qualification still requires its full independent job.
+* The [receiver](../experiments/design3/pulse/rx) preserved
+  38 rows before interruption. Repeating the run from reset
+  reproduced all 38 and completed all 63 in 27,313,820 package
+  clocks. The MISO data recovered 504 of 504 requested channel
+  values. All CRC residues were zero, including both trailing
+  stuffed zeros. See the [receiver attempts](../experiments/design3/pulse/rx/attempts.md).
+* The [fault campaign](../experiments/design3/faults/e1/results.md)
+  detected 117 of 120 independent edits of the E1 changes. Two
+  bad reset edits did not build. Four split controls, 16 proofs
+  and 16 expected counterexamples resolved the one timeout.
+  Edit 80 preserves behaviour when the wait phase is clear on
+  entering measured mode. Switching modes during an armed wait
+  without restart can expose the change at clock 50. The
+  [attempts](../experiments/design3/faults/e1/attempts.md) include
+  recovery of 116 completed records after the restart. All ten
+  damage and readback tests passed. E1 itself did not change.
+
+#### 06:00 UTC · Direct checks on the shared placement
+
+* The alternate archive round trip used the actual ten CTS inputs
+  in a relocated experiment directory, 128,213,125 bytes in all.
+  Hid the old runner path and recovered all ten hashes. Checked
+  the revised one-row workflow with actionlint. Its placement
+  artifact has a separate name from the archives downloaded by
+  the twelve post-layout jobs.
+* The current 580 layout tests, 99 verification tests, 73 decision
+  tests, four lookup tests and ten E1 fault tests passed. Read
+  back the 504 channel values independently from the compressed
+  receiver evidence. The browser file in the delivery folder and
+  the committed two-package build have identical bytes. The
+  two alternate timed audits give identical results. Both
+  detector injections appeared, 200 ps apart.
+* Main's 46% dev4 trial with ten iterations per sequence went
+  from minute 6.4 at the end of step 40 to minute 45.7 at the
+  end of step 41. Metal3 overflow was 6,140 and total overflow
+  was 6,277. All three reference trials are in routing repair.
+* E1 used twelve CTS delay buffers and inserted 4,763 hold
+  buffers before global routing. Its first ordinary-spacing
+  global route started at 05:57:04. Record the final congestion
+  table once it is complete.
+
+#### 06:04 UTC · First E1 route with ordinary clock spacing
+
+The [local dev4 measurement](../experiments/design3/layout/routing/e1-49-ndr-none.json)
+took 398 seconds in the global router, 402.432 s for its step,
+456.918 CPU seconds and 587 seconds from CTS to the end of that
+step. The [log](../experiments/design3/layout/routing/e1-49-ndr-none.log.gz)
+contains one 50-iteration sequence. No clock net required a
+relaxation. Metal3 had 31,341 overflow out of 32,291 total.
+`[WARNING GRT-0115] Global routing finished with congestion. Check the congestion regions in the DRC Viewer.`
+The step was successful. E1 had 43,889 routed nets and occupied
+727,044.39 µm² at this point. The typical-only estimate **before**
+global routing was +5.511657 ns setup and +0.562118 ns hold.
+The other two corner values in the incoming state date back to
+pre-placement analysis. None is an extracted timing result.
+
+Started the downstream antenna check from that first route and
+the 5-iteration run from the same detailed placement. The new
+clock command uses `half`. The only change to the default
+resolved configuration was the iteration budget. The initial
+antenna scan on the ordinary route found 66 net and 67 pin
+violations before diode repair. Check the final layout separately.

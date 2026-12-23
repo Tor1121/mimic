@@ -31,6 +31,13 @@ chip experiment fail the check.
   wire endpoints were compared to their original handles. No
   search fell back. This portion contains no verdict on the
   complete simulation or on the transmitted frames.
+* The [completed alternate run](alternate.json) passed 243 commands,
+  8,920 pin samples and 104 SRAM read responses. The pin and
+  state detectors caught their injected faults 200 ps apart.
+  The first 29,360,128 bytes matched the stock log
+  before a machine restart. The diagnostics include 5,766 ignored
+  timing-check blocks, 58,205 ignored conditions and one extra
+  path. This experiment cannot replace static timing.
 
 The archived numbers come from the single slow-corner image. A
 reader may still be running when the prefix command returns. The
@@ -68,7 +75,7 @@ within each experiment.
 python3 -B launch.py "$stock" "$lib" "$work/alternate"
 args=("$chip" d2 slow "$stock" "$work/alternate" "$lib")
 python3 -B audit.py "${args[@]}" --prefix 8388608 --loading
-python3 -B audit.py "${args[@]}" --prefix 8388608
+python3 -B audit.py "${args[@]}" --prefix 29360128
 python3 -B audit.py "${args[@]}"
 ```
 

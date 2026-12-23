@@ -4,7 +4,7 @@
 set -euo pipefail
 here=$(dirname "$(realpath "$0")")
 work=$(realpath "${1:?prepared E1 directory}")
-choice=${2:?base, iters5, iters10 or ndr-none}
+choice=${2:?base, ndr-none, iters5, iters10 or original}
 source "$here/toolchain.sh"
 cd "$work/chip"
 test "$(cat ../evidence/variant.txt)" = e1
@@ -38,8 +38,8 @@ case "$choice" in
         state=(runs/base/[0-9]*-openroad-detailedplacement/state_out.json)
         flags=(--from OpenROAD.CTS --to OpenROAD.GlobalRouting)
         ;;
-    iters10)
-        # GRT_OVERFLOW_ITERS first affects global_route. Give 5 and 10
+    iters10|original)
+        # GRT_OVERFLOW_ITERS first affects global_route. Give 5, 10 and 50
         # the same placed database, clock tree, SDC and resizer result.
         state=(runs/iters5/[0-9]*-openroad-globalrouting/state_in.json)
         flags=(--from OpenROAD.GlobalRouting --to OpenROAD.GlobalRouting)

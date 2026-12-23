@@ -63,6 +63,8 @@ the reader only and contribute no placement or timing numbers.
 
 ### Global routing at 49%
 
+The [local measurements](routing) include the before and after
+grid reports, actual placement inputs and router settings.
 Keep the other densities on hold. The [local trials](grt.sh)
 use the frozen E1 source, a single placement and the PDK selected
 by dev4. Each changes exactly one resolved property. The individual
@@ -83,6 +85,16 @@ be built again. Run that trial from the placed database before CTS.
 Both of the shorter limits use exactly the same database and
 constraints after CTS and timing repair.
 
+There is a fourth, optional `original` measurement. If a hosted
+timeout prevents the original measurement, start it from the
+5-iteration trial's input to global routing, once that input
+exists. At this boundary all the half-tree runs still have
+identical clocks, netlists and constraints. The cap is first
+read in the global routing script. Compare the complete handover
+state, including the metrics, with the initial record, and
+verify the actual `-apply_ndr` argument in the CTS command.
+The two shorter caps cannot supply a default timing measurement.
+
 The following commands use a new work directory. They stop after
 the indicated steps so the three measurements can share inputs.
 All the checks stay in the configuration. The run through detailed
@@ -99,6 +111,11 @@ done
 python3 -B grt_read.py "$work"
 python3 -B -m pytest -q check_grt_profiles.py
 ```
+
+To include a separate local reference, run
+`bash grt.sh "$work" original` and select it explicitly with
+`python3 -B grt_read.py "$work" ndr-none original`. The default
+list is the three trials requested above.
 
 The [reader](grt_read.py) records the router's elapsed time, the
 full step wall time and CPU time. It reads the final layer table
@@ -139,6 +156,49 @@ input hashes. If its timing state survives, it still contains
 the individual corner metrics. The reader flags the absence of
 a byte-for-byte placement comparison in that case.
 An incomplete route cannot supply a timing reference.
+
+The [placement archive](placement.py) stores the ten input files
+from the transition between detailed placement and CTS. These are
+the database, DEF, both netlists, SDC, two headers and three
+pre-route SDFs. The reader checks equality of the two states and
+hashes every file before and after archiving. The report ZIP
+independently records the database, netlist and SDC hashes. Use
+the placement and reports from the **same job**. Reading back
+the archive does not require access to the runner's filesystem.
+
+```sh
+python3 -B placement.py "$work" "$saved"       # On the runner after collect.py
+python3 -B placement.py "$reports" "$saved" --verify
+python3 -B -m pytest -q check_placement.py
+```
+
+To continue an individual local measurement, run
+`bash grt_finish.sh "$work" ndr-none` after the first route.
+It resumes at the first antenna check and runs the remaining
+Classic steps, repeats the grid check on the final database and
+checks the supply stripes and extraction feedback. Use
+`python3 -B clock_local.py "$work" ndr-none --finished` to read
+the result. To obtain a local comparison, continue `original`
+the same way, then add `--default` to the reader. Without
+`--finished` it can recover an extracted measurement when a
+later step stops. It requires a continuous sequence of states
+starting at global routing. A local measurement cannot certify a
+hosted layout or substitute for its precheck.
+
+For a stopped pilot, the reports and diagnostics are separate
+ZIPs. Supply [the diagnostic reader](partial_grt.py) a two-row
+[archive manifest](../checks/archives.py) with the exact job's
+`d3-e1-49-reports` and `d3-e1-49-diagnostics` names as both
+`name` and `folder`. Use `--cache` for the ZIP directory or
+`--fetch` to download them by ID. It checks the run, revision,
+hashes and both copies of the flow log. The iteration list counts
+starts, so a final marker `37/50` means iteration 37 began.
+An interrupted call has no final router time or overflow.
+
+```sh
+python3 -B partial_grt.py "$manifest" --cache "$cache"
+python3 -B -m pytest -q check_partial_grt.py
+```
 
 On a host with limited disk, `GRT_CONTAINER` can name a running
 diagnostic container with the same dev4 tools and mounts. The

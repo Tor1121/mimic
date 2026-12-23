@@ -1,0 +1,24 @@
+[WARNING ORD-0039] .openroad ignored with -python
+[INFO] rail via stack: via1_2_2100_440_1_5_410_410 + via2_3_2100_440_1_5_410_410 + via3_4_2100_440_1_5_410_410
+[INFO] 0 macro signal pin shapes on Metal4: SRAM column stripes keep clear of them
+[INFO] u_core.u_store.u_sram: VPWR stripe at x=98.95 moved +9.94 um onto a column
+[INFO] u_core.u_store.u_sram: VPWR stripe at x=143.91 moved -9.28 um onto a column
+[INFO] u_core.u_store.u_sram: VPWR stripe at x=188.87 moved +0.67 um onto a column
+[INFO] u_core.u_store.u_sram: VPWR stripe at x=233.83 moved +0.67 um onto a column
+[INFO] u_core.u_store.u_sram: VGND stripe at x=104.57 moved -0.83 um onto a column
+[INFO] u_core.u_store.u_sram: VGND stripe at x=149.53 moved +0.67 um onto a column
+[INFO] u_core.u_store.u_sram: VGND stripe at x=194.49 moved +0.67 um onto a column
+[INFO] u_core.u_store.u_sram: VGND stripe at x=239.45 moved -10.57 um onto a column
+[INFO] u_core.u_store.u_sram: VGND stripe added at x=139.78 um (band) to pair with the VPWR stripe at x=134.63 um (band)
+[INFO] u_core.u_store.u_sram: VPWR stripe added at x=155.81 um (array R) to pair with the VGND stripe at x=150.19 um (array R)
+[INFO] u_core.u_store.u_sram: array-every-other: array L: 8 pair positions, 2 held by the grid, +2 pairs (0 positions blocked by pins / rails)
+[INFO] u_core.u_store.u_sram: array-every-other: array R: 7 pair positions, 3 held by the grid, +2 pairs (0 positions blocked by pins / rails)
+[INFO] u_core.u_store.u_sram: array L: 4 pairs, band: 2 pairs, array R: 5 pairs; VPWR 11 / VGND 11 stripes for the 6 / 6 tile stripes crossing the macro
+[INFO] u_core.u_store.u_sram: VPWR: 6 tile stripes replaced by 11 on the macro's tracks (3 via masters per rail crossing)
+[INFO] VPWR: 44 tile stripes kept, 11 full-height stripes added over macro pin columns
+[INFO] VPWR: 0 via / patch shapes removed from the 3.0 um bands beside 1 macro pin faces
+[INFO] VPWR: tidy: 0 redundant stripe segments dropped, 0 partial-height stripes extended to full height, 0 duplicate and 0 orphan pin boxes dropped, 44 stripes remain
+[INFO] u_core.u_store.u_sram: VGND: 6 tile stripes replaced by 11 on the macro's tracks (3 via masters per rail crossing)
+[INFO] VGND: 43 tile stripes kept, 11 full-height stripes added over macro pin columns
+[INFO] VGND: 0 via / patch shapes removed from the 3.0 um bands beside 1 macro pin faces
+[INFO] VGND: tidy: 0 redundant stripe segments dropped, 0 partial-height stripes extended to full height, 0 duplicate and 0 orphan pin boxes dropped, 43 stripes remain
