@@ -115,7 +115,7 @@ def detour(block):
             (xs, ys) for i, c in enumerate(axis[:-1]))):
         raise ValueError("expected a regular grid and one lower left SRAM")
 
-    tech = block.getDb().getTech()
+    tech = block.getTech()
     layers = {i: tech.findLayer("Metal" + str(i)) for i in (2, 3, 4)}
     plans, near = {}, []
     for net in block.getNets():
