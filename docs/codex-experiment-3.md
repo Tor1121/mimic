@@ -7072,3 +7072,44 @@ directly from `d369219d`. Both assemblers agreed on 409 words in
 21 programs. None was IRQ WAIT. A second census matched both
 new receipts. Local program checks do not establish the absence
 of dynamically constructed instructions.
+
+#### 07:33 UTC · Ranked physical checks while routing continues
+
+1. Keep the two local routes and the single hosted 49% pilot
+   first. Finish the current detailed routing, repair, extraction
+   and native checks unchanged. No other density is running here.
+2. Check the signal connections in the actual GDS against its
+   routed netlist. This is independent of the DEF and SPEF check
+   and of the accepted SRAM outline explanations. The upstream
+   `verif/final/layout.py` now available at `fd01b0dc` extracts
+   Metal1–4 and the intervening vias, using the SRAM's pin shapes.
+   The judge gets a direct test of the delivered geometry,
+   sensitive to an extra short even if no earlier file changed.
+   Rehearse first on the old C2 40% request and a damaged copy.
+   Cost is two extra local reads, a temporary copy and no
+   placement or circuit change. The scratch reader matches
+   Git object `2271afe93fc893ceca6ef76005036e3bb4720df5`. Use
+   isolated graph libraries. Never modify the original GDS.
+3. Defer longer repeats of the inherited waveforms until one of
+   the routing processes releases CPU. Both active runs share a
+   quota of four.
+
+#### 07:44 UTC · First complete optimization iteration inside the probe
+
+* On the local 49% dev4 trial with ordinary clock spacing,
+  [iteration 0](../experiments/design3/layout/routing/e1-49-ndr-none-probe0.log.gz)
+  took 48 min 55 s wall and 2 h 24 min 23 s CPU. Saved the raw
+  flow-log section through the start of iteration 1. Its expanded
+  SHA-256 is
+  `0c58c7d1905e2c914df845c6227ae9a3f5abddec7ac90f87755afe02733e9d92`.
+* The progress line at 100% said 53,785. The completed iteration
+  recorded **68,369** markers, exactly 14,584 more from the
+  recheck row. Use the latter. Summing the five rows gives
+  3 cut spacing, 11,713 metal spacing, 1 off grid, 14,584
+  rechecks and 42,068 shorts. The layer totals are 66 Metal1,
+  52 Via1, 43,237 Metal2, 139 Via2, 22,367 Metal3, 32 Via3 and
+  2,476 Metal4. The first scratch parser had a quoted newline
+  in the layer pattern. After correcting it, both sums matched.
+  These are issues raised in an intermediate search. Neither
+  signoff DRC nor extracted slack is available. No other density
+  started. The default router had started more than 260 iterations.
