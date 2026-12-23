@@ -1,0 +1,28 @@
+latch
+clean
+clocks 9382 ethernet 544 usb 528 both 102 first 1073 last 3185 idle 8812
+1869df21a14cd237fd312b9da8eb388d343aa96e25144257d0be8fcf9d998f35  shifts.txt
+usb
+clocks 9380 ethernet 544 usb 528 both 102 first 1073 last 3185 idle 8812
+665d7a22895b8ed7ff3af6a4dd17467e7e77b02cd0b8f7677fb1d7e9e2dbe99a  shifts.txt
+eth
+clocks 9308 ethernet 544 usb 528 both 99 first 1073 last 3185 idle 8812
+8511982e3fae7c66d9085303bc2de4ca8ebb1dea1dafadb8e926aa59a1b987bd  shifts.txt
+both
+clocks 9308 ethernet 544 usb 528 both 99 first 1073 last 3185 idle 8812
+fc5e56f8eee8bea3d7b6269b798e6bb93e4a361d137af358a3a4b784219c60e2  shifts.txt
+latch matched every bus read, pad sample and recorded shift
+flop
+clean
+clocks 9382 ethernet 544 usb 528 both 102 first 1073 last 3185 idle 8812
+1869df21a14cd237fd312b9da8eb388d343aa96e25144257d0be8fcf9d998f35  shifts.txt
+usb
+clocks 9380 ethernet 544 usb 528 both 102 first 1073 last 3185 idle 8812
+665d7a22895b8ed7ff3af6a4dd17467e7e77b02cd0b8f7677fb1d7e9e2dbe99a  shifts.txt
+eth
+clocks 9308 ethernet 544 usb 528 both 99 first 1073 last 3185 idle 8812
+8511982e3fae7c66d9085303bc2de4ca8ebb1dea1dafadb8e926aa59a1b987bd  shifts.txt
+both
+clocks 9308 ethernet 544 usb 528 both 99 first 1073 last 3185 idle 8812
+fc5e56f8eee8bea3d7b6269b798e6bb93e4a361d137af358a3a4b784219c60e2  shifts.txt
+flop matched every bus read, pad sample and recorded shift

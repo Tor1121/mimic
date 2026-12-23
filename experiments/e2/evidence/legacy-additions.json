@@ -1,0 +1,32 @@
+{
+  "tree": "42da2a23bbc94c41e45693db9f15b66cc2c42ab7",
+  "src": "e57f70a0cd533becad3c9eda1d380e5ad992ac46",
+  "upstream": "21c88f7e7f1ed4f8cab09aa5172944507686d4cf",
+  "inputs": {
+    "docs/what-each-addition-buys.md": "80e4e92ce0bf8579d054a12eb5cbaaed2e2e0afe",
+    "sw/tests/test_additions.py": "2cf14f3a3d14760695fd43ba39b812c647229011",
+    "sw/tests/test_fits.py": "ad91e1ecb9ba090893586d55f1212c21524d93c9",
+    "sw/tools/fits.py": "fadb7375b8014350d7c747f752b3f8f6e4e26adc"
+  },
+  "simulator_sha256": "95f1b5aeef3f901f44eafab9b30934802464f8adff19c022eaace6d9dd67d2ee",
+  "summary": {
+    "test_additions.py": {
+      "cases": 10,
+      "models": 41,
+      "clocks": 823248
+    },
+    "test_fits.py": {
+      "cases": 69,
+      "models": 0,
+      "clocks": 0
+    },
+    "check48.py": {
+      "cases": 6,
+      "models": 5,
+      "clocks": 171350
+    }
+  },
+  "jobs_sha256": "787cdd7246164f8b93f8c8403aeef58206964b1f7fc081a3ab77a5e7c28fc509",
+  "upstream_sha256": "5ceca3e33c5460c2054bf4e6a29781049ef2e37415c7aa4d4e19d9b8eacc3321",
+  "matched_jobs": 9
+}

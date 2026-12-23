@@ -1,0 +1,51 @@
+{
+  "simulator_sha256": "95f1b5aeef3f901f44eafab9b30934802464f8adff19c022eaace6d9dd67d2ee",
+  "silent_clocks": 8788,
+  "rejected_controls": {
+    "eth": 3482,
+    "usb": 3208,
+    "both": 3208,
+    "constant_pc": 9305,
+    "constant_crc_bit": 9307
+  },
+  "eth": {
+    "jobs": 544,
+    "clocks": 5063552,
+    "locations": [
+      544,
+      0
+    ],
+    "usb_packet_clocks": {
+      "2356": 544
+    },
+    "sha256": "de778afb8f461d89ea65896121e9244f4eff31aea9f9a019355bd13cf5422082"
+  },
+  "usb": {
+    "jobs": 528,
+    "clocks": 4952640,
+    "locations": [
+      0,
+      528
+    ],
+    "usb_packet_clocks": {
+      "2352": 22,
+      "2356": 481,
+      "2360": 25
+    },
+    "sha256": "c84c66b75a2f9f00251e37e2349f00f1a00a4bd443d0eec83335a3f48138db1d"
+  },
+  "both": {
+    "jobs": 544,
+    "clocks": 5063552,
+    "locations": [
+      544,
+      528
+    ],
+    "usb_packet_clocks": {
+      "2352": 23,
+      "2356": 495,
+      "2360": 26
+    },
+    "sha256": "364317521aa4ff24ed338ce5694e4b0a15dbc7fd3605abad0488569d781d3f2e"
+  }
+}

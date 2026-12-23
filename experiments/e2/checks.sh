@@ -46,6 +46,9 @@ python3 -B "$here/stage.py" --command "$work/portable"
         | tee "$work/portable.log"
     REPLAY_LOG="$work/traffic.tsv" python3 -B -m pytest -qx -s -p recorder experiments/e2/check_traffic.py \
         | tee "$work/traffic.log"
+    REPLAY_LOG="$work/skew.tsv" python3 -B -m pytest -qx -s -p recorder experiments/e2/check_skew.py \
+        | tee "$work/skew.log"
+    python3 -B "$here/skew.py" "$work" | tee "$work/skew.json"
     (cd "$chip/test" && make FST=-none COCOTB_TEST_MODULES=image_pins) | tee "$work/portable.pins.log"
 )
 python3 -B "$here/sweep.py" "$work" | tee "$work/sweep.json"
@@ -60,6 +63,10 @@ PYTHONPATH="$here/../design3/overlap:$PWD:$work/base/sw:$work/base/sw/tests" \
 python3 -B "$here/scope.py" "$work/traces" "$work/scope.svg"
 cmp "$here/evidence/scope.svg" "$work/scope.svg"
 cmp "$here/evidence/traces/summary.json" "$work/traces/summary.json"
+for direct in every_bit job_offsets; do
+    PYTHONPATH="$here:$here/../design3/overlap:$PWD:$work/portable/sw:$work/portable/sw/tests" \
+        python3 -B "$here/$direct.py" "$work/base" | tee "$work/$direct.json"
+done
 python3 -B "$here/pico.py" "$work/e1" "$work/base" "$work/pico"
 for storage in flop latch; do
     bash "$here/replay_capture.sh" "$work/base" "$here/evidence/traces" "$work/trace-$storage" "$storage"
@@ -75,6 +82,20 @@ make -C "$work/base/verif/replay" check 2>&1 | tee "$work/mutant.log"
 bash "$here/../design3/checks/digital.sh" "$work/e1" "$work/pinned" device "${DECODERS:?pinned decoder prefix}"
 for suite in common heldout; do
     bash "$here/../design3/checks/replay.sh" "$work/e1" "$work/$suite" "$suite" "${DECODERS:?pinned decoder prefix}"
+done
+mkdir "$work/native-model"
+for suite in device heldout; do
+    bash "$here/../design3/checks/replay.sh" "$work/base" "$work/native-model/$suite" "$suite" "$DECODERS"
+done
+bash "$here/native_common.sh" "$work/base" "$work/native-model/common"
+python3 -B "$here/compare_runs.py" "$work" | tee "$work/both-models.json"
+pages="$here/../design3/fair/programs.py"
+python3 -B "$pages" capture "$work/e1" "$work/fair"
+python3 -B "$pages" replay "$work/base" "$work/fair" > "$work/fair.json"
+python3 -B "$here/legacy.py" "$work" pages | cmp - "$work/fair.json"
+for group in additions deadlines quiet; do
+    python3 -B "$here/legacy.py" "$work" "$group" > "$work/legacy-$group.json"
+    python3 -B "$here/legacy.py" "$work" "$group" --check | cmp - "$work/legacy-$group.json"
 done
 bash "$here/../design3/checks/digital.sh" "$work/base" "$work/oracle" examples
 python3 -B "$here/examples.py" "$work" | tee "$work/example-results.json"

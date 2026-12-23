@@ -37,9 +37,20 @@ counterexample on each of two changes to the harness inputs.
 The random off-domain bench imports the
 E1 model and drives E2 sources, including the two new addresses. Run the
 unrestricted suite with the E2 model since its random writes can turn the
-new hardware on. The full software regression uses E1 expectations with
-the E2 executable. Some tests never create a replayable chip, so use the
+new hardware on. The full software regression drives the same E2 executable
+with E1 expectations and then with the E2 host library and model. The
+comparison checks the ordered test IDs, chip and clock counts, recorder
+verdicts and simulator digest. It accounts for the 60 extra E2 cases
+separately. Some tests never create a replayable chip, so use the
 recorder totals for RTL coverage.
+
+Four further comparisons use workloads that E1 archived separately.
+The page tests capture unchanged bus transactions on E1 and replay each
+on E2 with three page policies. The other three extract pinned sets of
+additional test files into private copies of E2. They check program fit,
+48 MHz reply deadlines, and two 40 MHz waveforms after host disconnect.
+The last comparison uses every decompressed sample in the pin recordings.
+The unmodified E1 receipts supply the reference values for all four.
 
 The simultaneous check replays one complete binary trace twice. The
 second bench reads the RTL enables, owners and shift signals on every
@@ -52,6 +63,16 @@ Both simulations compare every shift record byte for byte. The Python
 checker reads the two register states around each rising edge. It uses
 reflected polynomials and compares each data bit and its precise clock.
 The figure uses only the captured inputs, pad outputs and RTL strobe logs.
+
+Two direct compiled-RTL sweeps use the same four traces. In job_offsets.py
+only the incoming USB packet and its expected ACK slide. The whole UART
+waveform, Ethernet traffic, bus reads, writes and time limit stay fixed.
+In every_bit.py a new logical error is applied before regenerating the
+wire coding. An independent calculation uses the final Manchester
+transition and reflected Ethernet remainder to predict two debug values.
+Every output and read is checked. The skew test separately resamples the
+USB sender on a rational time grid and counts valid commands lost at
+each tested rate and phase.
 
 ```sh
 root=$lab/evidence/traces
@@ -168,6 +189,20 @@ also runs the original stream reader. If the HDL environment lacks the
 KLayout Python bindings, set E2_GEOMETRY_PYTHON to the absolute path of
 the precheck environment's Python. All three runs must clear both timing
 floors at every corner.
+
+The footprint reader independently checks the occupied standard-cell
+sites, including spacers, against both LEFs and the DEF rows. It also
+checks the SRAM bounds and all 3,161 latch identities. To draw a
+particular result, run the following after its physical review.
+
+```sh
+python3 -B "$lab/placement.py" "$work/pilot" "$work/placement.svg"
+```
+
+The figure shows physical cell extents and the SRAM supply stripes.
+The two colors highlight only the named configuration latches. The
+rest of each CRC is part of the synthesized logic. The dashed window
+uses the location of the two banks in that particular layout.
 
 If a completed placement needs more hold, keep its directory and use a
 separate new work directory mounted on the same worker. Prepare that

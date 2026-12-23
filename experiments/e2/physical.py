@@ -22,6 +22,7 @@ from reserve import completion
 import corners
 import metrics
 import restore
+import footprints
 from latches import synthesis
 
 
@@ -223,6 +224,13 @@ def review(work):
     require(digest(report / "overlaps.log") == digest(meta / "overlaps.log"), "Changed feedback")
     power = load(meta / "power.json")
     require(row["magic__illegal_overlap__count"] == power["illegal_overlaps"], "Raw count")
+    floorplan, _ = footprints.read(next((run / "final/def").glob("*.def")),
+                                   next((run / "final/nl").glob("*.nl.v")),
+                                   Path(load(meta / "kit.json")["root"]) / dev4.PDK, dev4.LEF)
+    require(all(floorplan["sha256"][k] == hashes[k] for k in ("def", "nl")), "Placement views")
+    require(floorplan["sha256"]["macro"] == digest(Path(power["raw_lef"])), "Different footprint LEF")
+    require(floorplan["sha256"]["library"] ==
+            "c47c436758ae87288324aa1f5a84fcc8faf813bf19df1a400b32258fff4e1219", "Cell LEF")
     extraction = check_extraction(chip, power)
     stream = check_stream(work, verified)
     top = load(chip / "runs/wokwi/resolved.json")["DESIGN_NAME"]
@@ -238,7 +246,7 @@ def review(work):
         from hold_pass import check_final
         extra["hold_pass"] = check_final(work)
     return dict(**verified, **validate(row), metrics=row, prechecks=names, results_sha256=digest(xml),
-                rules=rules_record, extraction=extraction, stream=stream,
+                rules=rules_record, extraction=extraction, stream=stream, footprints=floorplan,
                 latch_check=digest(report / "latches.log"), **extra)
 
 

@@ -1,0 +1,35 @@
+{
+  "simulator_sha256": "95f1b5aeef3f901f44eafab9b30934802464f8adff19c022eaace6d9dd67d2ee",
+  "first": 25,
+  "last": 506,
+  "cases": {
+    "clean": {
+      "jobs": 482,
+      "clocks": 4522124,
+      "ack": true,
+      "uart_bytes": 64,
+      "sha256": "3c159f5c03b40b7c06b349d30a2d14264d72d9dafe12dc626daf93822dea13ea"
+    },
+    "eth": {
+      "jobs": 482,
+      "clocks": 4486456,
+      "ack": true,
+      "uart_bytes": 0,
+      "sha256": "9bb55ec4719501abb758c5d8d8551709b2d89baf0b0da62acf0d4e4282313b09"
+    },
+    "usb": {
+      "jobs": 482,
+      "clocks": 4521160,
+      "ack": false,
+      "uart_bytes": 0,
+      "sha256": "c3bd42f6441d18940b68319e7f0347d964fedb8a829f5d3ccd5ae4c9c6c7c0bb"
+    },
+    "both": {
+      "jobs": 482,
+      "clocks": 4486456,
+      "ack": false,
+      "uart_bytes": 0,
+      "sha256": "d8a2c1f7b5ec1532e80a91ac4dab659d6a1270cebacaa421653cadd41388db2d"
+    }
+  }
+}

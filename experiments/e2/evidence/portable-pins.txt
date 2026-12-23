@@ -1,0 +1,5 @@
+COMMAND size=68 fault=clean silent=8788 accepted=1 ack=77 uart=2966 sha256=018ee9f03ebd0662af7c7d8d8d7f063d370b1fb341d4f0cdb37c7ac6d0f2f9f2
+COMMAND size=67 fault=clean silent=8750 accepted=0 ack=77 uart=None sha256=ba83d00774151a25de0ff16c37b88cc068126854a82aa9e45b17210243632bc2
+COMMAND size=68 fault=eth silent=8788 accepted=0 ack=77 uart=None sha256=c556956890ab9647de636728dc7e7bd576899aabd5a201fd2100f890faf400a0
+COMMAND size=68 fault=usb silent=8788 accepted=1 ack=0 uart=None sha256=c556956890ab9647de636728dc7e7bd576899aabd5a201fd2100f890faf400a0
+** TESTS=4 PASS=4 FAIL=0 SKIP=0            6404184.93        2635.99       2429.52  **
