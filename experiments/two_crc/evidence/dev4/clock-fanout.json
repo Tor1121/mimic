@@ -1,0 +1,224 @@
+{
+  "tree": "aac855150d4c0f20f20f4ae2196ce728a148b772",
+  "dev4_pdk": "89d42ee6d2fd9b50b86a1aada6fee6673c3e6008",
+  "density": 50,
+  "grt_overflow_iters": 50,
+  "prior_half_probe": {
+    "stage": "outer log after provisional extracted STA, ODB types from saved guides",
+    "guide_odb_sha256": "370e3608f82380b0e99210443ee58a238fda1b3c400383c1de6b8ee649470991",
+    "netlist_sha256": "6d822f384605d9370fb35632c0b59a62d175f182feb967807f2a81e0a96ee8bc",
+    "checks_sha256": "49c722ac3e2db388594b9815e7556ade08d7012560c0f26dc484d3536ba26171",
+    "clock_fanout_failures": 112,
+    "clock_load_histogram": {
+      "10": 5,
+      "11": 7,
+      "12": 15,
+      "13": 15,
+      "14": 15,
+      "15": 30,
+      "16": 13,
+      "17": 11,
+      "18": 1
+    },
+    "example": {
+      "clknet_leaf_0_clk_regs": {
+        "signal_type": "CLOCK",
+        "special": false,
+        "ports": 0,
+        "inputs": {
+          "A": 1,
+          "CLK": 11
+        },
+        "driver": [
+          "clkbuf_leaf_0_clk_regs/X"
+        ]
+      }
+    },
+    "leaves": 114,
+    "register_loads": 1522,
+    "log_sha256": "93b4a92e3536c8fba0d18c356b18a8008102c3d363a922719a2dde68f553df70",
+    "trial_sha256": "5a49a9ff9da3a8585d1c1c562a47cc5194f782a40da865d480186051dd36bf72",
+    "corners": {
+      "nom_fast_1p32V_m40C": {
+        "total": 113,
+        "clocks": 112,
+        "other": [
+          "net17047"
+        ],
+        "first": "clknet_leaf_0_clk_regs"
+      },
+      "nom_slow_1p08V_125C": {
+        "total": 113,
+        "clocks": 112,
+        "other": [
+          "net17047"
+        ],
+        "first": "clknet_leaf_0_clk_regs"
+      },
+      "nom_typ_1p20V_25C": {
+        "total": 113,
+        "clocks": 112,
+        "other": [
+          "net17047"
+        ],
+        "first": "clknet_leaf_0_clk_regs"
+      }
+    }
+  },
+  "restarted_none": {
+    "stage": "before detailed routing",
+    "guide_odb_sha256": "04d6e6d8de53f523810f666bd1cf0bee79202cf8ff58e0943c29623597e7539a",
+    "netlist_sha256": "a7e9d4cfdcf94c7b16ec8fa1f9284a88a4fa913a87ea4a0d4ab576c0e3e87cca",
+    "checks_sha256": "6c90f81eadf0a9418aab6cba3893bedbad7457f159ce2ca1b4b9ddcc100e84d9",
+    "clock_fanout_failures": 112,
+    "clock_load_histogram": {
+      "10": 5,
+      "11": 7,
+      "12": 15,
+      "13": 15,
+      "14": 15,
+      "15": 30,
+      "16": 13,
+      "17": 11,
+      "18": 1
+    },
+    "example": {
+      "clknet_leaf_0_clk_regs": {
+        "signal_type": "CLOCK",
+        "special": false,
+        "ports": 0,
+        "inputs": {
+          "A": 1,
+          "CLK": 11
+        },
+        "driver": [
+          "clkbuf_leaf_0_clk_regs/X"
+        ]
+      }
+    },
+    "leaves": 114,
+    "register_loads": 1522
+  },
+  "reference_guard": {
+    "odb_sha256": "352047893ffed87b0dcd9bbe096db0387b48c941766aa3b8708e377af1022892",
+    "tcl_sha256": "8771f24d50f3b0e3eff3ef0aac59de4240fc2a0108a73e595d9387ddc8eadf16",
+    "replay": [
+      "name=clknet_leaf_0_clk_regs type=CLOCK ports=0 special=0 routed=1",
+      "guard: expected a routed internal signal on clknet_leaf_0_clk_regs"
+    ]
+  },
+  "post_cts_comparison": {
+    "default": {
+      "clock_nets": 576,
+      "clock_violations": {
+        "fanout": 112
+      },
+      "fanout_violations": 112,
+      "clock_examples": [
+        [
+          "fanout",
+          "clknet_leaf_22_clk_regs",
+          18.0
+        ],
+        [
+          "fanout",
+          "clknet_leaf_17_clk_regs",
+          17.0
+        ],
+        [
+          "fanout",
+          "clknet_leaf_18_clk_regs",
+          17.0
+        ],
+        [
+          "fanout",
+          "clknet_leaf_19_clk_regs",
+          17.0
+        ]
+      ],
+      "register_leaves": 114,
+      "register_leaf_loads": {
+        "7": 1,
+        "8": 1,
+        "10": 5,
+        "11": 7,
+        "12": 15,
+        "13": 15,
+        "14": 15,
+        "15": 30,
+        "16": 13,
+        "17": 11,
+        "18": 1
+      },
+      "leaf_0": [
+        "_51895_/CLK",
+        "_51950_/CLK",
+        "_51951_/CLK",
+        "_51952_/CLK",
+        "_51953_/CLK",
+        "_51958_/CLK",
+        "_51959_/CLK",
+        "_51960_/CLK",
+        "_51961_/CLK",
+        "_51963_/CLK",
+        "_52517_/CLK",
+        "clkbuf_leaf_0_clk_regs/X",
+        "clkload28/A"
+      ],
+      "checks_sha256": "f84adde5d0e092d06439f24ab9bc16770f57a7a459aff8ca65b264283de5f2b9",
+      "cts_nl_sha256": "cc35ec794446ac414a7edfdd9980b85d9a32a0768d865b85d41267734f0ac321",
+      "CTS_APPLY_NDR": "none",
+      "CTS_SINK_CLUSTERING_SIZE": null,
+      "sta_state_sha256": "b7f64135af7052b0ecc5c0c179223de7ce0c8362f5961fab559ef52cad0eff98",
+      "electrical": {
+        "slew": 0,
+        "cap": 0,
+        "fanout": 112
+      },
+      "clock_inputs_traced": {
+        "register": 2803,
+        "gate": 40,
+        "memory": 2
+      }
+    },
+    "explicit_7": {
+      "clock_nets": 774,
+      "clock_violations": {},
+      "fanout_violations": 0,
+      "clock_examples": [],
+      "register_leaves": 265,
+      "register_leaf_loads": {
+        "3": 25,
+        "4": 23,
+        "5": 23,
+        "6": 22,
+        "7": 172
+      },
+      "leaf_0": [
+        "_51950_/CLK",
+        "_51952_/CLK",
+        "_51953_/CLK",
+        "_51958_/CLK",
+        "_51959_/CLK",
+        "_51960_/CLK",
+        "_51963_/CLK",
+        "clkbuf_leaf_0_clk_regs/X"
+      ],
+      "checks_sha256": "637494e302523ba5b1136931720576612c6f8f714c00650f79a7495e32bc4ef8",
+      "cts_nl_sha256": "1821299e9d1df50b9264bdc72c69866d26cd438259c48924f4196f079344dc9f",
+      "CTS_APPLY_NDR": "none",
+      "CTS_SINK_CLUSTERING_SIZE": 7,
+      "sta_state_sha256": "23be0b85826251dfd3129ba630ffdb45e0f7948ddf976a318898d7fab709a633",
+      "electrical": {
+        "slew": 0,
+        "cap": 0,
+        "fanout": 0
+      },
+      "clock_inputs_traced": {
+        "register": 2803,
+        "gate": 40,
+        "memory": 2
+      }
+    }
+  }
+}

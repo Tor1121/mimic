@@ -605,3 +605,77 @@ with the fix separately from this diagnostic. Use the pinned layer
 for every new copy. Keep the running pilot's original identity for
 evidence checks. The hold flow replaces the repair step. The 51% and
 52% releases still depend on a complete, checked pilot.
+
+### Dec 23 · correction and clock nets in the repair list
+
+Reverted the extra recorder and its staging layer in `3be07f7`.
+This supersedes the instructions above to carry `92d4f51b` forward.
+No full layout ran with that change. Kept the independent dev4 reader.
+A fresh 50% preparation reproduced the active pilot's tree `aac85515`,
+source hashes and settings. All 24 checkout layout tests, 43 staged
+layout tests and four clock and timing reader tests passed. The
+existing checks and the active pilot are unchanged.
+
+**Yes, the electrical repair list includes clock nets.** I checked
+the saved dev4 50% full provisional route (half, 50 iterations).
+The temporary routed database is gone. The outer log retains the
+output of `electrical.explain` at each extracted corner. I matched
+each reported fanout driver to its net in the step 45 netlist, used
+the saved step 47 guide database for signal types and checked the
+counts against `trial-metrics.json`. All three corners agree.
+
+* Of 113 fanout failures per corner, 112 are CLOCK nets. Only
+  `net17047` is a data signal. The clock loads range from 10 to 18.
+  All three standard cell libraries specify `default_max_fanout : 8`.
+  The reported limit is 8 even though the design constraint is 10.
+* `electrical.explain` maps a failed output pin to a net without
+  checking the signal type. It sorts by priority and then name.
+  Fanout comes first, placing `clknet_leaf_0_clk_regs` first.
+  `repair.plan` appends delay nets and calculates sizes afterward.
+  The earlier reader error interrupted sizing before `repairs.json`
+  could be written. The clock selection precedes sizing and hold.
+* The restarted 50% pilot (none, 50 iterations) has the same 112
+  clock violations after CTS and again immediately before detailed
+  routing. All 114 register leaf connections are identical before
+  and after the gate fix. At leaf 0, `clkbuf_leaf_0_clk_regs/X` drives
+  11 register CLK inputs and `clkload28/A` from step 37 onward. Even
+  without the dummy load, 11 exceeds 8. The CTS log reports a
+  clustering size of 8, yet only 114 leaves for 1,523 original sinks.
+  The overload already exists before the first routing round.
+* Replayed the unchanged `split_signal` procedure on the separate
+  saved routed reference ODB. The same named net had a wire, no
+  boundary pins, no special wiring and type CLOCK. The only failed
+  condition was the signal type. The exact error was
+  `expected a routed internal signal on clknet_leaf_0_clk_regs`.
+  No clocks were excluded or treated as data signals.
+
+The current pilot entered step 48 at 16:38 UTC. Leave its route
+running and preserve the resulting evidence. Its own extracted
+repair list and stop status remain pending.
+
+#### Isolated CTS replay, 16:43:01–16:46:34 UTC
+
+Verified the step 36 checkpoint hashes. Replayed just CTS, the
+unchanged gate check and the first post-CTS STA step in a fresh
+directory. The sole resolved setting change after normalizing the
+working directory was `CTS_SINK_CLUSTERING_SIZE` from automatic to 7.
+Both used `CTS_APPLY_NDR=none`, `GRT_OVERFLOW_ITERS=50`. Exit 0.
+[Measurements and input hashes](../experiments/two_crc/evidence/dev4/clock-fanout.json).
+
+| dev4 post-CTS, 50% | Register leaves | Loads per leaf | Clock fanout failures |
+| --- | ---: | ---: | ---: |
+| Automatic | 114 | 7–18 | 112 |
+| Explicit 7 | 265 | 3–7 | 0 |
+
+The replay reported zero fanout, capacitance and slew violations.
+The existing gate check repaired the same missing gate input. My
+first connectivity diagnostic compared net names across an inverter
+renamed by CTS and stopped at `_54218_/CLK`. Tracing through buffers
+and inverters with polarity preserved verified both trees against the
+original placement for all 2,803 register, 40 gate and two memory
+clock inputs. All 40 gated outputs still drive their original nets.
+
+The explicit size is a candidate for a retry if the pilot stops.
+The test ended before routing. It establishes neither extracted
+timing nor final electrical closure. No production setting changed
+and no new long layout started.
