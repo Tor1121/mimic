@@ -7055,3 +7055,20 @@ machine interruption.
 All 669 layout tests, 99 verification tests, 73 decision tests
 and actionlint passed. No existing test, chip input or layout
 control changed in this investigation.
+
+#### 07:31 UTC · Check the newer programs for the observed IRQ WAIT case
+
+Repeated the original [instruction census](../experiments/design3/merge/irqwait/SURVEY.md)
+without altering its scanner or old receipt. Added three local
+files since the original snapshot. The two new pulse files
+both contain IRQ WAIT and a side-set declaration. They are in
+different programs within each file. Addresses 14 and 24 issue
+`c320` and `c025` with no side field. Still only two active
+IRQ WAIT side writes among 6,804 local words outside the demo.
+The 26 official example and five SDK files, the board and
+Python images, and the inventory of 18 captured uploads remain
+unchanged. Read the seven additional fourth-round sources
+directly from `d369219d`. Both assemblers agreed on 409 words in
+21 programs. None was IRQ WAIT. A second census matched both
+new receipts. Local program checks do not establish the absence
+of dynamically constructed instructions.

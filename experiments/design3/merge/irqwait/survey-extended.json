@@ -1,0 +1,258 @@
+{
+  "examples": {
+    "files": 26,
+    "double_checked_files": 26,
+    "programs": 36,
+    "instructions": 280,
+    "side_programs": 16,
+    "wait_programs": 1,
+    "active_programs": 0,
+    "in_pio_subtree": 24,
+    "active_waits": 0,
+    "wait_count": 1,
+    "waits": [
+      {
+        "path": "pio/i2c/i2c.pio",
+        "program": "i2c",
+        "pc": 1,
+        "word": "c030",
+        "bits": 1,
+        "optional": true,
+        "dirs": true,
+        "side": null
+      }
+    ]
+  },
+  "sdk": {
+    "files": 5,
+    "double_checked_files": 4,
+    "programs": 16,
+    "instructions": 62,
+    "side_programs": 5,
+    "wait_programs": 0,
+    "active_programs": 0,
+    "marked_wait_gpio": 2,
+    "wait_count": 0,
+    "waits": []
+  },
+  "repo": {
+    "files": 133,
+    "double_checked_files": 133,
+    "programs": 362,
+    "instructions": 6804,
+    "side_programs": 152,
+    "wait_programs": 10,
+    "active_programs": 1,
+    "active_waits": 2,
+    "v1_retry_files": 6,
+    "wait_count": 12,
+    "waits": [
+      {
+        "path": "experiments/design3/boot/startup.pio",
+        "program": "control_check",
+        "pc": 29,
+        "word": "c026",
+        "bits": 2,
+        "optional": true,
+        "dirs": false,
+        "side": null
+      },
+      {
+        "path": "experiments/design3/boot/startup.pio",
+        "program": "host_codes",
+        "pc": 1,
+        "word": "c024",
+        "bits": 3,
+        "optional": true,
+        "dirs": false,
+        "side": null
+      },
+      {
+        "path": "experiments/design3/overlap/usb48.pio",
+        "program": "in_match",
+        "pc": 28,
+        "word": "c020",
+        "bits": 0,
+        "optional": false,
+        "dirs": false,
+        "side": null
+      },
+      {
+        "path": "experiments/design3/pulse/rx/receive.pio",
+        "program": "pulse_frame",
+        "pc": 24,
+        "word": "c025",
+        "bits": 0,
+        "optional": false,
+        "dirs": false,
+        "side": null
+      },
+      {
+        "path": "experiments/design3/pulse/tx/send.pio",
+        "program": "contribute",
+        "pc": 14,
+        "word": "c320",
+        "bits": 0,
+        "optional": false,
+        "dirs": false,
+        "side": null
+      },
+      {
+        "path": "sw/examples/can_errors.pio",
+        "program": "can_checked_tx",
+        "pc": 19,
+        "word": "c022",
+        "bits": 0,
+        "optional": false,
+        "dirs": false,
+        "side": null
+      },
+      {
+        "path": "sw/examples/can_errors.pio",
+        "program": "can_recover",
+        "pc": 6,
+        "word": "c023",
+        "bits": 0,
+        "optional": false,
+        "dirs": false,
+        "side": null
+      },
+      {
+        "path": "sw/examples/can_errors.pio",
+        "program": "can_runs",
+        "pc": 28,
+        "word": "c021",
+        "bits": 0,
+        "optional": false,
+        "dirs": false,
+        "side": null
+      },
+      {
+        "path": "verif/heldout/runs3/cec/cec.pio",
+        "program": "cec_tx",
+        "pc": 30,
+        "word": "c020",
+        "bits": 0,
+        "optional": false,
+        "dirs": false,
+        "side": null
+      },
+      {
+        "path": "verif/heldout/runs3/cec/cec.pio",
+        "program": "cec_tx",
+        "pc": 31,
+        "word": "c021",
+        "bits": 0,
+        "optional": false,
+        "dirs": false,
+        "side": null
+      },
+      {
+        "path": "verif/heldout/runs3/sae_j1850_vpw/sae_j1850_vpw.pio",
+        "program": "vpw_tx",
+        "pc": 29,
+        "word": "c020",
+        "bits": 1,
+        "optional": false,
+        "dirs": false,
+        "side": 0
+      },
+      {
+        "path": "verif/heldout/runs3/sae_j1850_vpw/sae_j1850_vpw.pio",
+        "program": "vpw_tx",
+        "pc": 31,
+        "word": "c021",
+        "bits": 1,
+        "optional": false,
+        "dirs": false,
+        "side": 0
+      }
+    ]
+  },
+  "board": {
+    "files": 5,
+    "programs": 48,
+    "instructions": 591,
+    "side_programs": 12,
+    "wait_programs": 3,
+    "active_programs": 0,
+    "active_waits": 0,
+    "nonliteral": 1,
+    "wait_count": 3,
+    "waits": [
+      {
+        "path": "sw/board/store_demo.py",
+        "program": "ask",
+        "pc": 5,
+        "word": "c020",
+        "bits": 0,
+        "optional": false,
+        "dirs": false,
+        "side": null
+      },
+      {
+        "path": "sw/board/store_demo.py",
+        "program": "second_page",
+        "pc": 1,
+        "word": "c021",
+        "bits": 0,
+        "optional": false,
+        "dirs": false,
+        "side": null
+      },
+      {
+        "path": "sw/board/window_demo.py",
+        "program": "write_and_ask",
+        "pc": 8,
+        "word": "c020",
+        "bits": 0,
+        "optional": false,
+        "dirs": false,
+        "side": null
+      }
+    ]
+  },
+  "strings": {
+    "files": 56,
+    "unassembled_fragments": 24,
+    "programs": 147,
+    "instructions": 826,
+    "side_programs": 13,
+    "wait_programs": 3,
+    "active_programs": 0,
+    "active_waits": 0,
+    "wait_count": 3,
+    "waits": [
+      {
+        "path": "sw/tests/test_store_demo.py",
+        "program": "ask",
+        "pc": 5,
+        "word": "c020",
+        "bits": 0,
+        "optional": false,
+        "dirs": false,
+        "side": null
+      },
+      {
+        "path": "sw/tests/test_store_demo.py",
+        "program": "second_page",
+        "pc": 1,
+        "word": "c021",
+        "bits": 0,
+        "optional": false,
+        "dirs": false,
+        "side": null
+      },
+      {
+        "path": "sw/tests/test_window_demo.py",
+        "program": "write_and_ask",
+        "pc": 8,
+        "word": "c020",
+        "bits": 0,
+        "optional": false,
+        "dirs": false,
+        "side": null
+      }
+    ]
+  }
+}

@@ -51,8 +51,23 @@ specific IRQ WAIT writes a side field, even when its value is zero.
 | Full official example archive | 26 | 36 | 280 | 1 | 0 |
 | SDK archive, including tests | 5 | 16 | 62 | 0 | 0 |
 | Repository .pio files before this demo | 130 | 354 | 6,625 | 10 | 2 |
+| Repository .pio files with the pulse and pacing programs, excluding the demo | 133 | 362 | 6,804 | 12 | 2 |
+| Additional fourth-round files on main at `d369219d`, both groups | 7 | 21 | 409 | 0 | 0 |
 | Literal board Program images | 5 | 48 | 591 | 3 | 0 |
 | Python strings that assemble directly | 56 | 147 | 826 | 3 | 0 |
+
+The [extended census](survey-extended.json) adds two IRQ WAITs.
+The [transmitter](../../pulse/tx/send.pio) at PC 14 issues
+`c320` in `contribute`. The [receiver](../../pulse/rx/receive.pio)
+at PC 24 issues `c025` in `pulse_frame`. Neither program has
+side-set bits. Each file also contains a different program with
+side-set. A search for both mnemonics in one file would flag
+both by mistake. The [pacing program](../../boot/pins/pace.pio)
+adds no IRQ WAIT. All 18 stored uploads still agree byte for byte
+with the earlier inventory. The seven files from the later
+main revision are separate from the 133 local files. Both
+assemblers agreed on every word in all three new local files
+and all seven additional files.
 
 [The scanner](survey.py) uses the SDK assembler and decodes
 `word & 0xe0e0 == 0xc020`. This includes labels, relative flags,
@@ -182,7 +197,9 @@ program documentation.
 ```sh
 set -e
 python3 -BS survey.py "$examples" "$sdk" --review > /tmp/d3y-survey.json 2> /tmp/d3y-review.txt
-cmp /tmp/d3y-survey.json survey.json
+cmp /tmp/d3y-survey.json survey-extended.json
+# With the additional main revision available in the local Git history
+python3 -BS fourth.py
 python3 -BS uploads.py > /tmp/d3y-uploads.json
 cmp /tmp/d3y-uploads.json uploads.json
 # Use Icarus Verilog and the main tree prepared for the six-word demo.
