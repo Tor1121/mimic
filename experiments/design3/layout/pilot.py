@@ -8,6 +8,7 @@ import re
 
 import assess
 import certify
+import ports
 import prechecks
 from restore import CURRENT, digest, load, require, toolchain
 
@@ -53,13 +54,20 @@ def pilot(verified, physical, precheck):
     flow, power = record["timing"], record["power"]
     require("overlap_review" in power and power["resumed"] is False and
             power["initial_grid"]==power["lvs_errors"]==0, "Missing pilot power evidence")
-    for key in ("drc", "antenna", "antenna_pins", "open", "disconnected", "design__lvs_error__count"):
+    for key in ("drc", "antenna", "antenna_pins", "open", "design__lvs_error__count"):
         require(flow[key]==0, "Pilot violation "+key)
     for rail in ("VGND", "VPWR"):
         drop = flow[rail+"_mV"]
         require(flow[rail+"_connected"] and math.isfinite(drop) and drop>=0, "Incomplete IR on "+rail)
     folder = review(physical, "physical", record)
     pre = review(precheck, "precheck", record)
+    # An unused input is separate from a critical open. The package
+    # inspection checks the location on this exact physical layout.
+    unused = []
+    if flow["disconnected"] or (folder/"ports.json").exists():
+        port_check = ports.inspect(folder/"checked.def.gz", flow)
+        require(port_check==load(folder/"ports.json"), "Different package pins")
+        unused = port_check["unused"]
     row = dict(flow, toolchain=record["toolchain"], power=power, reported_checks=checks)
     detail = certify.verify_physical(folder, row)
     row["checks"] = detail
@@ -75,7 +83,7 @@ def pilot(verified, physical, precheck):
                 feedback=power["feedback_sha256"], overlaps=detail["overlap_entries"],
                 checked_stripes=detail["supply_stripes"], grid=power["grid"], ir=power["ir_sha256"],
                 lvs=power["lvs_sha256"], antenna_nets=flow["antenna"], antenna_pins=flow["antenna_pins"],
-                rules=detail["magic_inside"], outside=detail["magic_outside"], precheck=names)
+                unused=unused, rules=detail["magic_inside"], outside=detail["magic_outside"], precheck=names)
 
 
 if __name__ == "__main__":

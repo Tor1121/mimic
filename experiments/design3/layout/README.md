@@ -43,6 +43,14 @@ rule counts and precheck XML. It checks the SRAM map, matches the
 two grid inputs, and identifies each precheck file by name and
 hash, including the routed netlist renamed for precheck.
 
+The chip has one unused input, `ena`. The original scorecard
+requires exactly one disconnected pin and zero critical opens.
+[The physical check](ports.py) reads all 45 terminals from the
+matching final DEF, verifies their directions and checks that
+the other 42 signals reach cells. The two supply nets have
+separate grid checks. The pilot reader reopens the compressed
+DEF to check the reported unused input by name.
+
 ```sh
 python3 -B pilot.py "$work/evidence/verified.json" \
     "$review/result-d3-e1-49-physical" "$review/result-d3-e1-49-precheck"
@@ -52,6 +60,30 @@ python3 -B -m pytest -q check_pilot.py
 The [test archives](check_pilot.py) use a small synthetic physical
 review with [real extraction entries](feedback_cases). They exercise
 the reader only and contribute no placement or timing numbers.
+
+### What did one hardware change cost?
+
+[The paired reader](change.py) accepts B2 followed by C2 for the
+fair page arbiter, or C2 followed by E1 for the measured PIO changes.
+Use the paths to two independently restored `trial` directories.
+
+```sh
+python3 -B change.py "$b2/trial" "$c2/trial"
+python3 -B change.py "$c2/trial" "$e1/trial"
+python3 -B -m pytest -q check_change.py check_ports.py
+```
+
+Each pair needs the same requested and actual starting density.
+The reader checks the ordinary dev4 builds with their original
+route repairs, before any extra hold pass. It reopens the six final
+views, feedback, power reports and corner measurements, compares
+the entire resolved configuration and checks every Verilog input
+against its staged index. Only the expected source files may differ.
+It reports the second result minus the first for all three corners,
+rail drops, cell counts, area and wire. Replacing a small block
+can also move unrelated cells. These are whole-chip comparisons.
+The [isolated store map](../fair#area-and-timing-before-layout)
+specifically times paths into the grant registers.
 
 ### Which paths would get more hold margin?
 

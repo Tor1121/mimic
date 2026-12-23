@@ -5455,3 +5455,102 @@ after adding the selectable first quiet interval to its reader.
 All three passed. Cleared the simulator search path and reopened
 all three independent-clock captures from their saved bytes.
 All three reports matched the first pass exactly.
+
+#### 02:18 UTC · Ranked while the sole pilot builds
+
+1. As soon as the pilot returns, verify that placement against
+   its own feedback and final metal. Keep physical review and
+   precheck ahead of all other placements. With a passing pilot,
+   prioritize three starts of the frozen E1 circuit, then C2.
+   One placement and two independent review jobs settle the
+   first decision. A layout result also needs every routed test.
+2. **Add a propagation time to the two oscillators.** A judge can
+   ask whether a report still gets through if a bit reaches the
+   receiver one sample later. Run both independent clocks from
+   reset again, shifting only the peer's traffic 5 ns each way.
+   Recompute receiver samples, replies and ACK loss independently.
+   Keep the two zero-delay drifting captures as controls. Require
+   byte-identical samples from the new driver at zero delay before
+   relying on it. This costs three or four simulations plus the
+   reader, with no circuit or test changes. Do not infer analogue
+   behaviour or a maximum supported length.
+3. Investigate the time cost of the two routed simulations on
+   an unchanged simulator. Use the earlier rc1 logs, separately,
+   to decide which checks to start first. Do not spend a dev4
+   placement on this question or replace a required test.
+
+#### 02:25 UTC · The control for the store measurement
+
+1. Keep the native E1 pilot and its two review jobs first. Next
+   are the remaining E1 and fallback C2 placements. A previous
+   batch of 36 rc1 post jobs was cancelled in the queue. The
+   displayed 171 minutes for every job cannot estimate simulator
+   run time. A local rc1 stock process used 166 CPU minutes up
+   to about 85,000 interconnect entries. The separate indexed
+   experiment had passed loading and was still simulating after
+   100 CPU minutes. Give the two stock corners an early start
+   on a qualifying layout. Neither local run has a final verdict.
+2. For a **whole-chip price for fair pages**, compare B2 with
+   a completed C2 dev4 start. It takes one extra placement after
+   the lead and fallback starts. Git trees `f4e57fc7` and
+   `4554bf95` differ in hardware only in `mimic_store.v` and the
+   policy bit definition in `mimic_regs.vh`. Their only other
+   differences are the corresponding software constants and
+   model. This keeps the output and input controls in both
+   circuits, unlike the original 46% two-feature comparison
+   which stopped before repair. Require matching initial density,
+   kit, source settings and all three corners. Do not claim that
+   the difference between full builds isolates the delay of one
+   gate. No extra placement has started.
+3. The delay reader and 82 clock tests passed. It recovered the
+   same three published zero-delay receipts. The first new
+   zero-delay simulation matched every byte and event on the
+   faster grid. The second is still running. A source lookup
+   initially took the revision file `ref` for a directory, then
+   read the source from `ref-files`. The older proof page is on
+   the verification branch. Searching for a local copy and an
+   absent timing filename returned no results. A file search
+   stopped on a closed output pipe, so checked the saved logs
+   directly.
+
+#### 02:26 UTC · Cable control
+
+The second zero-delay control also passed. The new event queue
+reproduced both pin streams and all SPI events exactly, covering
+2,181,199 and 2,181,157 host clocks for the two trials. Compared
+every other run field after excluding only the changed executable,
+driver revision and explicit zero delay. Started the two 5 ns
+trials from their original reset inputs, clock settings and data.
+The pilot was still building at 02:25.
+
+#### 02:32 UTC · Check the name of the unused input
+
+* Found a mistake in the new pilot reader before the pilot
+  finished. I had required both disconnect counters to be zero.
+  The original [scorecard](../experiments/design2/scorecard.py)
+  requires exactly one disconnected pin and zero critical opens.
+  All nine completed ordinary rc1 experiment records have that
+  count. The original top intentionally leaves `ena` unused.
+  The preliminary geometry fixture had no signal terminals.
+* [The package reader](../experiments/design3/layout/ports.py)
+  matched the 45 terminals of the archived C2 DEF. Only `ena`
+  lacked a cell. All 42 other signals reached cells, alongside the
+  two supplies. The full local rc1 pin report independently named
+  `ena`. Every dev4 physical job now checks this on the exact
+  compressed DEF and the pilot reader checks it again. A swapped
+  unused reset still has the right count and failed the new check.
+  All 37 pilot, port and geometry cases passed. No test was changed.
+  This caught a review error. There has been no such failure in
+  the running dev4 layout.
+* The separate [paired measurement reader](../experiments/design3/layout/change.py)
+  matched the twelve Verilog and header inputs of the original C2
+  archive, then refused that rc1 route for a dev4 comparison. Its
+  19 tests passed, including a shared GDS, wrong settings, source,
+  density, SRAM size and release. Actual dev4 measurements await
+  the routes. While locating the files I first searched two
+  incorrect scorecard names and a recursive scan reached an
+  inaccessible tool scratch directory. Read the original
+  scorecard and explicit report paths directly.
+* The first 58 complete E1 fault trials each produced a mismatch.
+  This is a separate experiment on temporary copies. No new
+  layout or circuit revision.

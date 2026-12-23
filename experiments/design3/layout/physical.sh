@@ -30,6 +30,7 @@ python3 -B verif/layout/macro_supply.py overlaps "$run"/final/def/*.def "${entri
 cmp "$work/evidence/overlaps.log" "$out/overlaps.log"
 cp "${entries[0]}" "$out/feedback.txt"
 gzip -nc "$run"/final/def/*.def >"$out/checked.def.gz"
+python3 -B "$here/ports.py" "$work/evidence/verified.json" "$out/checked.def.gz" | tee "$out/ports.json"
 mode=$(python3 -B "$here/rules.py" prepare "$work" "$out")
 case "$mode" in
     repeat)
