@@ -6808,3 +6808,82 @@ through the input to timing repair.
   of E1 at 49% with ordinary clock spacing reproduced both
   manifests, the planner, all source hashes and the resolved
   choice of the dev4 PDK. No additional layout was started.
+
+#### 06:42 UTC · The last of the short global routing trials
+
+* The 10-iteration profile finished at 06:40:35. The router took
+  1,952 s and the full step took 1,957.032 s wall and 1,601.519 s
+  CPU. There were 25 sequences of nine iterations and one of ten.
+  [The log](../experiments/design3/layout/routing/e1-49-iters10.log.gz)
+  shows 31,007 Metal3 overflow out of 31,384 total. This was the
+  lowest excess on Metal3 of the three trials. Ordinary spacing
+  finished 25 min 54 s sooner for 334 additional units of excess.
+  The estimates are from four shared CPUs.
+* Both caps softened costs for 56 nets, 55 of them in common.
+  The outliers are SM1 FIFO clock nets for words one and two.
+  All 91 nondefault assignments remained on each DEF. The two
+  DEFs matched byte for byte and the databases differed. Checked
+  [the three maps](../experiments/design3/layout/routing#where-is-congestion-concentrated)
+  offline in a browser. All 70,266 cells matched. At ten
+  iterations no cell exceeded capacity by more than seven.
+  At five, 1,485 cells needed eight or more extra tracks. The
+  count for ordinary spacing was 63.
+* The restored guide step's incoming state matched the last
+  original output exactly. Added an archived control to the six
+  lookup tests. Repeated all 34 spacing, lookup and continuity
+  controls with the third run present. All passed. Compressed and
+  checked 14 inactive files from the five-iteration trial.
+
+#### 06:49 UTC · Interrupted local jobs and a hosted timeout
+
+* The machine disconnected around 06:43 UTC and returned on a
+  fresh boot at 06:48:55. The ordinary-spacing detailed route
+  had reached 30% of iteration zero in the temporary guide test.
+  The local default had entered iteration three of its fifth
+  sequence, 199 starts in all. Neither yielded an output. Moved
+  the two interrupted steps to a separate directory. Preserved
+  both logs, all completed states and the guide inputs. The C2
+  RTL replay had passed the first of the two workloads. Only
+  three of the eight ten-iteration scratch files had finished
+  compression and verification.
+* At 06:49:21 the [hosted default at 49%](https://github.com/Tor1121/mimic/actions/runs/51189364602/job/158104145659)
+  stopped with `The action 'Build the frozen E1 circuit at 48 MHz with LibreLane 3.1.0.dev4' has timed out after 337 minutes.`
+  Collection then printed `ValueError: Missing or duplicate project-repairrouting`
+  and `Process completed with exit code 1.`
+  [Exact lines](../experiments/design3/layout/routing/e1-49-hosted-default-errors.log).
+  Reported both failures before proceeding. The log endpoint
+  initially returned `BlobNotFound` during upload. Obtained
+  the full log after the job finished.
+* Read [both archives](../experiments/design3/layout/routing/e1-49-hosted-default.json)
+  twice with the SHA-256, run, revision and flow log checks.
+  The first global route took 10,607 s, 10,611.66 s for the
+  full step. It reported 32,109 Metal3 overflow of 32,453
+  total. The 21 sequences contain 1,000 iteration starts and
+  57 nets had costs reduced. The second call stopped at 728
+  starts with 46 nets relaxed. Step 45 was still in progress.
+  No final congestion table there, no detailed route, no
+  extracted clock data and no verdict on the remaining checks.
+* Restored the dev4 tools from the two original archives after
+  checking both sizes and digests. The first source digest
+  command ran from the wrong directory and reported
+  `no file was verified`. All inputs passed from the chip root.
+  All 2,554 saved tool files matched. The directory comparison
+  stopped on 11 extra entries under KLayout, six Python cache
+  files in five directories. Moved those caches aside to
+  repeat the full comparison. No binary or library was edited.
+
+#### 06:51 UTC · Keep the two comparisons at 49%
+
+* All 2,554 tool files and the directory listings matched on
+  the second read. At 06:50:56 restarted both interrupted
+  steps on the same inputs. Compared the serialized incoming
+  states for both and checked the new guide database byte for
+  byte against the one saved before the disconnect.
+* Launch only the 49% hosted ordinary-spacing pilot. The
+  default job provides a first global route for comparison.
+  It cannot supply the extracted reference. Preserve the new
+  pilot's placement at the clock tree input for replay. The
+  default local run continues from the original common clock
+  tree with all 91 rules and a 50-iteration cap. The 113
+  routing, archive and connection tests passed. The workflow
+  passed actionlint. No other density is enabled.

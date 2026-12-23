@@ -11,6 +11,7 @@ is under test. These local measurements cannot qualify a placement.
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [none](e1-49-ndr-none.json) | 50 | 6 min 38 s | 402.432 s | 456.918 s | 31,341 | 32,291 |
 | [half](e1-49-iters5.json) | 5 | 11 min 6 s | 671.164 s | 537.040 s | 34,688 | 35,210 |
+| [half](e1-49-iters10.json) | 10 | 32 min 32 s | 1,957.032 s | 1,601.519 s | 31,007 | 31,384 |
 
 The [router log](e1-49-ndr-none.log.gz) shows one sequence with
 no spacing relaxations. It routed 43,889 nets over 5,231,692 µm.
@@ -21,7 +22,14 @@ the overflowing regions. Metal2 and Metal4 contributed 311
 and 639 respectively. The [5-iteration run](e1-49-iters5.log.gz)
 completed 24 sequences of four iterations and one of five.
 It used 435,895 µm less wire but had 3,347 more units of
-Metal3 overflow. The shorter caps and the default ran concurrently
+Metal3 overflow. The [10-iteration trial](e1-49-iters10.log.gz)
+ran 25 sequences of nine iterations and one of ten. It took
+25 min 54 s longer in the router than ordinary spacing, with 334
+less Metal3 overflow and 675,072 µm less estimated wire. It
+has the lowest Metal3 overflow of these three. Ordinary spacing
+has the smallest CPU cost and is first for the whole flow.
+
+The shorter caps and the default ran concurrently
 with each other and the remainder of the first flow on four
 CPUs. Use a whole hosted run for the six-hour decision.
 
@@ -146,9 +154,12 @@ DEF to find which rules were actually kept.
 | --- | ---: | ---: | ---: | ---: |
 | [none](e1-49-ndr-none-rules.json) | 50 | 0 | 0 | 0 |
 | [half](e1-49-iters5-rules.json) | 5 | 91 | 56 | 91 |
+| [half](e1-49-iters10-rules.json) | 10 | 91 | 56 | 91 |
 
-All 56 nets in the warning list still carried the same rule at
-the output of the first global route. The assignment by itself
+All 56 nets in each warning list still carried the same rule at
+the output of the first global route. The two lists share 55
+nets. The last difference is between the SM1 FIFO clocks for
+words 1 and 2. The assignment by itself
 cannot establish the spacing achieved during detailed routing.
 
 ## Where is congestion concentrated?
@@ -163,9 +174,11 @@ exploration aid. The acceptance tests still apply to the whole die.
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [none](e1-49-ndr-none-metal3.json.gz) | 50 | 10,300 | 63 | 18 | 17 | 31,340 |
 | [half](e1-49-iters5-metal3.json.gz) | 5 | 7,921 | 1,485 | 694 | 17 | 34,688 |
+| [half](e1-49-iters10-metal3.json.gz) | 10 | 12,009 | 0 | 0 | 7 | 31,007 |
 
-Ordinary spacing leaves more cells above capacity but far fewer
-with large deficits. The router's [official overflow](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/grt/src/fastroute/src/FastRoute.cpp#L2044-L2086)
+The ten-iteration run spreads the excess across the largest
+number of cells. Its peak is seven tracks. The router's
+[official overflow](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/grt/src/fastroute/src/FastRoute.cpp#L2044-L2086)
 adds positive excess on each directional edge. Its [database](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/grt/src/fastroute/src/FastRoute.cpp#L1203-L1273)
 stores a combined count per cell with blockages included. Summing
 the positive differences in the database can lose a unit of
@@ -189,4 +202,28 @@ file. The [reader](metal3_odb.py) does not write any design views.
 ```sh
 openroad -no_init -no_splash -exit -python metal3_odb.py
 gzip -dc e1-49-ndr-none-metal3.json.gz | cmp - "$ROUTE_TILES"
+```
+
+## Hosted default at the same 49% request
+
+The [job](https://github.com/Tor1121/mimic/actions/runs/51189364602/job/158104145659)
+ran for the full 337 minutes allowed for the build. The
+[default global router](e1-49-hosted-default-globalrouting.log.gz)
+took **2 h 56 min 47 s**. It reported 32,109 Metal3 overflow
+and 32,453 total. It started 1,000 iterations in 21 sequences
+and reduced the routing cost on 57 nets. The next invocation in
+[timing repair](e1-49-hosted-default-resizertimingpostgrt.log.gz)
+was on iteration 42 of sequence 15 when the build
+[timed out](e1-49-hosted-default-errors.log). There is no final
+overflow table for that call and no extracted timing for this job.
+The [receipt](../evidence/e1-49-default.json) retains the last
+intermediate metrics separately. A local route and a hosted
+route can have different CPU and wall times.
+
+To verify the [stopped route](e1-49-hosted-default.json), use the
+two unmodified ZIP files named in the manifest. Use the same
+working directory as for the map commands above.
+
+```sh
+python3 -B ../partial_grt.py e1-49-hosted-default-archives.json --cache "$zips" | cmp - e1-49-hosted-default.json
 ```

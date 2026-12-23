@@ -1,0 +1,108 @@
+{
+  "archives": [
+    {
+      "folder": "d3-e1-49-reports",
+      "name": "d3-e1-49-reports",
+      "run": 51189364602,
+      "head": "551cceb6165bbfe64653a4a71f10221ceec7983f",
+      "id": 17635502106,
+      "bytes": 664866,
+      "sha256": "68414d370be03e72ed2ff1ed7807fa52852621e777c2affa3760489d172f607b"
+    },
+    {
+      "folder": "d3-e1-49-diagnostics",
+      "name": "d3-e1-49-diagnostics",
+      "run": 51189364602,
+      "head": "551cceb6165bbfe64653a4a71f10221ceec7983f",
+      "id": 17635053233,
+      "bytes": 8901351,
+      "sha256": "eb211f60584087708b468a1a3b9cbda738ea6ebf455f32dc8ed3e695d81dd483"
+    }
+  ],
+  "scope": "Stopped route only",
+  "profile": "original",
+  "version": "3.1.0.dev4",
+  "pdk": "89d42ee6d2fd9b50b86a1aada6fee6673c3e6008",
+  "source": "7239f6f45000627f9e97f9d0e987a4254d120329",
+  "requested": 49,
+  "last_step": "45-openroad-resizertimingpostgrt",
+  "tool_exit": null,
+  "flow_sha256": "7afefea19d99256825cdacb8a02b32ae82fea3dc09f8e28f02b992e12e7821b3",
+  "steps": {
+    "globalrouting": {
+      "log_sha256": "246bbdc50518c1314b01bafcd7dff18055c59f42460fbc7a58fc66931c50e2de",
+      "step_seconds": 10611.66,
+      "calls": [
+        {
+          "complete": true,
+          "seconds": 10607.0,
+          "rounds": [
+            49,
+            49,
+            49,
+            49,
+            49,
+            49,
+            49,
+            49,
+            49,
+            49,
+            49,
+            49,
+            49,
+            49,
+            49,
+            49,
+            49,
+            49,
+            49,
+            49,
+            20
+          ],
+          "relaxed": 57,
+          "nets": 57,
+          "metal3": {
+            "resource": 242921,
+            "demand": 246463,
+            "usage_pct": 101.46,
+            "max_h": 8,
+            "max_v": 0,
+            "overflow": 32109
+          },
+          "total": 32453
+        }
+      ]
+    },
+    "resizertimingpostgrt": {
+      "log_sha256": "be940451194eeafec107fdf857b230e644a6ff2d66e8f30c81c0813ac29b7e3b",
+      "step_seconds": null,
+      "calls": [
+        {
+          "complete": false,
+          "seconds": null,
+          "rounds": [
+            49,
+            49,
+            49,
+            49,
+            49,
+            49,
+            49,
+            49,
+            49,
+            49,
+            49,
+            49,
+            49,
+            49,
+            42
+          ],
+          "relaxed": 46,
+          "nets": 46,
+          "metal3": null,
+          "total": null
+        }
+      ]
+    }
+  }
+}
