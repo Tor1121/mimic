@@ -12,7 +12,7 @@ import dev4
 import grt_profile
 import grt_read
 from restore import load,digest,require
-from routing import partition,router_place
+from routing import partition,router_place,strips
 
 
 def hint(work,trial,kind):
@@ -33,13 +33,21 @@ def hint(work,trial,kind):
                 and load(chip/"src/config_place-signal-m1.json")==
                 load(chip/"src/config_ndr-none.json")|grt_profile.FLOOR,"Unexpected layer configuration")
         log=solver/"openroad-globalplacement.log"
-    elif kind=="groups8":
+    elif kind in ("groups8","strips8"):
         solver=trial/"01-mimic-routerplacement"
         expected=cfg|dict(meta=dict(step="Mimic.RouterPlacement",librelane_version=dev4.VERSION))
-        cells,edges=partition.graph(Path(load(state)["def"]),Path(cfg["CELL_LEFS"][0]))
-        solution=trial/"input.hgr.part.8"
-        info,seeds=partition.start(cells,edges,solution.read_text(),rebalance=True)
-        require((trial/"seed.txt").read_text()==seeds and digest(solution)==saved["partition"]["answer"]
+        before=Path(load(state)["def"])
+        lef,=cfg["CELL_LEFS"]
+        if kind=="strips8":
+            info,seeds=strips.reconstruct(HERE,before,Path(lef))
+            require(info==load(HERE/"e1-49-strips.json")==load(trial/"seed.json")==saved["partition"],
+                    "Different strip assignment")
+        else:
+            cells,edges=partition.graph(before,Path(lef))
+            solution=trial/"input.hgr.part.8"
+            info,seeds=partition.start(cells,edges,solution.read_text(),rebalance=True)
+            require(digest(solution)==saved["partition"]["answer"],"Different partition")
+        require((trial/"seed.txt").read_text()==seeds
                 and digest(trial/"seed.txt")==saved["partition"]["seed"]
                 and all(saved["partition"][k]==v for k,v in info.items()),"Different initial positions")
         require(digest(HERE/"seed.tcl")==digest(trial/"measure/seed.tcl"),"Different placement hints")
@@ -60,7 +68,7 @@ def hint(work,trial,kind):
 
 
 def start(work,trial,pins):
-    if pins in ("signal-m1","groups8"):
+    if pins in ("signal-m1","groups8","strips8"):
         return hint(work,trial,pins)
     chip=work/"chip"
     runs=chip/"runs"
@@ -125,7 +133,7 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("work",type=Path)
     parser.add_argument("trial",type=Path)
-    parser.add_argument("pins",choices=("150","257","signal-m1","groups8"))
+    parser.add_argument("pins",choices=("150","257","signal-m1","groups8","strips8"))
     parser.add_argument("--after",action="store_true")
     a=parser.parse_args()
     if a.pins.isdecimal():

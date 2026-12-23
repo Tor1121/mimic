@@ -7,7 +7,7 @@ work=$(realpath "${1:?E1 workspace}")
 trial=$(realpath "${2:?completed solver trial directory}")
 pins=${3:?initial solver cutoff or placement name}
 case "$pins" in
-    150|257|groups8) config=src/config_ndr-none.json ;;
+    150|257|groups8|strips8) config=src/config_ndr-none.json ;;
     signal-m1) config=src/config_place-signal-m1.json ;;
     *) exit 2 ;;
 esac

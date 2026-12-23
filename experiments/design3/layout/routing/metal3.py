@@ -167,7 +167,7 @@ def placement_profiles(root=HERE):
     stages=load(root/"e1-49-cut-history.json")["positions"]
     require(stages["globalplacement"]==base["placement"],"Different placement baseline")
     series={}
-    for key in ("place-base","groups8","init257","signal-m1"):
+    for key in ("place-base","groups8","init257","signal-m1","strips8"):
         doc=load(root/f"e1-49-{key}.json")
         require(all(doc[k]==base[k] for k in ("src","pdk","grid","requested","previous","version"))
                 and doc["grid"]==frame["odb_sha256"],"Different starting design")
@@ -195,7 +195,8 @@ def placed_routes(root=HERE):
     """Keep different placements outside the table of shared-input clock trials."""
     reference=json.loads(gzip.decompress((root/"e1-49-ndr-none-metal3.json.gz").read_bytes()))
     rows=[]
-    for key,name in (("groups8","Connected groups"),("signal-m1","Metal1 available"),
+    for key,name in (("groups8","Connected groups"),("strips8","Strips by area"),
+                     ("signal-m1","Metal1 available"),
                      ("init257","257-pin cutoff")):
         tiles = root/f"e1-49-{key}-metal3.json.gz"
         if not tiles.exists():
@@ -224,6 +225,50 @@ def placed_routes(root=HERE):
     return rows
 
 
+def fixed_routes(root=HERE):
+    """Reroute the exact same positions, netlist and constraints with a lower signal layer."""
+    rows = []
+    for key,base,label in (("signal-floor","ndr-none","Original"),
+                           ("groups-floor","groups8","Connected groups"),
+                           ("strips-floor","strips8","Strips by area")):
+        tiles = root/f"e1-49-{key}-metal3.json.gz"
+        if not tiles.exists():
+            continue
+        baseline = base if base=="ndr-none" else base+"-route"
+        old = load(root/f"e1-49-{baseline}.json")
+        if base=="ndr-none":
+            old = old["trials"][base]
+        control = old.get("global_route",old)
+        doc = load(root/f"e1-49-{key}.json")
+        route = doc["global_route"]
+        require(doc["version"]=="3.1.0.dev4" and doc["requested"]==49 and
+                doc["overrides"]==grt_profile.FLOOR and control["profile"]=="ndr-none" and
+                route["config"]==control["config"]|grt_profile.FLOOR,"Unexpected layer change")
+        require(doc["input_sha256"]==old["input_sha256"] and route["nets"]==control["nets"] and
+                all(doc["output_sha256"][k]==old["output_sha256"][k] for k in ("nl","sdc")),
+                "Different placement or netlist")
+        log = gzip.decompress((root/f"e1-49-{key}.log.gz").read_bytes())
+        require(sha256(log).hexdigest()==route["evidence"]["openroad-globalrouting.log"] and
+                all(route[k]==v for k,v in grt_read.log_metrics(log.decode(),"signal-m1").items()),
+                "Wrong routing log")
+        reference = json.loads(gzip.decompress((root/f"e1-49-{base}-metal3.json.gz").read_bytes()))
+        data = json.loads(gzip.decompress(tiles.read_bytes()))
+        clocks = json.loads(gzip.decompress((root/f"e1-49-{key}-layers.json.gz").read_bytes()))
+        require(old["output_sha256"]["odb"]==reference["odb"] and
+                doc["output_sha256"]["odb"]==data["odb"]==clocks["odb"] and
+                data["capacity"]==reference["capacity"] and
+                clocks["layers"]==dict(CLOCK=[2,4],SIGNAL=[1,4]),"Wrong database or capacity")
+        affected = sum(item["first"]>0 for item in clocks["clocks"].values())
+        require(affected==clocks["guides"]["CLOCK"]["Metal1_nets"],"Inconsistent leaf coverage")
+        layers = route["layers"]
+        rows.append(dict(id=key, base=base, label=label, name=label+" · add Metal1 at route",
+                         seconds=route["router_seconds"], clock_nets=len(clocks["clocks"]),
+                         affected=affected, changed=True, m1=layers["Metal1"]["overflow"],
+                         m3=layers["Metal3"]["overflow"], total=layers["Total"]["overflow"],
+                         database=data["odb"], **read_map(data)))
+    return rows
+
+
 def render(rows):
     payload=json.dumps(rows,separators=(",",":"),allow_nan=False)
     later=json.dumps(resized(rows),separators=(",",":"),allow_nan=False)
@@ -234,9 +279,11 @@ def render(rows):
     profiles=json.dumps(data,separators=(",",":"),allow_nan=False)
     starts=json.dumps(placement_profiles(),separators=(",",":"),allow_nan=False)
     placed=json.dumps(placed_routes(),separators=(",",":"),allow_nan=False)
-    require("<" not in payload+profiles+later+starts+placed,"Unexpected input")
+    fixed=json.dumps(fixed_routes(),separators=(",",":"),allow_nan=False)
+    require("<" not in payload+profiles+later+starts+placed+fixed,"Unexpected input")
     return ((HERE/"metal3.html.in").read_text().replace("%%DATA%%",payload)
             .replace("%%PLACED%%",placed)
+            .replace("%%FIXED%%",fixed)
             .replace("%%STARTS%%",starts)
             .replace("%%CUTS%%",profiles).replace("%%RESIZED%%",later))
 

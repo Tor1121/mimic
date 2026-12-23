@@ -84,13 +84,18 @@ def validate(config, *, resolved=False, resume=False, classify=False):
     require(config["meta"]["flow"] == "Classic", "Different flow")
     steps=RESUME if resume else STEPS
     if config.get("PL_SKIP_INITIAL_PLACEMENT"):
-        from grt_profile import GROUPS, SEED
+        from grt_profile import GROUPS, SEED, identify as router
         require(classify and all(config.get(k)==v and type(config[k]) is type(v) for k,v in GROUPS.items())
                 and config["PL_TIMING_DRIVEN"] is True and config["DRT_OPT_ITERS"]==60,
                 "Unexpected placement group control")
+        profile=router(config,resolved=resolved)
+        require(profile in ("groups8","groups8-m1"),"Different group profile")
         if resolved:
-            require(config["PL_ROUTABILITY_DRIVEN"] is True and config["RT_MIN_LAYER"]=="Metal2"
-                    and config["RT_MAX_LAYER"]=="Metal4","Unexpected group placement settings")
+            wanted=("Metal1","Metal2") if profile=="groups8-m1" else ("Metal2",None)
+            require(config["PL_ROUTABILITY_DRIVEN"] is True and
+                    (config["RT_MIN_LAYER"],config["RT_CLOCK_MIN_LAYER"])==wanted and
+                    config["RT_MAX_LAYER"]=="Metal4" and config["RT_CLOCK_MAX_LAYER"] is None,
+                    "Unexpected group placement settings")
         steps=steps|SEED
     require(config["meta"]["substituting_steps"]==steps,"Unexpected step substitution")
     for key in ("EXTEND_STRIPES_SRAM_ARRAY_EVERY_OTHER", "RUN_IRDROP_REPORT", "RUN_LVS",

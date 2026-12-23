@@ -151,7 +151,7 @@ def repair_calls(path, profile):
 
 def read_step(folder, profile, *, archived=False):
     cfg = load(folder/"config.json")
-    if profile in ("signal-m1","signal-m1-logs"):
+    if profile in ("signal-m1","signal-m1-logs","groups8-m1"):
         require(all(cfg[k]==v for k,v in grt_profile.FLOOR.items())
                 and cfg["RT_MAX_LAYER"]=="Metal4" and cfg["RT_CLOCK_MAX_LAYER"] is None,
                 "Incorrect signal or clock range")

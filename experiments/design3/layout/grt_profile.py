@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Router settings for the frozen dev4 circuit. Compare clocks on Metal2–4 only."""
+"""Router settings for the frozen dev4 circuit. Compare clock spacing on Metal2–4 only."""
 from argparse import ArgumentParser
 import json
 from pathlib import Path
@@ -17,6 +17,7 @@ OPTIONS = {
     "signal-m1": {"CTS_APPLY_NDR":"none",**FLOOR},
     "signal-m1-logs": {"CTS_APPLY_NDR":"none",**FLOOR,"DRT_SAVE_DRC_REPORT_ITERS":5},
     "groups8": GROUPS,
+    "groups8-m1": {**GROUPS,**FLOOR},
 }
 
 
@@ -49,7 +50,7 @@ def prepare(source, name, dest=None):
     if name not in OPTIONS:
         raise ValueError("Unknown router trial")
     target=cfg|OPTIONS[name]
-    if name=="groups8":
+    if name in ("groups8","groups8-m1"):
         meta=cfg["meta"]
         target["meta"]=dict(meta,substituting_steps=meta["substituting_steps"]|SEED)
     if name!="original":

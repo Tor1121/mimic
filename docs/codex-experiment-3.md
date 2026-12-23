@@ -7607,8 +7607,8 @@ exclusive source for the clock comparison.
    power. The SRAM LEF obstructs the entire macro there.
    Test the unused gaps between cell obstructions and rails
    on the original ordinary route's input state, same 49%.
-   Only signal routing may start on Metal1. Keep the clock
-   range at Metal2 through Metal4, same 30% reserve, all
+   Start signals on Metal1. Set the non-leaf clock range
+   to Metal2 through Metal4, same 30% reserve, all
    obstructions, actual power stripes and checks. Cost one
    local global route. This estimates demand only. Risks
    include pin access, antenna, rail spacing, min-area,
@@ -7641,7 +7641,8 @@ exclusive source for the clock comparison.
   The actual field `PDN_RAIL_LAYER` remains Metal1.
   The full macro outline is obstructed on Metal1. The
   default 30% adjustment leaves 37,612 global resources
-  there. The clocks still start at Metal2.
+  there. The minimum for non-leaf clock nets is still Metal2.
+  [Leaf clock nets can also use Metal1](../experiments/design3/layout/routing#which-clocks-can-use-metal1).
 * The ten-iteration reference on main also ended with
   `gave up after 335 minutes`. Reopened artifact 17653662555,
   checked its hash and retained the exact excerpt. The last
@@ -7761,7 +7762,7 @@ of iteration 6.
   The 50-iteration default, the two short global routing caps
   and ordinary spacing still use Metal2 through Metal4.
   The new signal setting has its own name in the build and
-  in the route reader. It keeps the clock minimum at Metal2
+  in the route reader. It keeps the non-leaf clock minimum at Metal2
   and the upper limit at Metal4. The archived raw first
   route is unchanged. Only the two added settings and the
   profile name differ in the reread. Real checks on this
@@ -8088,7 +8089,7 @@ of iteration 6.
    reducing crossings and finding extra horizontal tracks work
    together. Start from the **same grouped clock tree and repaired
    cell positions** that entered its first global route. Allow
-   signals on Metal1 and keep clocks on Metal2–4. Cost one local
+   signals on Metal1 and keep non-leaf clocks on Metal2–4. Cost one local
    global routing step. This isolates the effect on guides. It
    cannot qualify a flow that changes the placer too. Even a
    large improvement still needs the native placement, clock
@@ -8200,7 +8201,7 @@ two copies of the flow log matched.
 * Choose `signal-m1-logs` for the next pilot. Its own
   placement led by 2,152 total overflow and two tracks at
   the worst cell, despite two more cells at eight or above.
-  Keep clock layers at Metal2–4. Run all checks on 49% only.
+  Keep non-leaf clocks on Metal2–4. Run all checks on 49% only.
   Both alternatives exceeded the main reference's 6,551.
   At 12:40:53 also started the independent local test of
   Metal1 on the input state of the grouped global router.
@@ -8214,3 +8215,211 @@ two copies of the flow log matched.
   49%, the original guide plan, 337-minute step limit and
   359-minute job limit. Actionlint and all 13 focused tests
   passed after adding the final grouped result.
+
+#### 12:45 UTC · Check what the routing layers mean at the pins
+
+* Started [one E1 pilot](https://github.com/Tor1121/mimic/actions/runs/51334817332/job/158590919195)
+  at `e811d30`. Only the signal-layer setting was selected.
+  Verified six skipped jobs and one build at 49%, and checked
+  the updated draft. The four clock maps and the three other
+  placements passed at both widths. Rebuilt and inspected the
+  one-page review. No mixed rc1 and dev4 timing rows.
+* The PDK has Metal1–4 and TopMetal1. The support kit at
+  `a329b99e`, `tech.py` lines 227–236, reserves TopMetal1
+  for power. Leave it alone. Read the stored layer limits
+  and the actual Metal1 guide spans on the existing databases.
+  A Metal1 rectangle under a clock pin alone does not show
+  horizontal routing on that layer. This read costs no new
+  placement or route. If the two changes significantly reduce
+  congestion together, check the combination from the actual
+  placement step before deciding on a full build.
+
+#### 12:51 UTC · A signal layer can also carry the last clock branches
+
+* The ordinary repair probe finished its tenth [local iteration](../experiments/design3/layout/routing/e1-49-ndr-none-probe9.log.gz)
+  at 3,700 markers after 5 h 52 min 38 s. All ten completed
+  tables agree with the hosted job by layer and category. The
+  default is still in its second global route. No RC timing.
+* Reopened the four C2 ZIPs against the hashes in the
+  [historical receipts](../experiments/design3/layout/evidence).
+  The question was how much time a working flow spent in
+  the first detailed route. These are **3.1.0rc1 only**.
+  No new run or claim of comparability to E1.
+
+| C2 rc1 request | First probe iterations | Time in those iterations | Markers at iteration 7 | Last markers |
+| ---: | ---: | ---: | ---: | ---: |
+| 40% | 19 | 4,283 s | 21 | 0 |
+| 49% | 11 | 4,648 s | 25 | 0 |
+| 50% | 13 | 4,242 s | 22 | 0 |
+| 51% | 24 | 7,785 s | 92 | 0 |
+
+* The first OpenROAD command on C2 at 49% asked for the
+  same 60-iteration limit and seed 42. The clock rule,
+  flow version, tool versions, circuit, placement and host can
+  all affect convergence. This comparison isolates no one cause.
+* **Correction to the Metal1 prediction.** The first design
+  plan assumed the clock minimum applied to every clock net.
+  The read-only [database check](../experiments/design3/layout/routing#which-clocks-can-use-metal1)
+  measured the requested ranges, but found 255 horizontal
+  Metal1 intervals on 81 clock nets for the new placement.
+  Traced the exact dev4 `getNetLayerRange`, `isNonLeafClock`
+  and `isClkTerm` code. Eighty nets feed 682 flip-flop clock
+  inputs. One feeds the memory clock. None of the remaining
+  477 nets uses a multi-cell Metal1 guide. The fixed-placement
+  trial had 61 affected clocks. Neither original clock rule
+  nor the grouped control showed any. A first scratch read
+  assumed a `LIB` key in the step. The resolved configuration
+  uses `CELL_LIBS`. Read the actual input terminals from each
+  ODB. Cross-checked the spans on **every clock** in all
+  five text guide files with zero differences. Six tests
+  passed. Corrected the draft, documentation and map. No
+  inference about the final wire or clock skew.
+* The [proportional strips](../experiments/design3/layout/routing/e1-49-strips8.json)
+  reduced the placement peak to 1,178 and the sum of excess
+  to 1,148 for 28 cuts above 1,100. They beat both placement
+  thresholds. Low priority 1,713.907 s and 354.549 CPU seconds.
+  Minimum placer congestion 1.2820 and final 1.3093. This
+  separate estimator was worse than with equal strips.
+  Reconstructed every seed and verified that the equal-strip
+  route reader still produced its original bytes. At 12:47:34
+  continued through clocks and global routing with Metal2–4.
+  Verified 13 start comparisons at both widths, the four
+  main maps and all three placement alternatives.
+
+#### Before another build · Rank the next 49% measurements
+
+1. The two constraints are still the 337-minute build clock
+   and timing after real routing. Finish the active pilot.
+   Save the first complete marker counts if it stops. Compare
+   the count by layer and the time in targeted repairs, not
+   just global overflow. It is the only active hosted pilot.
+2. The original and grouped starts both become crowded over
+   their most demanding cuts. If grouped positions with Metal1
+   beat 7,173 total overflow, check the same settings from
+   **before** global placement, including the native template
+   and seed steps. Cost one local continuation to global
+   routing. The minimum clock layer still permits Metal1 on
+   leaf nets. An improved guide count must survive the actual
+   placement, the grid checks and timing repair. It cannot
+   by itself qualify a layout.
+3. If the proportional placement leads after timing repair
+   with Metal2–4, compare its actual overflow before trying a
+   second signal range. Do not apply the native grouped recipe
+   to a different density or graph. All these starts use the
+   same 31,552 movable cells. No change to the circuit or to
+   the existing tests.
+
+#### 13:00 UTC · Recheck the SRAM planner and the combined profile
+
+* The fresh `groups8-m1` preparation reproduced the staged
+  tree `7b1f0c7a` and E1 source `7239f6f4`. The merged
+  configuration SHA-256 is
+  `eff7cc083cc7c26c6d8de897682c67b360cb0750f182542ce8f406aa11feb229`.
+  Only the signal and clock layer settings differ from the
+  grouped control. The clock rule, real SRAM LEF, design
+  checks, group inputs, density and routing budgets are
+  unchanged. No combined placement launched at this point.
+* Replayed the staged `detour` function on in-memory copies
+  of the Metal1, grouped and fixed-input Metal1 **first**
+  global route databases. Each had zero deep through nets.
+  The short-link pass moved 3, 0 and 7 links respectively.
+  The ODB hashes were unchanged. This is an early check of
+  accepted input layers. The real step runs later on each
+  build's own timing-repaired database.
+* Ninety-eight focused checks passed. Documentation passed
+  231 tests. The complete layout suite first had 827 passes
+  and `ValueError: not enough values to unpack (expected 1, got 0)`
+  in the overflow table check. It found another table under
+  the same heading. Reported the failure and moved the clock
+  table to its own section. All seven focused tests passed,
+  followed by 828 layout, 99 verification and 73 decision
+  tests, actionlint and the whitespace check. No test changed.
+
+#### 13:05 UTC · Check the detailed routing counts independently
+
+* The ordinary route completed iteration 10. Its first 11
+  summaries match the hosted run by layer and category.
+  Latest 2,633 markers, including 1,859 shorts. At 90%
+  the progress line still showed 2,737. The local time for
+  these iterations was 22,138 s against 15,709 s hosted.
+  No extracted result yet. The documentation rerun passed
+  all 231 checks.
+* Tested the [marker reader](../experiments/design3/layout/routing/marker_grid.py)
+  separately from the build. A synthetic fixture using
+  `dbMarker.addShape(odb.Rect(...))` failed in the Python
+  binding with `TypeError: Wrong number or type of arguments for overloaded function 'dbMarker_addShape'.`
+  Loaded the synthetic report with OpenDB's own `fromTR`
+  parser and wrote it with `writeTR` instead. Reading
+  10,001 synthetic shorts preserved only 10,000. Verified that
+  the database input hash did not change. The reader withholds
+  a location summary on a capped or unfinished iteration.
+  Thirty-five focused tests passed, including multiple antenna
+  passes, altered archives, duplicate reports and boxes at
+  the die edges. This is a diagnostic only.
+
+#### 13:09 UTC · Metal1 on the eight-group placement
+
+* The [controlled reroute](../experiments/design3/layout/routing/e1-49-groups-floor.json)
+  finished at 13:06:36. Rechecked the same three input hashes
+  and all handovers through clock synthesis, with no change
+  in the netlist or SDC. At 49% on dev4 the first call took
+  1,498 s. Step 1,533.262 s, CPU 465.779 s. Metal1 to Metal4
+  overflow 163, 8, 878 and 15. Total 1,064 against 9,325.
+  Resources on Metal1 36,185, demand 25,618. Estimated wire
+  4,620,412 µm across 43,692 nets. Kept the 30% reserve
+  despite `[WARNING GRT-0704] Try reduce the layer adjustment from 30.000002% to 12%`
+  and `[WARNING GRT-0115] Global routing finished with congestion. Check the congestion regions in the DRC Viewer.`
+* Total overflow beat 7,173. At 13:06:52 started the planned
+  independent `groups8-m1` run from synthesis through the first
+  global route. It uses the already prepared full-flow profile
+  on the frozen E1 circuit at the same density. No other hosted
+  build started. Compressed 29 inactive files from 467 to 64 MiB
+  and rechecked the uncompressed hashes.
+* The Metal3 peak fell from 13 to 3. Counted 788 cells over
+  capacity, 455 shared with the old grid. Metal1 spans on
+  81 clock nets, 740 flip-flop inputs and one memory clock.
+  Both representations agreed on every clock, 253 intervals.
+  An initial map comparison for the older ordinary control
+  reported `differ: byte 782, line 20`. The raw first receipt
+  predates the `signal-m1` profile name. The only differences
+  were that name and the two explicit layer settings. Re-read
+  the live input, settings, output and report with the current
+  script. The result matched the corrected archive byte for
+  byte. No replacement of the old run.
+* Added both fixed comparisons to the offline map. Twenty-six
+  focused checks passed. Checked the four original maps, three
+  changed placements, both fixed comparisons and all 13 sets
+  of 238 cuts at desktop and phone widths.
+
+#### Before continuing at 49% · Which results could change the choice?
+
+1. Finish both clock comparisons and the only hosted pilot.
+   These are the routes that can provide detailed timing or
+   actual wall time. The earlier data show why an iteration
+   limit alone cannot predict either.
+2. Test whether the 1,064 total survives antenna repair and
+   timing repair. Use the completed grouped signal-floor
+   output with the same settings on both further router calls.
+   Budget about 1,000 CPU seconds at low priority and about
+   200 MiB in the local workspace. If it stays low and the
+   placement using Metal1 from synthesis is worse, preserve
+   the earlier placement for the next trial. If it rises, use
+   the final guides to locate what changed before spending a
+   hosted run on it.
+3. Complete the proportional strips comparison before adding a
+   signal range there. Use the same controls as for eight equal
+   groups only if it reduces the repaired peak and the total
+   overflow at the first global route with Metal2–4.
+
+#### 13:11 UTC · Start the antenna and timing continuation
+
+* The diagnostics directory `suites-13` already existed.
+  Kept the earlier logs. Fresh run 14 passed all 858 layout,
+  99 verification and 73 decision tests. The 231 documentation
+  tests, actionlint and whitespace check passed too.
+* Verified the 1,064 result and all three input and output
+  hashes again. At 13:11:11 continued this exact state
+  through the antenna checks and post-global-routing
+  timing repair. It is a local measurement along with the
+  separate start from synthesis. Neither substitutes for
+  completed detailed routing, extraction and signoff.

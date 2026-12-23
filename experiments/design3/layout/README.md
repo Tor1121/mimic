@@ -103,7 +103,10 @@ The two shorter caps cannot supply a default timing measurement.
 
 The separate [signal layer diagnostic](routing#what-if-signals-can-use-metal1)
 keeps ordinary clock spacing. It sets `RT_MIN_LAYER=Metal1` and
-`RT_CLOCK_MIN_LAYER=Metal2`. The build setting is `signal-m1`.
+`RT_CLOCK_MIN_LAYER=Metal2`. The clock setting applies to
+[non-leaf branches](routing#which-clocks-can-use-metal1).
+Nets feeding register clocks can have Metal1 guides.
+The build setting is `signal-m1`.
 It is excluded from the four clock comparisons above. The grid
 steps, kit, real SRAM LEF, 60 detailed routing iterations, 6
 antenna repairs and final checks are unchanged.

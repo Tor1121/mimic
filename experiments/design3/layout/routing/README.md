@@ -102,7 +102,7 @@ python3 -B ../connections.py "$work/chip/runs/ndr-none-post"
 
 ## Inside the first detailed route
 
-The ordinary [local log excerpt](e1-49-ndr-none-probe7.log.gz)
+The ordinary [local log excerpt](e1-49-ndr-none-probe9.log.gz)
 is from the first invocation of the repair probe. The first
 three steps in the [router strategy](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/drt/src/dr/FlexDR.cpp#L1570-L1581)
 request a full rip-up. Iteration 3 starts targeted repairs.
@@ -120,10 +120,12 @@ check and can have a different number.
 | 5 | 30 min 07 s | 1 h 02 min 37 s | 4,418 | 1,448 | 234 | 6,100 |
 | 6 | 28 min 14 s | 59 min 52 s | 3,741 | 1,219 | 235 | 5,195 |
 | 7 | 29 min 53 s | 1 h 00 min 24 s | 3,182 | 1,127 | 191 | 4,500 |
+| 8 | 24 min 57 s | 52 min 40 s | 2,988 | 1,007 | 166 | 4,161 |
+| 9 | 27 min 04 s | 54 min 34 s | 2,730 | 828 | 142 | 3,700 |
 
-These eight iterations alone took 5 h 00 min 37 s of wall
-time and 12 h 41 min 11 s of CPU. Iteration 7 ended with
-3,342 shorts and 1,158 spacing markers. The repair probe has
+These ten iterations alone took 5 h 52 min 38 s of wall
+time and 14 h 28 min 25 s of CPU. Iteration 9 ended with
+2,725 shorts and 975 spacing markers. The repair probe has
 to finish before the main flow can run its own detailed route.
 
 The [reader](iterations.py) sums each table twice, by category
@@ -133,7 +135,7 @@ without guessing its count or its duration. Even an iteration
 with zero markers cannot certify the layout.
 
 ```sh
-python3 -B iterations.py e1-49-ndr-none-probe7.log.gz --all
+python3 -B iterations.py e1-49-ndr-none-probe9.log.gz --all
 python3 -B iterations.py "$work/chip/runs/ndr-none-post.log"
 ```
 
@@ -353,7 +355,7 @@ count and wire length matched the local result. The hosted
 first call was 22.4 times faster than the hosted default.
 
 The [repair probe](e1-49-hosted-ndr-none-drt.log.gz) used
-4 h 49 min 32 s in 15 completed iterations. The first eight
+4 h 49 min 32 s in 15 completed iterations. The first ten
 marker tables match the local ones by layer and by category.
 Iteration 14 left 1,282 markers, including 910 shorts and 372
 spacing violations. Of these, 947 were on Metal2, 285 on Metal3
@@ -385,6 +387,33 @@ the layout, permissions and all checks alone.
 python3 -B iterations.py e1-49-hosted-ndr-none-drt.log.gz --all
 python3 -B ../grt_read.py --archive "$reports" | python3 -m json.tool
 python3 -B ../placement.py "$reports" "$placement" --verify
+```
+
+### When is a saved marker file complete?
+
+The next pilot saves a report every five iterations. In dev4,
+[the router](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/drt/src/dr/FlexDR.cpp#L694-L702)
+writes these after the summary. [OpenDB](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/odb/src/db/dbMarker.cpp#L810-L819)
+can stop saving markers in one category at 10,000. In a separate
+dev4 control, reading and rewriting 10,001 synthetic shorts
+produced 10,000 reports of that type.
+
+The [reader](marker_grid.py) verifies the manifest and each
+raw file. It compares both the layer and category totals
+with the completed summary for the same invocation. It does
+not locate an unfinished or capped iteration. It places the
+midpoint of a complete marker in a zero-based cell of the
+239 × 98 grid. It also counts how many markers from the
+previous saved iteration have exactly the same type, layer,
+box and sources, including duplicates. The same defect can
+move to a different box during repair.
+
+Use the log from **one** detailed routing step. For the
+outer route, set `--stage outer`. Change `--attempt` for
+antenna reroutes in the same step.
+
+```sh
+python3 -B marker_grid.py periodic-markers.tar.gz "$step/openroad-detailedrouting.log" --stage probe --attempt 0
 ```
 
 ## Why is ordinary clock spacing still crowded?
@@ -661,8 +690,9 @@ timing claim or change to the clock comparison follows.
 
 Keep ordinary clock spacing and the exact input to the first
 global route, including the timing constraints and the power
-grid. Change the minimum layer for signals to Metal1. Explicitly
-keep clocks on Metal2–4. Preserve every cell, rail, obstruction
+grid. Change the minimum layer for signals to Metal1. Set the
+clock minimum to Metal2. This setting covers non-leaf branches
+of the clock tree. Preserve every cell, rail, obstruction
 and the 30% reserve. The original SRAM LEF obstructs its entire
 rectangle on Metal1. The new layer is available in gaps
 elsewhere in the design.
@@ -755,7 +785,81 @@ It has two fewer cells needing at least eight extra tracks
 than the Metal1 placement, but three need at least ten.
 Metal1 wins on total overflow by 2,152 and on peak excess
 by two tracks. Use the Metal1 setting for the next 49%
-pilot. Keep the clocks on Metal2–4.
+pilot. Keep the non-leaf clock branches on Metal2–4.
+
+## Which clocks can use Metal1?
+
+The dev4 global router [selects the clock range](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/grt/src/GlobalRouter.cpp#L1435-L1453)
+only on non-leaf clock nets. A net connected to a
+[register clock or pad](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/grt/src/GlobalRouter.cpp#L4309-L4336)
+gets the ordinary signal range. Thus `RT_CLOCK_MIN_LAYER=Metal2`
+can coexist with a horizontal Metal1 guide on the last branch.
+This matters for skew even though spacing is ordinary.
+
+Each archive contains the [measured layer limits](layer_use.py),
+the number of nets and the clock inputs on every clock net.
+Count Metal1 rectangles that span more than one routing cell.
+An interval is the distance between adjacent grid cells. A
+rectangle covering three cells contributes two intervals.
+Ignore single-cell via guides. The interval counts sum spans,
+including overlaps. They cannot give the final wire length.
+
+| First route at 49% · dev4 | Clock nets | With Metal1 spans | Metal1 intervals | Flip-flop clock inputs on those nets | SRAM clock inputs on those nets |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Default](e1-49-original-layers.json.gz) | 598 | 0 | 0 | 0 | 0 |
+| [Ordinary](e1-49-ndr-none-layers.json.gz) | 598 | 0 | 0 | 0 | 0 |
+| [Eight groups](e1-49-groups8-layers.json.gz) | 579 | 0 | 0 | 0 | 0 |
+| [Ordinary input, Metal1 guides](e1-49-signal-floor-layers.json.gz) | 598 | 61 | 213 | 562 | 1 |
+| [Metal1 from placement](e1-49-signal-m1-layers.json.gz) | 558 | 81 | 255 | 682 | 1 |
+| [Grouped input, Metal1 guides](e1-49-groups-floor-layers.json.gz) | 579 | 81 | 253 | 740 | 1 |
+
+In each trial with 81 affected nets, the SRAM has its own
+branch. The other 80 feed flip-flops. Even without Metal1
+spans, the first ordinary route has 3,884 Metal1 clock via
+guides. The counts for every clock net also matched the
+independently written `after_grt.guide` files. The post-route
+clock comparison still requires extraction at each corner.
+
+```sh
+ROUTE_ODB="$database" ROUTE_COUNTS="$new_json" \
+    openroad -no_init -no_splash -exit -python layer_use.py
+python3 -B -m pytest -q ../check_layer_use.py
+```
+
+## How do grouping and Metal1 work together?
+
+Keep the input database, constraints and netlist from each of
+two ordinary placements. Change the two layer minima at the
+entrance to global routing. All four runs used dev4 at 49%.
+The two rows in each pair therefore have identical positions,
+clock connections and power grids.
+
+| Input to first global route | Signal layers | Metal1 | Metal2 | Metal3 | Metal4 | Total overflow | Metal3 cells over | Peak |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Original](e1-49-ndr-none-metal3.json.gz) | 2–4 | 0 | 311 | 31,341 | 639 | 32,291 | 10,300 | 17 |
+| [Original](e1-49-signal-floor-metal3.json.gz) | 1–4 | 1,943 | 106 | 8,202 | 248 | 10,499 | 4,519 | 13 |
+| [Eight groups](e1-49-groups8-metal3.json.gz) | 2–4 | 0 | 44 | 9,165 | 116 | 9,325 | 5,498 | 13 |
+| [Eight groups](e1-49-groups-floor-metal3.json.gz) | 1–4 | 163 | 8 | 878 | 15 | 1,064 | 788 | 3 |
+
+For the [grouped input](e1-49-groups-floor.json), allowing
+Metal1 reduced total overflow by 88.6%. Of the 788 Metal3
+cells still over capacity, 455 had already been over and
+333 were newly over. The Metal1 guides spanned multiple
+cells on 9,588 signal nets and 81 clock nets. The estimated
+wire length fell by 414,663 µm to 4,620,412 µm on 43,692 nets.
+The [router](e1-49-groups-floor.log.gz) took 1,498 s at low
+priority. The step took 1,533.262 s and 465.779 CPU seconds.
+Both congestion warnings `GRT-0704` and `GRT-0115` remain.
+The 30% reserve stayed in force.
+
+In the map, choose **Connected groups** under **Add Metal1
+after placement and clock synthesis** for the second pair.
+To reproduce the second pair with the original diagnostic
+in `$grouped`, pass `--grouped "$grouped"` to both invocations
+of [signal_floor.py](signal_floor.py) and use a new run
+directory. This measures a change at global routing only.
+The separate `groups8-m1` trial starts at synthesis so that
+the placer can respond to the extra layer as well.
 
 ## Can a better starting point help?
 
@@ -796,6 +900,7 @@ replaced. The placer can move any cell out of its strip.
 | [257-pin cutoff](e1-49-init257.json) | 1,270 | 612.0 µm | 60 | 6,442 |
 | [Metal1 available](e1-49-signal-m1.json) | 1,422 | 568.8 µm | 103 | 14,275 |
 | [Eight groups](e1-49-groups8.json) | 1,234 | 878.4 µm | 26 | 1,841 |
+| [Strips by area](e1-49-strips8.json) | 1,178 | 892.8 µm | 28 | 1,148 |
 
 The [grouped placement](e1-49-groups8.log.gz) took 769.113 s
 with 297.528 CPU seconds. It reduced excess over the same
@@ -803,13 +908,13 @@ with 297.528 CPU seconds. It reduced excess over the same
 contributes at every cut it spans. The sum measures repeated
 pressure across the die. It cannot predict the exact global
 overflow or a detailed router's violation count.
-In the [interactive map](metal3.py), compare the four starts
+In the [interactive map](metal3.py), compare the five starts
 on the same grid. Each later stage becomes available only
 when the input files include measurements for that stage.
 
 ### How much survives the clock tree?
 
-All four placements use ordinary clock spacing. The layers
+These placements use ordinary clock spacing. The layers
 for signals only change in the Metal1 trial. Counts at the
 end of the timing repair after clock synthesis use the
 same 238 horizontal positions and 1,100-track reference.
@@ -874,6 +979,13 @@ enumerates every site. The largest boundary has 948 nets
 and the eight boundaries sum to 5,197. The corresponding
 counts after moving cells were 1,058 and 5,351. These are
 group boundaries before running global placement.
+
+The [global placement](e1-49-strips8.log.gz) ran at low
+priority for 1,713.907 s with 354.549 s of CPU time. Its
+peak fell by 56 nets compared with the equal-width start.
+There were two more cuts over 1,100, but the sum of excess
+fell by 693. These figures justified continuing to clock
+synthesis and routing.
 
 To create an independent set of starting positions from the
 same archived partition, run

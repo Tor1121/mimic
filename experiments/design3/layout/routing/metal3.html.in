@@ -93,6 +93,7 @@ code{word-break:break-all}
 <div class="row under"><div id="location"></div><span>Move the pointer, tap, or use the arrow keys on either map.</span></div>
 <div class="row under"><div class="tools" id="repairs"></div><strong id="common"></strong></div>
 <div class="tools under" id="alternatives"><b>Compare a new placement with ordinary spacing</b></div>
+<div class="tools under" id="fixed"><b>Add Metal1 after placement and clock synthesis</b></div>
 <p class="under" id="placement-note" hidden></p>
 <p class="under" id="repair-note" hidden>Resized shows the last global route after timing repair, before the SRAM detour and detailed routing. The table below always shows the first global route.</p>
 <h2>First global route on the original placement</h2>
@@ -203,11 +204,11 @@ for(const r of resized){
  data.push(r);
  by("hashes").insertAdjacentHTML("beforeend","<p><b>"+r.name+"</b> · cell sum "+fmt(r.sum)+" · reported "+fmt(r.m3)+" · all layers "+fmt(r.total)+"<br><code>"+r.database+"</code></p>");
 }
-for(const r of %%PLACED%%){
+for(const r of [...%%PLACED%%,...%%FIXED%%]){
  const button=document.createElement("button"),index=data.length;
- button.textContent=r.name;
- button.onclick=()=>{choice[0]=0;choice[1]=index;draw()};
- by("alternatives").append(button);
+ button.textContent=r.label||r.name;
+ button.onclick=()=>{choice[0]=r.base?data.findIndex(item=>item.id===r.base):0;choice[1]=index;draw()};
+ by(r.base?"fixed":"alternatives").append(button);
  r.grid=Uint8Array.from(atob(r.excess),ch=>ch.charCodeAt(0));
  data.push(r);
  by("hashes").insertAdjacentHTML("beforeend","<p><b>"+r.name+"</b> · cell sum "+fmt(r.sum)+" · reported "+fmt(r.m3)+" · all layers "+fmt(r.total)+"<br><code>"+r.database+"</code></p>");
@@ -251,7 +252,12 @@ function draw(){
  by("repair-note").hidden=![a,b].some(r=>r.id.endsWith("-resized"));
  const changed=[a,b].filter(r=>r.changed);
  by("placement-note").hidden=!changed.length;
- by("placement-note").textContent=changed.map(r=>r.name+" uses ordinary spacing on a different placement. First global route "+fmt(r.seconds)+" s, overflow "+fmt(r.total)+" across all layers, including "+fmt(r.m1)+" on Metal1. "+fmt(r.eight)+" Metal3 cells need eight or more extra tracks.").join(" ");
+ by("placement-note").textContent=changed.map(r=>{
+  const start=r.base?r.name+" reuses the entire "+r.label.toLowerCase()+" placement.":r.name+" uses ordinary spacing on a different placement.";
+  const clocks=r.base?" Metal1 spans occur on "+r.affected+" of "+r.clock_nets+" clock nets.":"";
+  return start+" First global route "+fmt(r.seconds)+" s, overflow "+fmt(r.total)+" across all layers, including "+fmt(r.m1)+" on Metal1. "+fmt(r.eight)+" Metal3 cells need eight or more extra tracks."+clocks;
+ }).join(" ");
+ if(changed.some(r=>r.id==="signal-m1")) by("placement-note").textContent+=" The clock minimum applies to non-leaf branches. Of 558 clock nets, 81 have Metal1 guides spanning multiple grid cells.";
  show();
 }
 for(let id=0;id<2;id++){
@@ -334,7 +340,7 @@ graph.onkeydown=e=>{
 };
 drawCuts(true);
 const starts=%%STARTS%%;
-const variants={groups8:"Connected groups",init257:"257-pin cutoff","signal-m1":"Metal1 available"};
+const variants={groups8:"Connected groups",init257:"257-pin cutoff","signal-m1":"Metal1 available",strips8:"Strips by area"};
 const phases={globalplacement:"Placement",detailedplacement:"Legal positions",cts:"Clock tree",resizertimingpostcts:"Timing repair"};
 let variant="groups8",phase="globalplacement",probe=0;
 const screen=by("start-profile"),peers=()=>[starts["place-base"][phase],starts[variant][phase]];
