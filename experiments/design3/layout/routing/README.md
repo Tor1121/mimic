@@ -1189,6 +1189,57 @@ ended the job before repair. This cannot stand in for the
 local ordinary spacing trial, which keeps the original layers
 and shares placement with the default.
 
+### How did a clock enter the repair list?
+
+**It came from a maximum fanout violation.** In the [saved
+trace](e1-49-hosted-signal-m1-logs-electrical.log.gz) from
+[run 51334817332](https://github.com/Tor1121/mimic/actions/runs/51334817332)
+on E1 at 49%, every corner reports 12 loads for
+`clkbuf_leaf_0_clk_regs/X`. The library allows eight.
+All three detailed passes completed with zero markers. This
+was a full routing budget, with ordinary clock spacing and
+Metal1 available from placement.
+
+1. The electrical planner maps each violating pin to its net.
+   The [trace reader](repair_targets.py) checks each corner's
+   pin counts against the saved metrics. It recovers **117
+   distinct nets** in the same order as the planner. Fanout
+   comes first, then slew and capacitance. Within a class,
+   the planner sorts the net names.
+2. The first 109 are clock branches, starting with
+   `clknet_leaf_0_clk_regs`. Each drove 10–19 loads and **zero
+   diodes**. The last fanout entry, `net15343`, drove ten loads
+   including three diodes. The remaining seven nets account
+   for 17 slow pins and one capacitance violation. Hold repairs
+   append to the list. The sizing reader stopped this run
+   before it could write the final options or apply repairs.
+3. Independently, the [pin check](repair_pins.py) used the
+   frozen planner's own violation reader, netlist connections
+   and settings on saved local data. It matched each offending
+   driver to a net typed **CLOCK** by OpenDB. The first offending
+   net had 11 loads in the [ordinary tree](e1-49-clock-pins-ndr-none.json.gz)
+   and 14 in the [grouped tree](e1-49-clock-pins-groups8-m1.json.gz)
+   after global repair. These are fanout-only queries. The
+   check does not apply the proposed edits.
+
+The splitter requires an internal, routed, non-special SIGNAL.
+A clock fails the type test even if it has a wire. The control
+on the pre-route database also lacks the detailed wire. Keep
+the type check and the electrical limits intact. The clock
+tree has to meet the fanout limit before the signal repair.
+These observations apply to E1. The four-round trial on
+main has a different circuit.
+
+Reproduce the hosted list from both downloaded archives and
+the local pin mapping with their original netlists.
+
+```sh
+p=e1-49-hosted-signal-m1-logs
+python3 -B repair_targets.py "$downloads" "$p" "$out/electrical.log.gz"
+python3 -B repair_pins.py "$chip" "$netlist" e1-49-clock-loads-groups8-m1.json.gz "$out/pins.json.gz"
+python3 -B -m pytest -q ../check_repair_targets.py ../check_cluster_route.py
+```
+
 ### How many loads can a clock drive?
 
 The library limit on these clock buffers is eight. In the
@@ -1230,6 +1281,34 @@ buys room for those loads on more branches. Recheck after
 routing. This comparison uses only the fresh typical report
 from the first STA after clock synthesis. Fast and slow values
 in the cumulative state can come from an earlier step.
+
+The [next estimate](e1-49-clock-cluster-hold.json.gz) comes
+from the fresh typical report **after hold repair**, still
+before routing. Setup fell 0.003137 ns with the explicit size,
+while hold improved by 0.004072 ns. The change in standard
+cell area, now 7,300 µm², includes 27 extra hold buffers.
+
+| E1 dev4 after hold repair | Added buffers | Area µm² | Fanout violations | Setup ns | Hold ns | Setup skew ns | Hold skew ns |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Automatic | 4,843 | 640,835 | 106 | +5.528406 | +0.565843 | +0.687315 | −0.483156 |
+| Explicit 7 | 4,870 | 648,135 | 0 | +5.525269 | +0.569916 | +0.686036 | −0.515409 |
+
+With seven, the [first global route](e1-49-groups8-m1-s7-route.json)
+took 710 s locally. It ran the full 50 iterations. Overflow
+was 282 on Metal1, 8 on Metal2, 1,227 on Metal3 and 33 on
+Metal4, or **1,550 total**. Automatic clustering gave 999 on
+Metal3 and 1,300 total. The [log](e1-49-groups8-m1-s7-route.log.gz)
+records 43,762 nets and 4,597,473 µm of estimated wire for
+seven. [Antenna repair](e1-49-groups8-m1-s7-antenna.json.gz)
+reduced violations from 44 to 36, 21, 4 and zero. The
+independent recheck found zero bad nets and zero bad pins.
+The 47 new diodes and 28 jumpers did not add any clock
+loads. The logical netlist did not change. The database did.
+The [before](e1-49-clock-loads-s7-global.json.gz) and
+[after](e1-49-clock-loads-s7-antenna.json.gz) database queries
+found the same drivers and input counts on all 763 clocks,
+including zero diodes. Check again after resizing and detailed
+routing.
 
 To measure a saved step in the pinned image, pass the build
 copy and the complete step directory. The [reader](clock_loads.py)

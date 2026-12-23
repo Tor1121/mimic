@@ -9251,7 +9251,7 @@ Ranked experiments, all with frozen E1 at 49% on dev4.
   as well as the reductions. Verified 32 more compressed
   copies of inactive final views, 513 to 69 MiB.
 
-#### 16:20–16:26 UTC · Install the supplied dev4 corner recorder
+#### 16:20–16:26 UTC · Test the supplied dev4 corner recorder, reverted at 16:42
 
 * Fetched `build/librelane-dev4` and cherry-picked
   `92d4f51b2362857a611aae35357acd9bb60b0630` as
@@ -9300,7 +9300,7 @@ Ranked experiments, all with frozen E1 at 49% on dev4.
 ### 23 December 16:28–16:31 UTC · the unchanged sizing search on dev4
 
 * The provisional timing constructor with `92d4f51b` took
-  340.391 seconds for the [saved control](../experiments/design3/layout/feedback_cases/c2-supply-control/corner.json).
+  340.391 seconds for the [saved control](https://github.com/Tor1121/mimic/blob/3839a8c4c6ffc8a10bf9bff7379d28f7eaa0d38b/experiments/design3/layout/feedback_cases/c2-supply-control/corner.json).
   It used the imported DEF, new dev4 database and nominal
   parasitics from the earlier grid check. The three SDCs are
   identical after the four-line timestamp header. Each includes
@@ -9328,3 +9328,105 @@ Ranked experiments, all with frozen E1 at 49% on dev4.
   The latter were 354 shorts and 108 spacing violations.
   Its 28 complete iterations took 9 h 34 min 32 s locally.
   Detailed routing and the default control continue.
+
+### 23 December 16:33–16:36 UTC · the next check on clock fanout
+
+* Pushed `4e4a4fbc` and the staging and load checks at
+  `3839a8c`. The local suites passed 994 layout, 99 functional,
+  73 decision and 231 documentation tests. The push skipped all
+  seven physical jobs. The earlier grouped pilot is still running.
+* [Typical estimates after hold repair](../experiments/design3/layout/routing/e1-49-clock-cluster-hold.json.gz)
+  on the same grouped 49% E1 placement, dev4. Explicit seven
+  still has zero fanout violations against 106 with automatic
+  sizing. It adds 27 hold buffers and the total standard cell
+  area difference is now +7,300 µm². With seven, setup and hold
+  were +5.525269 and +0.569916 ns. The signed skews were
+  +0.686036 and −0.515409 ns. The corresponding automatic
+  numbers were +5.528406, +0.565843, +0.687315 and −0.483156 ns.
+  Two new checks read the actual reports and verify all four
+  numbers per tree. These estimates precede routing. They cannot
+  establish the worst extracted slack or qualify a placement.
+
+### 23 December 16:42 UTC · keep the design3 reader
+
+* Correction received while the seven-sink diagnostic was still
+  in global routing. Reverted the earlier cherry-pick in
+  `3d6d950c`. Removed its staging path and its test fixtures.
+  No layout ran with `92d4f51b`. Only the saved timing control
+  exercised it. The circuit, layout plugin, signal-only check
+  and original tests match `8cb8d099` byte for byte.
+* The active pilot 51377657190 was the first hosted E1 run
+  with [the design3 reader](../experiments/design3/layout/strength_setup.py).
+  The original control with that reader reproduced +1.356101 ns
+  against +1.356101048 ns measured. Each fresh build copy
+  must now match its library checks and full-precision setup.
+* Repeated preparation only for grouped E1 with seven sinks,
+  C2 and ordinary E1. The 24 repository layout tests passed.
+  Each copy passed 43 tests and 42 subtests in the layout suite.
+  The grouped input manifest and pre-reader manifest match
+  the earlier independent builds. The archived recorder trials
+  are excluded from all continuations.
+
+### 23 December 16:43–16:47 UTC · trace the clock in the repair list
+
+* Before continuing the seven-sink run, read the same
+  4,325,883 bytes of flow log from both artifacts of
+  [51334817332](https://github.com/Tor1121/mimic/actions/runs/51334817332).
+  The [electrical trace](../experiments/design3/layout/routing/e1-49-hosted-signal-m1-logs-electrical.log.gz)
+  has 110 fanout violations per corner. Sorting the 117 unique
+  proposed nets by the original priority and name puts 109
+  clock branches first. `clknet_leaf_0_clk_regs` leads with
+  12 loads, eight allowed. The other clock loads reach 19.
+  No clock on that list has a diode. The final fanout entry
+  `net15343` has three. All three detailed passes reached
+  zero markers. An early stop after four iterations is not
+  required to reproduce clock fanout on E1.
+* This is the electrical part of the list. The hosted sizing
+  error prevented the final settings file. Separately the
+  [frozen pin reader](../experiments/design3/layout/routing/repair_pins.py)
+  joined the actual slow fanout failures to the saved netlists
+  and OpenDB types. The ordinary and grouped runs each propose
+  106 clocks after global resizing. The first drives 11 and 14
+  loads respectively. At clock synthesis on the grouped start,
+  automatic sizing gives 106 and explicit seven gives zero.
+  The unchanged Tcl rejected the first automatic branch with
+  `expected a routed internal signal on clknet_leaf_0_clk_regs`.
+  Its CLOCK type alone is sufficient. The pre-route control
+  also has no detailed wire. No filter, retagging or increased
+  limit was used. Reported the finding before the next step.
+* At 16:45:24 the [seven-sink global route](../experiments/design3/layout/routing/e1-49-groups8-m1-s7-route.json)
+  finished with Metal3 overflow 1,227 and total 1,550,
+  up 228 and 250. Router time was 710 seconds, 716.006 for
+  the step, 504.338 CPU seconds, 50 iterations. Continued at
+  16:45:42 from the matching state through the antenna and
+  resizing steps only. Its fresh copy uses the independent
+  reader. The input configuration matches byte for byte.
+  No new hosted run. The first 12 order, pin and route checks
+  passed. The independent reader and clock checks passed 62.
+* Reverting the recorder also restored the independent staging
+  path in `a8d94728`. The original layout sources remain
+  unchanged. The only additional grouping switch selects
+  the explicit clock size controls.
+
+#### 16:47–16:49 UTC · count every pin after the first antenna repair
+
+* Repeated the frozen slow-corner fanout query before and
+  after the [initial antenna repair](../experiments/design3/layout/routing/e1-49-groups8-m1-s7-antenna.json.gz).
+  At global route, 44 nets and 44 pins failed. Violating
+  nets fell from 44 to 36 to 21 to 4 to zero. Both counts
+  were zero on the independent recheck. Added 28 jumpers
+  and 47 diodes at 255.83 µm² of diode area.
+* The first archive comparison stopped on `AssertionError`
+  comparing the generic base configuration with the new
+  seven-sink copy. The global step actually used the separate
+  seven-sink input. Compared that file against the new copy,
+  including its recorded digest. The four resolved paths that
+  changed have identical file contents at both locations,
+  with only the copy's directory name substituted.
+* The [database before](../experiments/design3/layout/routing/e1-49-clock-loads-s7-global.json.gz)
+  and [database after](../experiments/design3/layout/routing/e1-49-clock-loads-s7-antenna.json.gz)
+  differ. The logical netlist alone is unchanged. All 763
+  driver and clock load records match, with no diodes, a
+  maximum of eight loads and zero violations. The original
+  pin reader again produced an empty clock list. The second
+  and third global calls are still open.
