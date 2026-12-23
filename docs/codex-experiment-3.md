@@ -2,9 +2,11 @@
 
 **Current selection.** E1 is frozen. C2 is the fallback. The
 [49% routing comparison](../experiments/design3/layout/routing)
-uses LibreLane 3.1.0.dev4. The original hosted trial timed out in
-the second global route. The [pilot with ordinary clock spacing](https://github.com/Tor1121/mimic/actions/runs/51269938222)
-uses the same circuit at 49%. Other densities are on hold.
+uses LibreLane 3.1.0.dev4. The [first extracted repair](../experiments/design3/layout/routing#what-did-the-seven-sink-pilot-measure)
+reached +0.027377 ns setup and +0.243365 ns hold. It failed
+physical verification. The [next pilot](https://github.com/Tor1121/mimic/actions/runs/51454922147)
+keeps seven sinks and restores Metal2–4 signal routing.
+The other densities are on hold.
 Physical measurements on 3.1.0rc1 are historical.
 Only [dev4 runs with the original SRAM LEF](../experiments/design3/layout)
 can qualify. Standalone synthesis comparisons have no routed slack.
@@ -9921,3 +9923,102 @@ Ranked experiments, all with frozen E1 at 49% on dev4.
   first expected `overlap count` instead of the actual
   `Overlap entry count differs from Magic`. Fixed only the new
   assertion. All 63 focused checks passed.
+
+### 23 December 22:37–22:46 UTC · Standard layers with seven sinks and a replay of the failed run
+
+* Pushed `b9c8db6d` to the experiment branch. The sole
+  [49% job](https://github.com/Tor1121/mimic/actions/runs/51454922147/job/159005415821)
+  started at 22:37 UTC on dev4. The workflow skipped the other
+  six design3 jobs. Neither the circuit nor any existing test
+  changed. The same draft now reports the clock result and
+  the physical rejection. Locally 1,091 layout, 99 functional,
+  73 decision and 231 documentation tests passed. Workflow
+  lint and the whitespace check passed.
+* Reopened all four relevant ZIPs of the previous run with
+  SHA-256 and revision checks. Wrote the DEF from the
+  pre-repair capture. Its 9,599,026 bytes matched the recorded
+  input digest `79889da8`. The SRAM projection and 22 stripes
+  match the existing geometry fixture byte for byte. The
+  unmodified checker accepted its 13 feedback entries on
+  nine stretches and separately rejected 233,992 DRC boxes
+  outside the SRAM, all Metal1. The first failure is
+  `FAIL: outside every macro: "Metal1 width < 32 (M1.a)" at (235.965, 704.655) to (236.015, 704.680)`.
+  The [exact log](../experiments/design3/layout/routing/e1-49-hosted-groups8-m1-s7-outside.log)
+  and the earlier timing digest remain separate. The DEF used
+  by timing starts `bb109267`. The mismatch rules out a pass.
+* The [first package](../experiments/design3/layout/routing/e1-49-hosted-groups8-m1-s7-failure.json)
+  reproduced the incorrect Netgen escape and the text mismatch.
+  Repacked with deterministic ZIP dates. Per-file hashes and
+  checker log matched. Three new tests check the original
+  grid, timing, LVS and DRC evidence, including a negative
+  check that the pre-repair overlap result cannot be used
+  for the timing DEF.
+* Read all 12,000 printed paths. Sixteen printed fast hold
+  endpoints missed +0.30 ns. None missed +0.15 ns. Of 20
+  slow endpoints under +0.50 ns, twelve begin at the CRC
+  control bit and eight at a program counter. The initial
+  excerpt showed only five delay gates, about 3.7 ns. The
+  [complete worst path](../experiments/design3/layout/routing/e1-49-hosted-groups8-m1-s7-paths.zip)
+  has seven totalling 5.237567 ns. The correction was
+  reported. Only six of the 38 affected gates occur on any
+  printed fast path. No gate has been removed. After checking
+  asynchronous paths too, both the JSON and ZIP reproduced
+  byte for byte. All three new path tests passed.
+* The complete dev4 [corner table and replay instructions](../experiments/design3/layout/routing#what-did-the-seven-sink-pilot-measure)
+  distinguish the initial extraction from the one after repair.
+  The longest local controls are still in their own detailed
+  routes. No attempt to attribute the grouped result to
+  clock spacing alone.
+
+### 23 December 22:47–22:48 UTC · Add the rejected layout to the interim comparison
+
+* The one-page comparison now gives all three corners, cell
+  and macro area, length, voltage drops, checker results and
+  repair changes in separate dev4 rows. The page reads the
+  timing and placement logs from the retained ZIP. The
+  experiment's selection groups remain empty for E1. The
+  reference rows are still marked as historical.
+* Initial 49%, best congestion at 65.58%. Against this
+  trial's first extraction the repair added 12 cells,
+  432 µm² and reduced routed length by 9,005 µm. Computing
+  from the unrounded values gives +3.382120 ns setup
+  and +0.002200 ns hold. Corrected the +3.382119 ns
+  subtraction of rounded numbers in the routing notes.
+* Rendered one landscape page. Compared the text with the
+  six historical placements and the failed extraction. Checked
+  the separate row labels, precision and absence of a
+  recommendation, then inspected the complete page.
+
+### 23 December 22:49 UTC · Next timing checks ranked before any changes
+
+1. Ask the fast corner about paths through each of the 38
+   suspect delay gates on the saved grouped database. The
+   local resized netlist matches the hosted pre-repair one
+   exactly (`1f553c67`). The guide estimates cannot replace
+   extraction. A small new timing run could show why reducing
+   the whole chip's hold reserve is risky. No layout, cell
+   change or change in thresholds is needed.
+2. Quantify how much of the worst path was already in the
+   global estimates, including which launch bit and final
+   pin matched. This needs one slow timing query and the
+   printed path blocks. Keep any difference resulting from
+   repair separate from the global-versus-extracted comparison.
+3. If the standard layer run misses setup, prefer a better
+   choice among legal drive strengths to removing delay cells.
+   Charge the cost of placement, reroute and new extraction.
+   A clock, changed connection, weaker verification or
+   optimistic use of an unprinted hold path invalidates the
+   attempt. Assess the need from the new layout before changing
+   the layout recipe. The long local clock controls and the
+   only hosted 49% layout continue.
+
+* At 22:54 UTC all 1,097 layout, 99 functional, 73 decision
+  and 231 documentation tests passed together. Workflow lint
+  and whitespace checks passed. Reconstructing the failed
+  layout initially looked for `image.txt` in the preparation
+  directory and returned `FileNotFoundError`. Preparation
+  records the image in `toolchain.json`. Read `image.txt` from
+  the actual build as the normal reader does. All six staged
+  files matched. `restore.inputs` accepted the diagnostics,
+  then correctly rejected the normal read with
+  `ValueError: Layout tool did not finish`.

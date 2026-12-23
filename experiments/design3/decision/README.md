@@ -101,14 +101,17 @@ The [interim sheet](progress.py) reads the same six archived
 reference layouts and the complete measurement ledger. It
 also verifies the [local routing measurements](../layout/routing)
 at 49%. The four clock rows share one input placement.
-The two hosted clock trials and the first extractions of
-the Metal1 trials appear below those rows. The grouped
-Metal1 trial stopped at the first clock in the repair list.
-The last line shows the three-corner global estimates for
-the seven-sink setting. They cannot qualify a layout.
+The grouped Metal1 trial stopped at the first clock in the
+repair list. The [seven-sink trial](../layout/routing#what-did-the-seven-sink-pilot-measure)
+passed that guard. Its two rows in amber show the extracted
+timing after repair and the change from the first extraction.
+The historical deltas cover the later hold pass. The dev4
+numbers are from a rejected layout. They stay outside the
+selection groups. No final DEF exists for the 13 overlap
+entries. The early geometry check only explains those markers.
 The hosted marker count uses the last complete
 iteration at the time of the stop. The sheet leaves missing
-measurements blank and cannot issue a certificate.
+measurements as dashes and cannot issue a certificate.
 
 ```sh
 python3 -B progress.py review.pdf --as-of 2026-12-23

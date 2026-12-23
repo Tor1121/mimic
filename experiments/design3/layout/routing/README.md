@@ -14,8 +14,83 @@ Metal1 spacing errors across the die and LVS found 6,940 fewer
 nets in the layout than in the reference. The
 [parser stop](e1-49-hosted-groups8-m1-s7-errors.log) followed a
 real discrepancy. This run fails both physical verification
-and the required setup margin. The next 49% pilot retains seven
+and the required setup margin. The [next 49% pilot](https://github.com/Tor1121/mimic/actions/runs/51454922147)
+retains seven
 sinks and returns general routing to Metal2 through Metal4.
+
+## What did the seven-sink pilot measure?
+
+The [hosted run](https://github.com/Tor1121/mimic/actions/runs/51417143192/job/158876009531)
+used the grouped E1 placement at 49%, clock spacing set to
+`none` and all 50 global iterations. The router reproduced the
+three local Metal3 counts of 1,227, 1,832 and 1,328. It took
+201, 306 and 286 s. The front-to-back flow ran for 3 h 8 min
+38 s through the failed Netgen step.
+
+The [proposal](e1-49-hosted-groups8-m1-s7-repairs.json.gz)
+contained **no clocks**. There were 106 in the previous grouped
+run. The same signal guard now let 12 internal signal splits
+and 60 changes of drive strength through. No hold split was
+requested. This is a change in fanout at clock synthesis.
+The check still rejects a clock even if it has a routed wire.
+
+| Dev4 extraction | Corner | Setup ns | Hold ns | Setup skew ns | Hold skew ns |
+| --- | --- | ---: | ---: | ---: | ---: |
+| [Before repair](e1-49-hosted-groups8-m1-s7-trial-metrics.json.gz) | Slow | −3.354742 | +1.084217 | +1.217399 | −0.896638 |
+| Before repair | Typical | +5.364102 | +0.543822 | +0.905708 | −0.741222 |
+| Before repair | Fast | +5.989530 | +0.241165 | +0.733053 | −0.673147 |
+| [After repair](e1-49-hosted-groups8-m1-s7-failure.json) | Slow | +0.027377 | +1.080184 | +1.218809 | −0.899420 |
+| After repair | Typical | +5.839591 | +0.544096 | +0.905530 | −0.736708 |
+| After repair | Fast | +5.991218 | +0.243365 | +0.732799 | −0.669114 |
+
+The slow setup gain was 3.382120 ns. The remaining gap to
++0.50 ns was 0.472623 ns. In the [six path lists](e1-49-hosted-groups8-m1-s7-paths.json)
+20 slow endpoints fell below +0.50 ns. Twelve start at
+`u_core.u_crc.setb`, three each at machine 3 PC bit 2 and
+machine 2 PC bit 0, and two at machine 1 PC bit 0.
+The [worst path](e1-49-hosted-groups8-m1-s7-paths.zip) goes from
+machine 3 PC bit 2 back to itself. Its seven delay gates
+contribute 5.237567 ns of slow gate delay. The fast report
+includes just six of the 38 delay gates on those 20 paths.
+It has no path to the worst endpoint. Shortening a delay on
+that evidence alone would risk a new hold violation. Sixteen
+printed fast endpoints were below +0.30 ns and none below
++0.15 ns. Each report contains 1,000 clocked paths and 1,000
+asynchronous paths. Counts are for printed paths only.
+
+The 44,082 standard cells occupied 650,542 µm². Wires totalled
+3,232,256 µm. Power was 7.031686 mW. Both post-stripe grid
+counts were zero. The native IR step read the same state as
+the timing output and found worst drops of 0.187 mV on VPWR
+and 0.132 mV on VGND. The post-route antenna count was zero.
+
+**Physical rejection.** The [unaltered reports](e1-49-hosted-groups8-m1-s7-failure.zip)
+include the skew and slack reports, grid and IR logs, Magic
+feedback and Netgen's malformed JSON alongside its text report.
+The latter found 44,087 devices on each side and 37,076 layout
+nets against 44,016 circuit nets. Pin matching failed. The
+[JSON exception](e1-49-hosted-groups8-m1-s7-errors.log) occurred at
+the unescaped backslash in the name `\VDD!`. No substitution
+was made to get past this error.
+
+The final DEF was absent. Writing a DEF from this run's
+`before.odb` reproduced the pre-repair DEF digest. The exact
+SRAM instance, orientation and all 22 stripes match the
+[saved geometry](../feedback_cases/geometry.def). On that early
+DEF, the original checker attributed 13 extraction entries to
+nine stretches clear of real metal. Its separate [DRC check](e1-49-hosted-groups8-m1-s7-outside.log)
+rejected 233,992 boxes outside the SRAM, all Metal1. The other
+115,237 were inside the SRAM. The early DEF has a different
+hash from the timing DEF and cannot certify the placement.
+The [failure-only collector](../stopped_views.py) now saves
+the timing DEF itself if a later step stops.
+
+Use [route_failure.py](../route_failure.py) for the two original
+reports and capture, and [path_window.py](../path_window.py) for
+the six timing reports. The inputs and archive hashes are listed
+in the failure record above. From the parent directory run
+`python3 -B -m pytest -q check_failed_lvs.py check_path_window.py`
+to check the retained evidence without downloading a layout.
 
 ## First global route
 

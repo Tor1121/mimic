@@ -6,6 +6,8 @@ import gzip
 from hashlib import sha256
 import json
 from pathlib import Path
+import re
+from zipfile import ZipFile
 
 from compare import CURRENT, INPUTS, MAIN, TAG, assess, baseline, current_measurements, group, require
 from page import Page, fonts, L, R, H, INK, MUTED, RULE, MINT, ACCENT, BRASS, PALE, CLOUD
@@ -31,6 +33,47 @@ def hosted_metal1(grouped=False):
     clocks=clock_local.clock_compare
     return dict(limits=clocks.limiting(clocks.corner_metrics(metrics)),
                 violations=metrics["timing__setup_vio__count"])
+
+
+def failed_route():
+    """The presentation can show a rejected extraction without entering the selection logic."""
+    stem="e1-49-hosted-groups8-m1-s7-failure"
+    record=metal3.HERE/(stem+".json")
+    require(sha256(record.read_bytes()).hexdigest()=="89254335ad753513588da179927750dc1a7ac676a77d808075956192eb2299a1",
+            "Changed failed-route record")
+    data=metal3.load(record)
+    row=data["timing"]
+    require(row["version"]==CURRENT and row["src"]==assess.IDENTITY["variants"]["e1"]["src"]
+            and row["requested"]==49 and data["magic"]["outside"]>0
+            and data["lvs"]["nets"][0]!=data["lvs"]["nets"][1],"Expected failed E1 extraction")
+    with ZipFile(metal3.HERE/(stem+".zip")) as archive:
+        def read(name):
+            raw=archive.read(name)
+            require(sha256(raw).hexdigest()==data["sha256"][name],"Different "+name)
+            return raw
+        log=read("31-openroad-globalplacement/openroad-globalplacement.log").decode()
+        start=float(re.search(r"Placement target density:\s+([\d.]+)",log)[1])*100
+        best=float(re.search(r"Target density at minimum routing congestion:\s+([\d.]+)",log)[1])*100
+        pre=json.loads(read("48-project-repairrouting/trial-metrics.json"))
+        post=json.loads(read("60-openroad-stapostpnr/state_out.json"))["metrics"]
+    measure=clock_local.clock_compare
+    require(measure.corner_metrics(pre)==data["trial"] and measure.corner_metrics(post)==row["corners"]
+            and start==49 and post["route__drc_errors"]==0,"Different extracted timing")
+    drops=data["power"]["drop_mv"]
+    keys=("design__instance__count__stdcell","design__instance__area__stdcell",
+          "design__instance__area__macros","route__wirelength")
+    corners=[row["corners"][c] for c in measure.CORNERS]
+    timing=[f"{v[k]:+.6f}" for k in measure.FIELDS[:2] for v in corners]
+    metrics=[f"{post[k]:,.1f}" if k==keys[2] else f"{post[k]:,.0f}" for k in keys]
+    change=[f"{post[k]-pre[k]:+,}" for k in (keys[0],keys[1],keys[3])]
+    before=measure.limiting(data["trial"])
+    gains=[f'{row["limiting"][k]["value"]-before[k]["value"]:+.6f}' for k in measure.FIELDS[:2]]
+    return dict(timing=[f'49 / {start:g}',f"{best:.2f}",*timing,*metrics,
+                        f'{drops["VPWR"]:.6f}',f'{drops["VGND"]:.6f}'],
+                repair=[f"{start:g}",*change,*gains,str(data["repair"]["holds"]),"0","—",
+                        f'{data["magic"]["total"]:,} / {data["magic"]["outside"]:,}',
+                        "— / "+str(data["overlaps_before"]["entries"]),"— / —"],
+                skews=[row["limiting"][k]["value"] for k in measure.FIELDS[2:]])
 
 
 def snapshot(work=None,probe=False):
@@ -77,10 +120,26 @@ def snapshot(work=None,probe=False):
     return dict(preview=True,reference=TAG,main=MAIN,board=current_measurements(),
                 groups=refs+[dict(name="E1",rows=[],checked=False,eligible=False)],
                 stops=stopped,trials=trials,repair=repair,timings=timings,probe=probe,
-                metal1=hosted_metal1(),grouped=hosted_metal1(True),seven=(late,early))
+                metal1=hosted_metal1(),grouped=hosted_metal1(True),seven=(late,early),failed=failed_route())
 
 
 class Progress(Page):
+    def placements(self,columns,columns_for):
+        # Append a separately coloured observation. Keep the certified groups unchanged.
+        super().placements(columns,columns_for)
+        key="timing" if columns[1][0]=="Set / start %" else "repair"
+        data=["E1 · dev4 failed",*self.doc["failed"][key]]
+        require(len(data)==len(columns),"Rejected layout column count")
+        x=L
+        self.bar(L,self.top,R-L,14.2,"#fff2e5")
+        for j,(value,(_,width)) in enumerate(zip(data,columns)):
+            w=width*(R-L)/sum(u for _,u in columns)
+            self.text(x+5 if not j else x+w/2,self.top+10.45,value,9.7,j==0,BRASS,
+                      "center" if j else "left",w-6)
+            x+=w
+        self.top+=14.2
+        self.bar(L,self.top,R-L,.65,RULE)
+
     def section(self,left,right):
         self.top+=14
         self.text(L,self.top,left,11.5,True)
@@ -133,20 +192,12 @@ class Progress(Page):
                   f"Ordinary finished all three calls in {minutes} min {seconds} s and left "
                   f'{row["last"]:,} markers after {row["completed"]} detailed routing iterations.',
                   9.8,False,MUTED,limit=R-L)
-        for dy,key,label,reason in ((25,"metal1","Metal1 alone","The timing reader stopped."),
-                                    (38,"grouped","Metal1 and eight groups","The signal guard caught a clock with 14 loads.")):
-            trial=self.doc[key]
-            s,h,ss,hs=(trial["limits"][k]["value"] for k in clock_local.clock_compare.FIELDS)
-            self.text(L,self.top+dy,f'{label}   /   First DRT',9.8,True,BRASS,limit=202)
-            self.text(L+205,self.top+dy,
-                      f'Setup {s:+.6f} ns    Hold {h:+.6f} ns    Skew {ss:+.6f} / {hs:+.6f} ns'
-                      f'    ·    {trial["violations"]} setup violations. {reason}',9.8,True,BRASS,limit=R-L-205)
-        late,early=self.doc["seven"]
-        self.text(L,self.top+51,"Seven-sink setting   /   Estimate",9.8,True,ACCENT,limit=202)
-        self.text(L+205,self.top+51,
-                  f"Setup {late:+.6f} ns    Hold {early:+.6f} ns    ·    Clock fanout violations fell from 106 to zero."
-                  " Four FIFO pins were below the hold floor. Extraction pending.",9.8,False,INK,limit=R-L-205)
-        self.top+=51
+        ss,hs=self.doc["failed"]["skews"]
+        self.text(L,self.top+25,
+                  "E1   /   Separate Metal1 trial with seven sinks. Clock fanout violations fell from 106 to zero. "
+                  f"Skew after repair {ss:+.6f} / {hs:+.6f} ns. Magic and LVS failed. Metal2–4 trial in progress.",
+                  9.8,True,BRASS,limit=R-L)
+        self.top+=25
 
     def draw(self,asof):
         self.bar(L,19,37,4,ACCENT)
@@ -160,13 +211,14 @@ class Progress(Page):
         self.functions()
         self.clocks()
         self.top+=1
-        self.section("Historical layouts   /   LibreLane 3.1.0rc1","Setup (S) and hold (H) in ns     ·     original repair deltas below")
+        self.section("Physical results   /   3.1.0rc1 archive and rejected 3.1.0.dev4 trial",
+                     "Setup (S) and hold (H) in ns     ·     repair deltas below")
         self.measures()
         y=self.top+13
         lines=[
             "A submission requires every check at three starts, at least +0.50 ns setup and +0.15 ns hold. The preferred hold margin is +0.30 ns. Historical results cannot qualify.",
-            "Router time excludes later calls. First DRT uses extracted delays before repairs. Skew uses the largest setup and smallest hold values. A dash means unmeasured.",
-            "Slow, typical and fast use 1.08 V at 125 °C, 1.20 V at 25 °C and 1.32 V at -40 °C. Best % is density at minimum congestion. Repair counts include antenna diodes.",
+            "Router time covers the first call. Skew uses the largest setup and smallest hold values. The 13 overlaps lack a final DEF. A dash means unmeasured.",
+            "Slow, typical and fast use 1.08 V at 125 °C, 1.20 V at 25 °C and 1.32 V at -40 °C. Best % is density at minimum congestion. Deltas cover extra hold on rc1 and routing repair on dev4.",
             "The 1,036 comparisons include 300 inferred matches. Without host intervention, IRQ WAIT asserts side-set once on the Pico and E1. A repeat can override a shared pin.",
             "All options start off. A prior host duplicate can take 496 clocks. USB ACK overlaps Ethernet TX for 78 clocks. The count of lost issues on restart and timing on silicon remain open."
         ]
