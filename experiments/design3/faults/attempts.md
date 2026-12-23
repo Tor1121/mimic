@@ -63,20 +63,4 @@ All times UTC on 22 December unless stated otherwise.
 | 23 December 00:09 | Reconstructed 226 distinct rows, 210 primary detections plus two later watchdog detections, seven build rejects and seven equivalent edits. The audit checked both clean controls, every original termination, both saved model traces and both sets of structural and solver evidence in two minutes 42 seconds. First mismatches were 148 bus reads, 55 output levels and nine directions. Began the independent portable check, damaged-record tests and exact raw comparison. |
 | 23 December 00:17 | Five damaged-record tests passed in 359.974 seconds. The portable reconstruction passed in one minute 19.795 seconds. The final raw comparison passed in 42.819 seconds with identical counts and byte-for-byte results. Both timed campaigns, all structural checks and all guarded proofs are now closed. |
 
-## 23 December 2026, 00:13 UTC. Ranked E1 plan before execution
-
-The separate [E1 study](e1) starts from C2. D2 and its receipts remain
-unchanged. Use one local worker at nice 14 with less than 400 MB of
-scratch. The time target is 17:00 UTC.
-
-| Rank | Observable result | Scope and cost |
-| ---: | --- | --- |
-| 1 | Every new line and generator edit has a source coordinate and digest. | Two independent walks of the exact C2 to E1 patch and checks of each planted source. Reuse the unchanged generator and core bench. |
-| 2 | A judge can see a wrong pin, direction, status bit, data word or program counter on a named clock. | Exercise interrupted IRQ WAIT, delayed issue, EXEC children, gated MOV writes and ordinary nonzero FIFO encodings. Compare the E1 model and selected independent literal results with actual four-machine RTL. Start each suite with an unmodified control. |
-| 3 | Count complete simulations, explicit build failures and open cases separately. | Try every edit serially where time permits. Run the four named families first. Keep exact commands, logs and a digest-bound restart point and list any omitted IDs. |
-| 4 | A new stimulus or a proof can explain an initially unchanged run. | Only pursue survivors using a different input sequence or a conservative circuit argument. Report inconclusive cases as open. |
-
-### Attempts for 23 December
-
-| Time (UTC) | Attempt and outcome |
-| --- | --- |
+The [E1 campaign and separate log](e1/attempts.md) compare E1 against C2.
