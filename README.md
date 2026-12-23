@@ -1,94 +1,48 @@
 # Mimic is a chip that learns protocols after it is made
 
-Four tiny processors set pins, read pins and count time. A protocol is
-a short program you load over a serial link. The controller on that link is
-the **host**. The **USB host** is the computer on the USB wires.
+Four tiny processors set pins, read pins and count time. A protocol is a
+short program you load over a serial link. Load another program and the
+same chip speaks a different protocol.
 
-**Mimic can acknowledge a low-speed USB packet without asking its host.**
-Mimic checks the checksum as the bits arrive. Its host supplies the
-response data in advance. The programmable I/O (PIO) machines decide
-whether to acknowledge the packet.
-In [this simulation](docs/demo.md#2-usb-an-answer-that-cannot-wait-for-the-host)
-the USB host sends SETUP and the request. The reply starts **3.2 bit times** after the request data packet ends. USB allows **6.5**.
-[See the measured edges](sw/examples/demos.py#L194-L217) and [the picture check](sw/tests/test_demos.py).
+**We tested that on protocols we did not pick.** Public random draws chose
+them, or we took all that were left on a list made by other people. The
+chip was frozen during each round. A fresh AI session or a second AI tool
+wrote each program from the protocol's specification. A decoder written
+by other people then read the pins of the simulated chip.
 
-![The two USB wires in simulation. The computer sends a request in blue and Mimic acknowledges it in orange.](docs/img/wave_usb.svg)
+- **First three rounds: 30 of 39 work in full** and 7 in part. One was
+  void and one unfinished.
+- **Round 4, infrared remotes only: 1 of 4** works in full.
+- **Round 4B, other wires: 3 of 4** work in full.
 
-## Who checked it?
+![The blind trials, round by round, each protocol marked as working in full, working in part or without a result](docs/img/blind.svg)
 
-1. **Outside decoders.** Sigrok reads **24** of the **64 wire families**
-   [tested at the pins](docs/protocols.md#read-by-a-decoder-nobody-here-wrote)
-   and all **39** [device protocols](docs/protocols.md#device-trials-on-december-18) carried on existing buses.
-2. **Blind trials.** [39 separate trials](docs/held-out-3.md#the-three-rounds-side-by-side)
-   yielded 30 full and 7 partial results. One trial was void and one unfinished.
-   The same AI model that built the chip wrote rounds one and two in fresh
-   sessions, one per protocol. Each had the frozen checkout (docs, tests
-   and examples), a brief and one public specification. It could run the
-   pinned decoder but was told not to read its source. No working history
-   or sibling sessions were supplied. Round two could read round one's
-   archived runs. A different tool in round three could read both rounds.
-   Public draws picked 16. Of the 24 left, MDIO had since been tried here,
-   leaving 23 eligible.
-   [The judge’s table](verif/heldout/judge3/results.tsv) records the last 23.
-3. **Checks against the specification.** For the remaining wire families,
-   a checker written from the specification or reference driver reads the
-   pin signals. We chose the devices and the [latest wire trials](docs/protocols.md#wire-trials-on-december-19)
-   here, unlike the held-out rounds.
+Every attempt is published, failures included:
+[round 1](docs/held-out.md), [2](docs/held-out-2.md), [3](docs/held-out-3.md),
+[4](docs/held-out-4.md) and [4B](docs/held-out-4b.md).
 
-[Independent checks](docs/verification.md) compare instruction bits with
-`pioasm` and behaviour with an emulator and a real RP2040. The Linux kernel
-pings the model. The build flow checks the layout and timing.
-
-## What can a program change?
-
-- [Debugger](docs/debugger.md) — Stop one machine, inspect its registers and step through a program.
-- [Program limits](docs/program-limits.md) — Programs and host drivers lifted **25 of 101** limits without changing the hardware. Another **29** need hardware.
-- [VGA picture](flow/fpga/de10_standard/vga/README.md#what-the-pins-draw) — In simulation, three programs draw from the store while the host sits idle.
-- [Ethernet](flow/reports/ping-second-reply-2026-12-17.md) — Receive one frame during a ping reply, then read it and rearm the receiver.
-
-The two held-out rounds registered for December 22 have no results yet
-([infrared codes](docs/held-out-4.md) and [other wire protocols](docs/held-out-4b.md)).
-
-[Try the model in your browser](https://tor1121.github.io/mimic/play/) or
-[take the fifteen-minute tour](docs/tour.md). Edit a program, press Run
-and watch the pins without installing anything.
+**[Try the chip's model in your browser](https://tor1121.github.io/mimic/play/)**,
+see [six demonstrations](docs/demo.md) in five minutes, or take the
+[fifteen-minute tour](docs/tour.md) of the evidence.
 
 [![gds](https://github.com/Tor1121/mimic/actions/workflows/gds.yaml/badge.svg)](https://github.com/Tor1121/mimic/actions/workflows/gds.yaml)
 [![test](https://github.com/Tor1121/mimic/actions/workflows/test.yaml/badge.svg)](https://github.com/Tor1121/mimic/actions/workflows/test.yaml)
 [![verify](https://github.com/Tor1121/mimic/actions/workflows/verify.yaml/badge.svg)](https://github.com/Tor1121/mimic/actions/workflows/verify.yaml)
 
-| Design and trials | Result |
+## What it does, and where the proof is
+
+| Claim | Proof |
 | --- | --- |
-| [First blind round](docs/held-out.md) | Four full, three partial, one void |
-| [Second round, with memory](docs/held-out-2.md) | Seven full, one partial |
-| [Third round, with a different AI writer](docs/held-out-3.md) | Nineteen full, three partial, one unfinished |
-| Unchanged PIO programs | [56 run unchanged](docs/tour.md#do-existing-pio-programs-run-unchanged), all 34 official examples and 22 others. Some of the 22 have only an instruction comparison |
-| At once | [Four protocols at once](sw/tests/test_together.py), or four machines sharing one protocol |
-| Memory | 1,024 words. A program can continue on the next 32-instruction page by itself. One machine can send a full-size Ethernet frame |
-| Clock | 48 MHz in the worst case, with 0.833579 ns to spare. We chose 48 MHz because our [full-speed USB implementation](sw/tests/test_usb_full_speed.py) uses four clock cycles per bit at 12 Mbit/s. The competition sets no clock target. |
-| [Protocol emulator ASIC entry](https://blog.janestreet.com/protocol-emulator-asic-competition/) | Designed for [130 nm manufacture](https://tinytapeout.com). 602,818 µm² of cells occupy 49.90% of the core (49.20% of the die). Memory takes another 79,673.7 µm² (6.59% of the core). [area report](https://github.com/Tor1121/mimic/actions/runs/50190708259/job/154787012471) |
-| Build | Passes the complete flow and precheck with a [separate check of every layout marker](docs/memory-waiver.md) |
-| [Evidence](docs/verification.md) | The guide distinguishes tests, proofs and board observations. We plant faults to see which ones the tests catch |
+| **It runs existing Raspberry Pi Pico programs unchanged.** 56 so far: all 34 official examples and 22 by other people | [What was compared](docs/tour.md#do-existing-pio-programs-run-unchanged) |
+| **It answers faster than its controller could.** A low-speed USB device must begin its answer within 6.5 bit times. The chip checks the packet by itself and begins after 3.2 | [The wires, in simulation](docs/demo.md#2-usb-an-answer-that-cannot-wait-for-the-host) |
+| **It runs full-speed USB, 12 Mbit/s, on real wires.** On an FPGA board at 48 MHz it was a USB keyboard that typed on a Windows laptop | [The bench record](flow/fpga/de10_standard/README.md#december-21-2026) |
+| **It answers over a real Ethernet cable.** On the same board at 40 MHz it sent that laptop 299 of 300 ping replies, each prepared by the controller | [The same record](flow/fpga/de10_standard/README.md#december-21-2026) |
+| **Four programs run at once,** or four machines share one protocol | [Four protocols together](sw/tests/test_together.py) |
+| **It fits and it is fast enough.** The layout passes Tiny Tapeout's complete flow at 48 MHz in the worst case | [The build](https://github.com/Tor1121/mimic/actions/runs/50136308829) |
+| **Its tests notice a broken chip.** We broke it on purpose, found ten faults that got through, and closed the gaps | [Every planted fault](verif/mutation/unnoticed/results.md) |
 
-<details>
-<summary>Protocol counts through the second batch</summary>
-
-Wire protocols span **42 protocol families** at this milestone. The
-35 protocol families tested against the protocol itself by December 14
-grew by [seven on December 15](docs/protocols.md#seven-families-added-on-december-15).
-The first batch covered **15 device protocols** and the second brought
-the count to **19 distinct device protocols**. By December 17 we had
-**34** device protocols.
-
-</details>
-
-![The chip in blocks: an SPI port, four state machines with a program memory each, pin logic, and four shared units](docs/img/architecture.svg)
-
-The live layout preview shows the roughly 1.7 mm by 0.7 mm die. It can change
-with deployment. Use the [dated build](https://github.com/Tor1121/mimic/actions/runs/50136308829) for measurements
-([turn it in 3D](https://tor1121.github.io/mimic/)):
-
-[![The layout of the chip as it came out of place and route](https://tor1121.github.io/mimic/gds_render_small.png)](https://tor1121.github.io/mimic/gds_render.png)
+**Not shown:** the chip has not been manufactured. The board is one FPGA,
+one laptop and one short cable. [STATUS.md](STATUS.md) lists the known gaps.
 
 ## The idea in one example
 
@@ -115,10 +69,158 @@ program line by line.
 
 ## More than a PIO
 
-Taking the Pico's instruction set was a choice: 56 existing programs are
-tested here bit for bit as the official assembler emits them, among them
-Raspberry Pi's own debug probe and a full-speed USB transceiver by other
-people.
+The four machines run the Pico's PIO instructions. A PIO has a processor
+beside it. This chip has only a slow serial link, so the urgent work moved
+into the chip:
+
+- **Checksums and bit coding** as the bits arrive, for USB, CAN and Ethernet
+- **A 1,024-word store** that streams data, looks up answers and holds
+  further pages of program
+- **Links between machines,** so one can feed the next without the controller
+- **A watchdog** that gets a program off a dead bus
+
+![The chip in blocks: an SPI port, four state machines with a program memory each, pin logic, and four shared units](docs/img/architecture.svg)
+
+[docs/tour.md](docs/tour.md), section 4, has the list of additions.
+[docs/architecture.md](docs/architecture.md), section 7, has the reason and
+the cost of each.
+
+## Try it
+
+Only Python 3.9 or later is needed to run a program on the software model of the
+chip.
+
+Already cloned? From the root use `cd sw`. Inside `sw` go straight to the
+demo commands. Only for a new checkout, run this first.
+
+```sh
+git clone https://github.com/Tor1121/mimic && cd mimic/sw
+```
+
+Run from `sw/`.
+
+```sh
+python3 examples/demos.py        # six demonstrations, about fifteen seconds
+```
+
+[docs/demo.md](docs/demo.md) shows each with its output and a picture of
+the wires.
+
+<details>
+<summary>Send one letter from Python, step by step</summary>
+
+Run this example in Python from `sw/` so the transmitter can open its
+program by relative path. It sends the letter `A`.
+
+```python
+from mimic.asm import assemble_one
+from mimic.host import SMConfig
+from mimic.sim import Sim
+
+sim = Sim()                     # the software model of the chip, with a host attached
+host = sim.host
+
+prog = assemble_one(open("examples/uart_tx.pio").read())
+host.load_program(prog, 0)      # 1. load: into machine 0's program memory
+cfg = SMConfig.for_program(prog)                             # 2. configure:
+cfg.set_out_shift(True, False, 32)                           #    send the low bit first
+cfg.set_out_pins(12, 1).set_sideset_pins(12)                 #    pin 12 is the TX line
+cfg.set_clkdiv(48e6 / (8 * 115200))                          #    8 ticks per bit at 115,200 baud, from a 48 MHz clock
+host.sm_init(0, cfg)
+host.set_enabled(1)             # 3. enable machine 0
+host.put(0, ord("A"))           # 4. put a byte in its queue
+
+sim.run(6000)                   # let 6,000 clocks pass
+sim.write_vcd("uart.vcd", names={12: "tx"}, clk_hz=48e6)
+```
+
+Open `uart.vcd` in a waveform viewer ([GTKWave](https://gtkwave.sourceforge.net),
+or the VS Code extension "WaveTrace") to see the start bit, the eight data
+bits and the stop bit.
+
+[The board interface](sw/board/tt_demo.py) uses SPI for these host calls.
+[Pin tests](test/test.py) drive the simulated circuit over SPI. Operation
+on manufactured silicon remains untested.
+
+</details>
+
+## What the competition asks, and where the answer is
+
+This table summarizes the [announcement and FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/).
+The [full rules check](flow/reports/rules-check-2026-12-20.md) has the evidence for each line and the submission steps.
+
+| Topic | Our answer | Where to look |
+| --- | --- | --- |
+| Can a new program add a protocol after fabrication? | Yes. Programs load over SPI, and one machine can be [given another program](sw/tests/test_reprogram.py) while the other three go on | [docs/tutorial.md](docs/tutorial.md) |
+| Which protocols are demonstrated? | **64 wire families**, **24** read by sigrok, and **39** [device protocols](docs/protocols.md#device-trials-on-december-18), all read by sigrok | [docs/protocols.md](docs/protocols.md) |
+| What does the architecture make possible? | Existing PIO programs as they are, machines that feed each other, and answers inside USB's and CAN's time limits with the controller on a slow link | [docs/tour.md](docs/tour.md), section 4 |
+| How was it designed? | Every decision with its reason and cost, the design that did not fit included | [docs/architecture.md](docs/architecture.md) |
+| How was it verified? | From the assembler to the routed chip | [docs/verification.md](docs/verification.md) |
+| A passing GDS and precheck | Passed on December 17, with one [memory check replaced](docs/memory-waiver.md) | [STATUS.md](STATUS.md) |
+| Gate-level simulation (strongly recommended) | [All 58 whole-chip pin tests pass](https://github.com/Tor1121/mimic/actions/runs/50136308829/job/154742780025) on the routed circuit | [docs/verification.md](docs/verification.md), layer 5 |
+| Architecture and instruction set documentation | Three pages | [Architecture](docs/architecture.md), [instructions](docs/isa.md), [registers](docs/registers.md) |
+| Assembler and example programs | Our own, checked against the official one, which also works | `sw/mimic/asm.py`, `sw/examples/` |
+| Concurrent protocols and both roles (optional advantages) | Four independent machines. Both roles for nine buses, Ethernet both ways, USB as a device | [docs/protocols.md](docs/protocols.md), last table |
+| How was AI used? | AI wrote the code and the documents. The owner set the direction, decides what goes into the chip and did the hardware work | [docs/ai-usage.md](docs/ai-usage.md) |
+| Our limitations | No silicon yet, and one board, one laptop and one short cable so far | [docs/tour.md](docs/tour.md), section 5 |
+
+<details>
+<summary>Earlier evidence for the protocol comparison</summary>
+
+The first 35 protocol families tested against the protocol itself by December 14
+include both custom and existing programs. Wire protocols span **42 protocol families**
+in the December 15 tables. The first two device tables show **15 device protocols**
+in the initial selection and **19 distinct device protocols** after adding
+the first group of replies from the store. The next trials brought the
+total to **34** device protocols.
+
+</details>
+
+## Where to read next
+
+| If you want | Read | Time |
+| --- | --- | --- |
+| To see it working | [docs/demo.md](docs/demo.md) | 5 min |
+| The evidence, and what has not been shown | [docs/tour.md](docs/tour.md) | 15 min |
+| To understand the chip from one digital logic course | [docs/start-here.md](docs/start-here.md) | 20 min |
+| To build a protocol yourself, mistakes included | [docs/tutorial.md](docs/tutorial.md) | 20 min |
+| Why it is built this way | [docs/architecture.md](docs/architecture.md). Each section starts with a short summary | 1 h+ |
+| To check our claims on your computer | [docs/check-it-yourself.md](docs/check-it-yourself.md) | 1–3 min and up |
+
+[docs/README.md](docs/README.md) lists every page.
+
+## Details
+
+<details>
+<summary>Who checked the protocols, and how the blind rounds were run</summary>
+
+1. **Outside decoders.** Sigrok reads **24** of the **64 wire families**
+   [tested at the pins](docs/protocols.md#read-by-a-decoder-nobody-here-wrote)
+   and all **39** [device protocols](docs/protocols.md#device-trials-on-december-18) carried on existing buses.
+2. **Blind trials.** [39 separate trials](docs/held-out-3.md#the-three-rounds-side-by-side)
+   yielded 30 full and 7 partial results. One trial was void and one unfinished.
+   The same AI model that built the chip wrote rounds one and two in fresh
+   sessions, one per protocol. Each had the frozen checkout (docs, tests
+   and examples), a brief and one public specification. It could run the
+   pinned decoder but was told not to read its source. No working history
+   or sibling sessions were supplied. Round two could read round one's
+   archived runs. A different tool in round three could read both rounds.
+   Public draws picked 16. Of the 24 left, MDIO had since been tried here,
+   leaving 23 eligible.
+   [The judge’s table](verif/heldout/judge3/results.tsv) records the last 23.
+3. **Checks against the specification.** For the remaining wire families,
+   a checker written from the specification or reference driver reads the
+   pin signals. We chose the devices and the [latest wire trials](docs/protocols.md#wire-trials-on-december-19)
+   here, unlike the held-out rounds.
+
+[Independent checks](docs/verification.md) compare instruction bits with
+`pioasm` and behaviour with an emulator and a real RP2040. The Linux kernel
+pings the model. The build flow checks the layout and timing.
+
+</details>
+
+<details>
+<summary>What the chip does on the wire and what stays with its controller</summary>
 
 The host loads programs over SPI. The table separates the work the chip
 does on the wire from the work that remains on the host.
@@ -156,7 +258,15 @@ its rate, run unbroken at the full rate
 [filter limits](verif/formal/spi.sby), [write tests](sw/tests/test_spi_fast_writes.py)
 and [four-line tests](sw/tests/test_spi_four_lines.py)).
 
-## Checked by things we did not write
+**What a program can still change**\n\n- [Debugger](docs/debugger.md) — Stop one machine, inspect its registers and step through a program.
+- [Program limits](docs/program-limits.md) — Programs and host drivers lifted **25 of 101** limits without changing the hardware. Another **29** need hardware.
+- [VGA picture](flow/fpga/de10_standard/vga/README.md#what-the-pins-draw) — In simulation, three programs draw from the store while the host sits idle.
+- [Ethernet](flow/reports/ping-second-reply-2026-12-17.md) — Receive one frame during a ping reply, then read it and rearm the receiver.
+
+</details>
+
+<details>
+<summary>The outside witnesses: assembler, emulator, a real Pico, sigrok, Linux, a solver</summary>
 
 A design checked only by its own author's tests proves little. These are
 the outside witnesses:
@@ -176,111 +286,38 @@ the outside witnesses:
 [docs/verification.md](docs/verification.md) has each of these in detail,
 and what they do not show.
 
-**Try the six demos and document checks in 1–3 minutes.** From the root,
-`python3 check.py quick` also runs selected compatibility tests when the
-assembler and examples are available. The [check guide](docs/check-it-yourself.md)
-covers the separate decoder, blind trial and circuit checks.
-
-## What the competition asks, and where the answer is
-
-This table summarizes the [announcement and FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/).
-The last row records our own limits. See the [full rules check](flow/reports/rules-check-2026-12-20.md) for the evidence and submission steps.
-
-| Topic | The answer in one line | Where to look |
-| --- | --- | --- |
-| Can a new program add a protocol after fabrication? | The host loads programs over SPI. Each machine holds 32 instructions at a time and can swap pages. All 34 official examples and 22 other programs run unchanged. The [instruction table](docs/isa.md) lists unsupported settings. Each machine has its own 32, so one can be given another program while the other three go on without missing a clock ([test](sw/tests/test_reprogram.py)) | [docs/tutorial.md](docs/tutorial.md) builds one from a timing diagram; [docs/protocols.md](docs/protocols.md) lists them all |
-| Which protocols are demonstrated | **64 wire families**, **24** read by sigrok, and **39** [device protocols](docs/protocols.md#device-trials-on-december-18), all read by sigrok. The Linux kernel pings the modelled chip | [docs/protocols.md](docs/protocols.md) |
-| Anything unique the architecture makes possible | Existing PIO programs as they are; machines that feed each other without a host; a watchdog that gets a program off a dead bus; answers inside USB's and CAN's time limits with the host on a slow serial link; a logic analyser with a one-instruction sampling loop and no dedicated hardware | [docs/tour.md](docs/tour.md), section 4; [docs/architecture.md](docs/architecture.md), section 7; [docs/logic-analyser.md](docs/logic-analyser.md) |
-| How it was designed | Design decisions, reasons and costs, including the design that did not fit and how it was made to | [docs/architecture.md](docs/architecture.md), section 6 above all |
-| How it was verified | From the assembler to the routed chip, including how pin tests exposed faults the other checks missed | [docs/verification.md](docs/verification.md) |
-| A passing GDS and precheck from the Tiny Tapeout flow | `main`'s build of this source passed on December 17 (`gds` run 50136308829, commit `e8f5b9d`). The layout check covers the whole chip. Its automatic stop is disabled globally. The replacement check found all 115,239 boxes inside SRAM and none naming Metal4. | [STATUS.md](STATUS.md) |
-| Gate-level simulation (strongly recommended) | [All 58 whole-chip pin tests passed on the routed netlist](https://github.com/Tor1121/mimic/actions/runs/50136308829/job/154742780025) | [docs/verification.md](docs/verification.md), layer 5 |
-| Architecture and instruction set documentation | | [docs/architecture.md](docs/architecture.md), [docs/isa.md](docs/isa.md), [docs/registers.md](docs/registers.md) |
-| Assembler or toolchain with example programs | The project's own assembler, checked against the official one, which can be used instead | `sw/mimic/asm.py`, `sw/examples/` |
-| Concurrent protocols and both roles (optional advantages) | Four independent machines; both roles for UART, SPI, I2C, 1-Wire, DMX512, CAN, Modbus, LIN and DALI; Ethernet both ways; USB as a device | [docs/protocols.md](docs/protocols.md), last table |
-| How AI was used | An AI wrote the code and the documents; the owner set the direction and the order of work, decides what goes into the chip, and did the hardware work. The record has who decided what, what the AI got wrong with what caught each mistake, and which checks do not rest on its word | [docs/ai-usage.md](docs/ai-usage.md) |
-| Our limitations | No silicon. An FPGA version runs on its board: it passes its self-test and its demonstrations there, a Windows laptop found its USB device and talked to it, and the laptop's network adapter got its Ethernet packets over a real cable and received a host-composed `ping` reply. That is one board, one laptop, one short cable, and nothing there has been looked at with a logic analyser | [docs/tour.md](docs/tour.md), section 5 |
+</details>
 
 <details>
-<summary>Earlier evidence for the protocol comparison</summary>
+<summary>The build in numbers</summary>
 
-The first 35 protocol families tested against the protocol itself by December 14
-include both custom and existing programs. Wire protocols span **42 protocol families**
-in the December 15 tables. The first two device tables show **15 device protocols**
-in the initial selection and **19 distinct device protocols** after adding
-the first group of replies from the store. The next trials brought the
-total to **34** device protocols.
+| Design and trials | Result |
+| --- | --- |
+| [First blind round](docs/held-out.md) | Four full, three partial, one void |
+| [Second round, with memory](docs/held-out-2.md) | Seven full, one partial |
+| [Third round, with a different AI writer](docs/held-out-3.md) | Nineteen full, three partial, one unfinished |
+| Unchanged PIO programs | [56 run unchanged](docs/tour.md#do-existing-pio-programs-run-unchanged), all 34 official examples and 22 others. Some of the 22 have only an instruction comparison |
+| At once | [Four protocols at once](sw/tests/test_together.py), or four machines sharing one protocol |
+| Memory | 1,024 words. A program can continue on the next 32-instruction page by itself. One machine can send a full-size Ethernet frame |
+| Clock | 48 MHz in the worst case, with 0.833579 ns to spare. We chose 48 MHz because our [full-speed USB implementation](sw/tests/test_usb_full_speed.py) uses four clock cycles per bit at 12 Mbit/s. The competition sets no clock target. |
+| [Protocol emulator ASIC entry](https://blog.janestreet.com/protocol-emulator-asic-competition/) | Designed for [130 nm manufacture](https://tinytapeout.com). 602,818 µm² of cells occupy 49.90% of the core (49.20% of the die). Memory takes another 79,673.7 µm² (6.59% of the core). [area report](https://github.com/Tor1121/mimic/actions/runs/50190708259/job/154787012471) |
+| Build | Passes the complete flow and precheck with a [separate check of every layout marker](docs/memory-waiver.md) |
+| [Evidence](docs/verification.md) | The guide distinguishes tests, proofs and board observations. We plant faults to see which ones the tests catch |
+
+`main`'s build of this source passed on December 17 (`gds` run 50136308829, commit `e8f5b9d`). The layout check covers the whole chip. Its automatic stop is disabled globally. The replacement check found all 115,239 boxes inside SRAM and none naming Metal4.
+
+The live layout preview shows the roughly 1.7 mm by 0.7 mm die. It can change
+with deployment. Use the [dated build](https://github.com/Tor1121/mimic/actions/runs/50136308829) for measurements
+([turn it in 3D](https://tor1121.github.io/mimic/)):
+
+[![The layout of the chip as it came out of place and route](https://tor1121.github.io/mimic/gds_render_small.png)](https://tor1121.github.io/mimic/gds_render.png)
 
 </details>
 
-## Try it
+### What it costs, and what is not shown
 
-Only Python 3.9 or later is needed to run a program on the software model of the
-chip.
-
-Already cloned? From the root use `cd sw`. Inside `sw` go straight to the
-demo commands. Only for a new checkout, run this first.
-
-```sh
-git clone https://github.com/Tor1121/mimic && cd mimic/sw
-```
-
-Run from `sw/`.
-
-```sh
-python3 examples/demos.py        # six demonstrations, about fifteen seconds
-```
-
-The six, in the order they run:
-
-1. the four-instruction UART transmitter from above sends two letters;
-2. a modelled computer finds the chip as a USB device and reads its name;
-3. another CAN node's frame is acknowledged within the one bit time CAN
-   allows;
-4. the host composes a ping reply and the chip sends it over Ethernet,
-5. a stage-lighting signal comes out as an LED-strip signal, with no host
-   taking part;
-6. the chip listens to an I2C device and then answers in its place.
-
-[docs/demo.md](docs/demo.md) shows each with its output and a picture of
-the wires, like this one of the CAN frame:
-
-![A CAN frame on the bus, field by field, and the chip pulling the bus low in the acknowledge slot](docs/img/wave_can.svg)
-
-Run this example in Python from `sw/` so the transmitter can open its
-program by relative path. It sends the letter `A`.
-
-```python
-from mimic.asm import assemble_one
-from mimic.host import SMConfig
-from mimic.sim import Sim
-
-sim = Sim()                     # the software model of the chip, with a host attached
-host = sim.host
-
-prog = assemble_one(open("examples/uart_tx.pio").read())
-host.load_program(prog, 0)      # 1. load: into machine 0's program memory
-cfg = SMConfig.for_program(prog)                             # 2. configure:
-cfg.set_out_shift(True, False, 32)                           #    send the low bit first
-cfg.set_out_pins(12, 1).set_sideset_pins(12)                 #    pin 12 is the TX line
-cfg.set_clkdiv(48e6 / (8 * 115200))                          #    8 ticks per bit at 115,200 baud, from a 48 MHz clock
-host.sm_init(0, cfg)
-host.set_enabled(1)             # 3. enable machine 0
-host.put(0, ord("A"))           # 4. put a byte in its queue
-
-sim.run(6000)                   # let 6,000 clocks pass
-sim.write_vcd("uart.vcd", names={12: "tx"}, clk_hz=48e6)
-```
-
-Open `uart.vcd` in a waveform viewer ([GTKWave](https://gtkwave.sourceforge.net),
-or the VS Code extension "WaveTrace") to see the start bit, the eight data
-bits and the stop bit.
-
-[The board interface](sw/board/tt_demo.py) uses SPI for these host calls.
-[Pin tests](test/test.py) drive the simulated circuit over SPI. Operation
-on manufactured silicon remains untested.
-
-## What it costs, and what is not shown
+<details>
+<summary>Instructions, clock and area: three numbers and the decisions behind them</summary>
 
 Three numbers will look small next to other designs. Each is a consequence
 of a decision, not an oversight.
@@ -325,21 +362,22 @@ device and read the board's switches through it. On a real Ethernet
 cable it transmitted packets and host-composed `ping` replies ([flow/fpga/](flow/fpga/de10_standard/README.md)).
 [STATUS.md](STATUS.md) lists the known gaps.
 
-## Reading order
+</details>
 
-New to this kind of chip? Read in this order.
+<details>
+<summary>Protocol counts through the second batch</summary>
 
-| Step | Read | Time | What you get |
-| --- | --- | --- | --- |
-| 1 | [docs/start-here.md](docs/start-here.md) | 20 min | What the chip is for, how it works, what the words mean. Assumes one digital logic course |
-| 2 | [docs/demo.md](docs/demo.md) | 5 min | Six demonstrations running on your laptop, each with a picture of the wires |
-| 3 | [docs/tutorial.md](docs/tutorial.md) | 20 min | A protocol nobody gave us (DMX512, stage lighting) built from its timing diagram, including the mistake the tests caught |
-| 4 | [docs/architecture.md](docs/architecture.md) | 1 h+ | Why the chip is built the way it is. Each section starts with a short plain summary; read just those for the 10-minute version |
+Wire protocols span **42 protocol families** at this milestone. The
+35 protocol families tested against the protocol itself by December 14
+grew by [seven on December 15](docs/protocols.md#seven-families-added-on-december-15).
+The first batch covered **15 device protocols** and the second brought
+the count to **19 distinct device protocols**. By December 17 we had
+**34** device protocols.
 
-Short of time, or here to judge it? [docs/demo.md](docs/demo.md) shows it
-working in five minutes, and [docs/tour.md](docs/tour.md) is a
-fifteen-minute tour of the evidence and
-what has not been shown.
+</details>
+
+<details>
+<summary>Reference pages and the repository's layout</summary>
 
 Reference material, for when you need it ([docs/README.md](docs/README.md)
 lists every page):
@@ -354,8 +392,6 @@ lists every page):
 | [docs/verification.md](docs/verification.md) | What has been checked and how; [selected historical runs](docs/verification-log.md) are recorded separately |
 | [docs/ai-usage.md](docs/ai-usage.md) | What the AI did and what the human decided |
 | [STATUS.md](STATUS.md) | Where the project stands today and what is next |
-
-## Repository layout
 
 ```
 src/          the chip itself (Verilog): state machine, FIFOs, core, SPI, top level
@@ -376,7 +412,15 @@ flow/         synthesis scripts, physical-design experiments, and an FPGA build 
 docs/         everything listed under "Reading order"
 ```
 
-## Running the checks
+</details>
+
+<details>
+<summary>Running the checks</summary>
+
+**Try the six demos and document checks in 1–3 minutes.** From the root,
+`python3 check.py quick` also runs selected compatibility tests when the
+assembler and examples are available. The [check guide](docs/check-it-yourself.md)
+covers the separate decoder, blind trial and circuit checks.
 
 The [check guide](docs/check-it-yourself.md) covers the local runner,
 additional decoder and web checks, and comparison with the routed build.
@@ -404,6 +448,8 @@ make chip                     # whole chip over SPI
 make gl                       # the same tests on a gate-level netlist
 make synth                    # area report
 ```
+
+</details>
 
 ## License
 
