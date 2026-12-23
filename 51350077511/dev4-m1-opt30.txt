@@ -123,28 +123,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2600
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO DRT-0181] Start track assignment.                                         
-[INFO DRT-0184] Done with 117758 vertical wires in 5 frboxes and 180242         
-horizontal wires in 2 frboxes.                                                  
-[INFO DRT-0186] Done with 42959 vertical wires in 5 frboxes and 40821 horizontal
-wires in 2 frboxes.                                                             
-[INFO DRT-0182] Complete track assignment.                                      
-[INFO DRT-0267] cpu time = 00:00:39, elapsed time = 00:00:17, memory = 2164.39  
-(MB), peak = 2222.99 (MB)                                                       
-[INFO DRT-0187] Start routing data preparation.                                 
-[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 2164.39  
-(MB), peak = 2222.99 (MB)                                                       
-[INFO DRT-0194] Start detail routing.                                           
-[INFO DRT-0195] Start 0th optimization iteration.                               
-    Completing 10% with 0 violations.                                           
-    elapsed time = 00:00:13, memory = 2164.39 (MB).                             
-    Completing 20% with 0 violations.                                           
-    elapsed time = 00:00:27, memory = 2253.93 (MB).                             
-    Completing 30% with 1033 violations.                                        
-    elapsed time = 00:00:46, memory = 2400.66 (MB).                             
-    Completing 40% with 1033 violations.                                        
-    elapsed time = 00:01:09, memory = 2372.80 (MB).                             
-    Completing 50% with 1033 violations.                                        
-    elapsed time = 00:01:28, memory = 2423.35 (MB).                             
-    Completing 60% with 2034 violations.                                        
-    elapsed time = 00:01:47, memory = 2469.36 (MB).
+Total wire length on LAYER Metal1 = 116877 um.                                  
+Total wire length on LAYER Metal2 = 888835 um.                                  
+Total wire length on LAYER Metal3 = 1535877 um.                                 
+Total wire length on LAYER Metal4 = 504861 um.                                  
+Total wire length on LAYER TopMetal1 = 0 um.                                    
+Total number of vias = 354708.                                                  
+Up-via summary (total 354708):                                                  
+                                                                                
+------------------                                                              
+ GatPoly         0                                                              
+  Metal1    157219                                                              
+  Metal2    153018                                                              
+  Metal3     44471                                                              
+  Metal4         0                                                              
+------------------                                                              
+        354708                                                                  
+                                                                                
+                                                                                
+[INFO DRT-0195] Start 2nd optimization iteration.                               
+    Completing 10% with 917 violations.                                         
+    elapsed time = 00:00:04, memory = 2477.78 (MB).                             
+    Completing 20% with 917 violations.                                         
+    elapsed time = 00:00:07, memory = 2449.18 (MB).                             
+    Completing 30% with 835 violations.                                         
+    elapsed time = 00:00:17, memory = 2408.26 (MB).
