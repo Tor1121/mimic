@@ -1,0 +1,57 @@
+{
+  "scope": "Before global placement. Only the DATE line is omitted in the SDF comparison.",
+  "matched_views_sha256": {
+    "chip/runs/wokwi/12-openroad-staprepnr/nom_fast_1p32V_m40C/tt_um_tor1121_mimic__nom_fast_1p32V_m40C.sdf": "6774f21a88394decdad336538716b76a2536d1e7dc0d1f1a4651e3443ea5e7d1",
+    "chip/runs/wokwi/12-openroad-staprepnr/nom_slow_1p08V_125C/tt_um_tor1121_mimic__nom_slow_1p08V_125C.sdf": "7493a1c315221ca8787ff6cca3a9bba765881ef227dfac7ed8a94db372343363",
+    "chip/runs/wokwi/12-openroad-staprepnr/nom_typ_1p20V_25C/tt_um_tor1121_mimic__nom_typ_1p20V_25C.sdf": "053d473efe489f3bcb71d95d426e95311d165c3f6083463c17327e2dfeb55254",
+    "chip/runs/wokwi/21-openroad-generatepdn/tt_um_tor1121_mimic.nl.v": "c961deb7a8d5f24c0d13ad4112e41c3c118f586e04245cb49072ed583f15d447",
+    "chip/runs/wokwi/21-openroad-generatepdn/tt_um_tor1121_mimic.pnl.v": "e277d07efc4aa136dc48f85cc338090261b5c2dd163ca6d104320837c9024a3e",
+    "chip/runs/wokwi/21-openroad-generatepdn/tt_um_tor1121_mimic.sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6",
+    "chip/runs/wokwi/29-odb-applydeftemplate/tt_um_tor1121_mimic.def": "ee96aba6f31415512bada6c4749d83104d61686f31250a7642db3f063c6a76ca",
+    "chip/runs/wokwi/29-odb-applydeftemplate/tt_um_tor1121_mimic.odb": "9f4da504cbaadfe60945f694aadb53841525f2f80f29659721308f45b0d0d4c5"
+  },
+  "trials": [
+    {
+      "settings": {
+        "CTS_APPLY_NDR": "none",
+        "GRT_OVERFLOW_ITERS": 50
+      },
+      "density": 50,
+      "archive": "b3d8fd523d67c3d4a5731bc9c0be92491061e85114b1876ed9d73719d1a39b9f",
+      "verified_files": 16,
+      "grid": "c2e307bbbcf9633f11eeb08b4815746bedc297733d3875e1a22b30a2265e6a5b",
+      "grid_violations": [
+        0,
+        0
+      ]
+    },
+    {
+      "settings": {
+        "CTS_APPLY_NDR": "none",
+        "GRT_OVERFLOW_ITERS": 50
+      },
+      "density": 51,
+      "archive": "7cd27ae357b53f5f208a49bebdc4a42d8dbaddaa56cd5569fa5836c889285d7d",
+      "verified_files": 16,
+      "grid": "a39ea6a0ca38ba01cde5dcb86edfba369788352b7afd76c252c19185579ef37b",
+      "grid_violations": [
+        0,
+        0
+      ]
+    },
+    {
+      "settings": {
+        "CTS_APPLY_NDR": "none",
+        "GRT_OVERFLOW_ITERS": 50
+      },
+      "density": 52,
+      "archive": "6fabc7f38130fb2806b9cbcd44706b3ca7a6e07b5f45cbafef400888f1483c84",
+      "verified_files": 16,
+      "grid": "3627984e765f8c04276d5975e7104ebac9998c2bb5470ceaa795adf10691cb69",
+      "grid_violations": [
+        0,
+        0
+      ]
+    }
+  ]
+}
