@@ -51,7 +51,7 @@ empty destination for the staging command,
 
 ```sh
 python3 -B stage.py --variant e1 "$trial"
-python3 -B checks/dossier.py "$results" e1 "$trial" --only device interface links examples heldout latch formal common
+python3 -B checks/dossier.py "$results" e1 "$trial" --only device interface links examples heldout latch formal common ff
 python3 -B checks/dossier.py "$results" e1 "$trial" > "$results/digital.json"
 python3 -B -m pytest -q checks/check_*.py
 ```

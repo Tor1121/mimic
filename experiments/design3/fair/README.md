@@ -276,3 +276,56 @@ The grant numbers describe paths to the owner and page registers.
 They give no whole-chip timing guarantee. Run
 `python3 -B "$lab/fair/receipt.py" "$work/area"` to include all paths
 and corners in the table's machine-readable record.
+
+### Whole-chip cost before repair on LibreLane 3.1.0rc1
+
+**The fair option added one flip-flop and 298 µm² of standard
+cells (+0.0485%) in this pair of preliminary routes.** Each job
+requested 40% and started at 46%. The original source tree matches
+candidate-A. The other changes only the two files in
+[order.patch](order.patch). Both used 48 MHz, the same SRAM and
+kit `e73adb40`. All 433 resolved settings agree after replacing
+only the two filesystem roots for the checkout and kit.
+
+| Step 47 before repair, rc1 | candidate-A | Fair option | Change |
+| --- | ---: | ---: | ---: |
+| Standard cells | 42,316 | 42,296 | −20 |
+| Sequential cells | 5,534 | 5,535 | +1 |
+| Standard-cell area, µm² | 614,501 | 614,799 | +298 |
+| SRAM area, µm² | 79,673.7 | 79,673.7 | 0 |
+| Routed wire, µm | 3,136,312 | 3,109,337 | −26,975 |
+| Slow setup, ns | −0.811378 | −1.831028 | −1.019650 |
+| Typical setup, ns | +4.641359 | +4.877483 | +0.236124 |
+| Fast setup, ns | +5.333926 | +5.427086 | +0.093161 |
+| Slow hold, ns | +0.906267 | +1.090352 | +0.184085 |
+| Typical hold, ns | +0.429272 | +0.511630 | +0.082358 |
+| Fast hold, ns | +0.129900 | +0.177702 | +0.047802 |
+| Setup violations | 2 | 33 | +31 |
+| Hold violations | 0 | 0 | 0 |
+| Detailed routing errors | 0 | 0 | 0 |
+
+The slow-corner result matters. A typical-only comparison would
+have shown a gain. **Both preliminary routes failed setup.** The
+fair trial [stopped during long-net repair](../layout/evidence/fair-40.json).
+The full-chip figures include changes in placement and wiring.
+They cannot isolate the delay of a grant gate or establish a
+final timing penalty. Neither route counts toward dev4 qualification.
+
+Run these in `experiments/design3/fair` to recompute all 24
+[measurements](evidence/rc1-46.json) and differences from the
+[original step reports](evidence/rc1-46.json.gz).
+
+```sh
+python3 -BS pair.py
+python3 -BS check_pair.py
+```
+
+The [archive job](https://github.com/Tor1121/mimic/actions/runs/51170874373)
+checked the SHA-256 of original artifact 17411790100 before reading
+the control. Its smaller copy is artifact 17612996812, SHA-256
+`309dd883297844c89665d0423e3449d59f3b6c58d8616a8667be06f6aa4bc204`.
+The [original comparison](before_repair.py) reads that directory
+and the complete fair reports ZIP 17552544793. It checks the source
+files, actual placement, transfer from step 46 to 47, final control
+identity and corner minima. The compact replay uses the saved report
+hashes. It does not fetch either run.
