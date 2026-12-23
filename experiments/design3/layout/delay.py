@@ -59,11 +59,7 @@ def sources(base, work, record, revision):
         if dev4.GUIDE in manifests[0]:
             require(manifests[0][dev4.GUIDE] == dev4.GUIDE_DEV4, "Different guide planner")
             changes[dev4.GUIDE] = dev4.guide_bytes(work/"index"/dev4.GUIDE)
-        if dev4.CORNER in manifests[0]:
-            changes[dev4.PLUGIN]=dev4.corner_bytes(work/"index"/dev4.PLUGIN)
-            require(manifests[0][dev4.STRENGTH]==dev4.STRENGTH_SOURCE,
-                    "Different candidate sizing policy")
-        elif dev4.STRENGTH in manifests[0]:
+        if dev4.STRENGTH in manifests[0]:
             require(manifests[0][dev4.STRENGTH]==dev4.STRENGTH_DEV4,"Different strength search")
             changes[dev4.STRENGTH]=dev4.strength_bytes(work/"index"/dev4.STRENGTH)
     files = subprocess.check_output(
