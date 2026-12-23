@@ -74,7 +74,7 @@ or model. The experiment advanced to `e1ba0df` with the same staging
 script and identities. The runs here use the original pinned checkout.
 The staged tree is `7b1f0c7a9351f63507c05f35999b32d04a915a90`.
 The staged src is `7239f6f45000627f9e97f9d0e987a4254d120329`.
-On this branch the resulting src is `670df8fed0f74085bc86fdf5545da82c62756535`.
+The src tree after both dev4 fixes is `945759f056e7526925df7302ee953326daeafea7`.
 
 Merge `96fb3bd` from main after the dev4 routing fix. This brings in the
 registered input option, passive receivers and new evidence pages.
@@ -82,13 +82,24 @@ registered input option, passive receivers and new evidence pages.
 `passive.py`, `usb_device.py` and `usb_reports.py`. All three match that
 main revision. The E1 host, register definitions and model are unchanged.
 
-From this checkout, `git diff 7b1f0c7 HEAD -- src` must show
-only **src/config.json**. The dev4 flow uses the original memory outline
-throughout. CheckPowerGrid replaces the older custom grid step. Native
-IR and extraction replace the two temporary-outline substitutions.
-The global illegal-overlap stop is off because the mandatory supply job
-checks each overlap against stripe and macro geometry. Rule boxes still
-get their own check. E1's RTL and generated header are intact.
+After the main merge, apply `git cherry-pick 92d4f51b` once. This is
+`82035b8` on the rehearsal branch. Stage layouts from the updated branch
+with [corner.tcl](../verif/layout/corner.tcl) alongside the repair
+planner. The original experiment checkout remains the comparison copy.
+
+`git diff 7b1f0c7 HEAD -- src` must show exactly two files. E1's RTL
+and generated header are intact.
+
+- **src/config.json** uses the original memory outline throughout.
+  CheckPowerGrid replaces the older custom grid step. Native IR and
+  extraction replace the two temporary-outline substitutions. The global
+  illegal-overlap stop is off because the mandatory supply job checks
+  each overlap against stripe and macro geometry. Rule boxes still get
+  their own check.
+- **src/librelane_plugin_mimic_repair.py** adds a hook only to the
+  provisional timing step. It records the units and library reads and
+  writes `resolved.sdc`. The planner still requires the units, one corner
+  and three libraries before choosing any repairs.
 
 Outside `src/`, [the guide planner](../verif/layout/obstacle.py)
 now calls `block.getTech()` directly in `Project.RepairRouting`.
@@ -110,6 +121,11 @@ This says nothing about exact restart latency or analog edges.
 ## Physical record
 
 **E1 LAYOUT PENDING — no physical results for this source.**
+
+**First layout run with the timing hook** — none yet on this branch.
+The first revision with the fix is `82035b8`. Record the first run ID and
+attempt here after verifying the provisional timing reports, even if a
+later step fails.
 
 After a complete successful build, download its original GDS_logs zip.
 Run `python3 tools/e1_layout.py ARTIFACT_ID PATH_TO_ZIP` in a clean
@@ -287,12 +303,20 @@ final-chip fixtures and complete software suite with replay. The other
 hardware, recording and held-out results below are from the earlier
 rehearsal on the same RTL.
 
-- Lint and generated-header comparison passed. All 44 layout utility
-  tests passed on fixtures before and after merging `96fb3bd`. The new
-  [regression](../verif/layout/test_detour.py) failed with an
+- Lint and generated-header comparison passed. All 45 layout utility
+  tests passed after the timing fix, including the new [corner record
+  test](../verif/layout/test_corner.py). The previous 44 passed before
+  and after merging `96fb3bd`. The [guide lookup
+  regression](../verif/layout/test_detour.py) failed with an
   `AttributeError` at the old `getDb()` call. It now checks all three
   layer lookups on a block with the dev4 interface. No chip layout was used.
   All 388 checks in `python3 check.py docs` passed.
+- With the timing hook, all 45 layout tests also passed in a clean
+  `git archive HEAD` copy. An initial partial archive lacked `info.yaml`
+  for the clock test. The full copy includes it. The layout reader,
+  legacy proof and mutation verifier now require the updated src tree.
+  All three rejected the earlier tree in local checks. Both legacy
+  proof fills and all 83 mutation follow-ups passed again.
 - Each storage implementation passed 22/22 tests at both lockstep
   settings. The 20-seed random test compared 89,379 cycles at 4,000
   clocks per seed and 109,379 at 5,000, including setup. Each storage

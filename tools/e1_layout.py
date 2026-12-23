@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = "670df8fed0f74085bc86fdf5545da82c62756535"
+SOURCE = "945759f056e7526925df7302ee953326daeafea7"
 PLACEHOLDER = "**E1 LAYOUT PENDING — no physical results for this source.**"
 CORNERS = ("nom_slow_1p08V_125C", "nom_typ_1p20V_25C", "nom_fast_1p32V_m40C")
 ZERO = ("timing__setup_vio__count", "timing__hold_vio__count",

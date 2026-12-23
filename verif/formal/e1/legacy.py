@@ -20,7 +20,7 @@ from prove_legacy import miter, run
 
 work = args.work.resolve()
 work.mkdir()
-trees = ("63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb", "670df8fed0f74085bc86fdf5545da82c62756535")
+trees = ("63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb", "945759f056e7526925df7302ee953326daeafea7")
 assert subprocess.check_output(["git", "rev-parse", "HEAD:src"], text=True).strip() == trees[1]
 for name, tree in zip(("base", "trial"), trees):
     extract(work, name, tree)
