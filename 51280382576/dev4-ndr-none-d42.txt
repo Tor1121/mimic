@@ -62,6 +62,7 @@ synthesis: 455,569 um^2
  39 openroad-resizertimingpostcts            40840 cells      680,393 um^2
  41 openroad-globalrouting                   40840 cells      680,393 um^2
  44 openroad-repairantennas                  40890 cells      680,665 um^2
+ 46 project-repairrouting                    40958 cells      681,035 um^2
 
 ## Global routing
 Metal2          194902        166963           85.67%             2 /  1 / 84
@@ -123,28 +124,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2600
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-  Metal3     58865                                                              
-  Metal4         0                                                              
-------------------                                                              
-        370779                                                                  
-                                                                                
-                                                                                
-[INFO DRT-0195] Start 35th stubborn tiles iteration.                            
-    Completing 10% with 8 violations.                                           
-    elapsed time = 00:00:06, memory = 3190.56 (MB).                             
-    Completing 20% with 8 violations.                                           
-    elapsed time = 00:00:11, memory = 3110.33 (MB).                             
-    Completing 30% with 8 violations.                                           
-    elapsed time = 00:00:23, memory = 3197.14 (MB).                             
-    Completing 40% with 8 violations.                                           
-    elapsed time = 00:01:07, memory = 3212.23 (MB).                             
-    Completing 50% with 8 violations.                                           
-    elapsed time = 00:01:13, memory = 3162.39 (MB).                             
-    Completing 60% with 8 violations.                                           
-    elapsed time = 00:01:21, memory = 3125.04 (MB).                             
-    Completing 70% with 8 violations.                                           
-    elapsed time = 00:01:36, memory = 3266.84 (MB).                             
-    Completing 80% with 8 violations.                                           
-    elapsed time = 00:01:44, memory = 3255.63 (MB).                             
-    Completing 90% with 8 violations.                                           
-    elapsed time = 00:01:52, memory = 3173.80 (MB).
+site-packages/librelane/scripts/base.sdc'…                                      
+[INFO] Using clock clk…                                                         
+[INFO] Setting output delay to: 4.1666666                                       
+[INFO] Setting input delay to: 4.1666666                                        
+[INFO] Setting load to: 0.006                                                   
+[INFO] Setting clock uncertainty to: 0.25                                       
+[INFO] Setting clock transition to: 0.15                                        
+[INFO] Setting timing derate to: 5.0%                                           
+─────────────────────────── Report Disconnected Pins ───────────────────────────
+[12:52:17] VERBOSE  Running 'Odb.ReportDisconnectedPins' at         step.py:1138
+                    'runs/wokwi/46-project-repairrouting/tmpfrle85y             
+                    y/runs/wokwi/04-odb-reportdisconnectedpins'…                
+[12:52:17] VERBOSE  Logging subprocess to                           step.py:1338
+                    'runs/wokwi/46-project-repairrouting/tmpfrle85y             
+                    y/runs/wokwi/04-odb-reportdisconnectedpins/odb-             
+                    reportdisconnectedpins.log'…                                
+Found 1 disconnected pin(s), of which 0 are critical.                           
+────────────────────────────── Report Wire Length ──────────────────────────────
+[12:52:19] VERBOSE  Running 'Odb.ReportWireLength' at               step.py:1138
+                    'runs/wokwi/46-project-repairrouting/tmpfrle85y             
+                    y/runs/wokwi/05-odb-reportwirelength'…                      
+[12:52:19] VERBOSE  Logging subprocess to                           step.py:1338
+                    'runs/wokwi/46-project-repairrouting/tmpfrle85y             
+                    y/runs/wokwi/05-odb-reportwirelength/odb-report             
+                    wirelength.log'…
