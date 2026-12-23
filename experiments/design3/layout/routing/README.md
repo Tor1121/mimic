@@ -92,6 +92,110 @@ in the failure record above. From the parent directory run
 `python3 -B -m pytest -q check_failed_lvs.py check_path_window.py`
 to check the retained evidence without downloading a layout.
 
+### Where did the setup margin go?
+
+The [paired pin list](e1-49-hosted-groups8-m1-s7-estimates.tsv)
+uses the 20 receivers below +0.50 ns after repair. The estimates
+come from the same build's saved global guides. Nineteen setup
+paths kept the same starting register but only seven kept the same
+sequence of cells. At `_51215_/D`, even the launch changed, from
+machine 2 PC bit 1 to bit 0. Fifteen blank hold readings mean that
+the final report did not list those pins.
+
+The worst setup path at `_51370_/D` kept the same 53 outputs in
+the same order. Four logic cells had increased drive. Machine 3
+PC bit 2 launched and received both paths. The table separates
+time in the cells, which depends on wire loading, from the
+additional time along the connections to their input pins.
+
+| Slow path, dev4 | [Guide estimate](e1-49-hosted-groups8-m1-s7-slow-estimate.log.gz) ns | [After routing, repair and extraction](e1-49-hosted-groups8-m1-s7-paths.zip) ns | Change ns |
+| --- | ---: | ---: | ---: |
+| Launch register clock to Q | 0.329800 | 0.373607 | +0.043807 |
+| 34 logic gates | 9.369531 | 10.584690 | +1.215159 |
+| 11 buffers | 3.241423 | 3.952990 | +0.711567 |
+| 7 delay gates | 5.022589 | 5.237567 | +0.214978 |
+| Connections to inputs | 0.111042 | 0.219762 | +0.108720 |
+| Total data path | 18.074384 | 20.368620 | +2.294236 |
+| Time available | 20.395560 | 20.395997 | +0.000437 |
+| **Setup slack** | **+2.321176** | **+0.027377** | **−2.293799** |
+
+Totals use the time stamps. Rounded arc delays can differ by a
+few femtoseconds. The logic and buffer times rose by 1.926726 ns
+together. For example the reported load on `wire15843/X` rose
+from 0.036633 to 0.076520 pF. Its delay rose by 0.136185 ns.
+These changes include all intervening steps. This comparison
+cannot isolate the contribution of each step.
+
+The [fast query](e1-49-hosted-groups8-m1-s7-fast-estimate.log.gz)
+also follows the fastest estimated path through each of the 38 delay
+gates. Four of those slacks minus just the gate's own delay fall
+below +0.15 ns. In the six gates present in printed extracted hold
+paths, the same subtraction leaves +0.085937 ns for `hold21189`
+and +0.124543 ns for `hold20812`. On the latter gate the fastest
+estimated path ends at a different register from the extracted
+path we can see. No cell was removed. Loading and routing would
+change after removal.
+
+[Repeat both queries](../delay_paths.py) inside dev4 with the same
+`reference` and `seven` directories as the [earlier estimates](#do-other-electrical-limits-put-a-clock-in-the-list).
+Each query also has to reproduce all 15 original reports byte for byte.
+Run from the parent directory with new output paths.
+
+```sh
+for corner in slow fast; do
+  python3 -B delay_paths.py "$corner" "$out/$corner" "$out/$corner.log.gz" --measure "$reference" "$seven"
+done
+python3 -B -m pytest -q check_delay_paths.py
+```
+
+### Can an earlier setup target help?
+
+On the [saved global guides](e1-49-hosted-groups8-m1-s7-views.json)
+all 20 register inputs that would later miss +0.50 ns had setup
+estimates between +1.266200 and +2.632444 ns. None was below the
+existing +1.20 ns target. Raising the internal target to +3.20 ns
+put all 20 and 35 other inputs in scope. The 48 MHz clock, three
+libraries at each corner and +0.25 ns hold target stayed fixed.
+
+| Same dev4 guides, 49% | Estimated setup ns | Estimated hold ns | Hold < +0.30 ns | Added cells | Added cell area µm² |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Saved state](e1-49-hosted-groups8-m1-s7-budget-count.log.gz) | +1.266200 | +0.134084 | 459 | 0 | 0 |
+| [Second pass at +1.20 ns](e1-49-hosted-groups8-m1-s7-budget-1.2.log.gz) | +1.266200 | +0.250013 | 301 | 49 | 800.1504 |
+| [Second pass at +3.20 ns](e1-49-hosted-groups8-m1-s7-budget-3.2.log.gz) | +3.251131 | +0.250013 | 304 | 67 | 1,083.1968 |
+
+Each second pass starts in a new process from the same output of
+`OpenROAD.ResizerTimingPostGRT`. Both rerun the native setup and
+hold commands in memory. The complete initial measurements were
+identical. Both added 49 delay cells. Both left one fanout
+violation and zero capacitance or slew violations. The +3.20 ns
+case improved setup on all 20 pins by +0.953911 to +2.051305 ns.
+Eight lost some hold slack, at most 0.065564 ns. Each direction
+has 2,000 clocked and 2,000 asynchronous endpoints in this query.
+All 4,000 shared values from the two earlier single-corner
+reports agree to six decimal places.
+
+**Cost of the higher target.** The log reports 44 resize operations,
+18 inserted buffers and 12 pin swaps. The final counts show 18 extra
+buffers and a net shift of 26 logic cells to the next higher drive.
+The added widths are 90 and 66 placement sites respectively, or
+283.0464 µm² total beyond the control. The two processes used 57.159
+and 125.958 CPU seconds. This exercise has no legalization, rerouting
+or extraction. It does not establish timing on standard layers,
+or that a higher target will work before the first route is complete.
+
+For a repeat, use the same dev4 image and PDK. Run from here with
+`step` set to the saved timing resizer directory. The [probe](budget.py)
+compares all five design-view hashes and the native commands.
+The standard cell widths come from [the checked LEF](repair_cells.py).
+Run the tests without a build or tool installation.
+
+```sh
+for goal in count 1.2 3.2; do
+  python3 -B budget.py "$step" "$goal" "$out/case-$goal" "$out/$goal.log.gz" --measure
+done
+python3 -B -m pytest -q ../check_budget.py
+```
+
 ## First global route
 
 | Clock rule | Iterations per sequence | Router | Whole step | CPU | Metal3 overflow | Total overflow |
@@ -383,6 +487,15 @@ lowest values. The original placement alone moved by
 until detailed routes and the extracted clocks are available.
 
 ## Inside the first detailed route
+
+The [default spacing control](e1-49-original-probe0.log.gz)
+needed 1 h 00 min 09 s for iteration 0, using 2 h 55 min 54 s
+of CPU time. Its 67,638 initial markers included 45,099 on
+Metal2 and 20,967 on Metal3. The total was 731 lower than with
+ordinary spacing but the short count was 347 higher, at
+42,415. These counts come after the iteration's connection
+check. Neither control was close to a clean detailed route
+at this point. Both still had the full 60-iteration budget.
 
 The ordinary [local log excerpt](e1-49-ndr-none-probe50.log.gz)
 is from the first invocation of the repair probe. The first

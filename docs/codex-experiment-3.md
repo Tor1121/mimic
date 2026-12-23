@@ -10022,3 +10022,162 @@ Ranked experiments, all with frozen E1 at 49% on dev4.
   files matched. `restore.inputs` accepted the diagnostics,
   then correctly rejected the normal read with
   `ValueError: Layout tool did not finish`.
+
+#### 22:55–22:58 UTC · Ranked setup study on a saved database
+
+* The same dev4 database, DEF and logical netlist match the
+  hosted input to repair. While reading both guide sets, the
+  first summary assumed a `query` field on every row and
+  returned `KeyError: 'query'`. Repeated using the actual
+  views and path dictionaries, which are present in every
+  corner. The printed setup estimates on all 20 endpoints
+  that later fell below +0.50 ns were between +1.266200 and
+  +2.632444 ns. They all exceed the current +1.20 ns target.
+  This observation includes changes from the subsequent
+  repair as well as physical routing.
+* A direct fast query found `hold20812` on another machine 1
+  data path with 0.321440 ns estimated slack. The gate itself
+  accounts for 0.275706 ns there. Subtracting that delay alone
+  gives just 0.045734 ns. This is an exposure estimate, not
+  a prediction of the result after moving a cell.
+1. First repeat the placement tool's own three-corner timing
+   analysis on the saved guides. Ask how many endpoints would
+   be targeted by +1.20 and +3.20 ns. The higher target
+   includes all 20 observed shortfalls plus 0.56 ns on the
+   endpoint with the most apparent margin. Use no new wires.
+2. If the tool reproduces the guides, compare the two
+   optimization targets in memory. Keep the hold requirement
+   and native setup and hold commands. Count cell changes,
+   slack and any new violations. The endpoint counts alone
+   cannot justify changing a full build. No Metal1 layout
+   will be repeated. A future decision needs the Metal2–4
+   pilot and full rerouting with every check.
+
+#### 23:05 UTC · Measured setup windows on the saved guides
+
+* The dev4 resizer read all three corners and estimated the
+  guided parasitics again in memory. It returned +1.266200 ns
+  setup and +0.134084 ns hold, with one fanout violation and
+  zero capacitance or slew violations. All five input files
+  still match the hosted step's SHA-256 digests. This database
+  is from **before** detailed routing. The hosted `before.odb`
+  is byte-identical to it and cannot be used to reconstruct
+  the extracted wire delays.
+* Each sorted list contains 2,000 clocked and 2,000 asynchronous
+  endpoints. There were zero below +1.20 ns setup, 17 below
+  +2.00 and 55 below +3.20. The last 55 are all register data
+  inputs and include the 20 that later missed +0.50 ns. There
+  were four below +0.15 ns estimated hold and 141 below +0.25,
+  one of those on a gate enable. These numbers are prior to
+  signal repair and extraction. Neither the estimated hold
+  minimum nor the counts describe the finished layout.
+* At 23:05:09 started the +1.20 control from identical saved
+  guides in a new process. The native setup and hold invocations
+  see the original +0.25 hold margin. No routing, writing views
+  or changes to any layout in progress.
+
+* The [control query](../experiments/design3/layout/routing/e1-49-hosted-groups8-m1-s7-budget-count.log.gz)
+  reproduces all 2,000 common setup endpoints and 2,000
+  common hold endpoints of the independent timing runs to
+  six decimals. The one non-data pin below +0.25 ns is the
+  enable of machine 2's X clock gate (+0.242521 ns). The
+  [resizer](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/rsz/src/RepairSetup.cc#L202-L241)
+  compares maximum-delay slack against the setup target even
+  when all slacks are positive.
+* The first offline command check against a hand-built
+  header stopped at `ValueError: Different native commands`.
+  The substitute introduced a newline. Reading the script
+  directly from the dev4 image matched all three expected
+  hashes. The first log reader expected a bare corner name
+  and stopped at `ValueError: Wrong corners`. The native
+  line ends in an ellipsis. The reader now requires it and
+  checks the three library hashes separately at each corner.
+  All three [control tests](../experiments/design3/layout/check_budget.py)
+  passed, including deliberate truncation, duplicate outputs
+  and a mismatched path type.
+
+#### 23:12–23:14 UTC · First complete default iteration and fast estimates
+
+* The dev4 [default control](../experiments/design3/layout/routing/e1-49-original-probe0.log.gz)
+  finished its first detailed iteration in 3,609 s using
+  10,554 CPU seconds. The count after the connectivity check
+  was 67,638 including 42,415 shorts. The ordinary control
+  had 68,369 and 42,068 respectively. The busiest two layers
+  moved in opposite directions. Metal2 increased by 1,862,
+  Metal3 decreased by 1,400. Both routes are still running.
+* At 23:12:31 the [fast query](../experiments/design3/layout/routing/e1-49-hosted-groups8-m1-s7-fast-estimate.log.gz)
+  finished. Its 15 ordinary reports match the earlier reports
+  byte for byte. Its 20 direct hold estimates agree with the
+  resizer queries at the same pins. None of those 20 was in
+  the first 1,000 clocked paths of the normal fast estimate.
+  The minimum across the 38 delay queries was +0.321440 ns.
+  Subtracting the queried gate's own delay leaves 4 below
+  +0.15 ns and 16 below +0.30. On the six gates also found in
+  the extracted fast paths, the same arithmetic left +0.085937
+  for `hold21189` and +0.124543 for `hold20812`. The latter
+  uses different receiver pins at the two stages. No changes
+  were made to the delay cells or the hold margin.
+
+* The control rerun finished at 23:14:16 UTC. The entire
+  first window (262,679 bytes) matched the count-only
+  result. No setup repairs were proposed. Hold repair added
+  49 delay cells and left +1.266200 ns setup, +0.250013 ns
+  hold and the same one fanout violation. The 20 direct
+  register queries were unchanged in both directions.
+  Checked the actual cell difference against the log.
+  This is a second optimization on the saved **output** of
+  the resizer, excluding placement and routing. The initial
+  route's 87 cells and 1,420.6752 µm² came from the real
+  resizer before this study.
+* Started the paired +3.20 run at 23:14:34 with identical
+  input digests, all three corners and the same native
+  setup and hold commands. Only the setup target changes.
+  This setting also protects more setup margin during hold
+  repair. It can leave work for the later hold repair.
+
+#### 23:31 UTC · Setup pressure changes all 20 estimates
+
+* The [higher target](../experiments/design3/layout/routing/e1-49-hosted-groups8-m1-s7-budget-3.2.log.gz)
+  gave +3.251131 ns setup and +0.250013 ns hold after both
+  commands, against [the control](../experiments/design3/layout/routing/e1-49-hosted-groups8-m1-s7-budget-1.2.log.gz)
+  at +1.266200 and +0.250013. All 20 setup estimates rose
+  by +0.953911 to +2.051305 ns. Machine 3 PC bit 2 gained
+  0.976711 ns. Eight pins lost hold slack, at most 0.065564 ns.
+  Of each sample of 4,000 fastest paths, 304 had less than
+  +0.30 ns against 301. Still one fanout violation and no
+  excess slew or capacitance. Each pass began with identical
+  records and finished with the same input view digests.
+* Cost from the [count comparison](../experiments/design3/layout/check_budget.py)
+  against the pinned cell LEF. The resizer reported 44 upsizes,
+  18 buffers and 12 pin swaps. Initially described 44 cells as
+  strengthened. That is the operation count. There are 26 net
+  moves to stronger logic cells and 18 more buffers. These
+  cost another 66 plus 90 placement sites, 283.0464 µm², over
+  the control. Both inserted 49 delay cells, 800.1504 µm².
+  CPU time increased by 68.799 s. Both archives reproduced byte
+  for byte. The six offline tests passed. No winner from this
+  study alone. The 49% Metal2–4 pilot is unchanged. In the
+  event of a timing shortfall carry this target forward for
+  comparison on its own standard-layer guides.
+
+#### 23:36 UTC · Compare the same receiver before and after routing
+
+* The [second direct query](../experiments/design3/layout/routing/e1-49-hosted-groups8-m1-s7-slow-estimate.log.gz)
+  finished. All 15 native reports at the slow corner and 15
+  at the fast corner are unchanged. Both sets contain an
+  additional path for each of 38 delay gates and 20 register
+  inputs. The [paired readings](../experiments/design3/layout/routing/e1-49-hosted-groups8-m1-s7-estimates.tsv)
+  match by register input. Nineteen setup launches stayed the
+  same. Seven of those paths followed the same gate sequence.
+  Five hold paths were visible at both stages. The others
+  have empty measured fields.
+* Machine 3 PC bit 2 went from +2.321176 to +0.027377 ns
+  on a path with all 53 outputs in common. Four changed
+  drive. The extra time was concentrated in the loaded logic
+  and buffers (+1.926726 ns). The seven delay gates accounted
+  for +0.214978 ns of the increase, despite their much larger
+  absolute time. The [breakdown](../experiments/design3/layout/routing#where-did-the-setup-margin-go)
+  compares all arc sums and clock-relative time stamps.
+  All 14 new tests passed. Keep setup pressure as an option
+  if the standard-layer pilot needs it. No physical setting
+  has been selected from these estimates.

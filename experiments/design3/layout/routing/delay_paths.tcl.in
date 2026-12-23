@@ -1,0 +1,18 @@
+puts "Routing query: [grt::have_routes] [est::check_corner_wire_cap]"
+foreach c [all_clocks] {
+    puts "Clock query: [get_property $c full_name] [get_property $c is_virtual] [get_property $c is_propagated]"
+}
+foreach g {==DELAY==} {
+    set p [get_pins $g/X]
+    if {[llength $p]!=1} {error "Unexpected delay $g"}
+    puts "Begin delay $g"
+    report_checks -through $p -sort_by_slack -path_delay ==MODE== -fields {slew cap input net fanout} -format full_clock_expanded -group_path_count 1 -corner $corner_name
+    puts "End delay $g"
+}
+foreach g {==ENDS==} {
+    set p [get_pins $g/D]
+    if {[llength $p]!=1} {error "Unexpected register $g"}
+    puts "Begin register $g"
+    report_checks -to $p -sort_by_slack -path_delay ==MODE== -fields {slew cap input net fanout} -format full_clock_expanded -group_path_count 1 -corner $corner_name
+    puts "End register $g"
+}
