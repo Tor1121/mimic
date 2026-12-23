@@ -99,7 +99,35 @@ clock net except the disconnected `ena` input. It follows only
 resistors in the extracted network to check continuity, including
 on nets beyond the warning limit. LVS remains required.
 
-The custom SRAM guide step then stopped at the [old OpenDB lookup](e1-49-avoid-error.log).
+The ten-iteration cap changes the work **per attempt**.
+The router can relax more clock rules and start another
+attempt. With the half-spacing option, the two calls inside
+timing repair used 226 extra iterations each. They relaxed
+56 and 55 clock rules.
+
+| Half spacing at 49%, cap 10 | Router | Metal3 overflow | All layers | Routed nets |
+| --- | ---: | ---: | ---: | ---: |
+| [First global route](e1-49-iters10.json) | 1,952 s | 31,007 | 31,384 | 43,889 |
+| [Before resizing](e1-49-iters10-repair.json) | 15,916 s | 33,897 | 34,333 | 43,889 |
+| [After resizing](e1-49-iters10-repair.log.gz) | 7,039 s | 31,463 | 31,879 | 44,031 |
+
+Together these calls took 6 h 55 min 7 s here. The timing
+repair step alone used 23,487.361 s of wall time and
+7,334.029 s of CPU time. This local trial had lower CPU
+priority. Its elapsed time cannot predict hosted runtime.
+The [cell lists](e1-49-iters10-repair-cells.json.gz) show
+133 added delays, nine other buffers and 20 drive changes,
++2,311.5456 µm². The hold insertion counter reported zero.
+The [334 named pins](e1-49-iters10-guides.json) on 157 nets
+all had a positive Metal1 guide overlap. Of the [598 clock
+nets](e1-49-iters10-resized-clocks.json.gz), all retained their
+sinks. Total guide intervals fell from 13,302 to 13,165.
+The [last Metal3 grid](e1-49-iters10-resized-metal3.json.gz)
+had one cell at eight extra tracks. The first had none.
+This run stopped as planned before detailed routing.
+
+On the ordinary trial the custom SRAM guide step stopped at
+the [old OpenDB lookup](e1-49-avoid-error.log).
 The staged dev4 copy now obtains the same technology object from
 `block.getTech()`. The chip, the tests, the planner algorithm,
 the obstruction rules and the stripe step are unchanged. The
@@ -218,7 +246,7 @@ until detailed routes and the extracted clocks are available.
 
 ## Inside the first detailed route
 
-The ordinary [local log excerpt](e1-49-ndr-none-probe27.log.gz)
+The ordinary [local log excerpt](e1-49-ndr-none-probe35.log.gz)
 is from the first invocation of the repair probe. The first
 three steps in the [router strategy](https://github.com/The-OpenROAD-Project/OpenROAD/blob/dcf36133a369abc8f3c5e5738cd4d82e4903c0e0/src/drt/src/dr/FlexDR.cpp#L1570-L1581)
 request a full rip-up. Iteration 3 starts targeted repairs.
@@ -260,10 +288,18 @@ check and can have a different number.
 | 25 | 9 min 16 s | 16 min 20 s | 480 | 200 | 16 | 696 |
 | 26 | 9 min 26 s | 12 min 51 s | 445 | 125 | 24 | 594 |
 | 27 | 5 min 47 s | 7 min 51 s | 372 | 68 | 22 | 462 |
+| 28 | 5 min 56 s | 8 min 23 s | 266 | 88 | 20 | 374 |
+| 29 | 4 min 19 s | 6 min 45 s | 238 | 82 | 13 | 333 |
+| 30 | 16 min 06 s | 24 min 40 s | 237 | 82 | 13 | 332 |
+| 31 | 5 min 57 s | 7 min 28 s | 267 | 38 | 15 | 320 |
+| 32 | 5 min 04 s | 7 min 34 s | 275 | 37 | 5 | 317 |
+| 33 | 2 min 42 s | 5 min 42 s | 389 | 168 | 11 | 568 |
+| 34 | 8 min 18 s | 10 min 46 s | 353 | 81 | 8 | 442 |
+| 35 | 4 min 02 s | 5 min 37 s | 259 | 88 | 8 | 355 |
 
-These 28 iterations took 9 h 34 min 32 s of wall
-time and 21 h 02 min 49 s of CPU. Iteration 27 ended with
-354 shorts and 108 spacing markers. The repair probe has
+These 36 iterations took 10 h 26 min 56 s of wall
+time and 22 h 19 min 44 s of CPU. Iteration 35 ended with
+125 spacing markers and 230 shorts. The repair probe has
 to finish before the main flow can run its own detailed route.
 
 The [reader](iterations.py) sums each table twice, by category
@@ -273,7 +309,7 @@ without guessing its count or its duration. Even an iteration
 with zero markers cannot certify the layout.
 
 ```sh
-python3 -B iterations.py e1-49-ndr-none-probe27.log.gz --all
+python3 -B iterations.py e1-49-ndr-none-probe35.log.gz --all
 python3 -B iterations.py "$work/chip/runs/ndr-none-post.log"
 ```
 
@@ -1253,10 +1289,14 @@ The planner rejected the first with
 This is a read-only check of a saved clock, before detailed
 routing. No clock was reclassified or ignored.
 
-The automatic choice reports a clustering size of eight.
-The same log also says that buffer capacitance determines
-the actual group. Setting `CTS_SINK_CLUSTERING_SIZE` explicitly
-switches to a pin count. These diagnostics start from the same
+The [three standard cell libraries](e1-49-fanout-limits.json)
+each assign a load of one to an input and limit the driver
+to eight. The design-wide limit is ten. The STA reports show
+the lower limit applies. The automatic choice reports a best
+clustering size of eight, yet **all 41 register trees** use
+the buffer's capacitance to form groups. Setting
+`CTS_SINK_CLUSTERING_SIZE` explicitly switches all 41 to a
+pin count. The macro tree is separate. These diagnostics start from the same
 49% placement, with ordinary spacing, eight placement groups
 and Metal1 enabled from placement. All have 42 roots and
 2,820 sinks. Each link includes per-net counts, the independent
@@ -1307,8 +1347,69 @@ loads. The logical netlist did not change. The database did.
 The [before](e1-49-clock-loads-s7-global.json.gz) and
 [after](e1-49-clock-loads-s7-antenna.json.gz) database queries
 found the same drivers and input counts on all 763 clocks,
-including zero diodes. Check again after resizing and detailed
-routing.
+including zero diodes.
+
+### Which repairs remain with a group size of seven?
+
+| E1 dev4 49% | Router | Metal3 overflow | All layers | Routed nets |
+| --- | ---: | ---: | ---: | ---: |
+| [First global route](e1-49-groups8-m1-s7-route.json) | 710 s | 1,227 | 1,550 | 43,762 |
+| [Before resizing](e1-49-groups8-m1-s7-repair.json) | 835 s | 1,832 | 2,265 | 43,762 |
+| [After resizing](e1-49-groups8-m1-s7-repair.log.gz) | 796 s | 1,328 | 1,687 | 43,849 |
+
+The three calls took 39 min 1 s locally. The [layout](e1-49-groups8-m1-s7-repair-cells.json.gz)
+gained 87 delay cells and 1,420.6752 µm². The hold counter
+reported only four. No other cell changed strength. The
+[47 pins](e1-49-groups8-m1-s7-guides.json) in the capped
+warning log all had a guide over the pin. These checks
+precede detailed routing, extraction and final timing.
+
+The first comparison stopped with
+`ValueError: DB and STA fanout violations differ`. It compared
+only clocks in OpenDB with **all** STA fanout violations.
+The [replay test](../check_seven_resized.py) still requires
+the original comparison to fail on those inputs. A separate
+[database pass](fanout_all.tcl) counted the inputs of every
+clock and signal in the saved database. It called the original
+`choose_branch` on the overloaded internal signal without
+changing the database. The two STA runs agreed byte for byte.
+
+* **Clocks.** All 763 matched the preceding clock counts.
+  None exceeded eight.
+* **Signals.** Of 43,087 signals, only `net15985` exceeded
+  eight. Its driver `wire15985/X` had seven logic loads.
+  Diodes 24, 25 and 26 added three. The physical design
+  already had them after antenna repair. The logical netlist
+  first showed them after resizing. The [saved inputs](e1-49-clock-loads-s7-resized.json.gz)
+  include all three DEF entries and all eleven pin names.
+* **Proposal only.** Five loads would move, including two
+  diodes. The original branch would keep five and add a buffer
+  input, for six. No buffer was inserted here. Only a detailed
+  route can exercise the full split, placement and reroute.
+
+To repeat the independent count from this directory in the
+dev4 image, use the prepared candidate and the saved
+`OpenROAD.ResizerTimingPostGRT` step. The following reads
+the database into a separate process, calls only the branch
+selector and writes no design views.
+
+```sh
+python3 -B - "$chip" "$step" <<'PY'
+from pathlib import Path
+import subprocess, sys
+import clock_loads as c
+chip,step=map(Path,sys.argv[1:])
+src=chip/"src/mimic_repair.tcl"
+assert c.digest(src)==c.SCRIPT
+defs=src.read_text().split("if {[llength [info commands read_db]]} {")[0]
+assert "read_current_odb" not in defs
+views=c.load(step/"state_out.json")
+db=defs+"\nread_db "+c.sta.quote(views["odb"])+"\n"+Path("fanout_all.tcl").read_text()
+sta=c.commands(c.load(step.parent/"resolved.json"),Path(views["nl"]))
+for tool,script in (("openroad",db),("sta",sta)):
+    subprocess.run([tool,"-no_splash","-exit","/dev/stdin"],input=script,text=True,check=True)
+PY
+```
 
 To measure a saved step in the pinned image, pass the build
 copy and the complete step directory. The [reader](clock_loads.py)
@@ -1317,7 +1418,7 @@ compares driver names and fanouts with a separate timing run.
 
 ```sh
 python3 -B clock_loads.py "$chip" "$step" clock-counts.json.gz
-python3 -B -m pytest -q ../check_clock_loads.py
+python3 -B -m pytest -q ../check_clock_loads.py ../check_seven_resized.py
 ```
 
 Use the grouping controls on the [offline map](metal3.html.in)

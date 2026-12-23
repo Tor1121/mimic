@@ -83,7 +83,7 @@ def counter(log,metric):
 
 
 def measure(root,profile,lef,folder=HERE):
-    antenna = "groups8-m1-antenna" if profile=="groups8-m1" else "global-antennas"
+    antenna = profile+"-antenna" if profile in ("groups8-m1","groups8-m1-s7") else "global-antennas"
     first = json.loads(gzip.decompress((folder/f"e1-49-{antenna}.json.gz").read_bytes()))[profile]
     last = json.loads((folder/f"e1-49-{profile}-repair.json").read_bytes())
     step, = root.glob("*-openroad-resizertimingpostgrt")
@@ -117,7 +117,7 @@ def measure(root,profile,lef,folder=HERE):
 if __name__=="__main__":
     p = ArgumentParser(description=__doc__)
     p.add_argument("root",type=Path)
-    p.add_argument("profile",choices=["original","ndr-none","iters10","groups-floor","groups8-m1"])
+    p.add_argument("profile",choices=["original","ndr-none","iters10","groups-floor","groups8-m1","groups8-m1-s7"])
     p.add_argument("lef",type=Path)
     p.add_argument("output",type=Path)
     a = p.parse_args()

@@ -311,6 +311,20 @@ python3 -B probe_wires.py "$work"/chip/runs/ndr-none-post/*-project-repairroutin
 python3 -B probe_wires.py "$work"/chip/runs/ndr-none-post/*-project-repairrouting --read
 ```
 
+The [electrical capture](probe_electrical.py) also saves the
+temporary wire-length table, netlist and three checks reports.
+Run it while the first detailed route is in progress. Read back
+only after the separate timing capture above and the flow's
+own trial metrics exist. The reader checks both and replays the
+original planner on the captured inputs. Compare the resulting
+ordered list to the [printed trace](routing/repair_targets.py).
+This part runs no repair.
+
+```sh
+python3 -B probe_electrical.py "$work"/chip/runs/ndr-none-post/*-project-repairrouting
+python3 -B probe_electrical.py "$work"/chip/runs/ndr-none-post/*-project-repairrouting --read
+```
+
 Use the second command once both captures have finished.
 It verifies all eight files, compares the timing input to
 the separate `.probe` record and checks extracted connectivity

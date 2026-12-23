@@ -1,0 +1,13 @@
+{
+  "scope": "Guide intersecting a pin shape on its own layer, before detailed routing",
+  "odb_sha256": "cfa746fc2508d8aebf97028662c5b8bcc8b74a70024e05e961384d4be276f693",
+  "log_sha256": "c08b15e23ab95d3f63091de4e306cdda131f2a01b5f87d71a9c69315d6ce1139",
+  "log_capped": true,
+  "warnings": 1000,
+  "pins": 334,
+  "nets": 157,
+  "positive_area_by_layer": {
+    "Metal1": 334
+  },
+  "without_overlap": []
+}

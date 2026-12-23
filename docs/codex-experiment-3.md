@@ -9430,3 +9430,96 @@ Ranked experiments, all with frozen E1 at 49% on dev4.
   maximum of eight loads and zero violations. The original
   pin reader again produced an empty clock list. The second
   and third global calls are still open.
+
+### 23 December 16:50–16:54 UTC · ten iterations per attempt
+
+* The lower priority ten-iteration control finished on the
+  original E1 placement. The [two global routes in resizing](../experiments/design3/layout/routing/e1-49-iters10-repair.json)
+  took 15,916 and 7,039 seconds. Metal3 overflow was
+  33,897 then 31,463. Total overflow was 34,333 then 31,879.
+  With the first global route that is 24,907 router seconds
+  here. CPU time in the resizing step was 7,334.029 seconds,
+  wall 23,487.361. Do not use these elapsed times to predict
+  a hosted job. Kept this a global measurement only.
+* Found 133 added delay cells, nine other buffers, 20 drive
+  changes and +2,311.5456 µm² from the actual cells. The log
+  counter was zero. All 334 pins in 1,000 warnings had guide
+  overlap. None of the 598 clock nets changed sinks. Two new
+  checks passed including both calls, cells, maps and guides.
+  The full local map passed its browser checks, including both
+  ordinary and ten-iteration before/after comparisons.
+* Pushed the reverts and the first 109 clock repairs at
+  `e440d210`. All seven physical jobs skipped on that push.
+  The post-revert suites passed 993 layout checks plus two
+  new antenna checks, 99 functional checks, 73 comparison
+  checks and 231 documentation checks. Added a read-only
+  electrical capture for the local probes and checked the
+  planner replay on a small fixture. All 34 capture and trace
+  tests passed. The fixture contributes no measured result.
+
+#### 16:55–16:57 UTC · library limits and the grouping log
+
+* Compared the [Liberty and clock-tree records](../experiments/design3/layout/routing/e1-49-fanout-limits.json)
+  at the three dev4 corners. Each standard cell library sets
+  a default fanout load of one and maximum of eight. No pin
+  overrides either. The global constraint is ten but the
+  observed violation limit is eight. The automatic placement
+  log reported a best size of eight while all 41 register
+  trees used the maximum capacitance rule. The explicit
+  size trials used their count limit 41 times each.
+* The ordinary local [first route](../experiments/design3/layout/routing/e1-49-ndr-none-probe30.log.gz)
+  reached 332 violations after iteration 30. That is 242
+  shorts and 90 spacing markers in 10 h 00 min 53 s over
+  the first 31 iterations. No post-route estimate yet.
+
+### 23 December 17:12–17:20 UTC · one remaining signal
+
+* The first attempt to extend the local ordinary route table
+  to [iteration 33](../experiments/design3/layout/routing/e1-49-ndr-none-probe33.log.gz)
+  stopped on `AssertionError`. The formatter assumed all
+  remaining markers were shorts and spacing. Recounted all
+  categories. The actual 568 include 422 shorts, 144 spacing
+  and two `NS Metal`. The earlier 31 iterations are an exact
+  prefix of this record.
+* The [two calls after global routing](../experiments/design3/layout/routing/e1-49-groups8-m1-s7-repair.json)
+  with the seven-sink control took 835 and 796 s. Metal3
+  overflow was 1,832 then 1,328. Totals were 2,265 and 1,687.
+  The entire resizing step took 1,729.999 s wall and 1,822 CPU,
+  including both calls. The first and second calls inside
+  resizing suggested a lower layer adjustment. Kept 30%.
+  The global estimate showed no setup violations. It did
+  have 293 endpoints below the hold target. The [cell comparison](../experiments/design3/layout/routing/e1-49-groups8-m1-s7-repair-cells.json.gz)
+  found 87 added delay cells, zero resizings and +1,420.6752 µm².
+  The log count was four. All 47 named pins in the first
+  1,000 warnings had positive guide overlap. None of this
+  measures extracted slack.
+* At 17:18 the separate read-only comparison stopped with
+  `ValueError: DB and STA fanout violations differ`. Reported
+  this to the user. Kept that check and its failure. Repeated
+  on saved data. The clock count still showed no overloads,
+  but STA reported `wire15985/X` with ten loads, eight allowed.
+* The [full readback](../experiments/design3/layout/routing/e1-49-clock-loads-s7-resized.json.gz)
+  counted 763 clocks and 43,087 signals. The sole violation
+  was an internal SIGNAL, `net15985`. It acquired three diodes
+  on top of seven logic inputs. The physical database changed
+  at diode insertion. The logical netlist only showed the new
+  connections after resizing. Two independent STA calls had
+  byte-identical reports. All clock input counts were unchanged.
+* On actual locations, the existing Tcl branch selector proposed
+  a split of six and five including the buffer input and all
+  diodes. That would meet eight. No split was applied or
+  detailed wire assumed. The same Tcl guard still rejects clock
+  nets. All 14 signal, clock and initial antenna checks passed.
+
+#### 17:21–17:22 UTC · reproduce the independent count
+
+* Ran the documented read-only command against the resized
+  seven-sink database and the pinned dev4 image. Both the
+  clock and signal summary and the STA output match the
+  earlier pair byte for byte. The local suites now pass
+  1,007 layout tests, 99 functional tests, 73 comparison
+  tests and 231 documentation checks.
+* The [ordinary route](../experiments/design3/layout/routing/e1-49-ndr-none-probe35.log.gz)
+  ended iteration 35 at 230 shorts and 125 spacing
+  violations. The first 36 iterations took 10 h 26 min 56 s.
+  Both controlled layouts continue.

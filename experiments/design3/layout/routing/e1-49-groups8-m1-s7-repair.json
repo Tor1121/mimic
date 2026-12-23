@@ -1,0 +1,142 @@
+{
+  "started": 2,
+  "completed": [
+    {
+      "profile": "groups8-m1-s7",
+      "config": {
+        "GRT_OVERFLOW_ITERS": 50,
+        "CTS_APPLY_NDR": "none",
+        "PL_SKIP_INITIAL_PLACEMENT": true,
+        "DRT_SAVE_DRC_REPORT_ITERS": 5,
+        "RT_MIN_LAYER": "Metal1",
+        "RT_CLOCK_MIN_LAYER": "Metal2",
+        "CTS_SINK_CLUSTERING_SIZE": 7
+      },
+      "router_seconds": 835.0,
+      "rounds": [
+        50
+      ],
+      "iterations": 50,
+      "relaxed": [],
+      "wire_um": 4723228,
+      "nets": 43762,
+      "layers": {
+        "Metal1": {
+          "resource": 30330,
+          "demand": 22912,
+          "usage_pct": 75.54,
+          "max_h": 2,
+          "max_v": 0,
+          "overflow": 403
+        },
+        "Metal2": {
+          "resource": 194902,
+          "demand": 160219,
+          "usage_pct": 82.2,
+          "max_h": 1,
+          "max_v": 2,
+          "overflow": 11
+        },
+        "Metal3": {
+          "resource": 242921,
+          "demand": 207474,
+          "usage_pct": 85.41,
+          "max_h": 3,
+          "max_v": 0,
+          "overflow": 1832
+        },
+        "Metal4": {
+          "resource": 190624,
+          "demand": 79749,
+          "usage_pct": 41.84,
+          "max_h": 1,
+          "max_v": 1,
+          "overflow": 19
+        },
+        "Total": {
+          "resource": 658777,
+          "demand": 470354,
+          "usage_pct": 71.4,
+          "max_h": 7,
+          "max_v": 3,
+          "overflow": 2265
+        }
+      }
+    },
+    {
+      "profile": "groups8-m1-s7",
+      "config": {
+        "GRT_OVERFLOW_ITERS": 50,
+        "CTS_APPLY_NDR": "none",
+        "PL_SKIP_INITIAL_PLACEMENT": true,
+        "DRT_SAVE_DRC_REPORT_ITERS": 5,
+        "RT_MIN_LAYER": "Metal1",
+        "RT_CLOCK_MIN_LAYER": "Metal2",
+        "CTS_SINK_CLUSTERING_SIZE": 7
+      },
+      "router_seconds": 796.0,
+      "rounds": [
+        50
+      ],
+      "iterations": 50,
+      "relaxed": [],
+      "wire_um": 4589049,
+      "nets": 43849,
+      "layers": {
+        "Metal1": {
+          "resource": 30312,
+          "demand": 22246,
+          "usage_pct": 73.39,
+          "max_h": 2,
+          "max_v": 0,
+          "overflow": 305
+        },
+        "Metal2": {
+          "resource": 194902,
+          "demand": 157704,
+          "usage_pct": 80.91,
+          "max_h": 1,
+          "max_v": 1,
+          "overflow": 13
+        },
+        "Metal3": {
+          "resource": 242921,
+          "demand": 203978,
+          "usage_pct": 83.97,
+          "max_h": 4,
+          "max_v": 0,
+          "overflow": 1328
+        },
+        "Metal4": {
+          "resource": 190624,
+          "demand": 76030,
+          "usage_pct": 39.88,
+          "max_h": 1,
+          "max_v": 1,
+          "overflow": 41
+        },
+        "Total": {
+          "resource": 658759,
+          "demand": 459958,
+          "usage_pct": 69.82,
+          "max_h": 8,
+          "max_v": 2,
+          "overflow": 1687
+        }
+      }
+    }
+  ],
+  "log_sha256": "4ff0029d6e3debac77c9a59e61fb7017d3eb4cd79ef8295ad070cb90c40842a2",
+  "step_seconds": 1729.999,
+  "input_sha256": {
+    "odb": "9bf10b368a84123b9be272aecb955042eceb7646287a56320abf8a7314ad6ddb",
+    "nl": "e9a812d895bfc93756b417b83be49a22a23ffd06ce9dd1769f2333269715f02b",
+    "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6"
+  },
+  "cpu_seconds": 1822.0,
+  "output_sha256": {
+    "odb": "dc7628efe443a12a514d537f2c9957fe760d67c090ac7ce025d018fa3fba1d04",
+    "nl": "1f553c67e32780d8e64f85e54cd60f75c76efab159ac913dec1b3b542c712b45",
+    "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6"
+  }
+}
