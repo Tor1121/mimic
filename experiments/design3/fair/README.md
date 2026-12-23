@@ -245,6 +245,17 @@ also reach the bounds from reset. The [full-state induction](evidence/store-equi
 also covers programs outside that set. The [C2 cycle traces](evidence/c2-cycles.txt)
 include the exact maxima and the two repeat periods.
 
+For the lead circuit, substitute `--variant e1` for `--variant fair`
+in the proof commands. The [E1 repeat](evidence/e1-cycles.txt)
+checks 3,489 registers. With priority, only machines 0 and 1 finish
+in each 198-clock period. With rotation, all four finish in order
+in each 396-clock period. E1 reproduced all eight rows of the
+[worst-case table](evidence/d2-maxima.tsv) exactly. The word check
+and all four activity witnesses passed. Corrupting a page number,
+corrupting a host load and skipping one offset each produced a
+counterexample. Both fills in the store equivalence check matched
+the [same result](evidence/store-equivalent.txt).
+
 ### What does a lost turn cost a program?
 
 In the [teaching experiment](../learn), a fresh pair of requests

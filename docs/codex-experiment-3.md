@@ -5158,3 +5158,39 @@ and has not finished. No submission credit.
   the new sweep, matched arbiter costs and archived checks. A
   case mismatch in the first local text substitution stopped it
   before any update. The full corrected body matched on readback.
+
+#### 01:25 UTC · E1 fair service, including the tight bounds
+
+* Re-ran the proof sequence in [fair](../experiments/design3/fair)
+  on E1. Transfer and four witnesses passed. Wrong page, wrong host
+  load and skipped offset each gave a counterexample. Structure,
+  idle and status polling had 12, 16 and 19 witnesses. The old
+  priority order fails the progress invariant. The occupation check
+  passed. Both fills matched the existing equivalence receipt over
+  236 shared state bits, 94 SRAM command bits and all old ports.
+* The exact traces from reset matched all eight rows. Grant/release
+  maxima 297/396 for fresh requests from 0–2, 298/397 for 3 and
+  397/496 for a host-queued duplicate. The repeat matched C2 apart
+  from 3,489 observed registers instead of 3,481. With fixed priority,
+  machines 2 and 3 never got a turn in the 198-clock cycle. With
+  rotation, each machine got a turn every 396 clocks. The verifier
+  also checked 12 original programs on E1 in each of three settings.
+
+#### Next package experiment, ranked before building
+
+1. If the paced startup works, remove the last register-level
+   shortcuts from the network demonstration. Use **two complete
+   packages** from cold reset, filtered SPI for enumeration and
+   the program change, and then no serial traffic. A network peer
+   supplies the reports after both controllers leave. Check a
+   damaged UDP checksum, two live payloads, a lost USB ACK and
+   absence of a duplicate Ethernet frame. A judge could follow
+   the bits at every external pin without supplying internal bus
+   accesses or preloading the answer. Cost is software, the 32
+   existing pages and a setup driver. No new cells. The 31,681
+   clocks for the earlier switch may no longer fit after the
+   slower configuration. Test the actual time budget before trying
+   a shorter wait on the last control exchange.
+2. Keep the direct choice of eight bytes as the simple control.
+   A longer stream of prearranged packets would do less to test
+   the connection between the chips. Prefer one complete path.
