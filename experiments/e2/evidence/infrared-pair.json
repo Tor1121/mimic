@@ -1,0 +1,112 @@
+{
+  "source": "d369219d12dfeaa5d33544c8aad8f9f680310ed1",
+  "stimulus": "7b1f0c7a9351f63507c05f35999b32d04a915a90",
+  "circuits": {
+    "e1": "7b1f0c7a9351f63507c05f35999b32d04a915a90",
+    "base": "42da2a23bbc94c41e45693db9f15b66cc2c42ab7"
+  },
+  "simulator_sha256": {
+    "e1": "0964638323b3bf09b242e7de2a28d6072a80af7f62dc8e491aa65a5428375a79",
+    "base": "95f1b5aeef3f901f44eafab9b30934802464f8adff19c022eaace6d9dd67d2ee"
+  },
+  "results": {
+    "xiaomi": {
+      "tests": 10,
+      "models": 6,
+      "clocks": 14798256,
+      "failed": [
+        "verif/heldout/runs4/xiaomi/test_xiaomi.py::test_strict_comparison[i0]",
+        "verif/heldout/runs4/xiaomi/test_xiaomi.py::test_strict_comparison[i1]",
+        "verif/heldout/runs4/xiaomi/test_xiaomi.py::test_strict_comparison[i2]"
+      ],
+      "differences": [],
+      "traces": 6,
+      "recorder_sha256": "4dded6bd43b0449abcc9202eb36deb1e3abb165b5366cf98de00989c7e0aebe2",
+      "manifest_sha256": "9be260ad8b51a4d133171a1cad725d6c4dc27c02b70556d9b5c60b4d586d2760",
+      "test_sha256": "789b7b7fcf43c26a53c37e9b0cf600638e4af709acaf9514b3a8ae0d4ebed566",
+      "errors_sha256": "66539acb3c1174e0bec533cc840fc6d3960d4fa389c867bd13a349f3a3608417"
+    },
+    "xmp": {
+      "tests": 18,
+      "models": 12,
+      "clocks": 61509368,
+      "failed": [],
+      "differences": [],
+      "traces": 24,
+      "recorder_sha256": "4b4a34e8de63d05bc8de228343a192e1c2b9b5c4dfdfb72bf3ba39831e0d6d0a",
+      "manifest_sha256": "1d5e2a58deb69c0eaf469d5553a5d8136a464a0801a3cae0bf3b9a042935b9f7",
+      "test_sha256": "bec1e033af1bde154358a2aacb49c8cf871e00bfb7cfcf6c429f0789cb52839b",
+      "errors_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "epson": {
+      "tests": 19,
+      "models": 12,
+      "clocks": 137249348,
+      "failed": [
+        "verif/heldout/runs4/epson/test_epson.py::test_external_comparison[40MHz-0]",
+        "verif/heldout/runs4/epson/test_epson.py::test_external_comparison[40MHz-1]",
+        "verif/heldout/runs4/epson/test_epson.py::test_external_comparison[40MHz-2]",
+        "verif/heldout/runs4/epson/test_epson.py::test_external_comparison[8MHz-0]",
+        "verif/heldout/runs4/epson/test_epson.py::test_external_comparison[8MHz-1]",
+        "verif/heldout/runs4/epson/test_epson.py::test_external_comparison[8MHz-2]"
+      ],
+      "differences": [],
+      "traces": 12,
+      "recorder_sha256": "b3ab62019fc6e4ee8a8ee186734d0183d4dccac02b9ab2ecc18de621f4e6817c",
+      "manifest_sha256": "7fc46cdd75ed3b6272c4e821ac4e8674109d0f981b6a94acb15f7db778dad725",
+      "test_sha256": "aef9e339e271cc84fb6d781c2c3e5fe6f53f18cc00cde416e25e2cca6e881ed5",
+      "errors_sha256": "02a2a8e2d9a23e40871cf12fad631f219aaccee79ed43f0fd68794bcd013e93f"
+    },
+    "humax_4phase-continuous": {
+      "tests": 18,
+      "models": 12,
+      "clocks": 55806720,
+      "failed": [
+        "verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_judge[0-40000000]",
+        "verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_judge[0-5600000]",
+        "verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_judge[1-40000000]",
+        "verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_judge[1-5600000]",
+        "verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_judge[2-40000000]",
+        "verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_judge[2-5600000]"
+      ],
+      "differences": [],
+      "traces": 12,
+      "recorder_sha256": "07b3b6f7d1d865f71a9b7cee699213664c4cdf35cad08c1afbc65cff17a7370d",
+      "manifest_sha256": "e30194c057f8213a166d98c34abf5d429877c0282d180fb254454f38644da8fa",
+      "test_sha256": "4ef2914241d59323526ab1b2d0d37533ce47c07b2c90bde229ddfe29770e76b8",
+      "errors_sha256": "602d9a7df7718f9056a7eaaa615cdaeca52d195425771b123f428f05ba389bb7"
+    },
+    "humax_4phase": {
+      "tests": 18,
+      "models": 24,
+      "clocks": 55806720,
+      "failed": [
+        "verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_judge[0-40000000]",
+        "verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_judge[0-5600000]",
+        "verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_judge[1-40000000]",
+        "verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_judge[1-5600000]",
+        "verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_judge[2-40000000]",
+        "verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_judge[2-5600000]",
+        "verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_receiver[0-40000000]",
+        "verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_receiver[0-5600000]",
+        "verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_receiver[1-40000000]",
+        "verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_receiver[1-5600000]",
+        "verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_receiver[2-40000000]",
+        "verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_receiver[2-5600000]"
+      ],
+      "differences": [
+        "verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_receiver[0-40000000]",
+        "verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_receiver[0-5600000]",
+        "verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_receiver[1-5600000]",
+        "verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_receiver[1-40000000]",
+        "verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_receiver[2-5600000]",
+        "verif/heldout/runs4/humax_4phase/test_humax_4phase.py::test_receiver[2-40000000]"
+      ],
+      "traces": 12,
+      "recorder_sha256": "3f030f6014b4f9883d1d0ecfceeaee60b016e64f43800c2a1510e0652513abd7",
+      "manifest_sha256": "e30194c057f8213a166d98c34abf5d429877c0282d180fb254454f38644da8fa",
+      "test_sha256": "4ef2914241d59323526ab1b2d0d37533ce47c07b2c90bde229ddfe29770e76b8",
+      "errors_sha256": "138af92e8af84821eb908b8eec0a0a1d2f82ccb8ebe41407cab85ddefd6df367"
+    }
+  }
+}
