@@ -1,0 +1,14 @@
+; One 24-bit magnitude and flags packet, least significant bit first.
+; Clear an incomplete packet on the watchdog interrupt.
+.program caliper_rx
+.wrap_target
+public armed:
+    mov isr, null
+    set x, 23
+sample:
+    wait 0 pin 1
+    wait 1 pin 1
+    in pins, 1
+    jmp x-- sample
+    push
+.wrap

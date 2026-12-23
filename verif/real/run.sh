@@ -20,3 +20,9 @@ python3 evidence.py "$root" "$root/results.tsv" > "$root/wire.tsv"
 for name in results damage wire; do
     diff -q "$name.tsv" "$root/$name.tsv"
 done
+python3 retry.py "$root" am230x caliper spi uart wiegand usb_power_delivery > "$root/second.tsv"
+diff -q second.tsv "$root/second.tsv"
+python3 spot.py "$root"
+python3 verify.py "$root"
+python3 picture.py "$root" > "$root/real-recordings.svg"
+diff -q ../../docs/real-recordings.svg "$root/real-recordings.svg"

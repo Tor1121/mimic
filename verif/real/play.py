@@ -44,6 +44,11 @@ def archive(name):
 
 
 def setup(k, baud, second=False):
+    def variant(name, base):
+        if second:
+            return assemble((HERE / "second" / (k + ".pio")).read_text())[name]
+        return base[name]
+
     trace = bytearray()
     store = k in ("cec", "usb_power_delivery", "flexray", "qi")
 
@@ -89,10 +94,10 @@ def setup(k, baud, second=False):
             h, program("i2c_target")["i2c_watch"], program("i2c_clone")["i2c_listen"], 0
         )
     elif k == "spi":
-        spi_target.SpiTarget(h, 0, program("spi_target")[k + "_target"], 0, 3)
+        spi_target.SpiTarget(h, 0, variant("spi_target", program("spi_target")), 0, 3)
     elif k in ("uart", "nec"):
         if k == "uart":
-            p = program("uart_rx")["uart_rx"]
+            p = variant("uart_rx", program("uart_rx"))
             clock = baud * 8
             irq = 16
         else:
@@ -136,7 +141,9 @@ def setup(k, baud, second=False):
         from mimic.drivers.wiegand import WiegandController
 
         clock = 200000
-        WiegandController(h, 0, program(k)["wiegand_rx"], 0, clock, bits=18)
+        WiegandController(
+            h, 0, program(k)["wiegand_rx"], 0, clock, bits=1 if second else 18
+        )
     elif k == "qi":
         sm = 1
         d, ps = archive(k)
@@ -199,7 +206,17 @@ def setup(k, baud, second=False):
                 "dcf77": ("dcf77_rx", "Dcf77Rx", 640),
                 "am230x": ("am230x_host", "Am230xHost", 1000000),
             }[k]
-            device = getattr(driver, cls)(h, 0, progs[name], 0, clock)
+            if second and k == "caliper":
+                p = variant(name, progs)
+                h.load_program(p, 0)
+                cfg = (
+                    SMConfig.for_program(p).set_in_pins(0).set_in_shift(True, False, 32)
+                )
+                cfg.set_watchdog(p.public["armed"], 14).set_fifo_join("rx")
+                h.sm_init(0, cfg)
+                h.set_enabled(1)
+            else:
+                getattr(driver, cls)(h, 0, variant(name, progs), 0, clock)
     else:
         raise KeyError(k)
     return trace, sm, irq, clock
