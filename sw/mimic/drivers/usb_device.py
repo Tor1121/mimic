@@ -220,7 +220,7 @@ def _data_receiver():
     return Program("usb_data", words, -1, 20, 23, 4, True, False, {"start": 2, "watchdog": 24})
 
 
-def _track_acks(progs, dm):
+def _track_acks(progs, input_base):
     """Let the handshake machine listen for one packet after each IN reply.
 
     SM2 signals SM3 in the last two clocks of J. This costs two slots.
@@ -264,7 +264,7 @@ def _track_acks(progs, dm):
         encode_irq(False, False, 2),                          # host ACK
         encode_jmp(JMP_ALWAYS, 0),
         encode_mov(MOVD_OSR, MOV_OP_NONE, SRC_PINS),           # 13 send a handshake
-        encode_out(OUT_NULL, R.VPIN_IRQ_LSB + 6 - dm),
+        encode_out(OUT_NULL, (R.VPIN_IRQ_LSB + 6 - input_base) % 32),
         encode_out(OUT_X, 1),                                 # STALL
         encode_jmp(JMP_PIN, 28),                              # IRQ1 asks for ACK
         encode_peek(),                                        # NAK, then STALL
@@ -285,13 +285,99 @@ def _track_acks(progs, dm):
     progs["usb_hs"] = Program("usb_hs", words, wrap=27)
 
 
+def _registered_programs(original, progs, full, retry):
+    """Retiming for PIN_MATCH. Only edit private copies of the programs."""
+    from ..isa import (encode_wait, encode_in, encode_jmp, encode_irq, encode_set,
+                       WAIT_PIN, WAIT_GPIO, SRC_PINS, JMP_PIN, JMP_ALWAYS)
+
+    # SM2 uses the registered lower pad. A virtual input has no output
+    # enable, so EDGESYNC would follow our own transmission. Use four
+    # fixed ticks per bit, including at low speed.
+    if not full:
+        progs["usb_in"] = _full_speed_programs(original)["usb_in"]
+    reply = progs["usb_in"]
+    start = reply.public["start"]
+    w = reply.instructions
+    w[start:start+3] = [encode_wait(1, WAIT_PIN, 0),
+                        encode_in(SRC_PINS, 1, 2),
+                        encode_jmp(JMP_PIN, start+1)]
+    if retry:
+        # Sample host ACK one tick earlier too.
+        progs["usb_hs"].instructions[5:7] = [
+            encode_set(isa.SET_X, 16), encode_wait(1, WAIT_PIN, 0)]
+    elif full:
+        w[start+3] = encode_jmp(JMP_ALWAYS, start+5)
+
+    # SM1 samples the complementary wire. Its next IN pin reads a
+    # constant one so a split cannot reset the stuffing count mid-byte.
+    # Use the real pair (JMP PIN) to find packet ends.
+    sync = encode_wait(1, WAIT_GPIO, R.VPIN_MATCH)
+    data = progs["usb_data"].instructions
+    token = progs["usb_token"]
+    if not full:
+        # Use the same guarded input for stuffed SETUP/OUT addresses.
+        # Keep edge locking. Clear ISR in SYNC after bit 2 (three
+        # leading zeroes), then sample bit 3 through the end.
+        t = token.instructions
+        t[0] = sync
+        t[2] = encode_wait(1, WAIT_PIN, 0)
+        t[4] = encode_jmp(JMP_ALWAYS, 17)
+        t.extend([t[3], isa.encode_mov(isa.MOVD_ISR, isa.MOV_OP_NONE, isa.SRC_NULL),
+                  t[3], encode_jmp(JMP_PIN, 19), encode_jmp(JMP_ALWAYS, 5)])
+        data[1] = sync
+        data[3] = encode_wait(1, WAIT_PIN, 0)
+        # Check for two lows in SM2. Both paths take four ticks. The
+        # continuation at 31 is outside wrap so NAK returns to WAIT.
+        w[23:] = [encode_in(SRC_PINS, 1), encode_jmp(JMP_PIN, 31),
+                  encode_jmp(JMP_PIN, 23, 1)] + w[27:] + [encode_jmp(JMP_ALWAYS, 23, 1)]
+        reply.wrap = 30
+        return
+
+    # SM0 also uses the guarded upper input. Consume the first two
+    # SYNC zeros and discard them. Shift the other 30 bits into a
+    # cleared ISR, allowing one additional wire bit for stuffing in
+    # an OUT/SETUP token. A short packet wraps from 22 to 30.
+    w = token.instructions
+    w[:5] = [encode_set(isa.SET_X, 29), sync, encode_wait(1, WAIT_PIN, 0),
+             encode_in(SRC_PINS, 1), encode_jmp(JMP_ALWAYS, 18)]
+    w[11] = encode_jmp(JMP_ALWAYS, 0)
+    w[18:] = [
+        isa.encode_mov(isa.MOVD_ISR, isa.MOV_OP_NONE, isa.SRC_NULL),
+        encode_wait(0, WAIT_PIN, 0),
+        encode_in(SRC_PINS, 1),                     # 20
+        encode_jmp(JMP_PIN, 23),
+        encode_jmp(JMP_PIN, 24),                    # second low ends a short packet
+        encode_jmp(JMP_ALWAYS, 24),
+        encode_jmp(isa.JMP_X_DEC, 20),              # 24
+        encode_jmp(JMP_ALWAYS, 26),
+        encode_jmp(JMP_PIN, 28),
+        encode_jmp(JMP_ALWAYS, 30),
+        encode_in(SRC_PINS, 1),                     # 28
+        encode_jmp(JMP_PIN, 29),
+        encode_irq(False, False, 4),                # 30 packet seen
+        encode_jmp(JMP_ALWAYS, 5),                  # original token comparisons
+    ]
+    token.wrap_target, token.wrap = 30, 22
+
+    # SM1 waits for the upper wire to rise at bit ten. Start looking
+    # one bit earlier and allow six ticks for the edge. After each
+    # payload sample, check the pair three clocks later. The original
+    # watchdog still handles CRC failures. SM0 now raises PACKET.
+    data[1:5] = [encode_jmp(JMP_PIN, 1), encode_jmp(JMP_PIN, 1), data[2], sync]
+    data[6] = encode_set(isa.SET_X, 13, 1)
+    data[10] = encode_wait(1, WAIT_PIN, 0)
+    data[20:24] = [encode_in(SRC_PINS, 1, 1), encode_jmp(JMP_ALWAYS, 22),
+                   encode_jmp(JMP_PIN, 20), encode_jmp(JMP_ALWAYS, 26, 1)]
+
+
 class UsbDevice:
     TOKEN, DATA, IN, HS = 0, 1, 2, 3          # which machine runs which program
     HOLD, STALLED = 7, 6                      # IRQ flags: machine 0 raises HOLD and clears STALLED at every token for this device
-    PACKET = 4                                # IRQ flag: machine 1 raises it whenever a packet has ended
+    PACKET = 4                                # IRQ flag: a packet has ended
     MOST = 16                                 # words of received packets taken at one look, and kept waiting for their token
 
-    def __init__(self, host, progs, dp, clk_hz=24e6, addr=0, full_speed=False, retry=False, interrupt_in=None):
+    def __init__(self, host, progs, dp, clk_hz=24e6, addr=0, full_speed=False, retry=False, interrupt_in=None,
+                 registered_input=False):
         """Use the programs from usb_device.pio. dp is the D+ pad.
 
         Low speed at 24 MHz uses D− on dp+1. For full speed use a precise
@@ -302,6 +388,11 @@ class UsbDevice:
         and the exact tick watchdog. The digital
         tests exercise clock error and jitter. Use a stable clock and suitable external
         line hardware. This is an endpoint zero experiment.
+
+        registered_input=True reserves PIN_MATCH for the lower pad
+        at both speeds. Ground the next pad above the pair. Its input
+        inversion supplies a constant high to the data decoder. Use
+        host.clear() before reusing the pads. See verif/usb_registered.
 
         retry=True listens for the host's ACK after a full-speed IN.
         If it is missing, sent() queues the same PID and bytes again.
@@ -319,6 +410,10 @@ class UsbDevice:
                 raise ValueError("interrupt IN needs full speed, endpoint 1..15 and retry off")
         if retry and not full_speed:
             raise ValueError("ACK tracking needs full speed")
+        original = progs
+        self.registered_input = registered_input
+        if registered_input and not full_speed and (clk_hz != 24000000 or not 0 <= dp < R.N_OE - 1):
+            raise ValueError("registered low speed needs 24 MHz and consecutive bidirectional pads")
         self.retry, self._packet = retry, None
         if full_speed:
             if clk_hz != 48_000_000:
@@ -327,13 +422,26 @@ class UsbDevice:
                 raise ValueError("D- and D+ need consecutive bidirectional pads")
             progs = _full_speed_programs(progs)
             if retry:
-                _track_acks(progs, dp - 1)
+                _track_acks(progs, R.VPIN_MATCH if registered_input else dp - 1)
         else:
             progs = _low_speed_programs(progs)
         self.host, self.dp, self.addr, self.rx_addr = host, dp, None, None
         self.full_speed = full_speed
         self.dm = dp - 1 if full_speed else dp + 1
         self._pair = base = self.dm if full_speed else dp
+        self._input = R.VPIN_MATCH if registered_input else base
+        if registered_input:
+            if base + 2 >= R.N_OE:
+                raise ValueError("registered input needs a grounded pad above the pair")
+            guard = 1 << (base + 2)
+            if host.bus.read(R.INPUT_SYNC_BYPASS) & (7 << base):
+                raise ValueError("registered input needs synchronized pads")
+            invert = host.bus.read(R.PAD_IN_INV)
+            if (host.bus.read(R.PINS) ^ invert) & guard:
+                raise ValueError("ground the pad above the USB pair")
+            host.bus.write(R.PAD_IN_INV, invert | guard)
+            _registered_programs(original, progs, full_speed, retry)
+            host.pin_match({base: 1})
         self._next_addr = None                                   # the address the queued packet's token word is for
         div = 1 if full_speed else int(round(clk_hz / 1.5e6 / 2))
         self._bit = 4 if full_speed else 2 * div
@@ -347,28 +455,33 @@ class UsbDevice:
             host.load_program(progs[name], sm)
 
         c = SMConfig.for_program(progs["usb_token"])
-        c.set_in_pins(base).set_jmp_pin(R.VPIN_LINE).set_in_shift(True, False, 32)
+        rx_input = base + 1 if registered_input else base
+        c.set_in_pins(rx_input).set_jmp_pin(R.VPIN_LINE).set_in_shift(True, False, 32)
         c.set_clkdiv_int_frac(div).set_edgesync(not full_speed).set_coder()
         host.sm_init(self.TOKEN, c)
 
         p = progs["usb_data"]
         c = SMConfig.for_program(p)
-        c.set_in_pins(base).set_jmp_pin(R.VPIN_LINE).set_sideset_pins(R.VPIN_CRC_LSB)
+        c.set_in_pins(rx_input).set_jmp_pin(R.VPIN_LINE).set_sideset_pins(R.VPIN_CRC_LSB)
         c.set_in_shift(True, True, 32).set_mov_status(False, 1).set_tx_link()
         c.set_clkdiv_int_frac(div).set_edgesync(not full_speed).set_coder().set_crc()
         if full_speed:
-            host.pin_match({base: 1})
-            c.set_jmp_pin(R.VPIN_MATCH).set_watchdog_ticks(p.public["watchdog"], 3)
+            if not registered_input:
+                host.pin_match({base: 1})
+                c.set_jmp_pin(R.VPIN_MATCH)
+            c.set_watchdog_ticks(p.public["watchdog"], 6 if registered_input else 3)
         else:
             c.set_watchdog(p.public["idle"], 4)
         host.sm_init(self.DATA, c, initial_pc=p.public["start"] if full_speed else 0)
 
         c = SMConfig.for_program(progs["usb_in"])
-        c.set_in_pins(base).set_jmp_pin(R.VPIN_LINE).set_out_pins(base, 2).set_set_pins(base, 2)
+        c.set_in_pins(self._input).set_jmp_pin(R.VPIN_LINE).set_out_pins(base, 2).set_set_pins(base, 2)
         c.set_sideset_pins(R.VPIN_CRC_LSB)
         c.set_in_shift(True, False, 32).set_out_shift(True, True, 32).set_mov_status(False, 15)
         c.set_status_irq(self.HOLD)                              # "no packet ready" also while a new transfer has not been looked at
         c.set_clkdiv_int_frac(div).set_edgesync(not full_speed).set_coder().set_crc()
+        if registered_input and not full_speed:
+            c.set_edgesync(False).set_clkdiv_int_frac(4)
         self._in_cfg = c
         self._listening = progs["usb_in"].public["start"]         # from here on machine 2 is listening; below it, sending
         host.sm_init(self.IN, c, initial_pc=self._listening)
@@ -388,7 +501,7 @@ class UsbDevice:
         c.set_out_shift(True, False, 32).set_clkdiv_int_frac(self._bit // 4).set_coder()   # four ticks a bit
         c.set_mov_status(False, 0).set_status_irq(self.STALLED)  # its STATUS is that flag alone
         if retry:
-            c.set_in_pins(base).set_in_shift(True, False, 32)
+            c.set_in_pins(self._input).set_in_shift(True, False, 32)
             c.set_status_irq(5).set_tx_peek().set_watchdog_ticks(0, 44)
         host.sm_init(self.HS, c)
         ack = SYNC | (PID["ACK"] << 8)
@@ -611,6 +724,10 @@ class UsbDevice:
         if bus.read(R.PINS) & pair:
             return False
         bus.idle((30 if self.full_speed else 5) * self._bit)
+        # After a genuine packet end a split in the following packet
+        # can line up with the final read. Reject an isolated low.
+        if self.registered_input and bus.read(R.PINS) & pair:
+            return False
         return not bus.read(R.PINS) & pair and not (bus.read(R.IRQ) >> self.PACKET) & 1
 
     def request(self):

@@ -300,6 +300,22 @@ buffering another whole frame are separate requirements.
 
 ### USB
 
+When D+ and D− change together on the cable, the chip may see one
+change a clock before the other. For that one clock both can read low.
+The stock program can mistake this for the end of a packet, lose its
+place and give no reply. A retry at the same split can fail again.
+
+The [registered input option](../verif/usb_registered/README.md) uses
+a third, grounded pad. It is off by default. Both speeds passed the
+fixed-mask enumeration sweep. With [independent delays on each edge](../verif/usb_registered/README.md#random-delays-and-setup-retries),
+a late D+ transition can change the address the receiver reads in a
+full-speed SETUP. Keep host retries enabled. One repeat recovered each
+observed miss. A separate test still lost control IN at address 126
+and interrupt IN at 125 and 126. A host chooses
+the address. Do not rely on this option for arbitrary hosts. It adds
+no ACK retry to the keyboard. The earlier reply bounds cover the
+programs used for those measurements.
+
 See the [device notes](usb-notes.md), [current options](architecture.md#what-remains-untested-or-limited),
 [program experiments](codex-experiment.md), [reply proof](../flow/reports/usb-reply-deadline.md)
 and [receiver follow-up](../flow/reports/program-deadlines-2026-12-17.md#follow-up-on-the-full-speed-receiver).
