@@ -37,8 +37,11 @@ def source(work):
     guide = api["layer"][2]
     timing = load(HERE / "sta_api.json")
     require(load(meta / "sta_api.json") == timing and timing["parent"] == guide, "Unexpected timing reader")
-    tree = timing["layer"][2]
-    for name, sha, _ in (*spec["layers"], api["layer"], timing["layer"]):
+    reader = timing["layer"][2]
+    leaf = load(HERE / "leaf.json")
+    require(load(meta / "leaf.json") == leaf and leaf["parent"] == reader, "Unexpected clock repair")
+    tree = leaf["layer"][2]
+    for name, sha, _ in (*spec["layers"], api["layer"], timing["layer"], leaf["layer"]):
         require(digest(HERE / name) == sha, name)
     def git(*args):
         return subprocess.check_output(["git", *args], cwd=HERE)
@@ -48,9 +51,14 @@ def source(work):
             old.count(b"block.getDb()") == 1 and
             old.replace(b"block.getDb()", b"block.getDataBase()") == git("show", guide + ":" + script),
             "Guide adapter must change only the database accessor")
-    require(git("diff", "--name-only", guide, tree).decode().splitlines() == ["verif/layout/strength.py"],
+    require(git("diff", "--name-only", guide, reader).decode().splitlines() == ["verif/layout/strength.py"],
             "Timing reader changed other inputs")
-    require(git("rev-parse", tree + ":src").decode().strip() == spec["src"], "Wrong RTL")
+    require(git("rev-parse", reader + ":src").decode().strip() == spec["src"], "Wrong circuit")
+    require(git("rev-parse", tree + ":src").decode().strip() == leaf["src"] and
+            git("diff", "--name-only", reader, tree).decode().splitlines() ==
+            ["src/mimic_repair.tcl", "verif/layout/repair.py"] and
+            git("diff", "--name-only", spec["src"], leaf["src"]).decode().splitlines() ==
+            ["mimic_repair.tcl"], "Clock repair must preserve all RTL and settings")
     paths = subprocess.check_output(["git", "ls-tree", "-r", "--name-only", tree, "src",
                                      "verif/layout", "verif/netlist", "info.yaml"],
                                     cwd=HERE.parents[1], text=True).splitlines()
@@ -107,11 +115,11 @@ def views(work):
     require(detail == corners.extract(run) and detail["sta_sha256"] == digest(sta), "Different STA")
     config = load(run / "resolved.json")
     src = source(work)
-    stage = load(HERE / "sta_api.json")["layer"][2]
+    leaf = load(HERE / "leaf.json")
     # Include the original field names consumed by the frozen delay selector.
     measured = load(meta / "measure.json")
     require(measured["request"] == config["PL_TARGET_DENSITY_PCT"] == measured["initial"], "Placement")
-    return dict(src=src, source=src, staged_tree=stage, variant="e2-dual", verified_sha256=files,
+    return dict(src=src, source=leaf["src"], staged_tree=leaf["layer"][2], variant="e2-dual", verified_sha256=files,
                 initial=measured["initial"],
                 reported_views=files,
                 synth_sha256=digest(synthesis(work / "chip")),

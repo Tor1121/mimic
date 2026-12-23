@@ -38,8 +38,10 @@ def check_inputs(work):
             all(v == 0 for v in previous["reported_checks"].values()), "Unreviewed parent")
     require(previous["synth_sha256"] == digest(synthesis(chip)), "Different synthesis reference")
     select = load(meta / "selection.json")
-    require(select["base"] == previous["staged_tree"] == load(HERE / "sta_api.json")["layer"][2] and
-            select["src"] == previous["source"] == spec["src"], "Different source")
+    leaf = load(HERE / "leaf.json")
+    require(select["base"] == previous["staged_tree"] == leaf["layer"][2] and
+            select["src"] == previous["source"] == leaf["src"] and
+            previous["src"] == spec["src"], "Different source")
     config = load(meta / "config_merged.json")
     require(select["request"] == previous["requested"] == config["PL_TARGET_DENSITY_PCT"], "Placement")
     require(previous["initial"] == select["request"], "Different initial placement density")

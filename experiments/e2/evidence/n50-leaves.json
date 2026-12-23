@@ -1,0 +1,30 @@
+{
+  "scope": "After sizing and before the outer detailed route",
+  "density": 50,
+  "settings": {
+    "CTS_APPLY_NDR": "none",
+    "GRT_OVERFLOW_ITERS": 50
+  },
+  "fanout_reports": {
+    "nom_fast_1p32V_m40C": 109,
+    "nom_slow_1p08V_125C": 109,
+    "nom_typ_1p20V_25C": 109
+  },
+  "affected_leaves": 109,
+  "new_clock_buffers": 234,
+  "endpoint_count": 1559,
+  "child_loads": {
+    "5": 24,
+    "6": 80,
+    "7": 81,
+    "8": 49
+  },
+  "signal_buffers": 6,
+  "hold_inputs": 1,
+  "drive_changes": 50,
+  "sha256": {
+    "before": "0e74a39ec1475fa61b385a6575c39fef92a2fcde0f02fbc29dc48ba84a7a6d32",
+    "after": "06fe3f66f64b0d3f1af12ee78bc955e195bb27b448e0e8dec5fc4f6e7fddcc09",
+    "pins": "cda56c314a022a569911b3eed89c9d32c3bfea55564f723082e50246a492b307"
+  }
+}

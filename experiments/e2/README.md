@@ -282,10 +282,26 @@ interpreter test uses a recorded SPI peer. No board hardware is needed.
 
 Use the pinned support checkout and the unmodified dev4 kit specified
 in [the layout notes](../design3/layout/README.md). The build stages
-the edge guide patch, uses the [dev4 database accessor](guide_api.patch)
-and calls the existing adapter on the build copy. The accessor patch
-changes one call in the guide script. The source check compares the
-complete staged trees and the script bytes before accepting it.
+the edge guide patch, the [dev4 database accessor](guide_api.patch),
+the [timing reader](sta_api.patch) and the [register clock repair](leaf.patch).
+It then calls the existing adapter on the build copy. Use `--layout`
+to reproduce all four steps, `--timing` for the first three or
+`--guides` for the first two. The layout receipt's `src` field identifies
+the dual circuit. Its `source` field identifies the layout copy including
+the new Tcl. A tree comparison restricts this difference to the repair
+script. The circuit, tool configuration and constraints are unchanged.
+
+Dev4 reports clock fanout against the same limit of eight as the data
+paths. Before the final route, the repair partitions each reported
+register clock leaf into groups along its longer axis. Each group gets
+one non-inverting buffer. The original source then drives one input
+per group. The checks require balanced group sizes, clock net types,
+a single driver and one buffer between every affected receiver and its
+original clock. The original signal, delay and strengthened-gate checks
+still apply. Run `leaf_check.py` on the staged chip to exercise fanouts
+9–64, reject invalid plans and check the Tcl grouping in both input orders.
+The final timing and electrical checks apply to the rerouted design.
+
 For the first 50% run only, [the recovery record](evidence/n50-recovery.json)
 binds the failed step to its restart. To independently count guide boxes
 inside a dev4 worker with the chip directory mounted, copy
@@ -429,3 +445,36 @@ any routing reports and guide coverage files. The route, timing and
 violation counts at this step are provisional.
 The independent precheck and physical reviews are still required.
 No command here starts a hosted run.
+
+### Recovery of the earlier 50% route
+
+Fresh builds include both repairs. The earlier pilot stopped inside
+step 47 when the original timing reader rejected the new log format.
+The [checkpoint reader](probe_resume.py) is specific to this interruption.
+It runs in the pinned worker from the chip directory. Preserve the failed
+step under `interrupted-sta/47-project-repairrouting`, along with the
+original flow.log, exit.code, resolved.json and the verified probe.json
+manifest in `interrupted-sta`. Restore only the nested detailed routing
+directory from the archive at its original path. Preserve its inputs,
+including the earlier placement views needed by dev4 on startup.
+
+* `check` validates the probe files, input state and step configuration.
+* `replay` starts with the completed first step. It repeats obstruction
+  removal, antenna and pin checks, wire reporting, fill, census, extraction
+  and timing. The result must match every original metric. The
+  [second comparison](confirm_probe.py) also checks the archived timing
+  logs, both slack reports, both skew reports and the clock report at
+  each corner against their new copies.
+* After installing the two later patches on the build copy, preserve
+  any failed apply directory and move its previous guides aside.
+  `apply` runs the original repair step. It checks the regenerated guides
+  against the saved route, validates every nested state transition,
+  computes the plan and checks the resulting netlist. Before packing the
+  temporary files, run `python3 -B experiments/e2/leaf_check.py
+  "$trial/chip" --routed` for an independent check of the clock pins.
+* Resume the original local run at `OpenROAD.DetailedRouting` with
+  `47-project-repairrouting/state_out.json`. Restore all earlier archived
+  views first. Dev4 reloads them even with an explicit starting state.
+
+The probe has no final views eligible for signoff. All outer route,
+extraction, verification and independent checks are still required.

@@ -1,0 +1,189 @@
+diff --git a/src/mimic_repair.tcl b/src/mimic_repair.tcl
+index 91d8554..6ae799c 100644
+--- a/src/mimic_repair.tcl
++++ b/src/mimic_repair.tcl
+@@ -114,6 +114,85 @@ proc memory_load {master port term} {
+     return [list $x $y]
+ }
+ 
++# A register clock leaf can have more than fifteen loads. Group all its
++# receivers by position along the longer axis. Each crosses exactly one
++# new non-inverting buffer. Both the original and new nets must be clocks.
++proc clock_groups {loads} {
++    set n [llength $loads]
++    if {$n <= 8 || $n > 64} { error "unexpected clock fanout $n" }
++    set span {}
++    foreach axis {1 2} {
++        set ranked [lsort -integer -index $axis $loads]
++        lappend span [expr {[lindex $ranked end $axis] - [lindex $ranked 0 $axis]}]
++    }
++    set axis [expr {[lindex $span 0] >= [lindex $span 1] ? 1 : 2}]
++    set ranked [lsort -integer -index $axis [lsort -index 0 $loads]]
++    set branches [expr {($n+7)/8}]
++    set groups {}
++    for {set i 0} {$i < $branches} {incr i} {
++        set first [expr {$i*$n/$branches}]
++        set last [expr {($i+1)*$n/$branches-1}]
++        lappend groups [lrange $ranked $first $last]
++    }
++    return $groups
++}
++
++proc split_register_clock {net} {
++    set name [$net getName]
++    if {![regexp {^clknet_leaf_([0-9]+)_clk_regs$} $name -> index] ||
++        [$net getSigType] ne "CLOCK" || [llength [$net getBTerms]] ||
++        [$net getWire] eq "NULL" || [$net isSpecial]} {
++        error "not a routed register clock leaf $name"
++    }
++    set drivers 0
++    set loads {}
++    foreach term [$net getITerms] {
++        set inst [$term getInst]
++        set cell [[$inst getMaster] getName]
++        set pin "[$inst getName]/[[$term getMTerm] getName]"
++        lassign [$inst getLocation] u v
++        if {[$term getIoType] eq "OUTPUT" && $cell eq "sg13cmos5l_buf_8" &&
++            $pin eq "clkbuf_leaf_${index}_clk_regs/X"} {
++            incr drivers
++            set x $u
++            set y $v
++        } elseif {[$term getIoType] eq "INPUT" && [string match sg13cmos5l_* $cell]} {
++            lappend loads [list $pin $u $v $term]
++        } else {
++            error "unexpected clock pin $pin"
++        }
++    }
++    if {$drivers != 1} { error "unexpected clock driver on $name" }
++    set groups [clock_groups $loads]
++    foreach group $groups {
++        set pins {}
++        set sx 0
++        set sy 0
++        set n [llength $group]
++        if {!$n || $n > 8} { error "clock branch above library limit" }
++        foreach load $group {
++            lassign $load pin u v term
++            lappend pins $pin
++            incr sx $u
++            incr sy $v
++        }
++        set location [list [expr {($x + 3.0*$sx/$n)/(4*$::dbu)}] \
++                           [expr {($y + 3.0*$sy/$n)/(4*$::dbu)}]]
++        insert_buffer -buffer_cell sg13cmos5l_buf_4 -load_pins [load_pin_objects $pins] \
++            -location $location -buffer_name bridge -net_name split
++        set child [[lindex $group 0 3] getNet]
++        if {$child eq $net || [$child getSigType] ne "CLOCK" ||
++            [llength [$child getITerms]] != $n+1} { error "unexpected clock branch on $name" }
++        foreach load $group {
++            if {[[lindex $load 3] getNet] ne $child} { error "misrouted clock pin" }
++        }
++        puts "Clock branch $name [$child getName] $n $location $pins"
++    }
++    if {[$net getSigType] ne "CLOCK" || [llength [$net getITerms]] != 1+[llength $groups]} {
++        error "unexpected remaining clock loads"
++    }
++}
++
+ proc split_signal {net} {
+     set name [$net getName]
+     if {[$net getSigType] ne "SIGNAL" || [llength [$net getBTerms]] ||
+@@ -238,7 +317,13 @@ proc repair_signals {names sizes} {
+     set flags {}
+     if {$::env(GRT_ALLOW_CONGESTION)} { lappend flags -allow_congestion }
+     global_route -start_incremental {*}$flags
+-    foreach net $changed { split_signal $net }
++    foreach net $changed {
++        if {[$net getSigType] eq "CLOCK"} {
++            split_register_clock $net
++        } else {
++            split_signal $net
++        }
++    }
+     foreach {name old new} $sizes {
+         puts "Strengthening $name from $old to $new"
+         replace_cell $name $new
+diff --git a/verif/layout/repair.py b/verif/layout/repair.py
+index db65ed0..b5c55e1 100644
+--- a/verif/layout/repair.py
++++ b/verif/layout/repair.py
+@@ -16,6 +16,7 @@ each gate changes. All estimates use the old wires.
+ """
+ 
+ import argparse
++from collections import Counter
+ import json
+ import os
+ from pathlib import Path
+@@ -23,10 +24,10 @@ import subprocess
+ import sys
+ 
+ if __package__:
+-    from .electrical import cells, explain
++    from .electrical import cells, explain, report
+     from .minimum import DELAY, choose_delays
+ else:
+-    from electrical import cells, explain
++    from electrical import cells, explain, report
+     from minimum import DELAY, choose_delays
+ 
+ 
+@@ -50,6 +51,40 @@ def settings(nets, sizes=None, delays=None):
+     }
+ 
+ 
++def clock_plan(before, nets):
++    """Count one insertion per branch, directly from the routed netlist."""
++    if len(set(nets)) != len(nets):
++        raise ValueError("Multiple requests for the same original net")
++    counts = Counter(pin for _, _, wires in cells(before) for pin in wires.values())
++    result = []
++    for name in nets:
++        count = 1
++        if name.startswith("clknet_leaf_") and name.endswith("_clk_regs"):
++            loads = counts[name] - 1
++            if not 8 < loads <= 64:
++                raise ValueError(f"Not an overloaded register clock leaf: {name}")
++            count = (loads + 7) // 8
++        result.extend([name] * count)
++    return result
++
++
++def verify_clock_loads(old, new, nets, buffers):
++    parents = {name: n for name, n in Counter(nets).items() if n > 1}
++    if not parents:
++        return
++    original = Counter(n for _, pins in old.values() for n in pins.values())
++    final = Counter(n for _, pins in new.values() for n in pins.values())
++    for name, branches in parents.items():
++        loads = original[name] - 1
++        children = [out for out, source in buffers.items() if source == name]
++        fanouts = sorted(final[child] - 1 for child in children)
++        if (not name.startswith("clknet_leaf_") or not name.endswith("_clk_regs") or
++                not 2 <= branches <= 8 or branches != (loads + 7) // 8 or
++                final[name] != branches + 1 or len(children) != branches or sum(fanouts) != loads or
++                min(fanouts) < 1 or max(fanouts) > 8 or max(fanouts) - min(fanouts) > 1):
++            raise ValueError(f"Unexpected clock load partition on {name}")
++
++
+ def verify_buffers(before, after, nets, sizes=None, delays=None):
+     """Bypass the new buffers and compare every original instance and connection."""
+     old = {name: (cell, pins) for name, cell, pins in cells(before)}
+@@ -88,6 +123,7 @@ def verify_buffers(before, after, nets, sizes=None, delays=None):
+         raise ValueError("A new branch has no original logic load")
+     if delayed != {pin for group in delays.values() for pin in group}:
+         raise ValueError("Unexpected load on a new delay cell")
++    verify_clock_loads(old, new, nets, buffers)
+     return len(old), len(buffers)
+ 
+ 
+@@ -109,7 +145,8 @@ def plan(build, strengthen, hold, follow, *, reserve=False):
+         else:
+             from strength import choose
+         sizes = choose(build, follow=follow)
+-    return nets, sizes, delays
++    netlist, = (build / "runs/wokwi/final/nl").glob("*.nl.v")
++    return clock_plan(report(netlist), nets), sizes, delays
+ 
+ 
+ def repair(build, output, strengthen=False, hold=False, follow=False):
