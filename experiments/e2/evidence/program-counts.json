@@ -1,0 +1,30 @@
+{
+  "ordinary": {
+    "table": "fac7d6c94df3755950ddf6626ab1b45fd2899ef30acb8d1c2a23fa3bac8906e1",
+    "pass_count": 2890,
+    "skips": {
+      "tests/test_device_protocols.py": 15,
+      "tests/test_peripheral_trials.py": 15,
+      "tests/test_register_targets.py": 15,
+      "tests/test_reserve_devices.py": 8
+    },
+    "xfailed": 32,
+    "excluded_models": 43,
+    "replay_clocks": 107687358
+  },
+  "decoders": {
+    "table": "9a22a3cfd149c6ab219f828fa7f5bee04d54144a17a4e056046db2efef9ebeea",
+    "identical_repeats": 70,
+    "missing_passed": 53,
+    "extra_clocks": 1727118,
+    "conditional_repeats": 4
+  },
+  "common_confirmed": true,
+  "unique": {
+    "tests": 2975,
+    "passed": 2943,
+    "expected_failures": 32,
+    "chips": 7239,
+    "clocks": 109414476
+  }
+}
