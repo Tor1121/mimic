@@ -101,6 +101,10 @@ python3 -B "$pair/audit.py" "$work/set" | cmp - "$pair/receipt.json"
 
 ## What if the report misses the poll by one clock?
 
+Open the [offline recording](scope.html). Choose **Last DATA0**,
+then press **+** once. Compare both pairs in the second plot.
+Choose **Slowest NAK** to see the store conflict.
+
 The last usable IRQ5 write was **1,248,468**. Write on the next
 edge and the device answers NAK. It sends no partial report. The
 host leaves the network pins idle. The application can miss this
@@ -168,3 +172,11 @@ It accepts the exact good report or the independently decoded
 empty answer with at most two more J clocks before SYNC. It checks
 the internal signals, then changes 10 internal samples and 15
 bus or pin samples to check that the comparisons fail.
+
+[scope.py](scope.py) builds the offline view from the same 260
+recordings and the internal trace. Run `python3 -B scope.py` here.
+With Playwright and Chromium installed, `python3 -B check_scope.py`
+recovers every plotted level from the line coordinates on the
+page. The tests include keyboard input, all 130 choices and six
+screen widths. Use `--chromium /path/to/chromium` for a system
+browser.

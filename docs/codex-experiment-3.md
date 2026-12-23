@@ -5088,3 +5088,49 @@ from the programmed symbols, before either package ran.
   resolved configurations. The three archive readers passed 16 tests
   including the seven new changes to real inputs and results.
   The 16 idle-host witnesses on E1 also passed.
+
+#### 01:15 UTC · Earlier 355 ps reserve on C2, historical rc1 only
+
+The running local repair reached post-route STA. Its slow setup
+is +1.354101 ns and its fast hold is +0.352344 ns at the 48%
+start. The original run was +1.355931 / +0.184763. The new
+routing has 43,977 standard cells and 644,435 µm², up 126 cells
+and 1,845 µm². Wire length grew 2,417 µm to 3,208,640 µm. These
+are partial measurements. The job started before the tool change
+and has not finished. No submission credit.
+
+1. Compare the six before and six after path lists for this one
+   placement. Match selected data and clock-gate pins, count shared
+   delay cells, identify the worst margins remaining on other pins
+   and disclose which endpoint measurements are absent. Use that
+   evidence to choose the strength of a later hold repair. Keep
+   the program and circuit unchanged. This adds only a report reader.
+2. No new placements or repairs until the dev4 pilot passes.
+   The two older interface jobs started digital checks only.
+   The new USB view has all 130 measured choices and two
+   windows of pin levels. Check the drawn paths against all
+   six visible signals in each trial before publishing.
+
+#### 01:19 UTC · E1 pilot active, USB view verified
+
+* The [single dev4 placement](https://github.com/Tor1121/mimic/actions/runs/51189364602/job/158104145659)
+  at 49% entered its build step by 01:16 UTC. No additional
+  placements started. No dev4 timing claim.
+* The [poll view](../experiments/design3/boot/direct/scope.html)
+  shows 100 clocks around the decision and 100 around the ACK.
+  The first offline test recovered all 78,000 plotted levels.
+  On visual inspection the vertical grid over the network traces
+  had the same colour as an edge. Restricted the colour rule to
+  signals and marked the selected IRQ5 write in orange. Repeated
+  all 130 choices at desktop width and the three cutoff controls
+  at six widths down to 320 pixels. A fresh read from compressed
+  traces with a new colour check also passed. No network request.
+* E1 proved the status polling case with 19 witnesses. The first
+  10 E1 logic edits all produced mismatches in the separate fault
+  study, with at least one in each priority group.
+* First local pass reading the still-running 355 ps repair stopped
+  at `KeyError: 'pnl'`. This was a report reader failure. The
+  early view list includes four of the seven input views. The
+  powered netlist and headers are also checked in the original
+  database restoration. Use that verified file for all seven,
+  retaining each of the four original view checks.

@@ -21,7 +21,9 @@ Under **Capture**, a second chip watches both links. Try a one-clock
 error on TD− with four probes and then with only three.
 For a start at address zero, see the
 [63-packet startup](boot). [Enter eight bytes](boot/direct) after the
-two E1 cores finish configuration and recover them from the frame. A separate
+two E1 cores finish configuration and recover them from the frame.
+[Move the write one clock later](boot/direct/scope.html) to see the
+last successful poll turn into a NAK. A separate
 [two-chip run](bridge) starts at USB address zero, rejects a damaged
 network report and transfers two new ones. Follow it on the
 [offline timeline](bridge/timeline.html). The first ACK disappears
