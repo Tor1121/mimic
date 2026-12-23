@@ -1,0 +1,57 @@
+{
+  "start": "2026-12-23T01:54:28Z",
+  "global_start": "2026-12-23T02:23:12Z",
+  "last_log_write": "2026-12-23T05:01:22Z",
+  "clock_rule": {
+    "CTS_APPLY_NDR": "half",
+    "GRT_OVERFLOW_ITERS": 50
+  },
+  "progress": "[INFO GRT-0102] Start extra iteration 44/50",
+  "step": "41-openroad-globalrouting",
+  "global_state_out": false,
+  "status": "stopped during global routing for clock rule change",
+  "final": null,
+  "ndr_drops": 41,
+  "config_sha256": "b2d1b85ec533b0f98b3cbce2aa5a21969736452005a5ea7c77267544ae2b2c21",
+  "resolved_sha256": "395281bf13dd1960a7bcacd9f74967fa361e4e5b2ab8be7c3380fbe8688062a1",
+  "flow_sha256": "c5ac69e8bad202a1f58801c6060d7e00e40e23b2b4e41f081ab1c076cd666627",
+  "pre_route_only": {
+    "step": "40-openroad-stamidpnr-2",
+    "corner": "nom_typ_1p20V_25C",
+    "skew": {
+      "setup_ns": 0.6861334472570219,
+      "hold_ns": -0.4754669015306534,
+      "latency": {
+        "rise-rise": {
+          "min_ns": 0.676252,
+          "max_ns": 4.13503,
+          "spread_ns": 3.458777
+        },
+        "rise-fall": {
+          "min_ns": 0.738425,
+          "max_ns": 3.740183,
+          "spread_ns": 3.001758
+        },
+        "fall-rise": {
+          "min_ns": 0.735468,
+          "max_ns": 0.833442,
+          "spread_ns": 0.097974
+        },
+        "fall-fall": {
+          "min_ns": 0.637252,
+          "max_ns": 0.85216,
+          "spread_ns": 0.214908
+        }
+      },
+      "sha256": {
+        "skew.max.rpt": "0a58809eb0bf9e24bd8980304ffea4af15c25b72cd74d75a915c4a14d2d27f3b",
+        "skew.min.rpt": "a0373c59234cce90d877cdec86a66d4ecba9df371dffc78faa3d19b8cc300058",
+        "clock.rpt": "a06888cd4f7f98fd732328bcbff07ab7f6009229881f68308dbf3f12c6b25454"
+      }
+    },
+    "setup_ns": 5.343272198160605,
+    "setup_sha256": "feadd7c854cff62a963072a4710dd0f5f7a0a9903a791ec90f152035f445eb64",
+    "hold_ns": 0.5641197668664809,
+    "hold_sha256": "35ff01d45b19e646e2bb4d20368400f7e4526d2375673bd2aec4c48775586211"
+  }
+}

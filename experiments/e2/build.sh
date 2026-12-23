@@ -8,6 +8,7 @@ lab=$here/../design3
 target="${1:?new work directory}"
 tools="$(realpath "${2:?tt-support-tools checkout}")"
 density="${3:?target density}"
+spacing="${4:-none}"
 variant=e2-dual
 
 pdk=ihp-sg13cmos5l
@@ -27,7 +28,7 @@ cp "$here/identity.json" evidence/
 python3 -B "$lab/layout/dev4.py" adapt chip --evidence evidence
 cd chip
 ./tt/tt_tool.py --create-user-config --pdk "$pdk"
-python3 - "$density" <<'PY'
+python3 - "$density" "$spacing" <<'PY'
 import json, sys
 from pathlib import Path
 p = Path("src/config_merged.json")
@@ -38,7 +39,17 @@ if s.count(old) != 1 or not 35 <= d <= 65:
     raise ValueError("Unknown initial configuration or unsuitable density")
 new = s.replace(old, f'"PL_TARGET_DENSITY_PCT": {d},')
 assert json.loads(new) == dict(json.loads(s), PL_TARGET_DENSITY_PCT=d)
-p.write_text(new)
+base = json.loads(new)
+if "CTS_APPLY_NDR" in base or "GRT_OVERFLOW_ITERS" in base:
+    raise ValueError("Expected the pinned dev4 defaults before the clock rule")
+Path("../evidence/before-clock.json").write_text(new)
+change = {"none": {"CTS_APPLY_NDR": "none"}, "half5": {"GRT_OVERFLOW_ITERS": 5}}[sys.argv[2]]
+key, value = next(iter(change.items()))
+marker = f'"PL_TARGET_DENSITY_PCT": {d},'
+updated = new.replace(marker, f'{marker}\n    "{key}": {json.dumps(value)},')
+if json.loads(updated) != dict(base, **change):
+    raise ValueError("Clock rule must be the only additional change")
+p.write_text(updated)
 PY
 cp src/config_merged.json ../evidence/
 python3 -B "$lab/layout/dev4.py" config src/config_merged.json

@@ -44,9 +44,11 @@ def test_violation(key):
 
 def test_set():
     rows = [dict(src="x", metrics=dict(initial=d), min_hold_ns=.15, min_setup_ns=.5,
+                 clock_rule={"CTS_APPLY_NDR": "none", "GRT_OVERFLOW_ITERS": 50},
                  verified_sha256=dict.fromkeys(("def", "gds", "odb"), d)) for d in (50, 51, 52)]
     assert qualify(rows) in rows
     for key, value in (("src", "y"), ("metrics", rows[1]["metrics"]),
+                       ("clock_rule", {"CTS_APPLY_NDR": "half", "GRT_OVERFLOW_ITERS": 5}),
                        ("verified_sha256", rows[1]["verified_sha256"]),
                        ("min_setup_ns", .499999), ("min_hold_ns", .149999)):
         damaged = deepcopy(rows)

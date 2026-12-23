@@ -23,6 +23,7 @@ import corners
 import metrics
 import restore
 import footprints
+import clock_rule
 from latches import synthesis
 
 
@@ -48,6 +49,7 @@ def source(work):
     require((chip / "src/config_merged.json").read_bytes() == (meta / "config_merged.json").read_bytes(),
             "Different build configuration")
     require(load(meta / "flow-inputs.json") == dev4.fingerprint(chip), "Modified flow")
+    clock_rule.inputs(meta)
     if (meta / "selection.json").exists():
         from hold_pass import check_inputs
         check_inputs(work)
@@ -101,7 +103,8 @@ def views(work):
                 synth_sha256=digest(synthesis(work / "chip")),
                 requested=config["PL_TARGET_DENSITY_PCT"], clock_ns=config["CLOCK_PERIOD"],
                 reported_checks=status, toolchain=dev4.identify(), power=load(meta / "power.json"),
-                corners=detail)
+                corners=detail, clock_rule=clock_rule.settings(work),
+                path_skew=clock_rule.post_route(run, corners.CORNERS))
 
 
 def validate(row):

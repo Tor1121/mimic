@@ -36,7 +36,7 @@ def gather(work):
     top = load(run / "resolved.json")["DESIGN_NAME"]
     need(set(files) == {"layout/info.yaml", *(f"layout/{top}.{s}" for s in ("gds", "lef", "v"))},
          "Unexpected submission contents")
-    for name in ("identity.json", "stage.txt", "source.sha256", "config_merged.json",
+    for name in ("identity.json", "stage.txt", "source.sha256", "before-clock.json", "config_merged.json",
                  "image.txt", "selection.txt", "pdk.txt", "toolchain.json", "kit.json", "flow-inputs.json",
                  "start", "end", "exit.code", "collection.json", "final-hashes.json", "timed-hashes.json",
                  "verified.json", "measure.json", "repair.json", "corners.json", "grid.json", "grid.log",
@@ -57,6 +57,8 @@ def gather(work):
         for p in paths:
             add("route/" + p.relative_to(run).as_posix(), p)
     for pattern in ("*-openroad-stapostpnr/*/summary.rpt", "*-openroad-stapostpnr/*/ws.*.rpt",
+                    "*-openroad-stapostpnr/*/skew.*.rpt", "*-openroad-stapostpnr/*/clock.rpt",
+                    "[0-9]*-*/config.json",
                     "*-openroad-stapostpnr/*/filter_unannotated.log", "*-magic-spiceextraction/cif_scale.txt",
                     "*-openroad-irdropreport/irdrop.rpt", "*-netgen-lvs/reports/lvs.netgen.rpt",
                     "*-netgen-lvs/reports/lvs.netgen.json", "*-openroad-checkantennas-1/*.log",
