@@ -36,7 +36,10 @@
  35 odb-manualglobalplacement              done            +   5.3 min
  36 openroad-detailedplacement             done            +   5.3 min
  37 openroad-cts                           done            +   5.8 min
- 38 openroad-stamidpnr-1                   RUNNING/FAILED  +   5.9 min
+ 38 openroad-stamidpnr-1                   done            +   6.4 min
+ 39 openroad-resizertimingpostcts          done            +   8.7 min
+ 40 openroad-stamidpnr-2                   done            +   9.3 min
+ 41 openroad-globalrouting                 RUNNING/FAILED  +   9.3 min
 
 ## Area
 synthesis: 455,569 um^2
@@ -51,35 +54,38 @@ synthesis: 455,569 um^2
  34 openroad-repairdesignpostgpl             36007 cells      590,268 um^2
  36 openroad-detailedplacement               36007 cells      590,268 um^2
  37 openroad-cts                             36588 cells      611,373 um^2
+ 39 openroad-resizertimingpostcts            40621 cells      677,230 um^2
+
+## Global routing
 
 ## Metrics
-clock__skew__worst_setup                                     3.49921
-design__instance__area                                       611373
-design__instance__area__stdcell                              531699
-design__instance__count                                      36588
-design__instance__count__stdcell                             36587
-design__instance__utilization                                0.506031
-design__instance__utilization__stdcell                       0.471156
-design__max_cap_violation__count                             1
-design__max_fanout_violation__count                          41
-design__max_slew_violation__count                            1327
-power__total                                                 0.0119008
-timing__hold__tns                                            -2685.32
+clock__skew__worst_setup                                     0.672752
+design__instance__area                                       677230
+design__instance__area__stdcell                              597556
+design__instance__count                                      40621
+design__instance__count__stdcell                             40620
+design__instance__utilization                                0.560541
+design__instance__utilization__stdcell                       0.529514
+design__max_cap_violation__count                             0
+design__max_fanout_violation__count                          88
+design__max_slew_violation__count                            0
+power__total                                                 0.00925564
+timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -47.50786565279617
 timing__hold__tns__corner:nom_slow_1p08V_125C                -14.34089509957535
-timing__hold__tns__corner:nom_typ_1p20V_25C                  -2685.32
-timing__hold__wns                                            -7.0318
+timing__hold__tns__corner:nom_typ_1p20V_25C                  0
+timing__hold__wns                                            0
 timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.462411899637168
 timing__hold__wns__corner:nom_slow_1p08V_125C                -0.6661940077042818
-timing__hold__wns__corner:nom_typ_1p20V_25C                  -7.0318
-timing__hold__ws                                             -7.0318
+timing__hold__wns__corner:nom_typ_1p20V_25C                  0
+timing__hold__ws                                             0.555864
 timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.462411899637168
 timing__hold__ws__corner:nom_slow_1p08V_125C                 -0.6661940077042818
-timing__hold__ws__corner:nom_typ_1p20V_25C                   -7.0318
-timing__hold_vio__count                                      2753
+timing__hold__ws__corner:nom_typ_1p20V_25C                   0.555864
+timing__hold_vio__count                                      0
 timing__hold_vio__count__corner:nom_fast_1p32V_m40C          1072
 timing__hold_vio__count__corner:nom_slow_1p08V_125C          29
-timing__hold_vio__count__corner:nom_typ_1p20V_25C            2753
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            0
 timing__setup__tns                                           0
 timing__setup__tns__corner:nom_fast_1p32V_m40C               -93892.53948003147
 timing__setup__tns__corner:nom_slow_1p08V_125C               -272174.5190352739
@@ -88,42 +94,42 @@ timing__setup__wns                                           0
 timing__setup__wns__corner:nom_fast_1p32V_m40C               -47.04644629257108
 timing__setup__wns__corner:nom_slow_1p08V_125C               -116.59874462638163
 timing__setup__wns__corner:nom_typ_1p20V_25C                 0
-timing__setup__ws                                            5.58004
+timing__setup__ws                                            5.24498
 timing__setup__ws__corner:nom_fast_1p32V_m40C                -47.04644629257108
 timing__setup__ws__corner:nom_slow_1p08V_125C                -116.59874462638163
-timing__setup__ws__corner:nom_typ_1p20V_25C                  5.58004
-timing__setup_r2r__ws                                        5.58004
+timing__setup__ws__corner:nom_typ_1p20V_25C                  5.24498
+timing__setup_r2r__ws                                        9.68015
 timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -47.046448
 timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -116.598747
-timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              5.58004
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              9.68015
 timing__setup_vio__count                                     0
 timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2563
 timing__setup_vio__count__corner:nom_slow_1p08V_125C         2600
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Reading timing library for the 'nom_typ_1p20V_25C' corner at                    
-'/home/runner/.ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6
-008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_
-25C.lib'…                                                                       
-Reading timing library for the 'nom_typ_1p20V_25C' corner at                    
-'/home/runner/.ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6
-008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lib/sg13cmos5l_io_typ_1p2V_3p3V_25C.li
-b'…                                                                             
-Reading timing library for the 'nom_typ_1p20V_25C' corner at                    
-'/home/runner/.ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6
-008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x16_c2_bm_bist
-_typ_1p20V_25C.lib'…                                                            
-Reading OpenROAD database at                                                    
-'/home/runner/work/mimic/mimic/runs/wokwi/37-openroad-cts/tt_um_tor1121_mimic.od
-b'…                                                                             
-Reading design constraints file at                                              
-'/nix/store/qs4izsy8n6gxz4zr31bjpwcq83nq2422-python3-3.13.13-env/lib/python3.13/
-site-packages/librelane/scripts/base.sdc'…                                      
-[INFO] Using clock clk…                                                         
-[INFO] Setting output delay to: 4.1666666                                       
-[INFO] Setting input delay to: 4.1666666                                        
-[INFO] Setting load to: 0.006                                                   
-[INFO] Setting clock uncertainty to: 0.25                                       
-[INFO] Setting clock transition to: 0.15                                        
-[INFO] Setting timing derate to: 5.0%
+Layer     Direction    Resources     Resources    Reduction (%)                 
+---------------------------------------------------------------                 
+Metal1     Horizontal      76634         49568          35.32%                  
+Metal2     Vertical       294789        194902          33.88%                  
+Metal3     Horizontal     368790        242921          34.13%                  
+Metal4     Vertical       285579        190624          33.25%                  
+---------------------------------------------------------------                 
+                                                                                
+[INFO GRT-0101] Running extra iterations to remove overflow.                    
+[INFO GRT-0102] Start extra iteration 1/50                                      
+[INFO GRT-0102] Start extra iteration 2/50                                      
+[INFO GRT-0102] Start extra iteration 3/50                                      
+[INFO GRT-0102] Start extra iteration 4/50                                      
+[INFO GRT-0102] Start extra iteration 5/50                                      
+[INFO GRT-0102] Start extra iteration 6/50                                      
+[INFO GRT-0102] Start extra iteration 7/50                                      
+[INFO GRT-0102] Start extra iteration 8/50                                      
+[INFO GRT-0102] Start extra iteration 9/50                                      
+[INFO GRT-0102] Start extra iteration 10/50                                     
+[INFO GRT-0102] Start extra iteration 11/50                                     
+[INFO GRT-0102] Start extra iteration 12/50                                     
+[INFO GRT-0102] Start extra iteration 13/50                                     
+[INFO GRT-0102] Start extra iteration 14/50                                     
+[INFO GRT-0102] Start extra iteration 15/50                                     
+[INFO GRT-0102] Start extra iteration 16/50
