@@ -18,7 +18,7 @@ def retain(run, out):
         for step in repair:
             for scratch in step.glob("tmp*/runs/wokwi"):
                 for src in scratch.rglob("*"):
-                    if src.suffix not in {".log", ".rpt", ".json", ".txt"} or src.is_symlink():
+                    if src.suffix not in {".log", ".rpt", ".json", ".txt", ".sdc"} or src.is_symlink():
                         continue
                     try:
                         if not src.is_file():

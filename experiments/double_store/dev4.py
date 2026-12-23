@@ -14,6 +14,15 @@ NAME = "RM_IHPSG13_1P_1024x32_c2_bm_bist"
 VERSION = "3.1.0.dev4"
 PDK = "89d42ee6d2fd9b50b86a1aada6fee6673c3e6008"
 CHECKER_SHA = "9ba746a9edc5729b6dff20efd3968782539efee95637763866678b9ffe0d5887"
+CORNER_FILES = {
+    "src/librelane_plugin_mimic_repair.py": "0c3def0daa2683e062a3083b9c86b91dbffff06ca2e9f5449d0688818d832697",
+    "verif/layout/corner.tcl": "247b38656fb49bbe85851fc1478b947e15bcec0ffab95b5bfeed90cf562878f9",
+}
+
+
+def has_corner_fix():
+    return all(Path(name).is_file() and sha256(Path(name).read_bytes()).hexdigest() == digest
+               for name, digest in CORNER_FILES.items())
 
 
 def load(path):
@@ -34,6 +43,7 @@ def config(*, launch=True):
     require("OpenROAD.IRDropReport" not in steps and "Magic.SpiceExtraction" not in steps
             and data["RUN_IRDROP_REPORT"] and data.get("RUN_LVS", True), steps)
     if launch:
+        require(has_corner_fix(), "Missing dev4 timing setup recorder (92d4f51b)")
         require(data.get("ERROR_ON_ILLEGAL_OVERLAPS") is False, "Check the dev4 overlap setting")
         require((data.get("CTS_APPLY_NDR"), data.get("GRT_OVERFLOW_ITERS", 50))
                 in (("none", 50), ("half", 5)), "Unexpected clock routing configuration")
@@ -146,6 +156,7 @@ def inspect(early=False):
     grid, _ = finished(run, "Mimic.CheckPowerGrid")
     require(load(grid / "state_in.json") == stripes, "Grid did not use the extended stripes")
     row = dict(librelane=VERSION, pdk=PDK, early_grid=check_grid(grid))
+    row["corner_fix_92d4f51b"] = has_corner_fix()
     for key in ("CTS_APPLY_NDR", "GRT_OVERFLOW_ITERS"):
         row[key] = settings[key]
     if early:

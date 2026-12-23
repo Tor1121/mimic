@@ -498,3 +498,39 @@ replay exactly. Its state is the provisional router's input.
 At pin access, the 88 off-grid warnings matched the Metal2 tracks and
 the DEF. All 190 signal pins have Metal2 coverage and a single DEF
 connection. Check the actual contacts by LVS after routing.
+
+### 16:25–16:27 · dev4 provisional timing setup
+
+The pilot in `ds-dev4-resume` is still in the provisional detailed
+route with `half` and 50. Completed rounds 0 to 3 reported 71,191,
+54,219, 51,948 and 23,123 violations. Round 4 reported 19,416 at 80%.
+This is a partial count. The layout has **no 92d4f51b fix**. Let this
+route finish unchanged and keep its evidence. The planner is expected
+to stop at `Expected units, a corner and three libraries`. This has
+not yet happened.
+
+Fetched `build/librelane-dev4` and cherry-picked `92d4f51b` cleanly
+as `5b5e61d`. The layout uses a separately assembled C2 index.
+[The staging patch](../experiments/double_store/corner.patch) applies
+the same three changes with one line of context to keep C2's additional
+guide code. Both diffs have stable patch ID
+`206ea7ba05e138cfd929853fb9ca59f55b16e958` with that context.
+The staged tree is now `e6d9ac685ffef8eea574354f6ed3a8fd220752e3`.
+Only the repair plugin, corner Tcl and its new test differ. The merged
+configuration is byte-identical to the previous `none`, 50 staging.
+The checkpoint launcher also stages and mounts the recorder for any
+future use. The active container and both original trees were untouched.
+
+All tests in `verif/layout` passed, 25 in this branch and 44 in each
+of the fresh build and checkpoint archives. No existing test changed.
+In the pinned image I constructed all nine provisional steps and
+intercepted execution to inspect their settings. Only
+`OpenROAD.STAPostPNR` requested the recorder. The outer configuration
+remained unchanged. A temporary-file check confirmed the report keeper
+retains `resolved.sdc` for future runs. The planner still requires the
+units, corner, three libraries and resolved constraints.
+
+**First layout using 92d4f51b is pending.** Neither archive check ran
+a layout. Record the first actual run here and inspect its retained
+timing reports. The new-build check requires the patched plugin and
+Tcl digests. The result reader records `corner_fix_92d4f51b`.

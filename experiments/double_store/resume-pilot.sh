@@ -31,6 +31,7 @@ for name, field in json.loads(state.read_bytes()).items():
 PY
 mkdir "$work"
 git -C "$old-index" archive ab638ffdec9e2982a97d9d61d14f62f0d03702e5 | tar xf - -C "$work"
+git -C "$work" apply --whitespace=error "$here/corner.patch"
 cp src/config_merged.json "$work/src/"
 cp -r tt "$work/"
 cp "$here/retain_probe.py" "$work/"
@@ -45,6 +46,8 @@ done
 docker run --network none --name ds-dev4-resume --detach "${image_args[@]}" \
     -v "$pdk:$pdk:ro" -v "$old:$old:ro" -v "$work:$work" -w "$old" \
     -v "$work/verif/layout/obstacle.py:$old/verif/layout/obstacle.py:ro" \
+    -v "$work/src/librelane_plugin_mimic_repair.py:$old/src/librelane_plugin_mimic_repair.py:ro" \
+    -v "$work/verif/layout/corner.tcl:$old/verif/layout/corner.tcl:ro" \
     "$image" sh -c '
     (cd "$2" && python3 -B retain_probe.py >retain.log 2>&1) &
     python3 -B -m librelane --manual-pdk --pdk-root "$1" --pdk ihp-sg13cmos5l \
