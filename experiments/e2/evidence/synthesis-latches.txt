@@ -1,0 +1,5 @@
+3161 latches
+168 distinct enables, each a function of u_core.sw_go and of 16 address flip-flops only
+u_core.sw_go reaches every enable with one polarity, through no XOR and no multiplexer select
+data inputs come from 32 flip-flops; reset is rst_ni
+PASS

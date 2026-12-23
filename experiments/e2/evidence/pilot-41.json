@@ -1,0 +1,23 @@
+{
+  "step": "41-openroad-globalrouting",
+  "archive": "5d3511070157c75cb6a4350b32299b34c77afadf5b8c1f80d28ae010a66541d6",
+  "files": {
+    "chip/runs/wokwi/05-yosys-jsonheader/tt_um_tor1121_mimic.h.json": "7df64dc69de1fb8944b4c8ad228190f7fdec413f875ca33d28ca6dc5fba4d6f4",
+    "chip/runs/wokwi/12-openroad-staprepnr/nom_fast_1p32V_m40C/tt_um_tor1121_mimic__nom_fast_1p32V_m40C.sdf": "a3909b2cb61a7fecbfcdfbd9496ef2a66f13ebf7017cb10cc91d4b04603c1e42",
+    "chip/runs/wokwi/12-openroad-staprepnr/nom_slow_1p08V_125C/tt_um_tor1121_mimic__nom_slow_1p08V_125C.sdf": "3e041f57812d4f8215f46c64c1283dc6998865a2282a6045ca4ea59f2c5f511e",
+    "chip/runs/wokwi/12-openroad-staprepnr/nom_typ_1p20V_25C/tt_um_tor1121_mimic__nom_typ_1p20V_25C.sdf": "155d58edd1bc177111fa28100eecdd29844592dec7154e8de9ddc0d39ff4a7c0",
+    "chip/runs/wokwi/31-odb-writeverilogheader/tt_um_tor1121_mimic.vh": "d12584ed0b8d9e34efc680688541cc02890ddba7c287ffe3c8b786a105c4b9f8",
+    "chip/runs/wokwi/39-openroad-resizertimingpostcts/tt_um_tor1121_mimic.def": "c5229c0f916b83f1b211971ff608ca5fc91065cc5e150554159fb7070c56816c",
+    "chip/runs/wokwi/39-openroad-resizertimingpostcts/tt_um_tor1121_mimic.nl.v": "70d40a13f73d4ee4bb47e3338b01643538b99986b2c2621eff390695920343b1",
+    "chip/runs/wokwi/39-openroad-resizertimingpostcts/tt_um_tor1121_mimic.odb": "951c194b864f95a8144572dba5b65026810a8654ce8b99d76b8bd139024d301e",
+    "chip/runs/wokwi/39-openroad-resizertimingpostcts/tt_um_tor1121_mimic.pnl.v": "cbd7b405280487fa8aff05a62e035940616c187b79f8dc122d18948bf7471c4d",
+    "chip/runs/wokwi/39-openroad-resizertimingpostcts/tt_um_tor1121_mimic.sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6",
+    "chip/runs/wokwi/40-openroad-stamidpnr-2/state_out.json": "a3e8aa9710e62261dd3269e4cae738e9f093871a989c25a565fed23d625d43be",
+    "chip/runs/wokwi/41-openroad-globalrouting/config.json": "68f8c360f0346649aba56065f15f6b2894f26b759e1f43389ccd6326432f020e",
+    "chip/runs/wokwi/41-openroad-globalrouting/state_in.json": "a3e8aa9710e62261dd3269e4cae738e9f093871a989c25a565fed23d625d43be",
+    "chip/runs/wokwi/resolved.json": "395281bf13dd1960a7bcacd9f74967fa361e4e5b2ab8be7c3380fbe8688062a1",
+    "chip/src/config_merged.json": "b2d1b85ec533b0f98b3cbce2aa5a21969736452005a5ea7c77267544ae2b2c21",
+    "evidence/identity.json": "883e1ceb95cef92f6486fb2827ee9891f9f554c862afce331f43c1ed3876ed4d",
+    "evidence/source.sha256": "df4052752426b278fd5a6907bd4e18918d613d2bd8011f8c1dcd72d93fe34f0a"
+  }
+}

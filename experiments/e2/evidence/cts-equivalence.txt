@@ -1,0 +1,10 @@
+step 39, zero fill only, pre-route
+70d40a13f73d4ee4bb47e3338b01643538b99986b2c2621eff390695920343b1  pilot/chip/runs/wokwi/39-openroad-resizertimingpostcts/tt_um_tor1121_mimic.nl.v
+the Verilog: 2814 flip-flops cut, 0 of them stored inverted; 5 register bits in another code; 4 registers the netlist does not have; 0 left as flip-flops
+the netlist: 2814 flip-flops cut, 13 of them stored inverted; 5 register bits in another code; 4 registers the netlist does not have; 0 left as flip-flops
+single bits paired (by running both sides, or by what they depend on): 13; re-encoded states: 2; absent from the netlist: 4
+ports with the same names on both sides: 6058 inputs, 20975 outputs
+Networks are equivalent.  Time =   129.27 sec
+cf39ebe133dd5890edb7e69058ac179577f9d4faa21f7efdf05055307f302ca1  cts-eq/gold.aig
+f662112b7903f83a0b2961f68468e40b836f084b20ef25c6b727486d1be2204d  cts-eq/gate.aig
+b89c64a72ea5381ebe7a629f97577773254af68476d5b46a832970215f784d75  cts-eq/cec.log

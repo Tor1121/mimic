@@ -1,0 +1,4 @@
+e1 30787 cells including SRAM, 30861 connected signal bits, 118178 pins
+Chip area for module '\mimic_core': 474922.488600
+base 32021 cells including SRAM, 32095 connected signal bits, 123203 pins
+Chip area for module '\mimic_core': 495322.506000
