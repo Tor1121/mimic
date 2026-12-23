@@ -1522,6 +1522,20 @@ PowerShell commands for a window that was a Command Prompt, and it filled
 the Pico's memory by copying drivers the runs did not need. Neither
 touched a result.
 
+## December 22. The layout tool goes back to a recommended version
+
+The competition's organisers answered a question about the memory block's
+outline file. The copy we made for three checks was not the case their FAQ
+warns about. They still recommended LibreLane 3.1.0.dev4, where every check
+can read the foundry's file, and said the stops with PSM-0043 and PSM-0069
+in newer versions are a false alarm. The AI pinned that version, returned
+the three checks to the foundry's file and updated the tests that described
+the copy. With the foundry's file, Magic reports the stripes that cross the
+outline's empty gaps as overlaps. The automatic stop on them is off, as in
+Tiny Tapeout's example, and the `supply` job still judges every entry. The
+owner agreed to this before it was made. The figures on the other pages remain those of the recorded build,
+which used 3.1.0rc1.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second
