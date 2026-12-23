@@ -161,8 +161,9 @@ uses a single packet, no authentication and no retry. Reset before
 another job. It does not implement enumeration or a full USB stack.
 
 The [tracking sweep](evidence/tracking-clocks.json) covers 15 constant
-sender rates through ±2,500 ppm at 16 starting phases. The test uses
-ideal digital samples. Jitter and metastability are outside the model.
+sender rates through ±2,500 ppm at 16 starting phases. A separate
+test moves individual symbol boundaries by ±3/16 chip clock. Both
+use ideal digital samples. Neither simulates metastability or the PHY.
 For the earlier firmware, use closely matched clocks. See its
 [measured window](evidence/turnaround.json). The archived `--command`
 image starts some replies too early. `--reply` corrects that timing
@@ -178,7 +179,7 @@ the edge guide patch and calls the existing adapter on the build copy.
 The density parameter changes only the initial placement target. New
 builds use `CTS_APPLY_NDR="none"` with the default 50 overflow iterations.
 The only alternate mode, `half5` as the fourth argument, is for a timing
-regression. It keeps the default half-spacing rule and changes just
+regression. It keeps the default `"half"` rule and changes just
 `GRT_OVERFLOW_ITERS` to 5. Compare overflow only with the same settings.
 
 ```sh
@@ -186,6 +187,13 @@ bash "$lab/build.sh" "$work/pilot" "$support" 50
 PREPARE_ONLY=1 bash "$lab/build.sh" "$work/d51" "$support" 51
 PREPARE_ONLY=1 bash "$lab/build.sh" "$work/d52" "$support" 52
 ```
+
+Before interpreting timing, compare the clock rule, the actual
+iteration limit and the other 427 resolved fields against the pilot.
+The comparison normalizes only the design and PDK path prefixes and
+accounts separately for target density. The recorded skew values are
+signed worst-path skew per corner. The latency report gives a separate
+network spread by clock edge.
 
 For the independent final grid and prechecks, use a local Python
 environment with the support tools' dependencies. A single offline

@@ -1,0 +1,23 @@
+{
+  "peak_clocks": "3/16",
+  "max_ppm": 2500,
+  "worst_span_clocks": "53/56",
+  "scope": "synchronized DATA sampling schedule after correct token and entry",
+  "prefix_checks": 3339,
+  "loop_checks": 364,
+  "relative_strobe": [
+    0,
+    1,
+    2
+  ],
+  "strobe_intervals": [
+    3,
+    4,
+    5
+  ],
+  "se0_width": [
+    7,
+    8,
+    9
+  ]
+}

@@ -36,6 +36,8 @@ bash "$here/tracking_probes.sh" "$work/base" "$chip" "$work/track-probes"
 python3 -B "$here/tracking_board.py" "$chip" "$work/track-probes" "$work/track-port" |
     tee "$work/track-port.json"
 python3 -B "$here/tracking_errors.py" "$work/base" "$work/track-probes" | tee "$work/track-errors.json"
+python3 -B "$here/jitter_bound.py" | tee "$work/jitter-bound.json"
+python3 -B "$here/jitter.py" "$work/base" "$chip" "$work/track-probes" | tee "$work/jitter.json"
 (cd "$chip/test" && make FST=-none COCOTB_TEST_MODULES=tracking_pins COCOTB_RESULTS_FILE=tracking.xml) |
     tee "$work/tracking-pins.log"
 python3 -B "$here/routed.py" "$work" tracking-rtl | tee "$work/tracking-pins.json"
