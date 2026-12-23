@@ -8,6 +8,13 @@ net = Path(netlist).read_text()
 sdf = Path(delays).read_text()
 assert '(TIMESCALE 1ns)' in sdf and '(DIVIDER .)' in sdf
 
+# OpenSTA omits the middle of equal voltage and temperature bounds.
+# With -Ttyp the simulator requires that metadata as well as the delays.
+if corner == "typ":
+    sdf, count = re.subn(r"\((VOLTAGE|TEMPERATURE) (-?[0-9.]+)::\2\)",
+                         r"(\1 \2:\2:\2)", sdf)
+    assert count == 2
+
 # Escape conventions differ. Only change instance identifiers, never nets.
 instance = re.compile(r'^( \w+ )\\(\S+)(?= +\()', re.M)
 names = {name: f"sdfinst{i}" for i, (_, name) in enumerate(instance.findall(net))}
@@ -23,7 +30,7 @@ Path("dut.v").write_text(net)
 memory = re.compile(r'^    \(IOPATH A_CLK A_DOUT\[(\d+)\] \(([\d.:]+)\) \(([\d.:]+)\)\)$', re.M)
 bits = memory.findall(sdf)
 assert sorted(int(b) for b, _, _ in bits) == list(range(16))
-bound = {"slow": max, "fast": min}[corner]
+bound = {"slow": max, "typ": max, "fast": min}[corner]
 
 
 def envelope(values):
