@@ -337,7 +337,7 @@ on the final design are claimed. The resulting pin digest can also be
 compared to `leaf_check.py --routed` when that temporary build survives.
 
 ```sh
-python3 -B -m pytest -q "$lab"/check_{bundle,clock_rule,clock_loads,footprints,hold_pass,physical,probe_archive}.py
+python3 -B -m pytest -q "$lab"/check_{bundle,clock_rule,clock_loads,detailed,footprints,hold_pass,physical,probe_archive}.py
 ```
 
 For the first 50% run only, [the recovery record](evidence/n50-recovery.json)
@@ -464,6 +464,14 @@ python3 -B experiments/e2/checkpoint.py "$work/pilot" 41 "$work/at41"
 The archive is relative to the trial directory. Restore to the identical
 absolute location with the same staged chip, kit and image. Check the
 manifest before resuming. A checkpoint is never a completed build.
+
+After the outer extraction and static timing steps finish, run
+`python3 -B experiments/e2/detailed.py "$trial"` to diagnose even a
+failed route. The reader checks the original extracted inputs and the
+signed path skew including uncertainty. At each corner it reads 1,000
+ordinary and 1,000 asynchronous endpoints in each direction. The
+endpoint counts apply only to those printed paths. Signoff still
+requires the independent physical review and three distinct layouts.
 
 To preserve the provisional route inside step 47, wait for its nested
 `01-openroad-detailedrouting/state_out.json`. Before the temporary

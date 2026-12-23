@@ -1,0 +1,312 @@
+{
+  "scope": "After detailed routing and extraction. Diagnostic only. No signoff credit.",
+  "src": "e57f70a0cd533becad3c9eda1d380e5ad992ac46",
+  "settings": {
+    "CTS_APPLY_NDR": "none",
+    "GRT_OVERFLOW_ITERS": 50
+  },
+  "density": 50,
+  "inputs": {
+    "nl": "9be6d8aab3cc26f558d92d4ccb7fe57851d3b0603bd0b306bf0694d7e787c05c",
+    "pnl": "5cff828115dc788174ce544d71cc66680e7aa72252eda90fc8bed758ab3c9fc2",
+    "def": "2b008535a9ffa4222e10ec7a57080d59684025bd0fcbe356d2123216488b9db1",
+    "odb": "a9658bf1078f383c3f30ff88f91ec51ac25077dbc7f6a5da656226e2f63bbacc",
+    "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6",
+    "spef": "b69d0e7b4e9bd753acb324a13ad664fb2ae830633445239829d2f572bf85a1f4"
+  },
+  "sta_sha256": "7a0e84fc3a52b04846fb218a6fb2fe09ad506f7da3ae0d5c6b939fe3021ea728",
+  "routing": {
+    "violations": [
+      5340,
+      1789,
+      1519,
+      565,
+      383,
+      280,
+      251,
+      215,
+      206,
+      172,
+      149,
+      46,
+      25,
+      6,
+      6,
+      6,
+      1,
+      1,
+      0
+    ],
+    "wire_um": 3443268,
+    "vias": 423885,
+    "elapsed": "02:56:35.636",
+    "state_sha256": "e3f3f45a3a9bf1082b93d41e417307674acc8e3e0d11127f0aeb4367286e8692",
+    "antenna__violating__nets": 0,
+    "antenna__violating__pins": 0,
+    "design__disconnected_pin__count": 1,
+    "route__drc_errors": 0
+  },
+  "corners": {
+    "nom_slow_1p08V_125C": {
+      "setup": 32,
+      "hold": 0,
+      "slew": 2,
+      "cap": 0,
+      "fanout": 0,
+      "unexplained": 0,
+      "setup_ns": -1.186705878264708,
+      "setup_paths": {
+        "groups": {
+          "clk": {
+            "paths": 1000,
+            "min_ns": -1.186706,
+            "max_ns": 3.774117,
+            "decreases": 0
+          },
+          "asynchronous": {
+            "paths": 1000,
+            "min_ns": 8.424488,
+            "max_ns": 11.662821,
+            "decreases": 12
+          }
+        },
+        "sha256": "ae1c9a46bbdb307ae192dc8a2f2923241e7ef0fa18bb1cfcfa7b1f84510fc150",
+        "printed": 2000,
+        "negative": 32,
+        "below_floor": 61,
+        "worst_pin": "_53208_/D",
+        "ws_sha256": "a1d02af48a1d5c971b63766977e9a940b01af64cc185ed4cf0b2d5de593898de"
+      },
+      "hold_ns": 0.9523593294652422,
+      "hold_paths": {
+        "groups": {
+          "clk": {
+            "paths": 1000,
+            "min_ns": 0.952359,
+            "max_ns": 1.618495,
+            "decreases": 3
+          },
+          "asynchronous": {
+            "paths": 1000,
+            "min_ns": 1.522385,
+            "max_ns": 5.509126,
+            "decreases": 6
+          }
+        },
+        "sha256": "9e943025f90c9394ec9c8ec789ca02a23905a5911c41f32ab81e537dceeb203e",
+        "printed": 2000,
+        "negative": 0,
+        "below_floor": 0,
+        "below_preferred": 0,
+        "worst_pin": "_52776_/D",
+        "ws_sha256": "eba8ae7d46a5f4f0ffc3ec8425387010298428d7f1a7a8304bc7f7a32c442b64"
+      },
+      "skew": {
+        "setup_ns": 1.573758390371968,
+        "hold_ns": -1.1282173292718414,
+        "latency": {
+          "rise-rise": {
+            "min_ns": 1.743634,
+            "max_ns": 10.834588,
+            "spread_ns": 9.090954
+          },
+          "rise-fall": {
+            "min_ns": 2.292444,
+            "max_ns": 9.398127,
+            "spread_ns": 7.105683
+          },
+          "fall-rise": {
+            "min_ns": 2.211602,
+            "max_ns": 2.478785,
+            "spread_ns": 0.267184
+          },
+          "fall-fall": {
+            "min_ns": 1.646032,
+            "max_ns": 2.550741,
+            "spread_ns": 0.904709
+          }
+        },
+        "sha256": {
+          "sta.log": "409f9033afd4dc5317f84cda1b9350d6265697f114c3d83f95f59c06d4f72843",
+          "skew.max.rpt": "9efcb300d98e7e58b6d07ae99f9ed0720acbd3fd0bd21ddf034d10a1cfd55ab7",
+          "skew.min.rpt": "b9b209507578c2f72ab31e97cefab77a59ac763a0c57c1cb9cddb4f0e36305a6",
+          "clock.rpt": "2e2177df5c8691653cb2edd83bd0281f9d5adae83d444ee703a3a7d2275fd7a5"
+        }
+      }
+    },
+    "nom_typ_1p20V_25C": {
+      "setup": 0,
+      "hold": 0,
+      "slew": 0,
+      "cap": 0,
+      "fanout": 0,
+      "unexplained": 0,
+      "setup_ns": 5.967343232896265,
+      "setup_paths": {
+        "groups": {
+          "clk": {
+            "paths": 1000,
+            "min_ns": 5.967343,
+            "max_ns": 9.424293,
+            "decreases": 4
+          },
+          "asynchronous": {
+            "paths": 1000,
+            "min_ns": 9.637918,
+            "max_ns": 14.834287,
+            "decreases": 8
+          }
+        },
+        "sha256": "28798508fcd151d191ddbc26ad0728f311a813cfe6d37f2828a900e1ecbbdcac",
+        "printed": 2000,
+        "negative": 0,
+        "below_floor": 0,
+        "worst_pin": "_55128_/D",
+        "ws_sha256": "9176dfa12ff982284e0779df8554789501f0c3f99ee25bfee0db019988ad788c"
+      },
+      "hold_ns": 0.43361071516239397,
+      "hold_paths": {
+        "groups": {
+          "clk": {
+            "paths": 1000,
+            "min_ns": 0.433611,
+            "max_ns": 0.891899,
+            "decreases": 2
+          },
+          "asynchronous": {
+            "paths": 1000,
+            "min_ns": 0.862864,
+            "max_ns": 3.379676,
+            "decreases": 3
+          }
+        },
+        "sha256": "7f09928f085dd2df886236637d22f94908cafbebd26c1b232960154827dc1374",
+        "printed": 2000,
+        "negative": 0,
+        "below_floor": 0,
+        "below_preferred": 0,
+        "worst_pin": "_52776_/D",
+        "ws_sha256": "9a12c883674146dc0dee515fb976395c7029dc2c19c3ba26de8347a5320083cf"
+      },
+      "skew": {
+        "setup_ns": 1.1650708505496548,
+        "hold_ns": -0.887880238906679,
+        "latency": {
+          "rise-rise": {
+            "min_ns": 1.208151,
+            "max_ns": 7.069252,
+            "spread_ns": 5.861101
+          },
+          "rise-fall": {
+            "min_ns": 1.611464,
+            "max_ns": 6.261871,
+            "spread_ns": 4.650406
+          },
+          "fall-rise": {
+            "min_ns": 1.569289,
+            "max_ns": 1.755995,
+            "spread_ns": 0.186706
+          },
+          "fall-fall": {
+            "min_ns": 1.143962,
+            "max_ns": 1.801841,
+            "spread_ns": 0.657879
+          }
+        },
+        "sha256": {
+          "sta.log": "791cbf2e963f12a8f3c017fad066e6a2c749ae8d6a44a04b3097119dd209473f",
+          "skew.max.rpt": "9399437baab9790837cd4d9175532cfbacb14a29cd748435320fb90bbb371a3b",
+          "skew.min.rpt": "1b47ec85d5b533261bbb2fc254f26dc1364c027fc4ae42d5ff2b66e2974597f5",
+          "clock.rpt": "565778607ac330ab5680f2ccf2df54398bc2e5a0c1e67078dd56ba6ec73f402a"
+        }
+      }
+    },
+    "nom_fast_1p32V_m40C": {
+      "setup": 0,
+      "hold": 0,
+      "slew": 0,
+      "cap": 0,
+      "fanout": 0,
+      "unexplained": 0,
+      "setup_ns": 6.153589367793472,
+      "setup_paths": {
+        "groups": {
+          "clk": {
+            "paths": 1000,
+            "min_ns": 6.153589,
+            "max_ns": 12.060376,
+            "decreases": 4
+          },
+          "asynchronous": {
+            "paths": 1000,
+            "min_ns": 9.82604,
+            "max_ns": 16.750254,
+            "decreases": 15
+          }
+        },
+        "sha256": "d3b25319282beee4ab8057ff42ff4d5d9d56d66b1ac049a29731f3f96db108a0",
+        "printed": 2000,
+        "negative": 0,
+        "below_floor": 0,
+        "worst_pin": "_55128_/D",
+        "ws_sha256": "d52af3cad1e0d092b85f4336cc980333e0101d0d174ca81ac22ec1285fd7effb"
+      },
+      "hold_ns": 0.13787038567705676,
+      "hold_paths": {
+        "groups": {
+          "clk": {
+            "paths": 1000,
+            "min_ns": 0.13787,
+            "max_ns": 0.488935,
+            "decreases": 1
+          },
+          "asynchronous": {
+            "paths": 1000,
+            "min_ns": 0.493481,
+            "max_ns": 2.135399,
+            "decreases": 0
+          }
+        },
+        "sha256": "6124e079b3aa60226cff8b29f96de0c6accee97f0efea29b17f33777b13cb2b8",
+        "printed": 2000,
+        "negative": 0,
+        "below_floor": 1,
+        "below_preferred": 77,
+        "worst_pin": "_52776_/D",
+        "ws_sha256": "10cbd95011d8f014cc067bfb05fe71a545a60f4b8416f5a049d705bb9cce9dff"
+      },
+      "skew": {
+        "setup_ns": 0.9562060303097556,
+        "hold_ns": -0.7556183670417407,
+        "latency": {
+          "rise-rise": {
+            "min_ns": 0.893765,
+            "max_ns": 4.947839,
+            "spread_ns": 4.054074
+          },
+          "rise-fall": {
+            "min_ns": 1.223539,
+            "max_ns": 4.431131,
+            "spread_ns": 3.207592
+          },
+          "fall-rise": {
+            "min_ns": 1.196679,
+            "max_ns": 1.346196,
+            "spread_ns": 0.149517
+          },
+          "fall-fall": {
+            "min_ns": 0.854371,
+            "max_ns": 1.372668,
+            "spread_ns": 0.518297
+          }
+        },
+        "sha256": {
+          "sta.log": "348a12513b35ac975e721f4e51dc2327eb7d40eee01ea078c7b55c1fdbf6c64e",
+          "skew.max.rpt": "9eb8d8bbe03650672f3b3b54d59f2027ca7f216f7331c01a8fb07d7f30185ee8",
+          "skew.min.rpt": "ae5557f061c7614d6b9edebd617ac725479f5b212927c197c0348c8e2ce19a87",
+          "clock.rpt": "36b87ce37dc435a6be046b374e980b7c45d2f119d443f82e18de0d17b3a25c4f"
+        }
+      }
+    }
+  }
+}
