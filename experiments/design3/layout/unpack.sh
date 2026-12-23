@@ -8,7 +8,8 @@ density=${2:?requested density}
 suite=${3:?suite}
 tools=${4:?support checkout}
 base=${5:?path prefix of unpacked archives}
-PREPARE_ONLY=1 bash "$here/build.sh" trial "$tools" "$density" "$variant"
+router=$(python3 -B "$here/grt_profile.py" reports "$base-reports")
+PREPARE_ONLY=1 bash "$here/build.sh" trial "$tools" "$density" "$variant" original "$router"
 readarray -t profiles < <(find "$base-reports" -type f -name toolchain.json)
 test "${#profiles[@]}" = 1
 cmp trial/evidence/toolchain.json "${profiles[0]}"

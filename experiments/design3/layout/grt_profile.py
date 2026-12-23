@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Single-variable global routing trials for the frozen dev4 placements."""
+from argparse import ArgumentParser
+import json
+from pathlib import Path
+
+# The default pair is verified explicitly in the resolved configuration.
+DEFAULTS = {"GRT_OVERFLOW_ITERS":50, "CTS_APPLY_NDR":"half"}
+OPTIONS = {
+    "original": {},
+    "iters5": {"GRT_OVERFLOW_ITERS":5},
+    "iters10": {"GRT_OVERFLOW_ITERS":10},
+    "ndr-none": {"CTS_APPLY_NDR":"none"},
+}
+
+
+def identify(config, *, resolved=False):
+    observed = {k:config[k] for k in DEFAULTS if k in config}
+    for name,patch in OPTIONS.items():
+        expected = (DEFAULTS | patch) if resolved else patch
+        if observed==expected and all(type(observed[k]) is type(v) for k,v in expected.items()):
+            return name
+    raise ValueError(f"Unrecognised router settings {observed}")
+
+
+def prepare(source, name, dest=None):
+    """Add only the selected property to the merged build copy."""
+    raw = source.read_bytes()
+    cfg = json.loads(raw)
+    if identify(cfg)!="original":
+        raise ValueError("Expected the original dev4 settings")
+    if name not in OPTIONS:
+        raise ValueError("Unknown router trial")
+    if name!="original":
+        raw = (json.dumps(cfg | OPTIONS[name],indent=2,allow_nan=False)+"\n").encode()
+    result = json.loads(raw)
+    if identify(result)!=name or result!=cfg|OPTIONS[name]:
+        raise ValueError("Unexpected change to the merged configuration")
+    if dest is not None:
+        with dest.open("xb") as f:
+            f.write(raw)
+    elif name!="original":
+        source.write_bytes(raw)
+
+
+def from_reports(reports):
+    # The reports come from the same one archive as the rest of the restore.
+    files = [p.with_name("config_merged.json") for p in reports.rglob("stage.txt")]
+    if len(files)!=1:
+        raise ValueError("Expected one merged layout input")
+    return identify(json.loads(files[0].read_bytes()))
+
+
+if __name__=="__main__":
+    p = ArgumentParser(description=__doc__)
+    operations = p.add_subparsers(dest="action",required=True)
+    put = operations.add_parser("set")
+    put.add_argument("source",type=Path)
+    put.add_argument("name",choices=list(OPTIONS))
+    put.add_argument("--out",type=Path)
+    for mode in ("reports","read","resolved"):
+        operations.add_parser(mode).add_argument("input",type=Path)
+    a = p.parse_args()
+    if a.action=="set":
+        prepare(a.source,a.name,a.out)
+    elif a.action=="reports":
+        print(from_reports(a.input))
+    else:
+        print(identify(json.loads(a.input.read_bytes()),resolved=a.action=="resolved"))

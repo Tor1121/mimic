@@ -1,0 +1,229 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Read one completed global routing step. This is not post-route STA."""
+from argparse import ArgumentParser
+from datetime import datetime
+import json
+from pathlib import Path
+import re
+
+import dev4
+import grt_profile
+from restore import digest, load, one, require
+
+TRIALS = ("iters5","iters10","ndr-none")
+LAYER = re.compile(r"^(Metal[1-4]|Total)\s+(\d+)\s+(\d+)\s+([\d.]+)%\s+(\d+)\s*/\s*(\d+)\s*/\s*(\d+)\s*$",re.M)
+CLOCK = r"(\d+:[0-5]\d:[0-5]\d(?:\.\d+)?)"
+
+
+def seconds(text):
+    clock = text.strip()
+    require(re.fullmatch(CLOCK,clock), "Malformed duration")
+    h,m,s = clock.split(":")
+    return int(h)*3600+int(m)*60+float(s)
+
+
+def match(pattern, text, label):
+    found = re.findall(pattern,text,re.M)
+    require(len(found)==1, "Missing or repeated "+label)
+    return found[0]
+
+
+def log_metrics(text, profile):
+    options = grt_profile.DEFAULTS | grt_profile.OPTIONS[profile]
+    cap = options["GRT_OVERFLOW_ITERS"]
+    call = match(r"^\+ global_route -congestion_iterations (\d+) -verbose -allow_congestion$",text,"global_route")
+    require(int(call)==cap, "Wrong iteration budget")
+    parts = text.split("Final congestion report:")
+    require(len(parts)==2,"Expected one complete final congestion table")
+    prefix,tail = parts
+    rows = {}
+    for layer,*row in LAYER.findall(tail):
+        require(layer not in rows,"Duplicate layer")
+        fields = ("resource","demand","usage_pct","max_h","max_v","overflow")
+        values = [float(v) if i==2 else int(v) for i,v in enumerate(row)]
+        rows[layer] = dict(zip(fields,values,strict=True))
+    require(list(rows)==["Metal1","Metal2","Metal3","Metal4","Total"],"Incomplete layer table")
+    for field in ("resource","demand","overflow"):
+        require(sum(row[field] for k,row in rows.items() if k!="Total")==rows["Total"][field],
+                "Wrong layer total for "+field)
+    wire = int(match(r"Total wirelength: (\d+) um",tail,"wire length"))
+    nets = int(match(r"Routed nets: (\d+)",tail,"nets"))
+    elapsed = seconds(match(r"Global routing runtime = "+CLOCK+r"\s*$",tail,"router duration"))
+    require(wire>0 and nets>0 and elapsed>0,"Empty routing result")
+    relaxed = re.findall(r"Disabled NDR \(to reduce congestion\) for net: (\S+)",prefix)
+    require(not relaxed or options["CTS_APPLY_NDR"]!="none","Unexpected clock spacing relaxation")
+    passes = []
+    for i,n in re.findall(r"Start extra iteration (\d+)/(\d+)",prefix):
+        i,n = int(i),int(n)
+        if i==1:
+            passes.append(0)
+        require(passes and i==passes[-1]+1 and i<=n and n==cap,"Malformed iteration sequence")
+        passes[-1]=i
+    return dict(profile=profile,config=options,router_seconds=elapsed,rounds=passes,
+                iterations=sum(passes),relaxed=relaxed,wire_um=wire,nets=nets,layers=rows)
+
+
+def state(path):
+    saved = load(path)
+    return {key:digest(Path(saved[key])) for key in ("odb","nl","sdc")}
+
+
+def repair_log(text, profile, *, finished):
+    """The dev4 timing resizer calls global_route both before and after repair."""
+    starts = list(re.finditer(r"^\+ global_route -congestion_iterations ",text,re.M))
+    calls = []
+    require(len(starts)<=2,"Extra global routing call in timing repair")
+    for i,begin in enumerate(starts):
+        end = starts[i+1].start() if i+1<len(starts) else len(text)
+        section = text[begin.start():end]
+        if "Global routing runtime =" not in section:
+            require(not finished and i+1==len(starts),"Incomplete routing call")
+            continue
+        calls.append(log_metrics(section,profile))
+    if finished:
+        require(len(calls)==2,"Missing a routing call in timing repair")
+    return dict(started=len(starts),completed=calls)
+
+
+def repair_calls(path, profile):
+    located = list(path.glob("[0-9]*-openroad-resizertimingpostgrt"))
+    if not located:
+        return dict(started=0,completed=[])
+    require(len(located)==1,"Repeated timing repair")
+    folder = located[0]
+    log = folder/"openroad-resizertimingpostgrt.log"
+    done = (folder/"state_out.json").exists()
+    result = repair_log(log.read_text() if log.exists() else "",profile,finished=done)
+    if log.exists():
+        result["log_sha256"] = digest(log)
+    if done:
+        result["step_seconds"] = seconds((folder/"runtime.txt").read_text())
+        require(sum(c["router_seconds"] for c in result["completed"])<=result["step_seconds"]+2,
+                "Repeated routing longer than the resizer step")
+    return result
+
+
+def read_step(folder, profile, *, archived=False):
+    cfg = load(folder/"config.json")
+    require(cfg["GRT_OVERFLOW_ITERS"]==(grt_profile.DEFAULTS|grt_profile.OPTIONS[profile])["GRT_OVERFLOW_ITERS"],
+            "Different iteration cap")
+    log = folder/"openroad-globalrouting.log"
+    result = log_metrics(log.read_text(),profile)
+    stats = load(folder/"openroad-globalrouting.process_stats.json")
+    times = stats["time"]
+    wall = seconds((folder/"runtime.txt").read_text())
+    process = seconds(times["runtime"])
+    cpu = sum(seconds(times["cpu_time_"+k]) for k in ("user","system"))
+    require(0<process<=wall+1 and 0<cpu and result["router_seconds"]<=wall+1, "Inconsistent runtimes")
+    files = ["openroad-globalrouting.log","openroad-globalrouting.process_stats.json","runtime.txt",
+             "state_in.json","state_out.json","config.json"]
+    if not archived:
+        files.append("after_grt.guide")
+    hashes = {name:digest(folder/name) for name in files}
+    return dict(**result,step_seconds=wall,process_seconds=process,cpu_seconds=round(cpu,6),
+                peak=stats["peak_resources"],evidence=hashes)
+
+
+def step(run, name):
+    dirs = list(run.glob("[0-9]*-openroad-"+name))
+    require(len(dirs)==1, "Expected one "+name+" in "+str(run))
+    return dirs[0]
+
+
+def archived(folder):
+    """A later stop still leaves a measurement of the first completed route."""
+    path = one(folder,"stage.txt").parent
+    initial = load(path/"config_merged.json")
+    resolved = load(path/"resolved.json")
+    tools = dev4.identify()
+    require(load(path/"toolchain.json")==tools and (path/"image.txt").read_text().strip()==tools["image"],
+            "Wrong dev4 image")
+    dev4.validate(initial,classify=True)
+    dev4.validate(resolved,resolved=True,classify=True)
+    profile = grt_profile.identify(initial)
+    require(grt_profile.identify(resolved,resolved=True)==profile, "Wrong resolved router setting")
+    key = (path/"variant.txt").read_text().strip()
+    doc = load(dev4.HERE.parent/"identity.json")["variants"][key]
+    require([x.split()[-1] for x in (path/"stage.txt").read_text().splitlines()][-2:]==[doc["tree"],doc["src"]],
+            "Wrong staged design")
+    require(initial["PL_TARGET_DENSITY_PCT"]==resolved["PL_TARGET_DENSITY_PCT"], "Different density")
+    require(load(step(path,"cts")/"config.json")["CTS_APPLY_NDR"]==resolved["CTS_APPLY_NDR"],
+            "Changed CTS rule")
+    routing = read_step(step(path,"globalrouting"),profile,archived=True)
+    repair = repair_calls(path,profile)
+    wall = status = None
+    if (path/"end").is_file() and (path/"exit.code").is_file():
+        first,last = [datetime.fromisoformat((path/f).read_text().strip()) for f in ("start","end")]
+        wall = (last-first).total_seconds()
+        status = int((path/"exit.code").read_text().strip())
+        require(wall+2>=routing["step_seconds"]+repair.get("step_seconds",0),
+                "Global routing longer than full flow")
+        if status==0:
+            require(resolved["RUN_POST_GRT_RESIZER_TIMING"] and resolved["GRT_RESIZER_RUN_GRT"]
+                    and "step_seconds" in repair,"Expected both repair routes")
+    total = sum(c["router_seconds"] for c in [routing,*repair["completed"]])
+    return dict(scope="hosted global routing only",variant=key,src=doc["src"],version=tools["version"],
+                pdk=tools["pdk"],requested=initial["PL_TARGET_DENSITY_PCT"],flow_seconds=wall,
+                exit_code=status,route=routing,repair=repair,completed_router_seconds=total)
+
+
+def local(work, choices):
+    chip = work/"chip"
+    root = chip/"runs"
+    evidence = work/"evidence"
+    require(load(evidence/"toolchain.json")==dev4.identify(),"Different toolchain")
+    require(load(evidence/"flow-inputs.json")==dev4.fingerprint(chip),"Different flow")
+    doc = load(dev4.HERE.parent/"identity.json")["variants"]["e1"]
+    require((evidence/"variant.txt").read_text().strip()=="e1" and
+            [x.split()[-1] for x in (evidence/"stage.txt").read_text().splitlines()][-2:]==[doc["tree"],doc["src"]],
+            "Different source")
+    original = load(evidence/"config_merged.json")
+    require(original==load(chip/"src/config_merged.json") and grt_profile.identify(original)=="original",
+            "Changed input")
+    dev4.validate(original,classify=True)
+    require(len(choices)==len(set(choices)) and set(choices)<=set(TRIALS) and choices, "Unexpected trials")
+    pre = step(root/"base","detailedplacement")/"state_out.json"
+    start = state(pre)
+    outcomes = {}
+    reference = load(root/"base/resolved.json")
+    dev4.validate(reference,resolved=True,classify=True)
+    require(grt_profile.identify(reference,resolved=True)=="original" and
+            reference["PL_TARGET_DENSITY_PCT"]==49, "Unexpected initial setting")
+    for name in ("base",*choices):
+        require((root/(name+".exit")).read_text().strip()=="0","Flow did not finish "+name)
+        run = root/name
+        begin,end = [datetime.fromisoformat((root/(name+ext)).read_text().strip()) for ext in (".start",".end")]
+        require(end>=begin,"Clock reversal")
+        if name=="base":
+            continue
+        cfg = load(run/"resolved.json")
+        dev4.validate(cfg,resolved=True,classify=True)
+        expected = grt_profile.OPTIONS[name]
+        require(grt_profile.identify(cfg,resolved=True)==name and cfg==reference|expected,
+                "Additional resolved change for "+name)
+        require(load(chip/"src"/("config_"+name+".json"))==original|expected,"Changed merged settings")
+        routed = step(run,"globalrouting")
+        cts = step(root/("iters5" if name=="iters10" else name),"cts")
+        require(state(cts/"state_in.json")==start,"Different input to CTS")
+        require(load(cts/"config.json")["CTS_APPLY_NDR"]==cfg["CTS_APPLY_NDR"],"Different clock rule")
+        before = state(routed/"state_in.json")
+        if name=="iters10":
+            first = step(root/"iters5","globalrouting")
+            require(before==state(first/"state_in.json"),"Different global routing input")
+        data = read_step(routed,name)
+        outcomes[name] = dict(**data,begin=begin.isoformat(),end=end.isoformat(),
+                              input_sha256=before,output_sha256=state(routed/"state_out.json"))
+    return dict(scope="local global routing only",version=dev4.VERSION,pdk=dev4.identify()["pdk"],
+                requested=49,src=doc["src"],placed_sha256=start,trials=outcomes)
+
+
+if __name__=="__main__":
+    p=ArgumentParser(description=__doc__)
+    p.add_argument("work",type=Path)
+    p.add_argument("trials",nargs="*",help="Default all three")
+    p.add_argument("--archive",action="store_true",help="Read a later full-flow report archive")
+    a=p.parse_args()
+    if a.archive and a.trials:
+        p.error("Archive mode takes only the report folder")
+    result = archived(a.work) if a.archive else local(a.work,a.trials or TRIALS)
+    print(json.dumps(result,indent=2,allow_nan=False))

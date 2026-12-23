@@ -6110,3 +6110,319 @@ checks produced the 3F warning described above.
 * The [two and six report controls](../experiments/design3/boot/stream)
   passed 27 tests on the saved inputs. A second pass through all
   staged copies is running. No new layout while the pilot runs.
+
+#### 04:11 UTC · Rank a live end-to-end check while the pilot runs
+
+The only active dev4 layout is the 49% E1 pilot. Its next two
+independent checks are physical inspection and precheck. Other
+placements still wait for both. The companion build currently
+changes a source-directory hash. Its two software jobs each
+reported one failure in `test_the_front_pages_name_one_build`.
+Our branch still has the recorded main source ID `63bf4aca`.
+Keep the existing test and the front pages unchanged.
+
+1. Connect two compiled E1 packages directly through one resolved
+   wire. Choose the channel values after startup. See whether the
+   reader accepts them and inspect the check through SPI. Flip
+   one bit of the packer's program word in the serial upload and
+   repeat with the same inputs. This time the receiving hardware
+   should reject the bytes even when the waveform is well formed.
+   Cost two instances of the existing 93,115-byte module, one
+   setup on each, then 432,000 clocks per chip per frame. Compare
+   every transmitter pin and every receiver SPI response against
+   the independent package captures. No change to hardware or to
+   submitted tests. Begin with the transmitter while the separate
+   Verilog receiver run completes.
+2. If the two-package link agrees, let a reader choose the final
+   check pulses and see how the two possible flag alignments
+   differ. Keep the observed 3F warning and show 7E at its actual
+   location. Reuse the same samples and leave recorded and new
+   runs clearly distinguished. Cost one offline page and a
+   browser verification.
+3. Check the three other published 4B examples for compatibility
+   with extensions off. Use only the unmodified files. This is
+   lower priority than timing, the live link and the measured
+   exceptions. No extra credit for a post-draw run.
+
+#### 04:20 UTC · Both chips on one wire
+
+The [receiver](../experiments/design3/pulse/rx) has now consumed
+all six unedited core recordings. Model and RTL agree for 1,349,538
+receiver clocks. Three accepted with IRQ 18 hex and zero residue.
+The changes gave IRQ 1C hex and residues E44C, 7D9D and E53A in
+55, 22, 62 order. The receiving chip handled the final inserted
+zero in the 62 case. The table check and 864 receiver sampling
+windows passed. Testing continuous package readback separately.
+
+The portable sender reproduced the three original transmissions.
+The [live pair](../experiments/design3/pulse/live) also delivered its
+first ID 55, with IRQ 18 hex and zero residue. For this first run,
+recorded MOSI from the receiver's arm and rearm calls using the
+model's register bus to plan setup. Reserved 12 fixed read
+transactions for each response. The portable receiver starts on
+its reset pins and sees only serial input and a single resolved
+data line. Check the preliminary schedule against both unmodified
+package captures, including every setup and service read and the
+exact 97,820-clock programming prefix, before publishing it.
+
+The three additional compatibility tests use fresh copies of the
+published files directly from object `d369219d`. Each protocol gets
+a separate interpreter and scratch directory. The receiver and
+sender trials, negative controls,
+all sample files, annotations, error streams and cycle counts are
+to be compared with the archived results. The 63-message pulse
+sweep is still in progress.
+
+#### 04:29 UTC · Six sender traces and a second reader
+
+The portable sender reproduced all six package traces (3,016,472
+clocks, five bytes per clock) and the two pulse digests. All three
+original transfers through the two compiled chips delivered the
+expected ID, interrupt 18 hex and zero residue. Running the altered
+program next. Of 22 receiver checks, 20 exercised a model and a
+Verilog chip. All 2,628,213 clocks agreed, including the 1,349,538
+from the six core records above. Two arithmetic checks used no chip.
+Removing just the final inserted zero caused a receive error, even
+with zero residue. The closing flag is a separate constraint.
+
+The first JS check placed the last inserted zero at the core time
+of 132,032. Package samples are relative to the strobe slot. The
+first falling edge moves from 2,240 to 2,258 and the two zeros
+move to 132,050 and 132,818. Checked the two short pulses byte for
+byte across both coordinates. All six archived pin streams then
+passed the new reader, including negative cases for malformed
+edges, a missing zero, a changed flag and SPI timing.
+
+The unchanged first 4B example passed 20 tests and 42,196 replay
+clocks. Checking its raw records separately. The dev4 workflow
+proposal for the next placements passed actionlint in scratch.
+No new layout started. The 474 local layout verification tests
+passed. These tests check the readers and their failure paths.
+The pilot's own routed geometry still has to pass.
+
+#### 04:30 UTC · Check the adapter's Python path
+
+The first additional compatibility run matched all 15 first-protocol
+sample files and decoded annotations. Its strict archive comparison
+failed at `Changed fsi/bad-33/judge.err`. All 15 error streams had
+an extra `Could not find platform dependent libraries <exec_prefix>`
+at startup. The simulator tool bundle's Python was first in PATH
+while the unchanged adapter linked to the local Python 3.12 library.
+Asking for python3-config in that same shell selected the bundle
+again. One direct test with the linked Python's bin directory first
+then matched both streams. Repeat in a separate directory using
+that PATH throughout. Preserve the original attempt and keep the
+comparisons byte-for-byte. The E1 circuit remains unchanged.
+
+The digital record reader passed 99 tests and the decision reader
+passed 73. With the 474 layout tests that gives 646. Workflow
+lint also passed on the current branch.
+
+#### 04:33 UTC · Rank the remaining checks while the pilot runs
+
+1. Bind each of the two pilot checks to its own archive digest,
+   the restored input, all three corners and the matching final
+   views. Later, accept those same two archives with the other ten
+   only if all twelve record one identical layout. A held version
+   has to supply all twelve again. This lets a reader reproduce
+   the review from the job IDs even if a later job ran on a
+   different documentation commit. Cost one temporary extraction
+   at a time, with no hardware, new placement or change to the
+   qualification tests.
+2. On a pass, put the remaining E1 placements first, then the
+   fallback and a matched B2 control for the page arbiter. For
+   a pilot inside the floor but below the preferred hold margin,
+   check the original and try the separate 330 ps delay selection
+   using its own six path reports. Keep the original as a distinct
+   result. The earlier 355 ps run is historical only.
+3. During that work, finish the independent two-package pulse
+   comparison and the full 63-ID run. The receiving package passed
+   an initial 545,916-clock trial on the two 55 recordings,
+   including the invalid control. Its reset and programming
+   commands matched the portable run.
+
+#### 04:35 UTC · Stop the expansion and test the router locally
+
+A new observation at 04:34 changes the previous queue plan. With 50
+global routing iterations, main spent 4 h 58 min in that step in
+dev4 and timed out during detailed routing. That observation is
+about main. The E1 pilot (run 51189364602) is still active. Leave
+it to finish. Do not release other densities even if the pilot
+passes. Follow the same three choices as the separate exploration
+in run 51246483913, on E1 at the pilot's 49% request.
+
+1. Try five overflow iterations with the original half-tree clock
+   rule. This limits work per relaxation while retaining spacing.
+2. Try ten iterations with the same tree. This spends more time
+   to try to reduce Metal3 congestion.
+3. Try no extra spacing on the clock tree, with the original 50
+   iterations. This removes the relaxation loop at the cost of a
+   possible change in clock delays and hold margin.
+
+Compare the duration of OpenROAD.GlobalRouting, the actual Metal3
+overflow, and which clock nets lose the rule. Share only an
+identical input before the affected step. No Verilog, PDK, LEF,
+clock, verification or grid changes. An early stop after routing
+is only a local measurement. Require a whole dev4 flow with ample
+time remaining, the timing thresholds, physical review and precheck
+before releasing more densities. The new two-job and twelve-job
+archive reader passed twenty local checks, including mixing held
+and original layouts and moving receipts between archives.
+
+The local Docker storage driver would make a full uncompressed
+copy per image and per running container. The disk had 3.8 GiB
+free, short of even one full unpack. Use the exact amd64 dev4
+layers, verify both digests and the selected PDK, and keep the
+working tool files in temporary storage. The first range request
+returned 512 bytes and the 2,373,235-byte top layer passed its
+digest. Fetching the large layer.
+
+#### 04:49 UTC · Dev4 inputs and local controls
+
+* The pinned second layer and the 1,625,305,398-byte first layer
+  both passed their SHA-256 checks. For the main layer, all
+  175,225 entries occupy a 5,704,325,120-byte tar stream including
+  padding. Its digest is
+  `ef4c90c56101114e3a6478a4fe62dfd0e1b71fcf63cc2a4418162084a4b0036e`,
+  matching the uncompressed reference. The first inventory treated
+  absolute tar names as relative ones. Stopped it and read the
+  headers and digest in a single pass. Truncating the sorted display
+  with head after that produced a broken pipe. The inventory and
+  final digest were already on disk.
+* Imported the small top layer locally with no network access in
+  the container. The first transport, piping decompressed bytes
+  through the Docker client, moved only about 2 MiB/s. Stopped
+  that copy with `/tools/tar: Unexpected EOF in archive` and
+  restarted extraction from byte zero, reading the verified layers
+  directly from a read-only mount. The tools and original settings
+  come from dev4. This local container has a different Docker image
+  ID. It can supply exploratory routing data only. Use the pinned
+  official image for a final build. Compressed the old temporary
+  copies of captures and earlier archives and gave the older
+  local B1 detailed router lower CPU priority. It continues running.
+* Staging E1 reproduced the frozen source and tree, the original
+  plugin fingerprints and the pilot configuration, SHA-256
+  `327bf56cd14042091a7c1c682e353592dfcc5438c6b9dab8429d2fe481279536`.
+  The [three settings](../experiments/design3/layout/grt_profile.py)
+  only affect the merged configuration. Both 5 and 10 use the
+  original half-tree rule. The third keeps 50 iterations and sets
+  the rule to none. The same selection is read back for later
+  verification or delay repair. Physical and digital checks stay
+  enabled. The [report reader](../experiments/design3/layout/grt_read.py)
+  read the final congestion table, the three sequences of 15, 18
+  and 50 iterations, and nine distinct clock-rule removals on a
+  historical B1 rc1 log. That is a parser control only.
+* The separate compatibility rerun now matches all 45 and 24
+  files for the first two protocols, including stderr. Its 29
+  unchanged tests replayed 165,892 clocks. The six pulse links
+  also matched all sender samples and all 936 independent
+  receiver serial replies. The 468 receiver requests were identical
+  in both trials. Exactly 18 replies changed. Four screen widths
+  and all twelve downloads on the recorded view passed. The
+  four ACK controls and the two longer captures of the USB
+  bridge passed from the staged copies too.
+
+#### 04:57 UTC · Try ordinary clock spacing first
+
+* Dev4 resolved the four configurations and listed the same 83
+  flow steps for each. The changed keys against the 49% pilot
+  were exactly `CTS_APPLY_NDR` from half to none or
+  `GRT_OVERFLOW_ITERS` from 50 to 5 or 10. All 86 focused
+  reader and setting checks passed before adding archive support.
+* The separate 46% trial on main (run 51246483913) with no
+  extra clock spacing spent about 4.4 minutes on global routing
+  (5.5 to 9.9 minutes on the job clock), Metal3 overflow 6,319
+  and total 6,551. Detailed routing was in progress. These
+  figures only motivate the order. Start E1 locally with the
+  same one change, then measure both shorter caps. No other
+  density until we have evidence of a complete flow within
+  the budget and the necessary margins.
+* Compare ordinary spacing against the default on E1 using
+  extracted timing at the same density. Keep all three corners
+  and signed setup and hold skew separately. The summary skew
+  can select a less extreme value than the slow corner. Skew
+  reports include uncertainty and clock reconvergence adjustments.
+  A pre-route estimate cannot fill in a missing detailed route.
+  If the hosted default stops, look for its saved database at
+  the input to the repair step. Reuse only after checking
+  provenance against the original run.
+
+#### 05:09 UTC · Account for all the routing time
+
+* Inspected dev4's `rsz_timing_postgrt.tcl` and the actual E1
+  settings. Both `RUN_POST_GRT_RESIZER_TIMING` and
+  `GRT_RESIZER_RUN_GRT` are true. There are two more invocations of
+  the router inside the timing repair after the initial global
+  route. The 46% reference on main has no such repair step in its
+  status listing. It reaches the first trial detail route in about
+  11 minutes. Its total flow time cannot be inferred from that.
+* Added [per-corner skew and slack readback](../experiments/design3/layout/clock_compare.py)
+  with extraction checks and [repeat-route accounting](../experiments/design3/layout/grt_read.py).
+  Kept both clock-skew reports and hashes of the three inputs to
+  clock synthesis and global routing in future hosted reports.
+  The 65 setting and readback controls passed, then all 67 with
+  the repeat calls and a timeout during the last call. Checked the
+  six signed skew and six slack reports from a prior local rc1
+  route and read both repeated calls from the B1 rc1 timing
+  repair as parser controls. Lowered the old local rc1 detail
+  router priority again while dev4 loads. All old jobs continue.
+* The external package sender finished the [63-model run](../experiments/design3/pulse/tx/evidence/series/receipt.json)
+  at clock 27,428,236. The independent reader found 10,165 pulses,
+  85 inserted zeros and correct checks throughout. The native
+  decoder reported 63 opening flags, identifiers, channel groups
+  and check fields, 61 normal endings and two header errors
+  (28 and 63, as predicted). The JavaScript reader agreed on
+  all slots and caught all 72 readback changes. Packaging the
+  paired simulation against the archived receiver logs reproduced
+  the identical 215,119-byte offline page. The altered live trial
+  passed at 390 pixels with IRQ 28.
+* The first compatibility attempt ended with
+  `ValueError: Changed fsi/bad-33/judge.err`. The earlier
+  `Could not find platform dependent libraries <exec_prefix>`
+  line also appeared before the other decoders' usual diagnostics.
+  The rerun with a matching Python environment is still running.
+
+#### 05:18 UTC · Local 49% placement started
+
+* Both dev4 layers finished extracting with status zero. The
+  runtime reported LibreLane 3.1.0.dev4, OpenROAD
+  `dcf36133a369abc8f3c5e5738cd4d82e4903c0e0`, PDK
+  `89d42ee6d2fd9b50b86a1aada6fee6673c3e6008` and the
+  unmodified SRAM LEF hash
+  `a3eb8384eb52222fddc36d042a2fef81deb6f048fd7b825ad91e3cae00179d0a`.
+  Reclaimed the large download once both layers had loaded.
+  The shared 49% E1 placement began at 05:13:50 UTC. Lint
+  and its three checkers passed. The real resolved configuration
+  and the preliminary resolution from the dev4 wheel differ only
+  in the installation path of `FALLBACK_SDC`. The shared run
+  ends before the first use of the clock rule.
+* Staged a fresh full build with `PREPARE_ONLY=1`, 49%, E1,
+  original guide planner and `ndr-none`. Its merged input has
+  SHA-256 `dc13ed5ea78c522681c4564eb79a5bd23ee474c030382d257ae2e9d9ce592af1`,
+  identical to the local trial. Every Verilog and header digest,
+  the base configuration, PDK and custom step hashes matched.
+  A separate one-row workflow draft passed actionlint. It has
+  no other density. No new hosted layout was started. All 539
+  layout controls passed, plus the two new resizer cases in the
+  focused run. A status read before `runs` existed produced a
+  missing-directory error. The flow was still checking the kit.
+* The nine cold-start bridge comparisons passed across
+  [39,261,190 host plus device clocks](../experiments/design3/boot/bench/evidence/nine.json).
+  These include all four opposite ACK decisions, 18 reports in
+  total. The compatibility rerun passed all 41 unchanged tests
+  over 2,772,484 clocks and reproduced all 105 archived files.
+  [Results and input archive hashes](../experiments/design3/pulse/compatibility/comparison.json).
+* The first pulse sweep test failed with
+  `ValueError: Different channels`. The decoder swaps the low
+  two nibbles of odd channels. The raw byte field matches on
+  all 1,134 body and check bytes. Checked the packing in
+  `pxx1.cpp` lines 130–134 against the decoder at lines 231–232.
+  Kept the raw output and the original field check unchanged.
+  The [new test](../experiments/design3/pulse/tx/check_series.py)
+  requires that specific failure on each of 63 frames, checks
+  every payload byte independently, and predicts all 233
+  differing labels on channels 1, 3, 5 and 7. It passed. The
+  original all-1024 messages could not expose this. The browser
+  also passed two live messages on a single boot, changing to
+  model 1 with eight fresh values on the second send. Its wire
+  hash matched slot one of the independent 63-model run.

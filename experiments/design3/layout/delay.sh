@@ -11,7 +11,8 @@ variant=$(cat "$base/evidence/variant.txt")
 density=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["requested"])' "$base/evidence/verified.json")
 shift 3
 source "$here/toolchain.sh"
-PREPARE_ONLY=1 bash "$here/build.sh" "$work" "$tools" "$density" "$variant"
+router=$(python3 -B "$here/grt_profile.py" read "$base/evidence/config_merged.json")
+PREPARE_ONLY=1 bash "$here/build.sh" "$work" "$tools" "$density" "$variant" original "$router"
 cmp "$work/evidence/toolchain.json" "$base/evidence/toolchain.json"
 python3 -B "$here/dev4.py" verify "$base"
 python3 -B "$here/delay.py" "$base" "$work" "$@"

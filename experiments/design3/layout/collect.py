@@ -49,13 +49,27 @@ def collect(folder):
             if digest(odb) != states[path.stem]["odb"]:
                 raise ValueError("Database changed during capture")
     (out / "repair.json").write_text(json.dumps(states, indent=2) + "\n")
+    # CTS is the first step that sees the selected clock rule. Preserve the
+    # exact placement and GRT inputs even when a later step times out.
+    inputs = {}
+    for name in ("cts", "globalrouting"):
+        for source in run.glob(f"*-openroad-{name}/state_in.json"):
+            state = json.loads(source.read_bytes())
+            inputs[name] = {key: digest(Path(state[key])) for key in ("odb", "sdc", "nl")
+                            if state.get(key) and Path(state[key]).is_file()}
+    (out / "router-inputs.json").write_text(json.dumps(inputs, indent=2) + "\n")
     for pattern in ("resolved.json", "error.log", "warning.log", "final/metrics.*", "*/runtime.txt",
                     "*/state_out.json", "*/state_in.json", "*/trial-metrics.json", "*/*repair*.log",
                     "*-project-repairrouting/apply/*.log", "*-project-repairrouting/repairs.json",
                     "*-project-repairrouting/guides/*.log",
                     "*-project-repairrouting/guides/guide-audit.json",
                     "*-openroad-globalplacement/openroad-globalplacement.log",
+                    "*-openroad-cts/config.json", "*-openroad-cts/openroad-cts.log",
+                    "*-openroad-globalrouting/config.json", "*-openroad-globalrouting/*.log",
+                    "*-openroad-globalrouting/openroad-globalrouting.process_stats.json",
+                    "*-openroad-resizertimingpostgrt/*.log",
                     "*-openroad-stapostpnr/*/summary.rpt", "*-openroad-stapostpnr/*/ws.*.rpt",
+                    "*-openroad-stapostpnr/*/skew.*.rpt",
                     "*-openroad-stapostpnr/*/filter_unannotated.log", "*-openroad-irdropreport/irdrop.rpt",
                     "*-openroad-irdropreport/*.log", "*-mimic-checkpowergrid/*.rpt",
                     "*-mimic-checkpowergrid/*.log", "*-project-*/*.log",

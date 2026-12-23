@@ -9,6 +9,7 @@ tools="$(realpath "${2:?tt-support-tools checkout}")"
 density="${3:?target density}"
 variant="${4:-b1}"
 routing="${5:-original}"
+router="${6:-original}"
 pdk=ihp-sg13cmos5l
 source "$lab/layout/toolchain.sh"
 test "$(git -C "$tools" rev-parse HEAD)" = a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd
@@ -39,6 +40,7 @@ new = s.replace(old, f'"PL_TARGET_DENSITY_PCT": {d},')
 assert json.loads(new) == dict(json.loads(s), PL_TARGET_DENSITY_PCT=d)
 p.write_text(new)
 PY
+python3 -B "$lab/layout/grt_profile.py" set src/config_merged.json "$router"
 cp src/config_merged.json ../evidence/
 python3 -B "$lab/layout/dev4.py" config src/config_merged.json
 sha256sum src/*.v src/*.vh src/config*.json > ../evidence/source.sha256

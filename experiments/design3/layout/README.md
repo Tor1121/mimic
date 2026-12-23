@@ -61,6 +61,117 @@ The [test archives](check_pilot.py) use a small synthetic physical
 review with [real extraction entries](feedback_cases). They exercise
 the reader only and contribute no placement or timing numbers.
 
+### Global routing at 49%
+
+Keep the other densities on hold. The [local trials](grt.sh)
+use the frozen E1 source, a single placement and the PDK selected
+by dev4. Each changes exactly one resolved property. The individual
+settings affect different parts of the run.
+
+| Setting | GRT_OVERFLOW_ITERS | CTS_APPLY_NDR | First affected step |
+| --- | ---: | --- | --- |
+| Original pilot | 50 | half | Reference |
+| iters5 | 5 | half | Global routing |
+| iters10 | 10 | half | Global routing |
+| ndr-none | 50 | none | Clock tree synthesis |
+
+The half-tree setting gives part of the clock tree twice the
+ordinary spacing. The router can remove that rule from some nets
+and start another sequence of congestion iterations. The iteration
+limit applies to each sequence. With `none`, the clock tree has to
+be built again. Run that trial from the placed database before CTS.
+Both of the shorter limits use exactly the same database and
+constraints after CTS and timing repair.
+
+The following commands use a new work directory. They stop after
+the indicated steps so the three measurements can share inputs.
+All the checks stay in the configuration. The run through detailed
+placement includes ExtendPowerStripes and Mimic.CheckPowerGrid.
+The script leaves every diagnostic run in its own directory.
+
+```sh
+export PDK_ROOT="$kit"   # Installed with install_pdk.sh
+PREPARE_ONLY=1 bash build.sh "$work" "$tools" 49 e1
+for setting in base ndr-none iters5 iters10
+do
+    bash grt.sh "$work" "$setting" || break
+done
+python3 -B grt_read.py "$work"
+python3 -B -m pytest -q check_grt_profiles.py
+```
+
+The [reader](grt_read.py) records the router's elapsed time, the
+full step wall time and CPU time. It reads the final layer table
+once, distinguishing the worst horizontal and vertical overflow
+from the total across the layer. Spare capacity elsewhere cannot
+clear a local bottleneck. The reader also checks the input
+databases, exact command and number of iterations per sequence.
+An overflow here is a global routing estimate. Signoff requires
+the final detailed route, extraction and checks.
+
+In this design, the timing repair step after global routing is
+enabled. In dev4 that step calls `global_route` once to estimate
+the delays for timing repair, then once more after legalizing
+the changed cells. The archive reader reports each of those
+calls separately. Add the three router times to estimate the
+time inside the router. The total flow already includes all three.
+Use the full job clock to judge the six-hour limit.
+
+With a complete set of reports from a full build, read the time
+and overflow again on the hosted runner. Compare only extracted
+static timing from the two 49% E1 builds.
+
+```sh
+python3 -B grt_read.py --archive "$ordinary_spacing_reports"
+python3 -B clock_compare.py "$ordinary_spacing_reports" --default "$default_reports"
+python3 -B -m pytest -q check_clock_compare.py
+```
+
+The [comparison](clock_compare.py) reads the clocked paths at
+each process corner after detailed routing and RC extraction.
+The signed setup and hold skews include clock uncertainty and
+the adjustment for a shared clock path. The individual terms
+are in the skew reports. Subtract half-tree results from ordinary
+spacing results. A more negative hold skew is worse. Slacks are
+compared independently, with larger values better for both.
+The original pilot predates the additional skew reports and CTS
+input hashes. If its timing state survives, it still contains
+the individual corner metrics. The reader flags the absence of
+a byte-for-byte placement comparison in that case.
+An incomplete route cannot supply a timing reference.
+
+On a host with limited disk, `GRT_CONTAINER` can name a running
+diagnostic container with the same dev4 tools and mounts. The
+normal full build always uses the pinned official image. Supply
+the setting as the sixth argument of [build.sh](build.sh), e.g.
+`bash build.sh "$fresh" "$tools" 49 e1 original ndr-none`.
+The [restore](unpack.sh) and [hold](delay.sh) scripts read the
+choice from the original merged input. The default stays unchanged
+for archived layouts. The full run has to meet the time limit and
+the setup and hold thresholds with all checks before a setting
+can be recommended.
+
+### Read back separate job archives
+
+Use [read_jobs.py](read_jobs.py) with one manifest in
+[archive format](../checks/archives.py). Each folder name must
+equal its result artifact name. Use the original ZIPs, or
+`--fetch` while they remain available. The two pilot jobs can
+belong to an earlier workflow run than the other ten. Each result
+must contain the same verified layout, the whole intended plan
+and a completion marker for that job alone.
+
+```sh
+python3 -B read_jobs.py "$pilot" --cache "$zips" --pilot-only --verified "$work/evidence/verified.json"
+python3 -B read_jobs.py "$complete" --cache "$zips" > "$out/certificate.json"
+python3 -B -m pytest -q check_read_jobs.py
+```
+
+The first command checks only the two pilot archives and cannot
+issue a certificate. The second requires all twelve checks. For
+a held route, both the new placement record and its original
+must match. The three-density decision is separate.
+
 ### What did one hardware change cost?
 
 To compare placements with limited disk space, [reopen](reopen.py)
