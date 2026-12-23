@@ -139,12 +139,12 @@ Up-via summary (total 370768):
         370768                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 16th stubborn tiles iteration.                            
+[INFO DRT-0195] Start 19th stubborn tiles iteration.                            
     Completing 10% with 6 violations.                                           
-    elapsed time = 00:00:10, memory = 3116.59 (MB).                             
+    elapsed time = 00:00:10, memory = 3112.30 (MB).                             
     Completing 20% with 6 violations.                                           
-    elapsed time = 00:01:02, memory = 3161.87 (MB).                             
+    elapsed time = 00:00:15, memory = 3102.91 (MB).                             
     Completing 30% with 6 violations.                                           
-    elapsed time = 00:01:23, memory = 3125.70 (MB).                             
+    elapsed time = 00:00:34, memory = 3125.15 (MB).                             
     Completing 40% with 6 violations.                                           
-    elapsed time = 00:01:39, memory = 3159.60 (MB).
+    elapsed time = 00:00:42, memory = 3116.50 (MB).
