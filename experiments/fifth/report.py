@@ -19,6 +19,9 @@ def report(chip):
     configuration(config)
     if (config["CLOCK_PERIOD"], config["OPENROAD_THREADS"]) != (20.833333, 2):
         raise ValueError("Wrong period or thread count")
+    clock = json.loads((step(run, "openroad-cts") / "config.json").read_bytes())
+    if (clock["CTS_APPLY_NDR"], config["CTS_APPLY_NDR"], config["GRT_OVERFLOW_ITERS"]) != ("none", "none", 50):
+        raise ValueError("Different clock spacing or iteration budget")
     route = step(run, "openroad-globalrouting")
     log = (route / "openroad-globalrouting.log").read_bytes()
     metrics = json.loads((route / "state_out.json").read_bytes())["metrics"]
@@ -28,7 +31,9 @@ def report(chip):
     grid = (step(run, "mimic-checkpowergrid") / "mimic-checkpowergrid.log").read_text()
     if not all(f"All shapes on net {n} are connected." in grid for n in ("VPWR", "VGND")):
         raise ValueError("Missing power grid connectivity")
-    return dict(synthesis_cells=synth["design__instance__count"],
+    return dict(CTS_APPLY_NDR=config["CTS_APPLY_NDR"],
+                GRT_OVERFLOW_ITERS=config["GRT_OVERFLOW_ITERS"],
+                synthesis_cells=synth["design__instance__count"],
                 synthesis_um2=synth["design__instance__area"],
                 initial_pct=round(float(density[1]) * 100, 2),
                 cells=metrics["design__instance__count__stdcell"],

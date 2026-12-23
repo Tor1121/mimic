@@ -1,0 +1,39 @@
+{
+  "CTS_APPLY_NDR": "none",
+  "GRT_OVERFLOW_ITERS": 50,
+  "synthesis_cells": 29735,
+  "synthesis_um2": 455568.6618,
+  "initial_pct": 46,
+  "cells": 40839,
+  "area_um2": 600719,
+  "grid": 0,
+  "layers": {
+    "Metal1": {
+      "resource": 0,
+      "demand": 0,
+      "overflow": 0
+    },
+    "Metal2": {
+      "resource": 194902,
+      "demand": 167351,
+      "overflow": 74
+    },
+    "Metal3": {
+      "resource": 242921,
+      "demand": 224181,
+      "overflow": 6319
+    },
+    "Metal4": {
+      "resource": 190624,
+      "demand": 88318,
+      "overflow": 158
+    },
+    "Total": {
+      "resource": 628447,
+      "demand": 479850,
+      "overflow": 6551
+    }
+  },
+  "log_sha256": "6175c5fb81bb110182613cc85553f9b91d619137b70ae9b734c35f01034d1856",
+  "sources_sha256": "71577f2f4b61eb67806ffdd6fab2a2a01fa405757c6dbc9a1665dd2e17e4e558"
+}

@@ -18,11 +18,20 @@ runner=(bwrap --die-with-parent --unshare-net --unshare-pid --ro-bind "$root/roo
     "${args[@]}" --ro-bind "$PDK_ROOT" "$PDK_ROOT" --bind "$PWD" "$PWD" --chdir "$PWD" \
     python3 -m librelane --manual-pdk --pdk-root "$PDK_ROOT" --pdk ihp-sg13cmos5l \
     --run-tag wokwi --force-run-dir runs/wokwi --hide-progress-bar -j 2 \
-    src/config_merged.json)
+    src/config_merged.json --override-config CTS_APPLY_NDR=none)
 case ${2:-measure} in
     measure)
         test ! -e flow.log
         "${runner[@]}" --to OpenROAD.GlobalRouting >flow.log 2>&1 ;;
+    restart)
+        test ! -e flow.log
+        "${runner[@]}" --from OpenROAD.CTS --to OpenROAD.GlobalRouting \
+            --with-initial-state "$PWD/runs/wokwi/36-openroad-detailedplacement/state_out.json" >flow.log 2>&1 ;;
+    repair)
+        state=(runs/wokwi/[0-9]*-openroad-stamidpnr-3/state_out.json)
+        test -s "${state[0]}"
+        python3 -B "$lab/watch.py" "${runner[@]}" --from Project.RepairRouting \
+            --with-initial-state "$PWD/${state[0]}" ;;
     detail)
         python3 -B "$lab/report.py" "$PWD" >global.json
         state=(runs/wokwi/[0-9]*-openroad-globalrouting/state_out.json)

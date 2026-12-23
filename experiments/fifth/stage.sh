@@ -17,6 +17,7 @@ cd "$dest"
 if [[ $variant != control ]]; then
     git apply "$lab/../design2/fifth.patch"
     git apply "$lab/../design2/timing/edge.patch"
+    git apply "$lab/guide.patch"
     case $variant in
         full) ;;
         shared|compact) git apply "$lab/$variant.patch" ;;
