@@ -534,3 +534,61 @@ units, corner, three libraries and resolved constraints.
 a layout. Record the first actual run here and inspect its retained
 timing reports. The new-build check requires the patched plugin and
 Tcl digests. The result reader records `corner_fix_92d4f51b`.
+
+### 16:42–16:45 · dev4 clock nets in the proposed repairs
+
+Checked the branch before the cherry-pick at `54e2af8`. There was no
+local recorder for the missing provisional timing setup. Draft #166
+therefore keeps the single cherry-pick of `92d4f51b` and the same
+change in its staged trees.
+
+**Yes, clock nets can enter the repair list.** The saved dev4 pilot
+used `CTS_APPLY_NDR=half` and `GRT_OVERFLOW_ITERS=50`. I checked its
+three typical-corner reports after clock tree synthesis at steps 38,
+40 and 46. Each report had 108 fanout violations and no slew or
+capacitance violations. I checked those counts against each step's
+own metrics. All three produced the same ordered list of 108 distinct
+nets. All 108 are marked `USE CLOCK` in each corresponding DEF.
+Step 46 also has one signal net selected for delay at the 185 ps
+threshold. No clock came from that selection.
+
+The [saved-data check](../experiments/double_store/clock_audit.py)
+uses the planner's failure parser, pin mapping and hold selection.
+The electrical planner maps every failing output pin to its net and
+sorts fanout first. It has no net type test there. The
+[first result](../experiments/double_store/results/dev4-clock-list.txt)
+is `clkbuf_leaf_0_clk_regs/X` on `clknet_leaf_0_clk_regs`. The
+report limit is 8, matching the standard-cell library's
+`default_max_fanout`. The design SDC specifies 10. The reported
+clock loads range from 9 to 18.
+
+I read the step 45 database with dev4 and ran the [original guard](../experiments/double_store/clock_guard.tcl)
+against every listed net, without changing the database. Each was
+a clock with one driver and over eight receivers. The first has 17
+receivers. [All 108 were rejected](../experiments/double_store/results/dev4-clock-guard.txt).
+The first exact message was
+
+```text
+expected a routed internal signal on clknet_leaf_0_clk_regs
+```
+
+This condition already exists immediately after clock tree synthesis.
+These are diagnostics on saved mid-route data. The provisional route
+has not yet produced the three extracted reports. The actual planner
+list and the effect of the new `none` setting remain unmeasured.
+The guard and electrical limits remain intact. No clock was dropped
+from a repair list. Round 4 finished with 18,532 provisional routing
+violations. Round 5 is in progress. No new layout started.
+
+To repeat, use the dev4 environment above in `ds-dev4-first` with a
+fresh output directory and the same read-only mounts as the pilot.
+
+```sh
+out=/workspace/ds-clock-list
+PYTHONPATH=".:$PYTHONPATH" python3 -B "$d/clock_audit.py" "$out"
+source "$d/dev4.sh"
+docker run --rm --network none "${image_args[@]}" -v "$pdk:$pdk:ro" \
+    -v "$PWD:$PWD:ro" -v "$d:$d:ro" -v "$out:$out:ro" -w "$PWD" \
+    -e "CLOCK_ODB=$(realpath runs/wokwi/45-*/*.odb)" -e "CLOCK_LIST=$out/46.txt" \
+    "$image" openroad -no_init -no_splash -exit "$d/clock_guard.tcl"
+```

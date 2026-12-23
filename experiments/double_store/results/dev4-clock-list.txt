@@ -1,0 +1,24 @@
+3.1.0.dev4 half 50
+38-openroad-stamidpnr-1 nom_typ_1p20V_25C DEF clocks 578
+checks f08f47262fd19c9dd98a102acbc36379f1c136e79bbb1be5dfba79be7b3fa5ac netlist 6d82521da338db28d191f0e852195038ba8a47369adaa789d1853a128ac5098f
+DEF 6792a7b8a354f6e085f01de63d5d569145f76d088f57c7cc38d557b456f06f8a ODB b2f86a1d843c6faba8e52ec7049f26c9fae2e841ddadab714f9da8defe4f3a97
+violating pins {'fanout': 108} electrical nets {'CLOCK': 108}
+first clock clknet_leaf_0_clk_regs pin, limit, actual ('clkbuf_leaf_0_clk_regs/X', 8.0, 17.0)
+clock fanout distribution {9.0: 3, 10.0: 3, 11.0: 7, 12.0: 12, 13.0: 12, 14.0: 23, 15.0: 17, 16.0: 19, 17.0: 10, 18.0: 2}
+ordered clock list 10182650777c1e7b074480ce56d93e3043d67190ff601895106abcb43d64261a
+40-openroad-stamidpnr-2 nom_typ_1p20V_25C DEF clocks 578
+checks 75bd45d16905b125df7652a34bc6bde9b7c4e43034a0e43a5fcca215b764fc6c netlist 657fa06cd2748bf2c7486c2ce0068f8c0fcf7998acbd31f056abe2aa3d85f5ea
+DEF 4b04f39d60fc58966b9d8782da4a2e3e9b7d6d600528e4ed402afaa09a236dae ODB 5190849482cd750dd0a9d1ebefeeb99753fd4eb81d2b76a96d890eaa1f1f94f2
+violating pins {'fanout': 108} electrical nets {'CLOCK': 108}
+first clock clknet_leaf_0_clk_regs pin, limit, actual ('clkbuf_leaf_0_clk_regs/X', 8.0, 17.0)
+clock fanout distribution {9.0: 3, 10.0: 3, 11.0: 7, 12.0: 12, 13.0: 12, 14.0: 23, 15.0: 17, 16.0: 19, 17.0: 10, 18.0: 2}
+ordered clock list 10182650777c1e7b074480ce56d93e3043d67190ff601895106abcb43d64261a
+46-openroad-stamidpnr-3 nom_typ_1p20V_25C DEF clocks 578
+checks a9fcbb8c40dc69cfd49cdb0c580177d36a88049577aa474098c636690f92b444 netlist 0c61221163119117579b95a29bed19344524f396efe4d83f715568af6f0886ab
+DEF 7c1a93338a160cad3dea84c8acde7658c2026952e23c322d6eb54b469df1373f ODB 6e38d72ca9c2bf55d483d01124638fdbb121cf7eb3f348cd57a467b57ac3fe72
+violating pins {'fanout': 108} electrical nets {'CLOCK': 108}
+hold nets {'SIGNAL': 1}
+first clock clknet_leaf_0_clk_regs pin, limit, actual ('clkbuf_leaf_0_clk_regs/X', 8.0, 17.0)
+clock fanout distribution {9.0: 3, 10.0: 3, 11.0: 7, 12.0: 12, 13.0: 12, 14.0: 23, 15.0: 17, 16.0: 19, 17.0: 10, 18.0: 2}
+ordered clock list 10182650777c1e7b074480ce56d93e3043d67190ff601895106abcb43d64261a
+identical clock lists True

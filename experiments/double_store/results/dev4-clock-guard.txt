@@ -1,0 +1,2 @@
+First net: clknet_leaf_0_clk_regs, CLOCK, 1 driver, 17 inputs. Guard: expected a routed internal signal on clknet_leaf_0_clk_regs
+Clock nets rejected by split_signal: 108
