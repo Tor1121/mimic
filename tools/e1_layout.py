@@ -5,6 +5,8 @@ import json
 import math
 from pathlib import Path
 import subprocess
+import sys
+from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,7 +37,7 @@ def verify(artifact_id, digest):
         raise ValueError("Wrong artifact or digest")
     ref = artifact["workflow_run"]
     run = api(f"runs/{ref['id']}")
-    if (run["path"] != ".github/workflows/gds.yaml" or run["conclusion"] != "success"
+    if (run["id"] != ref["id"] or run["path"] != ".github/workflows/gds.yaml" or run["conclusion"] != "success"
             or run["status"] != "completed" or run["head_sha"] != ref["head_sha"]
             or run["head_repository"]["id"] != run["repository"]["id"]):
         raise ValueError("Expected a successful build from this repository")
@@ -43,6 +45,28 @@ def verify(artifact_id, digest):
         raise ValueError("Wrong src tree")
     subprocess.run(["git", "diff", "--exit-code", "HEAD", "--", "src"], cwd=ROOT, check=True)
     return run
+
+
+def submission(run):
+    """Verify the submitted source bytes, netlist digest, checks and jobs as well."""
+    if Path.cwd().resolve() != ROOT:
+        raise ValueError("Run at repository root")
+    sys.path.insert(0, str(ROOT / "verif/final"))
+    try:
+        import record
+    finally:
+        sys.path.pop(0)
+
+    def download(filename, path):
+        if not path or path.startswith("/"):
+            path = f"runs/{run['id']}" + path
+        return subprocess.check_output(["gh", "api", "repos/{owner}/{repo}/actions/" + path])
+
+    with TemporaryDirectory() as tmp:
+        out = Path(tmp)
+        record.collect(run["id"], run["repository"]["full_name"], out, download)
+        evidence = json.loads((out / "record.json").read_text())
+        return evidence, json.loads((out / "sub/resolved.json").read_text())
 
 
 def render(metrics, config):
@@ -66,6 +90,8 @@ def render(metrics, config):
     macro = number("design__instance__area__macros", True)
     core = number("design__core__area", True)
     die = number("design__die__area", True)
+    if not cell + macro <= core <= die:
+        raise ValueError("Invalid areas")
     wire = number("route__wirelength", True) / 1e6
     boxes, overlaps = (number(f"magic__{k}__count") for k in ("drc_error", "illegal_overlap"))
     lines.extend(["", f"Standard cells occupy {cell:,} µm² ({cell/core:.2%} of core, {cell/die:.2%} of die). "
@@ -89,10 +115,24 @@ def fill(artifact_id, archive, page):
             config = path.removesuffix("final/metrics.json") + "resolved.json"
             if entries.count(config) != 1:
                 raise ValueError("Expected one resolved configuration")
-            values = render(json.loads(z.read(path)), json.loads(z.read(config)))
+            resolved = json.loads(z.read(config))
+            values = render(json.loads(z.read(path)), resolved)
+    evidence, submitted = submission(run)
+    key = evidence["key"]
+    if (key["src"] != SOURCE or key["commit"] != run["head_sha"] or key["run"] != run["id"]
+            or key["attempt"] != run["run_attempt"] or submitted != resolved):
+        raise ValueError("Different build or configuration")
+    rows = evidence["rows"]
+    if not rows or not all(ok is True for ok, detail in rows.values()):
+        raise ValueError("Failed submission check")
+    details = ["| Submission check | Report |", "| --- | --- |"]
+    for name, (_, detail) in rows.items():
+        if "|" in detail or "\n" in detail:
+            raise ValueError("Invalid report field")
+        details.append(f"| {name} | {detail} |")
     receipt = (f"[Build {run['id']}]({run['html_url']}) at `{run['head_sha']}`, "
                f"artifact {artifact_id}, SHA-256 `{digest}`.\n\n")
-    page.write_text(original.replace(PLACEHOLDER, receipt + values))
+    page.write_text(original.replace(PLACEHOLDER, receipt + values + "\n\n" + "\n".join(details)))
 
 
 if __name__ == "__main__":

@@ -56,3 +56,9 @@ test.spikes_on_the_host_port
 test.ethernet_both_ways
 test_store_chip.full_size_ethernet_frame_from_the_store
 test_experiment.usb_address_over_spi
+match_pins.shared_address
+mrx48_pins.receive_at_48_mhz
+mrx_track_pins.follow_the_sender
+combined_pins.simultaneous_replies
+page_pins.priority_through_spi
+page_pins.fair_through_spi

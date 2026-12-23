@@ -1,5 +1,7 @@
 # How AI was used
 
+> **E1 rehearsal · Do not merge.** The adoption draft changes hardware. The [source, checks and approval gate](adopting-e1.md) are separate from the historical work below.
+
 The competition asks entrants to say how AI tools were used. This page is
 the short answer; [ai-usage-log.md](ai-usage-log.md) is the day-by-day
 record. "The owner" is the person who entered the competition and owns this

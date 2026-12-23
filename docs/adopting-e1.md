@@ -63,6 +63,10 @@ Start at `d369219` on main. Merge `d7801d5` first. In a separate clean
 checkout of `25a1fff418cd6f2331195b4dfbae7309fe1f4255` run
 `python3 experiments/design3/stage.py ../e1 --variant e1`.
 Apply its indexed patch against its original base with three-way merging.
+Main advanced to `fd01b0d` during verification. Merge that revision too.
+It adds final-chip and phase checks without changing the source, host
+or model. The experiment advanced to `e1ba0df` with the same staging
+script and identities. The runs here use the original pinned checkout.
 The staged tree is `7b1f0c7a9351f63507c05f35999b32d04a915a90`.
 The staged src is `7239f6f45000627f9e97f9d0e987a4254d120329`.
 On this branch the resulting src is `670df8fed0f74085bc86fdf5545da82c62756535`.
@@ -93,8 +97,11 @@ This says nothing about exact restart latency or analog edges.
 After a complete successful build, download its original GDS_logs zip.
 Run `python3 tools/e1_layout.py ARTIFACT_ID PATH_TO_ZIP` in a clean
 checkout with the build commit fetched and authenticated read access
-through gh. It reads the artifact and run metadata, checks the digest,
-both Git source trees, clock, flow and final metrics, then fills the single
+through gh. Start at the repository root with the build archives and job
+logs still available. The script checks the digest, both Git source trees,
+clock, flow and final metrics. It uses the [final-chip reader](final-chip.md)
+to check the submitted files, reports, pin suite, netlist hash, attempt and
+job results against that same build. Then it fills the single
 record linked throughout the docs. Review the diff. It never dispatches a
 build. Check the replacement independently against the archived reports.
 
@@ -102,7 +109,10 @@ Require the full flow, extraction, all three corners including electrical
 limits, power continuity and voltage drop, every rule marker and overlap,
 antenna, LVS, precheck, routed pin suite, latch checks, equivalence and
 published artifacts. Inspect timing with delays, memory paths and both
-sample edges. Reconcile the build-of-record test and front pages against
+sample edges. Repeat the timed receive sweep and power measurements.
+Report the 1 ns reset test and one-period pad release separately. The
+archived trial failed the former at all three corners. Require all 64
+timed cases at each corner, continuing unfinished runs. Reconcile the build-of-record test and front pages against
 that reviewed evidence before approval. Repeat the complete build on the
 final candidate. Keep the historical build identifiable.
 
@@ -169,6 +179,13 @@ The two staged worktrees share the local Git objects.
 
 ```sh
 make lint
+bash flow/gl_netlist.sh && make latches
+python3 -m unittest discover -s verif/final
+python3 verif/final/inventory.py --lines
+python3 verif/final/inventory.py --write
+python3 verif/final/inventory.py
+bash verif/phase/build.sh "$PWD/src" "$out/phase"
+PYTHONPATH="$PWD/sw:$PWD/verif/final" python3 verif/phase/control.py "$out/phase/chip.so"
 (cd sw && python3 -m mimic.regs | cmp - ../src/mimic_regs.vh)
 python3 -m unittest discover -s verif/layout
 make -C verif/replay check
@@ -183,6 +200,29 @@ REPLAY_LOG="$out/device.tsv" python3 -m pytest -v -ra -p recorder "${device[@]}"
 REPLAY_LOG="$out/repeat.tsv" python3 -m pytest -q -ra -p recorder tests/test_board_limits.py -k 'display_nine or caliper'
 python3 examples/dmx_demo.py "$out/dmx.vcd"
 cd ..
+# Each held-out file ran in a separate process, two at a time.
+# The pinned decoder environment remains active.
+(
+  set -e
+  folder="$out/held"
+  mkdir "$folder"
+  git write-tree > "$folder/tree"
+  cd sw
+  export PYTHONPATH="$PWD/../verif/replay:$PWD:$PWD/tests" folder
+  run_one() {
+    local stem="$folder/$(basename "$1" .py)"
+    REPLAY_LOG="$stem.tsv" python3 -B -m pytest -q --color=no -rs -p recorder "$1" > "$stem.log" 2>&1
+  }
+  export -f run_one
+  files=("$PWD"/../verif/heldout/runs{,2,3}/*/test_*.py)
+  test "${#files[@]}" = 39
+  printf '%s\0' "${files[@]}" | xargs -0 -n1 -P2 bash -c 'run_one "$1"' _
+  cat "$folder"/test_*.log > "$folder/pytest.log"
+  cat "$folder"/test_*.tsv > "$folder/heldout.tsv"
+  python3 "$D/checks/receipt.py" heldout "$folder"
+)
+(cd sw && python3 -m pytest --collect-only -q tests)
+(cd sw && PYTHONPATH=../verif/replay:. REPLAY_LOG="$out/docs.tsv" python3 -m pytest -q -ra -p recorder tests/test_docs.py tests/test_e1_layout.py tests/test_build_of_record.py)
 make lockstep
 make -C verif/lockstep STORAGE=latch
 make -C verif/lockstep SEEDS=20 CYCLES=5000 STORAGE=ff
@@ -229,16 +269,46 @@ counterexamples where required.
   settings. The 20-seed random test compared 89,379 cycles at 4,000
   clocks per seed and 109,379 at 5,000, including setup. Each storage
   implementation also passed 36/36 bus and edge tests.
+- The package passed 64/64 RTL cases with no skips. Checked the XML
+  against all 64 names in the timed manifest. The seven extra package
+  cases and 15 store cases using the process memory model passed. The
+  reference driver passed six feature tests, two concurrent workloads,
+  two report tests, one retry, one timer, one recovery, two return paths
+  and one image test. Some of these repeat package cases. The board
+  wrapper simulation passed six tests at 24 MHz and three at 48 MHz.
+  Checked XML with `python3 -m cocotb_tools.check_results FILE`.
 - Formal jobs reported 54 passes including covers and the pin plan.
   All three required counterexamples occurred, including the nested
   job with exit 2 that the parent checks. The 11 program timing checks
   passed and all 11 negative controls failed as required. The original
   formal target caught 70 SPI faults, 12 unit faults and seven host
   faults, each with the required mismatch.
+- Local synthesis passed the structural check for 2,963 latches and
+  168 enables. This netlist has no routing delays. The 15 final-chip
+  evidence tests and the build reference index passed. The phase
+  control passed 128 low-speed and 16 full-speed reads. Its compile
+  warned about the unused hostfilt output on the core replay wrapper.
+- Across all 3,171 unique software IDs, 3,138 passed, 32 had their
+  expected failures and one failed the historical build pin. Zero skipped.
+  The recorder found no mismatch in 8,123 models over 115,423,433
+  clocks. It excludes intentionally different models by construction.
+  The common process returned 1 with 2,987 passes, 32 expected failures
+  and that one failure, 8,000 models, 111,563,402 clocks and 43 altered
+  models excluded. Its collection preceded the last documentation and
+  fixture additions. The focused run contributed 28 additional IDs
+  with zero clocks. The union of the three logs exactly matches a fresh
+  collection. Counts include each ID only once.
 - Pinned decoder suite passed 123 tests, 123 models, 3,860,031 clocks.
   Four extra display and caliper checks passed over 108,557 clocks.
-  A focused rerun including the eight new report tests passed 62 tests,
+  An earlier focused rerun with the first eight report cases passed 62 tests,
   87 models and 794,594 clocks. These counts overlap the full suite.
+- Separately, 39 held-out files produced 727 passes and the six
+  expected caliper and seven-toggle failures. This is the pinned
+  experiment's rounds 1–3 suite. The separate archived rounds 4 and
+  4B rely on additional external judges and are outside that run.
+  The experiment reader
+  verified the IDs and counts. All 916 models matched over 128,455,369
+  clocks with zero exclusions.
 - The Pico replay passed 318 plus one tests, 353 models and 163,603
   clocks. Every regenerated E1 prediction equals its archived entry.
   See the board differences above.
@@ -255,12 +325,33 @@ counterexamples where required.
 - Against C2, 5,608 shared bits agreed with the added controls off.
   Against the two-feature parent, 5,418 agreed with PIO options and
   rotation off. Both initialization fills and activation witnesses passed.
+- Against main, the clean trace passed 16,641 clocks. Planted every
+  edit the generator offers that touches a new or replaced line of
+  Verilog, including the header. See [all 417 edits](../verif/mutation/e1-results.tsv).
+  There were 325 known-value mismatches, nine build rejections (six
+  nonconstant resets, one undriven bank and two loop limits), and 83
+  with no external difference on this trace. These are open results.
+  The external check observes the bus, levels, enables, interrupt and
+  FIFO indications. It cannot see every internal change. In developing
+  the stimulus, a different variant's immediate-force example failed.
+  The E1 check issues on the next clock and verifies that a lower
+  four-bit write preserves the upper nibble.
+
+| File | Planted | Detected | Build rejected | No difference |
+| --- | ---: | ---: | ---: | ---: |
+| mimic_core.v | 91 | 66 | 5 | 20 |
+| mimic_mrx.v | 103 | 67 | 0 | 36 |
+| mimic_regs.vh | 6 | 5 | 0 | 1 |
+| mimic_sm.v | 188 | 162 | 2 | 24 |
+| mimic_store.v | 29 | 25 | 2 | 2 |
+
 - The independent E1 fault campaign uses the byte-identical staged RTL,
   changing one expression per build relative to C2. Clean replay passed
   11,671 clocks. Of 120 edits, 117 caused known-value mismatches. Edits
   2 and 79 failed compilation checks on nonconstant resets. Edit 80
   changed wait_index reset from 0 to 1 and survived the external trace.
-  The separate internal lockstep detected that exact edit at reset.
+  The separate internal lockstep detected that exact edit at reset
+  (348 in the main comparison).
   The directed campaign detected six of six including that repeat,
   spanning core, machine, receiver, store and header. Do not add the
   counts across campaigns or call the survivor equivalent.
@@ -278,10 +369,15 @@ counterexamples where required.
   It extends test_macro_supply.py to exercise invalid overlaps.
 - The front-page assertion in test_build_of_record.py requires the
   archived build label and E1 warning. **Its original source-tree
-  comparison stays red** until the reviewed build replaces the record.
+  comparison still fails** until the reviewed build replaces the record.
   Moved that assertion last so the archived figures are still checked.
-  The documentation, report and build-record run had 318 passes and
+  The documentation, report and build-record run had 332 passes and
   that source failure.
+- The timed pin list in verif/final/order.txt now requires the 58
+  previous cases plus six E1 cases. The standard package and lockstep
+  module lists add cases without removing any. The two store edge
+  runs passed. Clean SPI controls passed and the three host benches
+  detected 2/2, 7/7 and 6/6 faults. The middle suite also runs in formal.
 - The old fixed-priority store proof failed on rotating grants. The store
   harness now proves the original 200/300 bounds for fixed mode and
   checks rotating rank separately, with witnesses in both modes. The

@@ -1,0 +1,418 @@
+id	edit	verdict	first_difference_or_reason	mutant_sha256
+1	mimic_core.v:114:34 & -> |	caught	two-addresses clock 13 read expected 00000000 got 0000ffff	8ec2eeeb54b326d04f6584a941bdde9cdaff5ca5793d5171c97da1723b670d6d
+2	mimic_core.v:114:36 ~ removed	caught	two-addresses clock 16 read expected 00000001 got 00000000	2a4ce13a5e9f54adac54ee62fdfb7725f841fafb0b59b140d2f349ab3680e20e
+3	mimic_core.v:114:50 | -> &	caught	two-addresses clock 16 read expected 00000001 got 00000000	b7502986fdc3f3ef12108c5b91a48999754eef7a30d13d89b8aee8a9dc636a08
+4	mimic_core.v:114:60 & -> |	caught	two-addresses clock 14 read expected 00000000 got 00000001	86ced38314722928f5977356ab2d93fdfde0810ab670da79487921ccd0d26a40
+5	mimic_core.v:140:13 ! removed	caught	two-addresses clock 18 read expected 40000003 got 00000003	309b2bb778a6c3aca370c24502b8e5c34366d24ef83ebf8ef391c9e74345de18
+6	mimic_core.v:140:34 1'b0 -> 1'b1	open	no difference	53fed451f925a49221deafb24f784cc7d8ddf274795b6a6594f64a7ab897de5f
+7	mimic_core.v:141:47 != -> ==	caught	two-addresses clock 18 read expected 40000003 got 00000003	c287a3663dc9b282cd09dc96bb6f61148a75f07f479608a4b2ea0e706a328b24
+8	mimic_core.v:141:50 16'd0 -> 16'd1	caught	line-0 clock 57 read expected 00000000 got 40000000	6c489492ba0c9bbc5ff6185408215a8b95addd03f1ff57f809c78030db607455
+9	mimic_core.v:142:27 && -> ||	caught	two-addresses clock 13 read expected 00000000 got 40000000	36fcc5aa1c9be2e2b51e499bb39f3d8e914bd33b4ddd51920309c97f603c4313
+10	mimic_core.v:142:37 ^ -> &	caught	two-addresses clock 13 read expected 00000000 got 40000000	2a15a10e66c5bf423bcbad20399494679f4e2250cf303618ed1687516828e79b
+11	mimic_core.v:142:58 & -> |	caught	two-addresses clock 18 read expected 40000003 got 00000003	ee917a3ff2c54554751cdd6ef919468aa8f1daea2bcd3d8bc31d88f6a9ba33c0
+12	mimic_core.v:142:80 == -> !=	caught	two-addresses clock 13 read expected 00000000 got 40000000	d1d37ef5ab9d83905285d3e808ef48c89d46411cb061f2ca22ffd7f84024bcb2
+13	mimic_core.v:142:83 16'd0 -> 16'd1	caught	two-addresses clock 18 read expected 40000003 got 00000003	0133daeace9f0a26bcd9d9df98130d87b45e696ec09d8654d90ce6e6ed70adc9
+14	mimic_core.v:145:33 1'b0 -> 1'b1	caught	two-addresses clock 13 read expected 00000000 got 80000000	86c49ef4d70a73614579deb830c357aeb2599750dab781c685d818dbc51e59df
+15	mimic_core.v:145:50 2'd0 -> 2'd1	caught	two-addresses clock 13 read expected 00000000 got 10000000	dd97f77e11d69ba9494c660b85d2e2dc8b5f1574d0243c82a368fa016d67ba02
+16	mimic_core.v:146:65 16'd0 -> 16'd1	caught	two-addresses clock 22 read expected 00000007 got 00010007	cff9ee046d012456c21a378cf76d2dd960bbe81c925a70458915f7f1d16fb42c
+17	mimic_core.v:262:42 == -> !=	open	no difference	96d730853a03bff4d6906de9139ef4a6e44244f8f6dc0464c2d8b1db2ed4fc0b
+18	mimic_core.v:383:41 == -> !=	caught	two-addresses clock 6 read expected 00030001 got 00000000	ba5661447fc351ffa7930e22e7f30ef4aff0853b7968ab06b0aaf6b1a2406023
+19	mimic_core.v:383:56 || -> &&	caught	two-addresses clock 6 read expected 00030001 got 00000000	ddf912b15fad4efe40ab4a5273beaf9eebdead31f6dc5098be328f9987ecc852
+20	mimic_core.v:383:68 == -> !=	caught	two-addresses clock 11 read expected 00030002 got 00000000	ae3a36a759a28a84fa39858df9703d0d2fbcd9f23cdf0daacdc4fc58b9ed009b
+21	mimic_core.v:387:21 && -> ||	caught	two-addresses clock 6 read expected 00030001 got 00000000	2da92f4cfdd78043b9a8d61b8556886c59b157f5bfed1e12569bc03d71ebf30f
+22	mimic_core.v:405:30 & -> |	caught	two-addresses clock 15 read expected 00000000 got 00000002	eb5b99450abd1993ba2af646d30c09a05f7aa795b72662cab410ebf2f256477b
+23	mimic_core.v:405:41 == -> !=	caught	two-addresses clock 15 read expected 00000000 got 00000002	1bc3fb7026395b8912fb86056804554e5664250b399bd34dce9a6008ad9bcdad
+24	mimic_core.v:405:82 & -> |	open	no difference	8bca9e07668f8d2eaa3a61bd0d6aaafcb5b6cacdc5e304c33bf4b9f84f78a760
+25	mimic_core.v:405:93 == -> !=	open	no difference	17228cf8d606a89ac6c33e9695ff7263808e571c4bc45f539754e957f4670389
+26	mimic_core.v:414:30 & -> |	caught	two-addresses clock 4 levels expected 00000000 got 00000001	f84c211f4606cac807caa5517eff7a55ac9a51393220028c91af0d7bfc93c4e9
+27	mimic_core.v:414:41 == -> !=	caught	two-addresses clock 4 levels expected 00000000 got 00000001	3ce60168d982d204a389f6b9107b764a4d5c959a9a185fc5cb36e1c675583844
+28	mimic_core.v:414:76 & -> |	open	no difference	93e47c4c04bdc5b8ee5d088a0815815bf7c1eacb5eb5efa338f8ae955d7de647
+29	mimic_core.v:414:87 == -> !=	open	no difference	d6f4478c8e7695c9f3e8696eeb11d317e376b97a3700a44d86f3ff8862ba1395
+30	mimic_core.v:417:30 & -> |	caught	two-addresses clock 4 directions expected 00000000 got 00000001	baaabe3f69d12dce221dbba53aaef843f9b1373635fd346ef3974c3b3c010f61
+31	mimic_core.v:417:41 == -> !=	caught	two-addresses clock 4 directions expected 00000000 got 00000001	21c4fd17e3c6f1d86f7cd2c97a8159835a8d8bc5c3b011e27e6e2eb82ff30986
+32	mimic_core.v:417:75 & -> |	open	no difference	36acc7ce74528a0f9b9cb9fa33edf7b1290cb704eec02ec7cc12da96c197ac14
+33	mimic_core.v:417:86 == -> !=	open	no difference	b43ffbaf33c4c56d4d080638dcd78eab20bef1ed5548459e6566d9c9c84deb16
+34	mimic_core.v:420:30 & -> |	caught	two-addresses clock 13 read expected 00000000 got 40000002	f04d2c0ae1e094e04fd54ab4d0c715eba3a9fc1cf1a3f9e014b990937522a4e9
+35	mimic_core.v:420:41 == -> !=	caught	two-addresses clock 13 read expected 00000000 got 40000002	0e01122bbb5638504cf87b7b86b8599de3a609e6ccdda826eceae30e598b01ea
+36	mimic_core.v:420:75 & -> |	open	no difference	96f2ee1cc378a6f902c546477e1ea3671348cdc987fe1fd5eb5212e8c2220dfb
+37	mimic_core.v:420:86 == -> !=	open	no difference	fb7f54dcdb0f346e3d4ccaa7f1ec6022443b9ae544c5789d218eaab8eaa70fa1
+38	mimic_core.v:423:30 & -> |	caught	two-addresses clock 17 read expected 04000002 got 00000002	a92b0f15f3ac1d9f15e16324abbdd26e73f0bf8c99e9ca895c1a2fde70e5397f
+39	mimic_core.v:423:41 == -> !=	caught	two-addresses clock 6 read expected 00030001 got 00000000	80d0f30d744ccbbe250400670b31199bf63fc24575a81afc9c977f72c1218aa1
+40	mimic_core.v:423:74 & -> |	open	no difference	84f7f23c52e39a0b5db62e9616a998856fb3fbc6bb6a7703bdd3619067cc8408
+41	mimic_core.v:423:85 == -> !=	open	no difference	93b04e0e143f9b72330059e9c0497aebc60174c3c3e2cacc9d0f865a55f44c18
+42	mimic_core.v:426:30 & -> |	caught	two-addresses clock 7 read expected 00000000 got 00030001	126c5b96c5f2dc0de3f0f975bdc72f59790090921b44b699322a9a31cdcf6e1f
+43	mimic_core.v:426:41 == -> !=	caught	two-addresses clock 7 read expected 00000000 got 00030001	7e1e9b884a6abe2f2650fa799042bdbd1f90512f739a392dfdbc420cd5d363d4
+44	mimic_core.v:426:76 & -> |	open	no difference	a3233c4c8dd779bcd01fd234c201ece2f9dc445aae8cef003eb776d81c6363ff
+45	mimic_core.v:426:87 == -> !=	open	no difference	90c995c0792f568d0190bfa2288e4bbfd329e9a64471fefb5066e6bd659dfc82
+46	mimic_core.v:433:29 & -> |	open	no difference	5587d3cca551b29da8002774797fa405436b8d33d84e9ee5e3cdb4230736e276
+47	mimic_core.v:436:13 ! removed	build	ERROR: Async reset \rst_n yields non-constant value 2'mm for signal \mrx_clock.	9f85c6ec557794343aec8f9f651cd0f34920d94afe7ce37f424306d05a829cb2
+48	mimic_core.v:436:34 2'd0 -> 2'd1	caught	line-0 clock 50 read expected 00000000 got 00000001	2f3977d0d185fa9b20a5c601122782195c0c1de8bfef9a83b98777672e8326bd
+49	mimic_core.v:437:14 if (wr_glob && bus_addr == A_MRX_CLOCK && !m) -> if (1'b0)	caught	line-1 clock 1165 read expected 00000001 got 00000000	1cc45c1ef606434379a7cfe360178c6acee96fdf725756699b3b961e7e998a01
+50	mimic_core.v:437:14 if (wr_glob && bus_addr == A_MRX_CLOCK && !m) -> if (1'b1)	caught	line-0 clock 56 read expected 00000000 got 00000001	0cdbbd2e2055b98aa03be2b7bc7cb840ca4e4e19313268ce3eb78d4ba314c126
+51	mimic_core.v:437:26 && -> ||	caught	line-0 clock 56 read expected 00000000 got 00000001	2bd2eccc5920b614d878009ffd1eb8b1761f15b72584d666a91a4e9c9b319057
+52	mimic_core.v:437:38 == -> !=	caught	line-1 clock 1165 read expected 00000001 got 00000000	cdea75f84245bd247e6f4a6e318f4239bb69feebff526761eda1b3c00b23d6ea
+53	mimic_core.v:437:53 && -> ||	caught	line-0 clock 56 read expected 00000000 got 00000001	20dd1a4954e3e16a13b97dc03c630b052feb7fbf6447262380f5c19bf58a87cd
+54	mimic_core.v:437:56 ! removed	caught	line-0 clock 56 read expected 00000000 got 00000001	7be4de4209b68ebad10689a8f0530e0fd026b2d166774b7d4daeee40e32fea18
+55	mimic_core.v:439:37 == -> !=	caught	line-0 clock 56 read expected 00000000 got 00000002	dc0e2b650fd5beb8cf4d2bded6203f5cdca900d9c25146097dccd477661870d1
+56	mimic_core.v:439:40 32'd2 -> 32'd3	caught	line-2 clock 2274 read expected 00000002 got 00000000	aef1a24c4a8d99ac1d7166e44a587496b1b0360872557d60a35fc316f41bb732
+57	mimic_core.v:473:25 & -> |	caught	two-addresses clock 13 read expected 00000000 got 00ff0000	d1958a60ed60e2265d592920dad8f06400f061b42d5c67d7dc3873eb4101247e
+58	mimic_core.v:473:27 ~ removed	caught	irq-paused-a042 clock 5013 read expected 04022000 got 00012000	d99017d27958945f21bd28a90228d6b1c8eb4d9b651122cb46fb272a0da55e8b
+59	mimic_core.v:473:41 | -> &	caught	irq-paused-a042 clock 5019 read expected 00022000 got 04022000	74c5b02317953525252068d8825143790a4cff29250d59c17843983fd6b78537
+60	mimic_core.v:473:58 | -> &	caught	irq-paused-a042 clock 5009 read expected 04022000 got 00022000	33e34a5e4ec1efe6ea672ceb476013b0d7cdff4916dc4b04c76d167340d820b2
+61	mimic_core.v:473:72 | -> &	caught	irq-paused-a042 clock 5009 read expected 04022000 got 00022000	54b1c43f6446587c76d6e38d04df0b47da341b133f2dd09895b553f4c8c97697
+62	mimic_core.v:547:51 30'd0 -> 30'd1	caught	line-0 clock 50 read expected 00000000 got 00000004	3db339200fa74a6f8d78d6f6e1fad54b7906dd09b7e1a8b38249ce4aa3757fcf
+63	mimic_core.v:548:51 24'd0 -> 24'd1	caught	mode-readback clock 4972 read expected 00000000 got 00000100	10b17a5e61565886dc18edcfa6569d1d4092ab5c25bfe14f6efc3b75bfdc1282
+64	mimic_core.v:568:27 && -> ||	caught	sticky clock 4911 levels expected 00000005 got 0000000e	4f6e638d59736e571bcaa97e4590940d3228cbe7d7b671e762d15d8671985044
+65	mimic_core.v:568:38 == -> !=	caught	two-addresses clock 22 read expected 00000007 got 40000007	a65f3b1fb3e0e782e9f4f1ef6df6b5f12f0c33d5440371a8ecb0aa997d8595c7
+66	mimic_core.v:570:13 ! removed	build	ERROR: Async reset \rst_n yields non-constant value 8'mmmmmmmm for signal \pio_compat.	0aa87d1bce1d8c3cba27784581328b678c674766ccde850033d7532d360e9c53
+67	mimic_core.v:570:43 8'd0 -> 8'd1	caught	mode-readback clock 4972 read expected 00000000 got 00000001	992537d3d7d472fcc9c78df15a1ebdb5d29023b36b527eecb53895949afe4145
+68	mimic_core.v:571:14 if (wr_compat) -> if (1'b0)	caught	two-addresses clock 22 read expected 00000007 got 40000007	f8354ffc95fda40c52ee906e3ef416e74f804f5e0784792b2fb95aa03fec29e5
+69	mimic_core.v:571:14 if (wr_compat) -> if (1'b1)	caught	sticky clock 4911 levels expected 00000005 got 0000000e	215e9435a8993c70944c8e85383ab21f0be988b5b17b12fabf7f651a3fedd0e3
+70	mimic_core.v:571:56 & -> |	caught	two-addresses clock 16 read expected 00000001 got 00000000	44a6443affb8bf3a9b5b75cee8ba33c091d975144591fe9dfa8c526ae95dccdc
+71	mimic_core.v:578:13 ! removed	caught	two-addresses clock 31 read expected 40000006 got 40000000	dd13dbc8354250f1e590c7c5ed7bd098c8f0464f0ee996a40a37b99c91cf7e6e
+72	mimic_core.v:578:36 16'd0 -> 16'd1	open	no difference	1a5762853c70283be7c4a934c14937291b877c1d476961c6a12e2d37fdcdf6bb
+73	mimic_core.v:582:23 < -> >=	build	Warning: Wire $paramod$1cd9d906d9e4cd5cd86772b4d424a1507d954620\mimic_core.\output_modes [27] is used but has no driver.	eb96f3720cc2e21960d79c3e16bc8dc5ee032ed9ad604181cdd44b084134a094
+74	mimic_core.v:582:37 + -> -	build	mimic_core.v:582:9: error: generate loop hit maximum step limit; possible infinite loop?	e73aa55e89fbd4492cacbc9e575a9b8f6f134bca96daaba9709370f5885fdb79
+75	mimic_core.v:585:21 ! removed	build	ERROR: Async reset \rst_n yields non-constant value 7'mmmmmmm for signal \g_output_mode[3].mode.	aa8315acc36a72849e27f71b70b0fcc3347e202d41a92b798b52d094c53cc8c0
+76	mimic_core.v:586:29 7'd0 -> 7'd1	open	no difference	6ff189203a6e1e6538eb55ac952f25ffe77041044b342813e2ccc437e0e0f1f4
+77	mimic_core.v:587:22 if (!pio_compat[PIO_COMPAT_OUTPUTS_LSB] || () -> if (1'b0)	open	no difference	25fbffb728ac619388fc7484cb247f430a2c540332a9a6f2f5f999e31048e2e1
+78	mimic_core.v:587:22 if (!pio_compat[PIO_COMPAT_OUTPUTS_LSB] || () -> if (1'b1)	caught	sticky clock 4911 levels expected 00000005 got 0000000e	8a8a54e0c5a7713d93ef8e3ecf6dcb4b74bcef7213d6659ed0ec558806bf2222
+79	mimic_core.v:587:26 ! removed	caught	sticky clock 4911 levels expected 00000005 got 0000000e	633ee24cf174f88cb18998c8d270002bb5ee1ca0066c6e8d2e0c24da1e6a08a6
+80	mimic_core.v:587:62 || -> &&	open	no difference	c9c9112a725db79223232311a44450cab5b06dd3e1d745683f9b64bb09903833
+81	mimic_core.v:588:37 && -> ||	caught	sticky clock 4911 levels expected 00000005 got 0000000e	b5ee11f8cf8d7949494551bf32308f49f8a82965b9e9e621ceab5a057b8221df
+82	mimic_core.v:588:40 ! removed	open	no difference	359f95f422e09531cc848584257fe7f370205bda657d08b4431aab01e004672e
+83	mimic_core.v:589:29 7'd0 -> 7'd1	caught	sticky clock 4914 levels expected 00000005 got 0000000e	f7b4dbb2a6581e9a90799584417a29207f93f18a8171818f0b78b20abd2d62df
+84	mimic_core.v:590:22 if (sw_setup && sw_sel_sm && (sw_index == g)) -> if (1'b0)	caught	sticky clock 4911 levels expected 00000005 got 0000000e	fb053aff71fd1ed0d795f05915b5f634175a4d95b591f9ecade72e75e26c96dc
+85	mimic_core.v:590:22 if (sw_setup && sw_sel_sm && (sw_index == g)) -> if (1'b1)	caught	sticky clock 4914 levels expected 00000005 got 0000000e	ad6614df217991bc2f6282ed2f8a6faa4d99ec533e1c2c6bd61267850767d122
+86	mimic_core.v:590:35 && -> ||	caught	sticky clock 4914 levels expected 00000005 got 0000000e	9f0a642ce06bf90a978012dabc49d7cf0f13bb7430c844eb3d7c7ff125c1140c
+87	mimic_core.v:590:48 && -> ||	caught	sticky clock 4914 levels expected 00000005 got 0000000e	d5caa5cfbf8d4c305e3e19b8130338885dee12646e7373aa33252310a19f96b5
+88	mimic_core.v:590:61 == -> !=	caught	sticky clock 4911 levels expected 00000005 got 0000000e	c072eecf83e141d789ad21d761468a20877342dd34f9a115b9949bb0abcfd9aa
+89	mimic_core.v:590:67 && -> ||	caught	sticky clock 4914 levels expected 00000005 got 0000000e	6aba5e91cbb2be5012e4696969a80c708501b1a6d996ff4715717e845f0207e7
+90	mimic_core.v:590:78 == -> !=	caught	sticky clock 4911 levels expected 00000005 got 0000000e	a42b19f0ee6d85dbf9a2fb61cbe573ebf887760561bb37d2018ca9be24380126
+91	mimic_core.v:592:13 assign output_modes = ~(...)	caught	sticky clock 4911 levels expected 00000005 got 0000000e	11a66876b9c3edb2311804ab1cc11bdc7159abe02044a27ae54cfcc3ac34fad6
+92	mimic_mrx.v:52:41 3'd0 -> 3'd1	open	no difference	d2b0a23406cf0daa228c74f06f6644ebcdd74749f508caaf1e166ad6d8b62ccc
+93	mimic_mrx.v:55:21 1'b0 -> 1'b1	open	no difference	a760a63d60a86314f0677635fb337819660ac0893ec877f4cf495c71a80c93da
+94	mimic_mrx.v:55:34 1'b0 -> 1'b1	open	no difference	bd78768ded0eb077b41e56b36cc807563aa082f34a1458878e3076272190b8f7
+95	mimic_mrx.v:59:43 ~ removed	caught	line-0 clock 334 read expected 08000040 got 00000040	470e2d8585149cf42a3a0edc870ce0143ce796dd7ebf5e1da249beab3e27c460
+96	mimic_mrx.v:59:59 3'd0 -> 3'd1	open	no difference	bd9d63d600173f179d3bb17fb0908ac5e9083c17a59303a84d4f2f307425bc3b
+97	mimic_mrx.v:60:35 3'd5 -> 3'd4	open	no difference	18e03c79b0c060079f25859865b3fb94421ab66fe99606f792b75279ae22d3c7
+98	mimic_mrx.v:60:42 3'd1 -> 3'd0	open	no difference	933bf113239928c183b5a2768afccd94121881dbd550a92a6e742b8c8077c679
+99	mimic_mrx.v:60:61 3'd0 -> 3'd1	open	no difference	e473902df2e8936690a20582cf2f839fec6f1fa442a4b286a22a5da4f4dc0c5b
+100	mimic_mrx.v:64:17 if (track) -> if (1'b0)	caught	line-2 clock 2607 read expected 08000040 got 00000040	0ca13e1e42a9dff004aff494e39c6923a0b05a5475647c2be70df2a68444d054
+101	mimic_mrx.v:64:17 if (track) -> if (1'b1)	caught	line-0 clock 334 read expected 08000040 got 00000040	16932f3c7d07135214cd541cf0b852d8e3bef5af2879ec4538924c49271883a3
+102	mimic_mrx.v:65:36 == -> !=	open	no difference	db3ccedda9d4c05baa6567d75da2618b005de5b4de79875740017ea0f6fa689e
+103	mimic_mrx.v:65:43 && -> ||	open	no difference	387e1e50fcd7b086d028aab73d09ab5fbd76918c2d6cad0ddff8d4983e07545a
+104	mimic_mrx.v:65:52 < -> >=	open	no difference	273c4006640185146a166443352e57159bf512ff63799857a45426c5e011fbf8
+105	mimic_mrx.v:65:54 3'd6 -> 3'd7	open	no difference	cbbb51f49b34c981749118c6125c573d59e47993c6e075627fb969e7c051ac91
+106	mimic_mrx.v:66:48 > -> <=	caught	line-2 clock 2607 read expected 08000040 got 00000040	2f30a96c4107deae4c2d8cbc93b2ea8e3408d64b712c3611b22961c33608f739
+107	mimic_mrx.v:66:50 6'd18 -> 6'd19	open	no difference	88c57377bdb82ec465d8f8c45389af957cc090a5becd208d81dd5255ef9ebe2c
+108	mimic_mrx.v:66:56 && -> ||	caught	line-2 clock 2607 read expected 08000040 got 00000040	ca0cd85c630c06fc04a1811783889c5a72f43ca4c33fb3d7efc0ea23f984014d
+109	mimic_mrx.v:66:65 < -> >=	caught	line-2 clock 2607 read expected 08000040 got 00000040	f1c089415a9275306425729b7427642b000b03cd315672be5f951763872a87da
+110	mimic_mrx.v:66:67 6'd30 -> 6'd31	open	no difference	ce1e2f6fa3017d46639dc46e7df248dd6a6d1e90d95f3cf640fc6d8029ae5421
+111	mimic_mrx.v:67:48 > -> <=	caught	line-2 clock 2607 read expected 08000040 got 00000040	14e99a51efbfe16289a45fddb428d0c374deecd11eb89576e1cd1d9508b8d48c
+112	mimic_mrx.v:67:50 6'd12 -> 6'd13	open	no difference	1b82b45341467a7bb2b04b3a56d6135802e9701e13e23811d1df3c43e998776a
+113	mimic_mrx.v:67:56 && -> ||	caught	line-2 clock 2607 read expected 08000040 got 00000040	9c7420ef9e06d44bdddee4f13b0a2100eff233e297d23f82c518a5e205e70232
+114	mimic_mrx.v:67:65 < -> >=	caught	line-2 clock 2497 read expected 00000040 got 08000040	0b94ff513c52d9577625f1edaa70e56a75d9e5f6131d4e123d5e58cd660e19f2
+115	mimic_mrx.v:67:67 6'd36 -> 6'd37	open	no difference	61ea04912a08c135c8b8531df923f0ea82b4cb2b48b10cb1af4a119fef8624ca
+116	mimic_mrx.v:68:31 && -> ||	caught	line-2 clock 2607 read expected 08000040 got 00000040	a2a3d1e9573dc8edc2e8c439026978b391f1f3f6d0e821941fbca56483caa1b9
+117	mimic_mrx.v:68:34 ! removed	caught	line-2 clock 2607 read expected 08000040 got 00000040	e3302b2717f488ac2e57258c89989b036a3471aeb9f3ed3e0bf3ba681f3dd1d7
+118	mimic_mrx.v:68:42 && -> ||	caught	line-2 clock 2607 read expected 08000040 got 00000040	598ddb81dbbd3e748bed1ca0f7683f2eb886bd9c05a3eee382e16d7488340fbe
+119	mimic_mrx.v:68:45 ! removed	caught	line-2 clock 2607 read expected 08000040 got 00000040	508b47db3f9fda654133ee6dcd4f16b7bc4d9b9e5490ca7f7da5ff1cf2eba81d
+120	mimic_mrx.v:69:21 if (outside) -> if (1'b0)	caught	line-2 clock 2607 read expected 08000040 got 00000040	6ad3795bea647566a93098ec91a9dbc7d6eacf687144f31c57671f189330ad43
+121	mimic_mrx.v:69:21 if (outside) -> if (1'b1)	caught	line-2 clock 2607 read expected 08000040 got 00000040	9d916518b59efaaea0bee75f979c6a170660b0bf953359f5e734db542231a436
+122	mimic_mrx.v:70:25 if (!s_seen && (acquire ? phase <= 6'd23 : p) -> if (1'b0)	caught	line-2 clock 3228 read expected 00000040 got 08000040	0d661238ed3ff1a85341e74974598d9125d7d3c738688e558f54bbca67bcabce
+123	mimic_mrx.v:70:25 if (!s_seen && (acquire ? phase <= 6'd23 : p) -> if (1'b1)	caught	line-2 clock 2607 read expected 08000040 got 00000040	c023dc444161efc24cf565930104671972d426472218b39d021e232ec12803ca
+124	mimic_mrx.v:70:29 ! removed	caught	line-2 clock 2607 read expected 08000040 got 00000040	cf5dd4103007aa46189e618718e41c879b6081bc6a2e0869dba74badad9545db
+125	mimic_mrx.v:70:37 && -> ||	caught	line-2 clock 2607 read expected 08000040 got 00000040	19b0b4dfdaf1a6aae05c0086d7f4b85556759542c08eafa47c82973665c0cab3
+126	mimic_mrx.v:70:60 6'd23 -> 6'd22	open	no difference	2e9b55c07dc5d63472e360593ca4407ba5fdaa97dc79dfc821f89c625ac9d927
+127	mimic_mrx.v:70:77 6'd17 -> 6'd16	open	no difference	5b05ecc1b8b1f22e911524848bf9d851301024b99a0d4c86ad6593abe0a6760f
+128	mimic_mrx.v:72:34 1'b0 -> 1'b1	caught	line-2 clock 2607 read expected 08000040 got 00000040	09a0cb68c2dab4380b5470882ccd420814c9a3a1b67df336c7c7c4216300a1b8
+129	mimic_mrx.v:73:30 if (mid) -> if (1'b0)	caught	line-2 clock 2607 read expected 08000040 got 00000040	cf2af97ffe2714c8f2fed8e4118ae17a31bf9d5cd2ebede9674d83a5c9b1f180
+130	mimic_mrx.v:73:30 if (mid) -> if (1'b1)	caught	line-2 clock 2607 read expected 08000040 got 00000040	0c6d5c360c08798686b511738efd6ff92035265369e0f8dc84c0e009e8c078f3
+131	mimic_mrx.v:74:34 1'b1 -> 1'b0	caught	line-2 clock 2607 read expected 08000040 got 00000040	8aeb7fbe47cd09cee78b933f7343100374049d2750601810edf068a75a1a1b5c
+132	mimic_mrx.v:76:33 && -> ||	caught	line-2 clock 2607 read expected 08000040 got 00000040	37431c9591805fe8f7669d7a6a18504397c9d67946e7fbc4360f8ac64bb08ec9
+133	mimic_mrx.v:76:42 >= -> <	caught	line-2 clock 2651 read expected 08000040 got 00000040	1e26c58aa5f011eef6d48fda9978feee3a06282c5195004ed95598fddf6e8fc1
+134	mimic_mrx.v:76:45 6'd24 -> 6'd25	open	no difference	ec68e9a7aa617735b0fd1d73d1bd09d68e4afcf7ea2f2945f3c78025a589b04e
+135	mimic_mrx.v:76:51 && -> ||	caught	line-2 clock 2607 read expected 08000040 got 00000040	116edc27f3b63e76bc1dd25f30c8d7afc3c5a16ebd6fafee94e11b29e9b419d3
+136	mimic_mrx.v:76:60 < -> >=	open	no difference	6989691d920ac7c018f3dd73ae10e985d868fbc601ae35caee1ac99565c4dd14
+137	mimic_mrx.v:76:62 6'd44 -> 6'd45	open	no difference	22c8671429b436bb1c447e0141dc102f68b0fbfc30e1c7184a23237c68f7e71a
+138	mimic_mrx.v:77:33 && -> ||	caught	line-2 clock 2607 read expected 08000040 got 00000040	4e344d6dc9ff71cfe37dc07e25a60d41d6c98a744638ae214a0b1f8fbfce5bc7
+139	mimic_mrx.v:77:42 > -> <=	open	no difference	c5b87119691a1241974337443e268c0d066b5f9e21164f8cf8d96b8fd16c448d
+140	mimic_mrx.v:77:44 6'd4 -> 6'd5	open	no difference	e847f7e75d0cad42d5d3bc21f49e1be029d42e8c4d4b5a1f413597487bb97373
+141	mimic_mrx.v:77:49 && -> ||	caught	line-2 clock 2607 read expected 08000040 got 00000040	070cb84a8cf3ecb7eb30c0cf5a9d854432e71777daa628312c612730afd60fa5
+142	mimic_mrx.v:77:58 < -> >=	open	no difference	b1b6431a0b0ea638a1c81f16434c230d1e0fd6ab231098ede33c6f9734939c9b
+143	mimic_mrx.v:77:60 6'd24 -> 6'd25	open	no difference	b8768eb7550a3db4a07318cff7085feff7d89d4c7e5b799ed998af7ad6bcc1df
+144	mimic_mrx.v:78:37 + -> -	caught	line-2 clock 2607 read expected 08000040 got 00000040	c053a5965a856010349e87068aae85ba155f5e97dbb3d2053ed368deb2329cb5
+145	mimic_mrx.v:78:48 6'd6 -> 6'd7	open	no difference	958a93d548992d7e5acc0c105f936aad950f850e5f5a9790c9db4d0ab83c8f28
+146	mimic_mrx.v:78:62 6'd4 -> 6'd5	open	no difference	27ca7d57d06e31c81a3ef039fe248c874463b18ed4adb80f53c4750a2b3ed074
+147	mimic_mrx.v:78:69 6'd5 -> 6'd4	caught	line-2 clock 2607 read expected 08000040 got 00000040	72a8b7564db98323ce3a5df080a708b232758aa4fd5df8d795f4a8ab65f393b4
+148	mimic_mrx.v:81:54 == -> !=	caught	line-2 clock 2607 read expected 08000040 got 00000040	0307e06a06a4af7f9cf3b34d4f20c5d1ac643aefca034ce0d1be080a6095a656
+149	mimic_mrx.v:81:57 2'b11 -> 2'b10	caught	line-2 clock 2607 read expected 08000040 got 00000040	ba83f0d81789a54630ef23e357a162ec26ffd68e597627c47f8e6df40663bea4
+150	mimic_mrx.v:81:65 2'b00 -> 2'b1	caught	line-2 clock 2607 read expected 08000040 got 00000040	724a172feed1f8ac3c8584923c7af390d510cf44b20713f7424e3f5c8579bfe2
+151	mimic_mrx.v:83:26 if (fast) -> if (1'b0)	caught	line-1 clock 1498 read expected 08000040 got 00000040	b94612211fb901c26a91a8311acd87cc64df68b00c217d402fe6ccad0d762faf
+152	mimic_mrx.v:83:26 if (fast) -> if (1'b1)	caught	line-0 clock 334 read expected 08000040 got 00000040	20ad87bc25c66705964517976843cb34bbb4409b477e10d9a109b2ced6eda0e1
+153	mimic_mrx.v:84:31 && -> ||	caught	line-1 clock 1498 read expected 08000040 got 00000040	6ee2936f4fcb12843cd21513d805565dc65addf2404cdb24a23032264ed73848
+154	mimic_mrx.v:84:38 >= -> <	caught	line-1 clock 1498 read expected 08000040 got 00000040	09f332438a64cbc165175a760690e4f76514001a4505efee4737bf635ad5e55a
+155	mimic_mrx.v:84:41 4'd7 -> 4'd6	caught	line-1 clock 1584 read expected 08000040 got 00000040	b7763fd710bbf08c271311f0d8b8a20a3ac835c6f9dea2ff859edc87d1acfd30
+156	mimic_mrx.v:84:46 && -> ||	caught	line-1 clock 1498 read expected 08000040 got 00000040	a51f52691009cc3f63d3ece229b3c33c54dfba3b1c9ea92994fe1d03e47e43c5
+157	mimic_mrx.v:84:56 4'd12 -> 4'd13	open	no difference	0eac2e0fe0893ace81b53175116bcb68672cc888fccc43ca7c31d65508fa35a6
+158	mimic_mrx.v:85:21 if (!mid && age >= 4'd12) -> if (1'b0)	caught	line-1 clock 2119 read expected 00000040 got 08000040	8228bdba18655df2b20eb3909ff7955c451a2ecc5fe4dd09cff760d8daa5576a
+159	mimic_mrx.v:85:21 if (!mid && age >= 4'd12) -> if (1'b1)	caught	line-1 clock 1498 read expected 08000040 got 00000040	99a4c0fc2db17e0ccdfa7d6fff647fc45ec44bcb97849f606beb73804ebdc5ee
+160	mimic_mrx.v:85:25 ! removed	caught	line-1 clock 2119 read expected 00000040 got 08000040	cf754d8cef1c3144da45e70e39c26c5f9560808149afa1b7a04052769b0afd2c
+161	mimic_mrx.v:85:30 && -> ||	caught	line-1 clock 1498 read expected 08000040 got 00000040	dfe77c07fce75058781d100d53dc134e4eaa215fe686a171f4b87111a98984ff
+162	mimic_mrx.v:85:37 >= -> <	caught	line-1 clock 1498 read expected 08000040 got 00000040	4d7e0f92dbec67c5b79956a8a937da75299e9a9fdf36657c06e6f2e1ac470444
+163	mimic_mrx.v:85:40 4'd12 -> 4'd13	open	no difference	5b82fb9bb2f78aa34ff8f581cc698fae203d4b3664d6290de64778e17213ffd5
+164	mimic_mrx.v:87:43 4'd1 -> 4'd0	open	no difference	34db2b66c337a1dd37ca8f42861ed5612db6184e9f788fb838df7151faabe3b0
+165	mimic_mrx.v:87:54 + -> -	caught	line-1 clock 1498 read expected 08000040 got 00000040	d1d1f8a4724c2b8188964e46c59c55af3933f3664878d6ff64f65f7a3caa5796
+166	mimic_mrx.v:87:56 4'd1 -> 4'd0	caught	line-1 clock 1498 read expected 08000040 got 00000040	cef3937f024c47395183fe8c747d5c1090d09783e64c90ba72777045aed57971
+167	mimic_mrx.v:89:21 if (s_q == 3'd3) -> if (1'b0)	caught	line-0 clock 334 read expected 08000040 got 00000040	3fce230d2fb043bc8401df53fee8f681d0948ba0f992f328fea7e558eb367729
+168	mimic_mrx.v:89:21 if (s_q == 3'd3) -> if (1'b1)	caught	line-0 clock 334 read expected 08000040 got 00000040	537e4e99d57c8e86a85399ee71c40bd6db46165905819975f70e58590d581280
+169	mimic_mrx.v:89:29 == -> !=	caught	line-0 clock 334 read expected 08000040 got 00000040	286e5060399b54632d4ef05ea31c12caf2af2475e038cc7b20af97dcbbd9cf54
+170	mimic_mrx.v:89:32 3'd3 -> 3'd2	open	no difference	a912172e91acc3f79bde784bfbfd8b3fa175a03b89b08db7d0eb6a228b638847
+171	mimic_mrx.v:90:25 if (!s_seen) -> if (1'b0)	caught	line-0 clock 851 read expected 00000040 got 08000040	e7ae8491b8546608f5cdc31bc6c4b0f32c0a103eb34c62683a05ee5e27175f09
+172	mimic_mrx.v:90:25 if (!s_seen) -> if (1'b1)	caught	line-0 clock 334 read expected 08000040 got 00000040	71bfcae257024132819cd1c0efad5d084d529e0bd98951c0c38403072f278c51
+173	mimic_mrx.v:90:29 ! removed	caught	line-0 clock 334 read expected 08000040 got 00000040	834b6a0ea040c0a60fa489597660db244f40694e9e0583092b422bd54f1c855e
+174	mimic_mrx.v:92:34 1'b0 -> 1'b1	caught	line-0 clock 334 read expected 08000040 got 00000040	a6fb435d04faacaaee92aefba8a76e04a424e6d8225a4e8f9be627756bd7ed8f
+175	mimic_mrx.v:94:21 if (mid) -> if (1'b0)	caught	line-0 clock 334 read expected 08000040 got 00000040	939b2b338bd7abcd6fa17e29c0606a4ba5e6a3e300bb12beafb2ff6946b122ca
+176	mimic_mrx.v:94:21 if (mid) -> if (1'b1)	caught	line-0 clock 334 read expected 08000040 got 00000040	9306f08e5d17ce7a50fce5f084a1b96fdebf29129ab5907b624dac48d8f2293c
+177	mimic_mrx.v:95:34 1'b1 -> 1'b0	caught	line-0 clock 334 read expected 08000040 got 00000040	cae0453904d9b40a766e49249136b4f1aab32c5dad22e635b27fc4f45467d86f
+178	mimic_mrx.v:96:31 + -> -	caught	line-0 clock 334 read expected 08000040 got 00000040	75e8e0f2ae6fd46a88289b437c2fa2e23834bf8774dd3eb1b080246f71016ec4
+179	mimic_mrx.v:96:39 && -> ||	caught	line-0 clock 334 read expected 08000040 got 00000040	cda9266317fcf17f448fd9c3374edca24ea3f76d2708dfd01938409585ef065d
+180	mimic_mrx.v:96:46 == -> !=	caught	line-0 clock 334 read expected 08000040 got 00000040	a600a6d9fd02030ee477eccaad0a2851f25990721e4c6ca9e68768e19752103c
+181	mimic_mrx.v:96:49 3'd2 -> 3'd3	open	no difference	3791d9f07c4b3f09e33ee3828512e0af217c7e36b6bd7442d7aa17b1877ae03b
+182	mimic_mrx.v:96:57 3'd0 -> 3'd1	open	no difference	6d52a9e77d21d0e20f6e9d4e5ba9987181df123ad22d76d1908b6f5966bd7704
+183	mimic_mrx.v:96:69 && -> ||	caught	line-0 clock 334 read expected 08000040 got 00000040	07bd78a575aad98fbc7a16ea618addeb6b380db1c0e8b6506dec868df2397c6d
+184	mimic_mrx.v:96:76 == -> !=	open	no difference	770759f8346e3e5a247ebd92539dd34667723fda0d11203239936e6be2d80c15
+185	mimic_mrx.v:96:79 3'd7 -> 3'd6	open	no difference	790be5bc6980d63c50aaa7caeaceb1f8f6e57a6bbb96707fa230e40965c34202
+186	mimic_mrx.v:96:87 3'd2 -> 3'd3	open	no difference	1b059c0d1a28e81d0a05180382cb29e46cc61fc2eb4db1ab1915ce3c167c6eac
+187	mimic_mrx.v:96:94 3'd1 -> 3'd0	caught	line-0 clock 334 read expected 08000040 got 00000040	10f204f46f6842fc94a0e190fb558a4a83b3c42d9d2a6d4150dc2a504d7901b3
+188	mimic_mrx.v:141:43 != -> ==	caught	line-1 clock 1498 read expected 08000040 got 00000040	f1cd364e713022971c2fbaa517e0cb643807760e47ae7c94a5c51629ca92360c
+189	mimic_mrx.v:141:49 && -> ||	caught	line-0 clock 851 read expected 00000040 got 08000040	1420b4ee13b661e935b5077c66d73d63526589e1bedba21702fb175c16d5d7a8
+190	mimic_mrx.v:142:40 != -> ==	caught	line-2 clock 2607 read expected 08000040 got 00000040	d3f782e8f513a2f046efb7c76c35d5b111bb7d21abd2033a37892778caa2aa06
+191	mimic_mrx.v:142:46 && -> ||	caught	line-0 clock 334 read expected 08000040 got 00000040	02dce5838347aa50440a375171a75c2e5f2ede311a8ae55882f0c5b97625557e
+192	mimic_mrx.v:145:5 assign { = ~(...)	caught	line-0 clock 57 read expected 00000000 got 08000000	347b54163313e20c060fa6f75528a34535008fda71132aadc2da270356dff287
+193	mimic_mrx.v:147:5 assign { = ~(...)	caught	line-0 clock 57 read expected 00000000 got 08000000	6b01439e9831a92f338a979c567944ba3baba9eb0b9deeab99463b0e32e75852
+194	mimic_mrx.v:161:25 3'd0 -> 3'd1	open	no difference	3d6937d0270793f2ba9da22a1a4d10a9406fb622ac3598f6fe0fd2f15a5b7ca4
+195	mimic_regs.vh:45:35 7'h67 -> 7'h66	caught	two-addresses clock 11 read expected 00030002 got 00000000	9d710f2457f200dcf49afeb1d465576fe8409dd2040ffc13245818f8cfc052b3
+196	mimic_regs.vh:46:34 7'h6B -> 7'h6a	caught	repeat-round clock 4302 read expected 0000000b got 0000000e	42e0a3399d5dbdd42300db727ee795ae0ba64e90a6c43441bac55b81d2ab6826
+197	mimic_regs.vh:47:33 7'h69 -> 7'h68	caught	line-1 clock 1165 read expected 00000001 got 00000000	455597f50feeba38669b67138858f26cea78e1afe732e0400c98ef990aad8cce
+198	mimic_regs.vh:160:34 7'h6A -> 7'h6b	caught	two-addresses clock 22 read expected 00000007 got 40000007	7da094f9c0a786725422a913bac11c1c78cb8845f7cd6d3e7efe9544a7f001eb
+199	mimic_regs.vh:168:38 32'h000000DF -> 32'hde	caught	sticky clock 4911 levels expected 00000005 got 0000000e	6f95dedcac8d4aacf3cb8aecbefe245ad2bdb24d9cf141c1f76d9ace01f6e1ee
+200	mimic_regs.vh:169:40 32'h00FE0000 -> 32'hfe0001	open	no difference	b7c55e20e69eaf36ee97c26a0a15ea90d84a4dc7dbe18be7b9b67e4f6680d756
+201	mimic_sm.v:222:37 != -> ==	caught	irq-paused-a042 clock 5008 read expected 00000001 got 00000000	5880679f2cf80b7761c0795a7797e75ced9cd8dd3fcd5a7876c22f54f9ed5465
+202	mimic_sm.v:222:43 && -> ||	caught	irq-legacy-held clock 5152 read expected 00000000 got 00000001	9d1ab670581546b1f0270cd80b606edf04a7e1e9ff28867377d4478dd706f0bc
+203	mimic_sm.v:223:37 != -> ==	caught	mov-pins-and-dirs-81 clock 5360 directions expected 00000000 got 00000002	2266ea0950a7b6492feeb61bee5b63f41cc9bf557de41e93a597c67a8214be6c
+204	mimic_sm.v:223:43 && -> ||	caught	mov-pins-and-dirs-01 clock 5292 directions expected 00000002 got 00000000	6d95f4db5ceec6ef75e3763c3858bfa06ccd7110e10e6b04a74be85e78a321db
+205	mimic_sm.v:224:28 & -> |	caught	repeat-fixed clock 3442 read expected 0000000f got 00000000	6fb4ad16073398188f77b2723374dd200409264e6917b94e9b13105397f2f9b2
+206	mimic_sm.v:224:30 ~ removed	caught	irq-paused-a042 clock 5009 read expected 04022000 got 04012000	4eaa7d3382203c7daa1f7c80fb8cdce29e117db51141d0a774a06fdc509f9e2c
+207	mimic_sm.v:224:38 & -> |	caught	repeat-fixed clock 3442 read expected 0000000f got 00000000	10577ea06fb7fb8c5ad25875dd535253ad42067273979bf62540f7852b3cc167
+208	mimic_sm.v:224:49 & -> |	caught	irq-paused-a042 clock 5008 read expected 00000001 got 00000000	ea5dba1121a6d943beef3a3fe4430301510aada0300341b2f69c2e18f402853a
+209	mimic_sm.v:225:28 & -> |	caught	repeat-fixed clock 3442 read expected 0000000f got 00000000	6aaf13bb0f99bff387912ee96c2065a8194f27d7f50edcff0906d6106e3eefef
+210	mimic_sm.v:225:30 ~ removed	caught	irq-paused-a042 clock 5013 read expected 04022000 got 0e012000	37d3d0fc76f96525eca22d8c5cc95000b1742291dc984f2a0345fb6bd200056a
+211	mimic_sm.v:225:38 & -> |	caught	repeat-fixed clock 3442 read expected 0000000f got 00000000	dbfc0bd5c2ecea247a08d47e16303e532e959e3349dcdce4ad97a84909485a73
+212	mimic_sm.v:225:40 ~ removed	caught	irq-paused-a042 clock 5009 read expected 04022000 got 04012000	db6fe8ca516057e52c59a98893e5bf29b4bf6fb7961a05e37367cbca42ebb48b
+213	mimic_sm.v:225:50 & -> |	caught	repeat-fixed clock 3442 read expected 0000000f got 00000000	c5719346a5dcdf58b33f7f54ce429d2a157f24539ce358de94423bb71c9d528c
+214	mimic_sm.v:225:59 != -> ==	caught	repeat-fixed clock 3442 read expected 0000000f got 00000000	a33b7c126e1dfd5a78b5d67375c3cdcd4daa8713abce34e9d04496d5f235e38a
+215	mimic_sm.v:225:62 5'd0 -> 5'd1	caught	repeat-fixed clock 3442 read expected 0000000f got 00000000	2cc66dd259b8e7c6e39badcfd371582e1af6143212fcb8220982138530140d07
+216	mimic_sm.v:226:28 & -> |	caught	repeat-fixed clock 3539 read expected 0000000f got 0000000e	52a6f0bfa0e981374b242364a58e789823c5aeb209db34be58511faaa75b2a66
+217	mimic_sm.v:226:30 ~ removed	caught	repeat-fixed clock 3442 read expected 0000000f got 00000000	944b21324b76a88634af3ebcdce8d7fa2778ed7d8aa462e15ee3d5a93205e3eb
+218	mimic_sm.v:226:40 & -> |	caught	repeat-fixed clock 3539 read expected 0000000f got 0000000e	b05d416a40893b37d6c48b40a896609ff80b520de20bb847e5ae69646cf00c14
+219	mimic_sm.v:226:42 ~ removed	caught	repeat-fixed clock 3442 read expected 0000000f got 00000000	d9b17aba09a7f82830702e81db7e30896933e15b77b25ddd76e80b95497650b0
+220	mimic_sm.v:234:40 && -> ||	caught	fifo-00-peek0-1 clock 5435 read expected 00000000 got fe102345	894029556dd3582de206a6ca5b805a24140ca4fae5ffb4f0ae3df857218a7c20
+221	mimic_sm.v:234:47 == -> !=	caught	fifo-00-peek1-0 clock 5470 read expected 00000000 got 00000001	fd472bf1ebb9df69df2a84c98c596357fba3d868c47fb64eaf03b76c451f4e28
+222	mimic_sm.v:234:50 8'hA1 -> 8'ha0	caught	fifo-00-peek1-0 clock 5470 read expected 00000000 got 00000001	b5ea23aaf13575ded4c86015a684b4d988aadee696906594dbede95460c99276
+223	mimic_sm.v:264:40 != -> ==	open	no difference	7f906f0dbb314ac1e9044a8f9d42e8d78645e5ba9db43af1330c96328acc7ccc
+224	mimic_sm.v:264:46 & -> |	open	no difference	aa9fb29a4ca16926ee5d9c6e8f69483fa04a91e56cc0f4d6ff962d9f8f0d428a
+225	mimic_sm.v:265:35 && -> ||	caught	mov-pins-and-dirs-01 clock 5289 levels expected 00000002 got 00000000	599f606369dedd1d74280c55c0c58f526d57cce6d53599dc10c7582654b78ea9
+226	mimic_sm.v:265:39 ! removed	open	no difference	afa7d7e8a3eda258f59c037ff12678747f47eee9cfd215c2c7ac559bc92e51d8
+227	mimic_sm.v:265:47 || -> &&	open	no difference	b24dd289430ab98f3e3d2f612c9b665f6468e168c2ddb3ad66e1e4d396df5ede
+228	mimic_sm.v:266:27 ^ -> &	caught	mov-pins-and-dirs-01 clock 5289 levels expected 00000002 got 00000000	96f535b69754d4c3625e3471f6bfe1290e03b78d6ac4a16dfda770218d5f8908
+229	mimic_sm.v:266:40 && -> ||	caught	mov-pins-and-dirs-01 clock 5289 levels expected 00000002 got 00000001	655b399173470ee2eb50433bc7e7dc2ce094f4ba5802dbd3bd0b7bb8d1c113c4
+230	mimic_sm.v:266:44 ! removed	caught	fifo-00-peek0-0 clock 5425 read expected ffffffff got 00000000	52ca4b6f5a832e35cb1524af59471cfc82813ecdc6751658d4e1cc9c1eea2b38
+231	mimic_sm.v:266:52 || -> &&	caught	fifo-00-peek0-0 clock 5425 read expected ffffffff got 00000000	6d6a6048075f7cd4cdcc22d9036181e99c0e1c5943eb9737482f0d707d54c7ad
+232	mimic_sm.v:267:48 != -> ==	caught	delay-04 clock 5955 read expected 00002000 got 00072000	1aab7ea6f823cdae666fa548471cfba003f4e9e71b752d6f033e9d2112dfd9bd
+233	mimic_sm.v:267:54 & -> |	caught	delay-00 clock 5926 read expected 00072000 got 00002000	bc2871923a5fb5f6951877e79b6292aa55f01a85102f9179c3ec6f0e9f032415
+234	mimic_sm.v:407:17 1'b0 -> 1'b1	caught	repeat-fixed clock 3442 read expected 0000000f got 00000000	fd0460650c74530045b59cf39d59bbc70d454803cf10361ea85cf8f31d261b35
+235	mimic_sm.v:407:43 & -> |	caught	exec-a087-40 clock 5681 read expected 8001f000 got 0001f000	6549ae48b49a1a61cc44d1f71aa8ac0828d80e13c7be74cd2c505f8c04a88135
+236	mimic_sm.v:407:52 & -> |	caught	exec-a087-40 clock 5681 read expected 8001f000 got 0001f000	f674cf10817ffc46e656a6ceefac023f6e8959f39aa6c790eb56cb1f9a4bb846
+237	mimic_sm.v:407:75 1'b0 -> 1'b1	caught	pull-with-watchdog-0 clock 6061 read expected 8001f000 got 0001f000	3fc3de9c9eaf5901b01f3b73cf1a2063e37acd34bdd8bb8e08f66f00f3f63afb
+238	mimic_sm.v:418:9 if (poll_irq) -> if (1'b0)	caught	irq-paused-a042 clock 5009 read expected 04022000 got 00002000	11ac3a5dc543ee9f381f0799eb6d1341be861b875a82e526ce0806ef1aa4abc0
+239	mimic_sm.v:418:9 if (poll_irq) -> if (1'b1)	caught	repeat-fixed clock 3442 read expected 0000000f got 00000000	9cca79ee3f710c608220108f9ecc2c1030dd9c8c25fb33c683b83b24e2af061a
+240	mimic_sm.v:419:21 1'b1 -> 1'b0	caught	irq-paused-a042 clock 5009 read expected 04022000 got 04002000	d1dc8ee159ca4654f1c680ecb9be024508515f6ea6bd9055bacfdf4e200c5714
+241	mimic_sm.v:420:18 if (evaluate) -> if (1'b0)	caught	repeat-fixed clock 3442 read expected 0000000f got 00000000	d5259ee040567fcf59a12084e84518c1fd3eb779a82a6355123f4771beda109b
+242	mimic_sm.v:420:18 if (evaluate) -> if (1'b1)	caught	repeat-fixed clock 3539 read expected 0000000f got 0000000e	200ba69514846ce24cf4d080cd43fad5e73cab024af22e166d9778879755edcc
+243	mimic_sm.v:442:30 != -> ==	caught	wait-jmppin-01 clock 5302 read expected 8001f000 got 0001f000	c8f62d9ee2401f74488a73227ae15676b9f2b3e2a59c19c02243c183533ae70a
+244	mimic_sm.v:442:41 && -> ||	caught	wait-jmppin-81 clock 5370 read expected 0001f000 got 8001f000	9d973b9e54f966ab571f5b5be8135f77331e771e9d2fa3551155fffc8fa7a749
+245	mimic_sm.v:442:44 ! removed	caught	wait-jmppin-01 clock 5302 read expected 8001f000 got 0001f000	249becd9a4b1bedda005f37b06b8098d6f8d756c038044a7a8343ffa5b033591
+246	mimic_sm.v:442:49 && -> ||	caught	wait-jmppin-01 clock 5302 read expected 8001f000 got 0001f000	e47dbe8ab4169e8b861db63a1c8c4555eef1281aeaeeda8c0ae82ba5f6bd635b
+247	mimic_sm.v:442:61 == -> !=	caught	wait-jmppin-81 clock 5370 read expected 0001f000 got 8001f000	b1fcfa7ab033722213105b921f6514255191fddd235c05da4dde4d85405f7ed1
+248	mimic_sm.v:442:64 2'd3 -> 2'd2	caught	wait-jmppin-81 clock 5370 read expected 0001f000 got 8001f000	3d580f13e2820204ab4d1aa835c4e4a6cc8bb6eaef1c2444032b285974c9a873
+249	mimic_sm.v:482:51 & -> |	open	no difference	1ceaa42026f0ac8de089f833ca00e4a76426671543db5803257b891d98b0cb5c
+250	mimic_sm.v:509:17 if (idx != 5'd0 && !peek && (!measured || cf) -> if (1'b0)	caught	fifo-00-peek0-1 clock 5435 read expected 00000000 got fe102345	0670cbce0054524e0eb11f40fa9c03a746852837f852ac8ae5fb79a4384a2798
+251	mimic_sm.v:509:17 if (idx != 5'd0 && !peek && (!measured || cf) -> if (1'b1)	caught	sticky clock 4926 levels expected 0000008c got 00000000	98d6ee329d3c9570a699557de1b016fa800726e338d16c3bd532fa06543981ee
+252	mimic_sm.v:509:25 != -> ==	caught	sticky clock 4926 levels expected 0000008c got 00000000	53858f02deb7379487beb15c3624787162b5923e1278f7d4da9d7a187fa3d9e9
+253	mimic_sm.v:509:28 5'd0 -> 5'd1	caught	sticky clock 4926 levels expected 0000008c got 00000000	12e111e210259b2e3e8b3ee9ece8a2a8364b88d09974228108725fd61ba2da6f
+254	mimic_sm.v:509:33 && -> ||	caught	sticky clock 4926 levels expected 0000008c got 00000000	65b5b497143d1a0157819cbe528a3f35ebeae527cbd3a6367d4e029e6e0c6b54
+255	mimic_sm.v:509:36 ! removed	caught	fifo-00-peek0-1 clock 5435 read expected 00000000 got fe102345	811e9c1453097f05bd928f1ba9991f068bb5d5f8dd8b2b879d5b483c53694a69
+256	mimic_sm.v:509:42 && -> ||	caught	sticky clock 4926 levels expected 0000008c got 00000000	2bcdac463cb140e4dd9e276fd68355b7f4b0b0402dd71dcf9cbcf9db59c301cd
+257	mimic_sm.v:509:46 ! removed	caught	fifo-00-peek0-1 clock 5435 read expected 00000000 got fe102345	41811ab282508f295bb28a263c8ab284ca7ce1aeaf9bac06654b1c27662c1283
+258	mimic_sm.v:509:56 || -> &&	caught	fifo-00-peek0-1 clock 5435 read expected 00000000 got fe102345	7e35a5f4008a8863b3aa97e5ac646135b15620b6640776d96404f14b161c5838
+259	mimic_sm.v:548:21 3'd3 -> 3'd2	caught	mov-pins-and-dirs-01 clock 5292 directions expected 00000002 got 00000000	6de9b4da61c4cecc10feaf283ab7b59d1184aa0c4d781f55249c759118588c66
+260	mimic_sm.v:548:32 ! removed	caught	mov-pins-and-dirs-01 clock 5292 directions expected 00000002 got 00000000	8870f85439ee6be75dd7772aa8f25e29e5d25ff803ccdf71073cbfcdee1fe52c
+261	mimic_sm.v:561:26 if (phase && !measured) -> if (1'b0)	caught	irq-legacy-held clock 5155 read expected 00000001 got 00000000	ee7a72d778b8758299d90b5a3a686f3190a96c44ff233bfe7cd6826808cb27e4
+262	mimic_sm.v:561:26 if (phase && !measured) -> if (1'b1)	caught	irq-paused-a042 clock 5009 read expected 04022000 got 00012000	ad8454a9e761740b855480154b508def76ba88a6cbc2140b113c8e3c47ea04aa
+263	mimic_sm.v:561:36 && -> ||	caught	irq-paused-c005 clock 5046 read expected 00000030 got 00000010	af1b524617dac51d2d1d8a2c6d533c37d14bb6943a7705182856963037538c5e
+264	mimic_sm.v:561:39 ! removed	caught	irq-paused-c005 clock 5046 read expected 00000030 got 00000010	95d3c1dca4d22bff0d54e39be8ce90d7ba6499eacfa9a95710681feaf90521de
+265	mimic_sm.v:569:33 ! removed	caught	irq-paused-a042 clock 5008 read expected 00000001 got 00000000	3a4a934e043335be8fc40bfb897a8efdeb741e57baad9137ae11b42bec0dea43
+266	mimic_sm.v:569:55 1'b1 -> 1'b0	caught	irq-paused-a042 clock 5009 read expected 04022000 got 00012000	5ddffefae037df1e62f02c96414f980f49ebc18a1fce84d73aa2248970a699f4
+267	mimic_sm.v:569:75 ! removed	caught	legacy-first-stall clock 6144 read expected 00000006 got 00000000	635567332d377e23f5b26f9459d0fc689d0e8cf163d6e91759cced2f8ff6791f
+268	mimic_sm.v:592:36 & -> |	caught	sticky clock 4908 levels expected 00000005 got 00000000	d9a547b553d33a543f5da3168e8d225d920c1cdb99dc2ee10eeab08cdaecf2a3
+269	mimic_sm.v:592:49 & -> |	caught	sticky clock 4914 directions expected 0000000b got 00000005	d811b59162f57f8c911cad6c9d3639d90d8c015d7d4a1f207c2dae81340b6f6f
+270	mimic_sm.v:592:51 ~ removed	caught	sticky clock 4911 levels expected 00000005 got 0000000e	5b89cae867addcbe8fc166b7b31b5d141985d7d032e4b581756a19be24e14044
+271	mimic_sm.v:592:57 | -> &	caught	sticky clock 4914 directions expected 0000000b got 00000005	f5b3f50b83afe887b2eebe3f30c8fd1cd1ec042a228ae114ce7740d01f67f4e3
+272	mimic_sm.v:592:63 & -> |	caught	sticky clock 4911 levels expected 00000005 got 0000000e	0b44e8b83bbc0cca83cb2054e82c2d6a016dcc294538be3d3e19590d1919b2dc
+273	mimic_sm.v:592:65 ~ removed	caught	sticky clock 4914 directions expected 0000000b got 00000005	34fb6241257d9acea336f10da191c54ed4e152d0c1440ee28333361e49ccbc7c
+274	mimic_sm.v:592:73 & -> |	caught	sticky clock 4908 levels expected 00000005 got 00000000	cb26c095525731635140d5fa7768d8161fef4e2b55ef60e49bad7deefe2367ba
+275	mimic_sm.v:592:75 ~ removed	caught	sticky clock 4911 levels expected 00000005 got 0000000e	c243f2b192c09d2ca40adce63a74e9a9ae76f6bfad41970442e3628e35f0adb5
+276	mimic_sm.v:594:36 & -> |	open	no difference	53b1deebda301e37efc88a826b0cb832fc4c7e3ec6a498c941fa6e43320f800f
+277	mimic_sm.v:594:38 ~ removed	open	no difference	abae36b7d36e8377f97627ba6bd7a0a24ca7b0c51b49ae5f1f89c116e5c85afa
+278	mimic_sm.v:595:35 6'd2 -> 6'd3	open	no difference	6bf405946ea3c43ea3647de62ecdedeb0d6fe488c7b0e5ddcc86d504688ef8d0
+279	mimic_sm.v:595:53 3'd0 -> 3'd1	caught	sticky clock 4936 levels expected 0000008f got 0000000f	d58ceb191a37fdf4180207ff0f53f28c58e46a9f85dd8ac13cb7645d5a1b3b6a
+280	mimic_sm.v:604:34 & -> |	caught	sticky clock 4926 levels expected 0000008c got 00000000	1e95b25a5b10f74096c2de0be4f020ed0ea6b49ce5866abc271270107546ddbc
+281	mimic_sm.v:604:36 ~ removed	caught	sticky clock 4926 levels expected 0000008c got 00000000	62cac8769fe15366f7a801c2bc2e34dea1660374755e2547219b78f64a2c3326
+282	mimic_sm.v:604:50 & -> |	caught	sticky clock 4908 levels expected 00000005 got 00000000	9ae68f285b8e9b9f202a376ba1e6142b50413b5026c90c53e618249b5dbe6d55
+283	mimic_sm.v:604:52 ~ removed	open	no difference	cb29a272d0aa2fe0f87825a74db67be62e9dcacfb1253708294e2f481d77002e
+284	mimic_sm.v:604:59 & -> |	caught	sticky clock 4908 levels expected 00000005 got 00000000	0cf609752caeb87c994ccc8d322af78a574b228e7ed1c875ec40109cb33d3aeb
+285	mimic_sm.v:604:61 ~ removed	open	no difference	3888df2c9361aaec4598b180b2632ed4204b3bcd1be11ebf26ed66698df38c3d
+286	mimic_sm.v:604:81 + -> -	open	no difference	32ff571467361fb5657b0df891028df0d590f6679b8cfaba2d7f74eff86225f0
+287	mimic_sm.v:617:32 & -> |	caught	held-injection clock 4539 levels expected 00000000 got 0000000f	4ac012bfc0a98243b153ce6e85aa6ef192faba82a8392fbad47cbafa952accdf
+288	mimic_sm.v:617:39 & -> |	caught	held-injection clock 4539 levels expected 00000000 got 0000000f	f966a0b0d55df2563ca4ea87f3217f727830e0e55510c1e42d768692ca111689
+289	mimic_sm.v:617:54 | -> &	caught	sticky clock 4908 levels expected 00000005 got 00000000	2653d17f3f4d2d6147fc67a85b3da5998774a8506896290500b8451762652103
+290	mimic_sm.v:617:62 | -> &	caught	sticky clock 4911 levels expected 00000005 got 0000000e	841e3593f008c80dd8b823c5f12d8bfab68c0aacd3b964c0265471f6a394b053
+291	mimic_sm.v:617:72 & -> |	caught	held-injection clock 4539 levels expected 00000000 got 0000000f	7cb67be3631fb1a112940923e5e02fcf3f256c82cfad3820de2384457d4fba98
+292	mimic_sm.v:617:74 ~ removed	caught	sticky clock 4911 levels expected 00000005 got 0000000e	031071b514bdd9e8a4b4e693f27c1204aff11338017e5058971af54200919c53
+293	mimic_sm.v:617:99 32'd0 -> 32'd1	caught	sticky clock 4908 levels expected 00000005 got 00000004	893813b74a52d35a7d229899225b4031fbf83d25f285ea13b03b267eecdf255c
+294	mimic_sm.v:618:32 & -> |	caught	held-injection clock 4539 directions expected 00000000 got 0000000f	aeda7b91df7d9e187f682e80be139bb2faecd1010f29935bdd461004bcc02b02
+295	mimic_sm.v:618:39 & -> |	caught	held-injection clock 4539 directions expected 00000000 got 0000000f	bf5050a83f20aa25588f6f6158113088d8736be3dbe8b737694ea84d797f95f6
+296	mimic_sm.v:618:54 | -> &	caught	sticky clock 4914 directions expected 0000000b got 00000000	9aa0f66f8a84ba60764c8ecc87b89ee1b5b42a39ba24ccf79bd3472fdb10e298
+297	mimic_sm.v:618:64 & -> |	caught	sticky clock 4909 directions expected 00000000 got 00000005	a8fc9b129012ab675635350c1ebd1abc3706f5a8506e95bc48a7cf8e72556b18
+298	mimic_sm.v:618:90 32'd0 -> 32'd1	caught	sticky clock 4914 directions expected 0000000b got 0000000a	1ae5cd75bf4304a7d2406e9abb8e8dd5e707084d682a655b871ce295ee2a77ce
+299	mimic_sm.v:662:51 - -> +	open	no difference	5ca7ca2b70cc487dbfdd20371ded206a1ba62957583fe95d12644139ab7c892a
+300	mimic_sm.v:663:36 & -> |	caught	sticky clock 4934 levels expected 0000008c got 00000004	2f309e5283ae3d2dee1f4b1bccc52e490d02f3abde588f9eeec20d81ca07f7f2
+301	mimic_sm.v:663:44 == -> !=	open	no difference	80c40a2d30db8bfd885745e9b58784d7ee0574f4974b27c8346adb5d33244d98
+302	mimic_sm.v:663:50 || -> &&	caught	sticky clock 4926 levels expected 0000008c got 00000000	059cf2dbe15670b320cb9fb9cb4000e1def9ef3536d518757b2433b0c2851d41
+303	mimic_sm.v:663:58 < -> >=	caught	sticky clock 4926 levels expected 0000008c got 00000000	b538721df37f296d2c3f0ed1b9f1f2c8582604168791a25b86d3dd68bf20fa34
+304	mimic_sm.v:664:32 == -> !=	open	no difference	89efe31fb03687fffd7c9bfac4a807399d33458d4a475d051be795b489fb22d0
+305	mimic_sm.v:665:46 == -> !=	open	no difference	33aad4bd9736493bc5c9be51bbc23d0e74b8194a9b04ad6269af1b6630d65678
+306	mimic_sm.v:665:52 & -> |	open	no difference	45deb183174de1a18b1952b3da0312fbf9f6af2ce53d3b5862fcd9790c52e2b3
+307	mimic_sm.v:665:62 & -> |	open	no difference	9ca3e57286fa4b56bfe5d8c45d9482801ef5c592c060c7c2347fcac0a8a4742e
+308	mimic_sm.v:665:64 ~ removed	open	no difference	fb913dafc8ed2cde45a1c2bc3aee1e6d1de1a7673270e7a7f71ece5837890984
+309	mimic_sm.v:668:30 && -> ||	caught	mov-pins-and-dirs-01 clock 5289 levels expected 00000002 got 00000003	2f75a4e34978cbc4e939a78e41682779f3191ee69c3957c8c03e5e30e5f1b3b2
+310	mimic_sm.v:668:36 == -> !=	caught	mov-pins-and-dirs-41 clock 5318 levels expected 00000003 got 00000000	790cc2a3edc7356a503712eff66182b78274b6bf336c8e89b8bd927dcbe4ec0b
+311	mimic_sm.v:668:46 && -> ||	caught	sticky clock 4908 levels expected 00000005 got 00000000	a8acc85bab576e3e81513158adcf74c4471b57b91059539ff20272a34cb451dd
+312	mimic_sm.v:668:52 == -> !=	caught	mov-pins-and-dirs-41 clock 5323 levels expected 00000003 got 00000002	05e8c8ade1aa8a49a678372b9b5c04390af3eeae34c45d6a312190655559c221
+313	mimic_sm.v:668:55 3'd0 -> 3'd1	caught	mov-pins-and-dirs-41 clock 5323 levels expected 00000003 got 00000002	4b7d4c890d745a679a30311daf1b15515b15ca4aa2aea0b6a9bf296942e6a311
+314	mimic_sm.v:669:5 assign allow_write = ~(...)	caught	sticky clock 4908 levels expected 00000005 got 00000000	aadbbd634df58fd07c5d9705c87d77e0c0008f4adbc9ffc686bb331b512a3ee0
+315	mimic_sm.v:669:26 ! removed	caught	sticky clock 4934 levels expected 0000008c got 00000004	c0212740a67c9342d0b71412b42053f4c38a480d8db279f0e9d2b5b256172758
+316	mimic_sm.v:669:44 || -> &&	caught	sticky clock 4908 levels expected 00000005 got 00000000	8f5e71b2df1297e3ad338146644013947a48f422a118822e4c74de1c5d40253b
+317	mimic_sm.v:670:56 != -> ==	caught	sticky clock 4908 levels expected 00000005 got 00000000	95a7ea3d1f992d753f87f77a2bc1a3d6b10704c3832484434a76dd87825cc7e2
+318	mimic_sm.v:670:66 || -> &&	caught	sticky clock 4908 levels expected 00000005 got 00000000	17b282559f22963b8f810c76f7845fedd0a8a9fc82dea8bceaf8fdcf7ae94036
+319	mimic_sm.v:678:13 ! removed	build	ERROR: Async reset \rst_n yields non-constant value 32'mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm for signal \held_data.	3e82ba9d7858e0d9635944137eec20e7d7e49f62ddc7f039b36962135c65a0e2
+320	mimic_sm.v:679:27 1'b0 -> 1'b1	open	no difference	c191c71c8e0966940418f75d67a38355e2bb4e335b3fbb1fcdfc46da71bf7dde
+321	mimic_sm.v:680:26 32'd0 -> 32'd1	open	no difference	aef7f606096c7acdeac23152bd20b0f1550bd251ebbe44493a0e0465f6ba55bb
+322	mimic_sm.v:681:25 1'b0 -> 1'b1	open	no difference	a62c86294d9dddd8467345cbf6ff7d7152b5ba930aa0218527b96f1af94dc16b
+323	mimic_sm.v:682:25 1'b0 -> 1'b1	open	no difference	3c197ce1b79170837a26822a948e5bed33d2a172cfc96a1f9f1f2da9fcab04db
+324	mimic_sm.v:684:13 if (restart || !cfg_execctrl[17] || fl_go) -> if (1'b0)	caught	D3Y/plain-low-write clock 14996 levels expected 00000000 got 00000002	f2d6eb04e2d59a83e42ccd0eabd2966c6c1514c7e312f47500c3a1cf06e09f5c
+325	mimic_sm.v:684:13 if (restart || !cfg_execctrl[17] || fl_go) -> if (1'b1)	caught	sticky clock 4911 levels expected 00000005 got 0000000e	9ecd6e5e0ba7f71b71c89e4c8a4df766575d2391302a2a3e39215eb7e1176e51
+326	mimic_sm.v:684:25 || -> &&	caught	D3Y/plain-low-write clock 14996 levels expected 00000000 got 00000002	4d2e01002d46d21412407fabe0fb97b0505bcd50db4d5577d6dd3fa9d631b0ce
+327	mimic_sm.v:684:28 ! removed	caught	sticky clock 4911 levels expected 00000005 got 0000000e	219baf07aee396ff4f912433e9764cd68d9d7027185de4adf206280c1aa3ac7a
+328	mimic_sm.v:684:46 || -> &&	open	no difference	63c1dba0b11fb8413353180365738f85759ff484965b68e0d10a1576883c7a0c
+329	mimic_sm.v:685:31 1'b0 -> 1'b1	caught	D3Y/plain-low-write clock 14996 levels expected 00000000 got 00000002	b400ed214b640f4154f154e1b476aad307fb03a4ca7b537c7b7790bbfe55dd86
+330	mimic_sm.v:686:18 if ((wp | wd) && !stall) -> if (1'b0)	caught	sticky clock 4911 levels expected 00000005 got 0000000e	9e745253d8f6b698c8575dacd9e7443703be7fd53883c81437a9d2efd473e25a
+331	mimic_sm.v:686:18 if ((wp | wd) && !stall) -> if (1'b1)	caught	sticky clock 4936 levels expected 0000008f got 00000004	77083d48cf8fbf0e8bf0e6e12b1ddd3c3597a4c2c4cebff088b067d16f2927b2
+332	mimic_sm.v:686:26 | -> &	caught	sticky clock 4911 levels expected 00000005 got 0000000e	89e53bd46a38f9b8f620afa5e90dce5067d69ed9eb3e8d124f031402145fe52f
+333	mimic_sm.v:686:32 && -> ||	caught	sticky clock 4936 levels expected 0000008f got 00000004	3e464e11e738f1a3a1d9079916b85cfd42e0af462abd5979574448e7a4f73dfc
+334	mimic_sm.v:686:35 ! removed	caught	sticky clock 4911 levels expected 00000005 got 0000000e	3c1831cc28089dcac58b7b54d77dd4acf2947e3273cf8d19e996e5283af0567b
+335	mimic_sm.v:688:13 if (cfg_execctrl[17] && (wp | wd) && !stall) -> if (1'b0)	caught	sticky clock 4909 levels expected 00000005 got 00000000	6a379b854ce38024d533591bbcc5ab6ff34cfc189020e6f5c5825c96e8470716
+336	mimic_sm.v:688:13 if (cfg_execctrl[17] && (wp | wd) && !stall) -> if (1'b1)	caught	sticky clock 4910 levels expected 00000005 got 00000000	b09d05faae810a5f2aab4d353172ff2ac036dd9dc2915e30611eca493ea1cf45
+337	mimic_sm.v:688:34 && -> ||	caught	sticky clock 4910 levels expected 00000005 got 00000000	3f2031259138f6aeb4d8c8496d002f3211e96f269786d2afdcc2cedae557ac11
+338	mimic_sm.v:688:41 | -> &	caught	sticky clock 4909 levels expected 00000005 got 00000000	3ccc9c2e7b065a4015cc4b5cf84ce7c5ad9ee0cb5f6d53a2e354b79b0a57e169
+339	mimic_sm.v:688:47 && -> ||	caught	sticky clock 4910 levels expected 00000005 got 00000000	127363d2f8beccbc3046e46bbd38ea247470d9d38ef299b1b08b1392d12660cb
+340	mimic_sm.v:688:50 ! removed	caught	sticky clock 4909 levels expected 00000005 got 00000000	0844161aaaf8961a9265c46347dec28449a022cd5520e2a52e53b7cae0db9773
+341	mimic_sm.v:767:5 assign wdt_fire = ~(...)	caught	irq-paused-a042 clock 5009 read expected 04022000 got 00022000	76fe13cf57580564979aa43990475f8d38b263fa36c63db0ed015d4dbffce1a7
+342	mimic_sm.v:767:33 | -> &	caught	irq-watchdog-0 clock 5191 read expected 00000006 got 00000001	72e4bf99759a19f01766c0a49c4257705594d1bc881ea95827d001f133bd3b02
+343	mimic_sm.v:767:45 & -> |	caught	irq-paused-a042 clock 5009 read expected 04022000 got 00022000	0d379131ae83cadf194386c290dcfa221fd7a758e7ec0621ba510efd8b1b2370
+344	mimic_sm.v:767:53 & -> |	caught	irq-paused-a042 clock 5009 read expected 04022000 got 00022000	24bbfcaf89a366425758a6b17d9fd545f1d21bc4bd044039db4b99f118afbea5
+345	mimic_sm.v:767:66 & -> |	caught	irq-paused-a042 clock 5009 read expected 04022000 got 00022000	fc99e5cc0b57d0a26ef5fce6e4a69d28c38b7b98295631de2970a194a4cae359
+346	mimic_sm.v:767:75 & -> |	caught	irq-paused-a042 clock 5013 read expected 04022000 got 00012000	aac3cd5b4c4603b4516a473f52eea45e47a2f6c1be65681e85221aef41b624b1
+347	mimic_sm.v:788:13 ! removed	build	ERROR: Async reset \rst_n yields non-constant value 3'mmm for signal \wait_index.	c52221488af1a54fc7049fea25bafa2aa0d93cb29111ea642cd70cc213c5412b
+348	mimic_sm.v:789:27 3'd0 -> 3'd1	open	no difference	c44f54de70eff5e6a37b7c38297dec75f6920ba363b5883dda6aa13e1f9c8b60
+349	mimic_sm.v:790:30 1'b0 -> 1'b1	caught	mov-pins-and-dirs-41 clock 5310 read expected 0001f000 got 8001f000	c6a3d9b9de5b8ff32b3b3f80f801cb6a3ae46570ee29fe47c9ef5e68984be128
+350	mimic_sm.v:792:13 if (measured && evaluate && op == OP_IRQ && ) -> if (1'b0)	caught	irq-paused-a042 clock 5009 read expected 04022000 got 00022000	86342b7f1f5ee9b5dace9d01d94aaabfd3051cb9da3d81fc19882da14636f5a5
+351	mimic_sm.v:792:13 if (measured && evaluate && op == OP_IRQ && ) -> if (1'b1)	caught	irq-paused-a042 clock 5013 read expected 04022000 got 00012000	9557932294e364767abd73311efc5555eb05ded33afeb60bd1fcad336e36ff50
+352	mimic_sm.v:792:26 && -> ||	caught	irq-paused-a042 clock 5013 read expected 04022000 got 00012000	b4c2a5b15059f69708c4064a4b3ebd5454e0a80ebce6c9b3f8b45a62901cbb5b
+353	mimic_sm.v:792:38 && -> ||	caught	irq-paused-a042 clock 5019 read expected 00022000 got 00002000	f06de73cce2666bc579b9a9a4e3dbdcff5871d1529c16ff34f23d10a3a929032
+354	mimic_sm.v:792:44 == -> !=	caught	irq-paused-a042 clock 5009 read expected 04022000 got 00022000	e39ccb5dbe4a3792679ec4329e14836811b9687c7fb17ccb6c78b62489d1c743
+355	mimic_sm.v:792:54 && -> ||	caught	irq-paused-a042 clock 5013 read expected 04022000 got 00012000	13cb860898b4a5a866fa740a62162debea24b05f21a1c4c0c84181ebde630135
+356	mimic_sm.v:792:60 == -> !=	caught	irq-paused-a042 clock 5009 read expected 04022000 got 00022000	283decddb69f7b561ca0ada32a45467982378206c555139f1bad2a07ec6373e0
+357	mimic_sm.v:792:63 3'd1 -> 3'd0	caught	irq-paused-a042 clock 5009 read expected 04022000 got 00022000	9e85e7dd2165bc2fc966306a8f6e35b72745f565f11f33b8fd67f93959cb7448
+358	mimic_sm.v:794:13 if (restart || force_valid) -> if (1'b0)	caught	clear-stopped-child clock 6031 read expected 0001f000 got 8001f000	59c8b602f4278be7a59dec3bd836acc361fa974c6cc14618308c92d9676f144c
+359	mimic_sm.v:794:13 if (restart || force_valid) -> if (1'b1)	caught	exec-a087-40 clock 5681 read expected 8001f000 got 0001f000	f1fd291e1d787a27d1500b1fd127e4fd79c4690c3bea377e7d1fa66a05b157b6
+360	mimic_sm.v:794:25 || -> &&	caught	clear-stopped-child clock 6031 read expected 0001f000 got 8001f000	febcc2e90f2cd30d57762bc8a54c66651dac3091683a1e6a85def63e1bb00ecc
+361	mimic_sm.v:795:34 1'b0 -> 1'b1	caught	clear-stopped-child clock 6031 read expected 0001f000 got 8001f000	aea616f204e449d5ae3f25c73e8fa3c635e5e14becfdf2c123e4f5d7036f4c8a
+362	mimic_sm.v:796:18 if (evaluate) -> if (1'b0)	caught	exec-a087-40 clock 5681 read expected 8001f000 got 0001f000	b1f4b36f0b9e1e8342dd703e3cebd317691a6441686f6f788b463fc100769bb1
+363	mimic_sm.v:796:18 if (evaluate) -> if (1'b1)	caught	clear-stopped-child clock 6029 read expected 8001f000 got 0001f000	c6cafe303e8777a4a6f322b132c4f1f059f767f8b5e3fea668ee7f3bf83b457d
+364	mimic_sm.v:797:45 & -> |	caught	irq-forced-disabled clock 5098 read expected 0001f000 got 8001f000	6943c15d2ea8c005812c561e220633dd670ae2e5b75f017d6fa04312a36a4943
+365	mimic_sm.v:797:53 & -> |	caught	irq-forced-disabled clock 5098 read expected 0001f000 got 8001f000	bbb6f0fd622a67b993b2e34c85d11c5f8427b8ccee5aa964a5deed054a256b1b
+366	mimic_sm.v:797:55 ~ removed	caught	exec-a087-40 clock 5681 read expected 8001f000 got 0001f000	234a9482e60404389f8c8b4c5b6996eb27b421b24a7012ddb7724a8206accd90
+367	mimic_sm.v:830:13 if (evaluate || poll_irq) -> if (1'b0)	caught	repeat-fixed clock 3542 read expected 0000000f got 0000000e	e82a3053368960f4444b35f79f54b09651bdeb70e33012df603ff6ed8ae32326
+368	mimic_sm.v:830:13 if (evaluate || poll_irq) -> if (1'b1)	caught	irq-paused-a042 clock 5008 read expected 00000001 got 00000000	ec687754e446cee69d0ddc3435bf6ee23bcd28946b39002253ff4b227a221a47
+369	mimic_sm.v:830:26 || -> &&	caught	repeat-fixed clock 3542 read expected 0000000f got 0000000e	a62c259665b76e0134b8bff3b90e5d816ddf54c0c1902f604d35fc0061bb7ce1
+370	mimic_sm.v:860:40 && -> ||	caught	irq-paused-a042 clock 5009 read expected 04022000 got 0c022000	9fbc8ad468d4c28291599dbc066bbf40e7b1a0a952310703854a1da65cb74091
+371	mimic_sm.v:860:50 && -> ||	caught	irq-paused-a042 clock 5013 read expected 04022000 got 0c022000	66e99ff6ce5eaacf954ea79d4f652e6f796dc65e83b83bcf92743439702c4f37
+372	mimic_sm.v:861:21 if (!(measured && forced)) -> if (1'b0)	caught	irq-paused-a042 clock 5009 read expected 04022000 got 04002000	c0039e839c9f456a97413532028961160d11c036e212b0785664bf0a470ade37
+373	mimic_sm.v:861:21 if (!(measured && forced)) -> if (1'b1)	caught	irq-paused-a042 clock 5013 read expected 04022000 got 04002000	d9d0fadd7025d925a7b8aefe34dc911e167c8108bf5cf16a80e557d2860e3530
+374	mimic_sm.v:861:25 ! removed	caught	irq-paused-a042 clock 5009 read expected 04022000 got 04002000	bead1c4005f3cf222dce9044cb1fdcb1b84010bb65e839ab78bf4f9dc414a07c
+375	mimic_sm.v:861:36 && -> ||	caught	irq-paused-a042 clock 5009 read expected 04022000 got 04002000	f1f7e6c3f0b20b6131e34521eed5d715af1f40352a920729b989bf5aebf5f869
+376	mimic_sm.v:862:44 || -> &&	caught	delay-04 clock 5955 read expected 00002000 got 00072000	07225170639cb3fdbf96e713d392d44b1e99893c959e9574bb10df3aae44af41
+377	mimic_sm.v:862:55 && -> ||	caught	delay-00 clock 5926 read expected 00072000 got 00002000	b3a81a3ebd7171123a9a8c844633ffac5ff25ce33a6bc274c10066cc92c27537
+378	mimic_sm.v:862:82 5'd0 -> 5'd1	caught	disabled-a087-00 clock 5660 read expected 00000015 got 00000000	4611cc7b7ac5acdc29222b3ceae3732b065b0ca4f4b4305ae29e541a1e63de44
+379	mimic_sm.v:896:17 if (!measured) -> if (1'b0)	caught	force-pending-0 clock 6077 read expected 0a002000 got 0a032000	82cc9bbd65244051724f76857155bd2e33206536aef7d2f9a793615cecadf080
+380	mimic_sm.v:896:17 if (!measured) -> if (1'b1)	caught	irq-paused-a042 clock 5013 read expected 04022000 got 00002000	f9067d96c486e8dd906fb6c660ce296b68c9d6480e78cc1bf44937ece6874d05
+381	mimic_sm.v:896:21 ! removed	caught	irq-paused-a042 clock 5013 read expected 04022000 got 00002000	5593d88bb3d91c233cdaee7b984c7b95be9438cbee093dfded56746d95cfaf1e
+382	mimic_sm.v:896:47 1'b0 -> 1'b1	caught	force-pending-0 clock 6077 read expected 0a002000 got 0e002000	d4822a00840af0bb71168ed07292ac97a5c2907590a19df969a4b49bac62165b
+383	mimic_sm.v:896:62 5'd0 -> 5'd1	caught	force-pending-0 clock 6077 read expected 0a002000 got 0a012000	49c5603f97b358c4e91e3598046cf202cf8cf6d896feae70ac3189a94777880d
+384	mimic_sm.v:897:28 24'd0 -> 24'd1	caught	forced-budget clock 6043 read expected 8001f000 got 0001f000	f164c162ffc83beb4e65d39537d3f91de061402b5d86c803fd92b0f15b42d0eb
+385	mimic_sm.v:904:5 assign cur_instr = ~(...)	caught	exec-a087-00 clock 5633 read expected 000020c2 got 0000df3d	81786779dfeddce23f9f0f28146665df96bdf208764b531a79e23fffed57dffd
+386	mimic_sm.v:905:5 assign exec_stalled = ~(...)	caught	irq-forced-disabled clock 5098 read expected 0001f000 got 8001f000	e65b6262e64242d35b4dbeedf862fbf82c6beb542ef7dec683ddee98f28f9459
+387	mimic_sm.v:905:34 | -> &	caught	wait-jmppin-01 clock 5302 read expected 8001f000 got 0001f000	43174128dc61568f63af7654cff2a5fe58cc4d73ca8cc7bac4903ecfb3d2f824
+388	mimic_sm.v:905:46 & -> |	caught	irq-forced-disabled clock 5098 read expected 0001f000 got 8001f000	7214001eda0c32c18a8ace0a27f9347bf5a5bcf1b5066c08f7f3c333a13db120
+389	mimic_store.v:119:37 1'b1 -> 1'b0	caught	repeat-round clock 4302 read expected 0000000b got 0000000e	820490b4d34aefdda7f4ce59ba75c9cae434f99204b0155d33a69654abc61b25
+390	mimic_store.v:119:44 << -> >>	caught	repeat-round clock 4401 read expected 00000007 got 0000000d	27e3d6dc4f69000790b94cb99fd44d664a51d6427b4a85acfd9f40f9e8fc6036
+391	mimic_store.v:119:54 << -> >>	caught	repeat-round clock 4302 read expected 0000000b got 0000000e	702d6bce892751be33c11c5a14f2fc5fc44e112d63382842d5375c9bd02dc2ff
+392	mimic_store.v:127:27 >= -> <	caught	two-addresses clock 16 read expected 00000001 got 00000000	c6b3fa250bd6b1e4fee85d9f05e71a758c946d60e60f0343736ff69f593733bd
+393	mimic_store.v:127:43 && -> ||	caught	two-addresses clock 6 read expected 00030001 got 00000000	dd1cd04a6bc4dc8b5e9e081885479521fe9fa3436e331e7b5747b8fe4a385d8b
+394	mimic_store.v:130:25 || -> &&	caught	repeat-fixed clock 3442 read expected 0000000f got 00000000	fea97f9897ee093c4dfd0659c959bd69c3d2343985ca9158e5632a8920cc69e0
+395	mimic_store.v:130:35 == -> !=	caught	two-addresses clock 6 read expected 00030001 got 00000000	28ed40b57d8e87f5341d3d6c27fc7d26be3bff86d2f292a7576a18835a19af26
+396	mimic_store.v:131:24 | -> &	caught	repeat-fixed clock 3541 read expected 0000000e got 0000000f	de2d49b4c3261ba83420ba55655ae6bdfa81430f4102ce53148297fb8a709cd7
+397	mimic_store.v:131:32 && -> ||	caught	two-addresses clock 6 read expected 00030001 got 00000000	758112350f55a3ffa2663e0476b7914165302af9a8317840c047a0307f6ea663
+398	mimic_store.v:187:54 32'd1 -> 32'd0	open	no difference	96c61cf9d4239d9bdfc6f7f48f7e181df9cb7177d27654fb5e857f7f6282aadc
+399	mimic_store.v:259:36 && -> ||	caught	repeat-fixed clock 3739 read expected 0000000e got 0000000b	a0a0b5b23a4d1959f48505a158f59508a83c9b31810c59d4bd93708c399ec055
+400	mimic_store.v:259:47 && -> ||	caught	repeat-fixed clock 3541 read expected 0000000e got 0000000d	e4d450b9328d69dcd25eb7ca0b38980fec276074bdad6d14af24d3d124b320f6
+401	mimic_store.v:259:50 | -> &	caught	repeat-round clock 4302 read expected 0000000b got 0000000e	7690468006e55a66ec86aadc67ca20cc359939a17202864428221936b6261f1e
+402	mimic_store.v:259:59 & -> |	caught	repeat-round clock 4500 read expected 0000000e got 0000000f	b5cac635bc71fd9f6c517bae12de684c261180b3efafa7deb12879ee2467205a
+403	mimic_store.v:269:27 < -> >=	caught	repeat-fixed clock 3541 read expected 0000000e got 0000000f	4faa52608f5da9f95c993edd8ed047f6ee08f1677984da209443ea12d12f5c44
+404	mimic_store.v:269:41 + -> -	build	mimic_store.v:269:13: error: unroll limit of 1024 exhausted [--unroll-limit=]	1e42f31e3a02fc323d4a48ebe828b808db3abce32dcb55cca90fd8fd0c87fe9d
+405	mimic_store.v:270:17 if (n_pend[i] && !n_picked && (!prefer_highe) -> if (1'b0)	caught	repeat-fixed clock 3541 read expected 0000000e got 0000000f	62064b7637b284755b9623ea18714f99e6afff5d97e0c789b7894df4ad091892
+406	mimic_store.v:270:17 if (n_pend[i] && !n_picked && (!prefer_highe) -> if (1'b1)	caught	repeat-fixed clock 3541 read expected 0000000e got 0000000f	e6c457d448e12b7a4854c719a3e98efe9e08ec8969e3e6457d67e4f93b149bee
+407	mimic_store.v:270:31 && -> ||	caught	repeat-fixed clock 3541 read expected 0000000e got 0000000f	9dac3c28e811d2345f152c8d3f199bec83b767c294e9cfd210aaf3e9fc6529a3
+408	mimic_store.v:270:34 ! removed	caught	repeat-fixed clock 3541 read expected 0000000e got 0000000f	61b1ac67c6a719e1717869b6523f24b061323c2f2cd84a692baef9edf0b993aa
+409	mimic_store.v:270:44 && -> ||	caught	repeat-fixed clock 3541 read expected 0000000e got 0000000f	9aab3f1bd12a37491dc7ba7c3b444d1f775217b7f750c77c2ccf861eaae4c89e
+410	mimic_store.v:270:48 ! removed	caught	repeat-fixed clock 3541 read expected 0000000e got 0000000d	31165729c59f60f3c120b20252191b2fa85735333e80f34d7f090a5223d5713c
+411	mimic_store.v:270:63 || -> &&	caught	repeat-fixed clock 3541 read expected 0000000e got 0000000d	0c61953b1de191a59a21b568d2ea2b5b5f5ba6bd698231f09767810867fd766e
+412	mimic_store.v:367:13 ! removed	build	ERROR: Async reset \rst_n yields non-constant value 1'm for signal \fair_pages.	48521aeff5ebcf84f380bc076588d67d514666355a1195e562c19cf934d60b20
+413	mimic_store.v:367:35 1'b0 -> 1'b1	open	no difference	1f5227c610ba5d6b706499fdce5ef7e033f9016218cbbe1ffab7a75169f4c590
+414	mimic_store.v:368:14 if (h_we && h_addr == A_PAGE_ORDER) -> if (1'b0)	caught	repeat-round clock 4302 read expected 0000000b got 0000000e	e82c27c04d26aec3673d2840cd5910111b9f3523b9c6e39c79a85a095c6d14cc
+415	mimic_store.v:368:14 if (h_we && h_addr == A_PAGE_ORDER) -> if (1'b1)	caught	repeat-fixed clock 3739 read expected 0000000e got 0000000b	a0450e537691b766dadff4adf1ca04acecad843cfc1e9760432ba13298e899a7
+416	mimic_store.v:368:23 && -> ||	caught	repeat-fixed clock 3739 read expected 0000000e got 0000000b	07a5de4ca0718b846a880a08684f158fef0417b770f770919fe0f628b73d4cb8
+417	mimic_store.v:368:33 == -> !=	caught	repeat-fixed clock 3739 read expected 0000000e got 0000000b	f40836789e9e55b0164c5a1e869e0805f7685e95f26ba15d1b49efbb5037dcf7

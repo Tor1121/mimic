@@ -1,5 +1,7 @@
 # Repeat the receive sweep
 
+> **E1 rehearsal · Do not merge.** Repeat the sweep on the reviewed E1 route. Use the [E1 physical record](../../docs/adopting-e1.md#physical-record) to identify the source. Only the RTL control works before layout.
+
 Use a fresh work directory and the [timed simulation environment](../../docs/final-chip.md).
 The bench uses Python 3, a C++ compiler, Verilator and the same Icarus,
 cocotb, OpenSTA and PDK as the pin tests. Keep Python assertions enabled.
