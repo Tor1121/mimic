@@ -17,6 +17,59 @@ The host had direct register access. We count queue transfers separately
 from setup and status polling. A working alternative shows what we tried,
 without proving a lower bound.
 
+## Reply deadlines
+
+**Both jobs still worked with either unit switched off.** Every good
+frame got an acknowledgement (ACK) on time. The smallest margin is
+the number of clocks the latest reply could have slipped and still
+met its deadline. A free machine can run another program, subject to
+the other [shared resources](running-together.md).
+
+| Reply | Program | Earliest–latest ACK start (clocks) | Smallest margin (clocks) | Machines free |
+| --- | --- | ---: | ---: | ---: |
+| Low-speed USB | Full device driver | 91–98 | 110 | 0 |
+| Low-speed USB | Both units | 71–74 | 134 | 3 |
+| Low-speed USB | CRC off | 75–78 | 130 | 2 |
+| Low-speed USB | Line coder off | 82–85 | 123 | 3 |
+| CAN | Both units | 1–7 | 28 | 3 |
+| CAN | CRC off | 1–7 | 28 | 2 |
+| CAN | Line coder off | 2–3 | 32 | 3 |
+
+At 48 MHz we moved the start a clock at a time through a whole bit,
+covering 32 USB starts and 48 CAN starts. At every start we tried two
+messages, including one with long runs of ones. We checked the bytes
+the chip received and the ACK it drove on the wires. Flipping the last
+check bit silenced the reply. The chip's host stayed idle throughout.
+
+**USB.** The [device](../sw/examples/usb_device.pio) received a SETUP
+token and 8 bytes of data. From the return to idle at the end of the
+data packet, the first ACK edge must come 64 to 208 clocks later.
+We tried a descriptor request and an all-ones payload to force bit
+stuffing. The full driver handles other transactions too. The remaining
+USB rows use programs written just for this exchange.
+
+Without the CRC unit a second machine calculated the check as the bits
+arrived. Without the coder we compared the token's wire levels, decoded
+changes in level, skipped inserted bits and sent a pre-encoded ACK.
+Both alternatives loaded 2 program pages from the store. Without the
+coder, that let one machine recognize the token, read the data and send
+the reply in turn.
+
+**CAN.** The [receiver](../sw/examples/can.pio) took a frame carrying
+2 bytes. Count from the start of the ACK slot. The sender samples at
+clock 36 using the previous clock's bus level, so the receiver must
+pull the bus low by clock 35 and hold it through that sample.
+
+Without the CRC unit a second machine used all 1,024 store words as a
+table to update the check on each bit. Without the coder a loop counted
+equal bits and skipped each inserted bit. It sampled earlier and left
+more time for the reply, but needed the payload length in advance.
+
+These [trials](../sw/tests/test_deadlines.py) use clean signals at the
+nominal rates. The replacements handle a single exchange after arming.
+They do not establish tolerance to clock drift, jitter or back-to-back
+traffic.
+
 ## FIFO links
 
 [The Ethernet sender](../sw/examples/ethernet_tx.pio) needs 39 queue words
@@ -115,7 +168,7 @@ for that schedule.
 ```sh
 make -C verif/replay
 cd sw
-PYTHONPATH=../verif/replay:. python3 -m pytest -q -p recorder tests/test_additions.py
+PYTHONPATH=../verif/replay:. python3 -m pytest -q -p recorder tests/test_additions.py tests/test_deadlines.py
 ```
 
 For combinations of drivers, see [what runs together](running-together.md).

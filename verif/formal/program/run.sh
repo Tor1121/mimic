@@ -9,6 +9,8 @@ for part in "$@"; do
             python3 program/word_formats.py
             python3 program/replay.py
             python3 program/restart.py
+            python3 program/host.py
+            python3 program/irq_side.py
             sby -f every.sby
             ;;
         sm[0123])

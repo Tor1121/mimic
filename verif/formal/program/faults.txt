@@ -1,8 +1,12 @@
-December 22, 2026   RTL at e25d5a3
+December 22, 2026   RTL at 6034bc5
 FAIL means a counterexample to equality was found with this fault alone.
 No source files in src/ were changed.
 
 Theorem 1    Reset, first issue, successor (depth 3)
+No SM restart. Fault 29 forces a NOP on a stopped machine with no delay.
+The other 31 have no host injection.
+Fault 32 flips the repeated side-set data only in the acknowledgement
+phase. Flag 4 stays high on the retry. IRQ-WAIT-SIDE checks that bit.
 ID  Word  Mutation and result
 01 0001 JMP unconditional: FAIL (depth 3)
 02 0022 JMP X zero: FAIL (depth 3)
@@ -35,6 +39,7 @@ ID  Word  Mutation and result
 29 a042 injection latch: FAIL (depth 3)
 30 a042 divider fraction: FAIL (depth 3)
 31 a042 divider period: FAIL (depth 3)
+32 d824 IRQ WAIT retry value: FAIL (depth 3)
 
 Theorem 2    Counterexamples to the arbitrary-state inductive step
 XOR a neighbour's X bit into the named next-state bit in both copies.
