@@ -724,3 +724,42 @@ are rejected. The 51% and 52% runs still await the full pilot checks.
 
 Added the missing notebook entry to the document index in `8593bcd`.
 All 237 tests in `sw/tests/test_docs.py` passed unchanged.
+
+### Dec 24 · 50% dev4 pilot, first provisional route
+
+16:49 UTC. Step 48 is still running. The initial placement target in
+step 30 was 0.5000 at 20.833333 ns. The resumed pilot uses
+`CTS_APPLY_NDR=none`, `GRT_OVERFLOW_ITERS=50` and
+`CTS_SINK_CLUSTERING_SIZE=7`. Rechecked all 11 checkpoint hashes,
+the step 36 to 37 state handoff, the pinned PDK with shared rules
+and the SRAM LEF against the staged original.
+
+* Step 47 had one fanout violation at the typical corner. The output
+  `_28601_/X` drove nine loads against a limit of eight on `_02606_`,
+  a SIGNAL net. No clock exceeded the limit in that report. The
+  extracted repair plan is still pending.
+* Compared the step 46 database with the output of `Mimic.AvoidSRAM`.
+  All 45,281 nets retained their types, all 240,372 instance terminals
+  and 45 ports retained their connections, and the 132,032 guides
+  marked as terminal connections or jumpers retained their boxes,
+  layers and flags. The step changed 31 nets, including one short link.
+* At 08:26 UTC the first 60 iterations ended with 92 shorts and
+  21 spacing violations. Of the [113 reported boxes](../experiments/two_crc/evidence/dev4/seven-round0.drc),
+  108 lie near the SRAM's upper right corner, within x 238.460–258.875
+  and y 340.520–364.260 µm. The other five lie at y 431.860–432.660 µm.
+  Nine entries mention a net whose guides changed. Seven separate
+  entries are Metal3 shorts on `delaynet_4_clk`. Its guides did not
+  change. These counts alone cannot establish the cause of congestion.
+* Preserved the first route and report in `seven-route/round0.tar.zst`.
+  Both extracted files matched their source hashes. The ODB SHA-256 is
+  `b54b6012dfd6abc849481432a5d051b68b978ff470191e7a6a65140c165d6bee`.
+  The antenna check found 42 nets and 43 pins in violation. The flow
+  inserted 49 diodes and began another detailed route at 08:27 UTC.
+  At the daily check it had reached 90% of iteration 58 with 196
+  provisional violations. Left the router running.
+
+The first detailed route alone took 11 h 05 min 41 s here, longer than
+the remote build step's 337-minute budget. Runtime on the remote
+machines is unknown. No final routing, antenna, extracted timing, skew
+or hold result yet. The 51% and 52% dev4 builds remain gated on the
+pilot checks. No rc1 jobs remain queued or running.
