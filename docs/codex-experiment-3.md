@@ -10764,3 +10764,78 @@ recovers the second reply. The failed job does not log this gap.
   crossings. Keep the same strict graph test and independently
   load all guides using the rc1 reader. Neither path writes an
   ODB or starts routing. This comparison cannot release a job.
+
+#### 04:30 UTC · 3.1.0.dev4 at 49%, readback after the time limit
+
+* [Independent readback](https://github.com/Tor1121/mimic/actions/runs/51507497893/job/159180640440)
+  verified the two [router archives](../experiments/design3/layout/routing/e1-49-hosted-groups8-s7.json)
+  for run 51454922147 and the saved [placement and ODB](../experiments/design3/layout/routing/e1-49-hosted-groups8-s7-guides.json).
+  The three layout suites passed 24, 43 and 43 tests.
+  The experiment suite passed 1,192. The dev4 grid check after
+  stripe extension found zero errors on both rails.
+* The first global routing step took 375.203 s. It used 229,759
+  of 242,921 Metal3 resources (94.58%), with 9,518 excess
+  on Metal3 and 9,737 overall. Post-route resizing took 954.692 s.
+  Its last call used 231,385 of 242,921 (95.25%), with 10,116
+  excess on Metal3 and 10,414 overall. The probe was still
+  in its first detailed route when the 337-minute limit elapsed.
+  Iterations 0 through 37 took 17,347 seconds in aggregate.
+  The two logs agree through iteration 34. The marker count
+  fell from 53,148 to 1,433 at iteration 16, then climbed again.
+  Iteration 37 ended at 2,524 markers, comprising 1,880 shorts
+  and 644 spacing errors. Iteration 38 had started. No completed
+  probe, repair list, final route or extracted timing.
+* [Marker locations](../experiments/design3/layout/routing/e1-49-hosted-groups8-s7-readback.json)
+  in the six matched samples at 5, 10, 15, 20, 25 and 30 show
+  11,777 of 11,778 marker centres in a Metal3 over-capacity cell
+  or one of its eight neighbours. This area covers 60.82% of
+  the grid. At iteration 30 all 1,680 were at x below 72 µm and
+  y from 504 to below 648 µm. Only four matched the exact
+  markers from iteration 25. This is a concentration in a
+  region. It does not identify the nets responsible. The
+  iteration 35 periodic report lacked a matching completed
+  summary in the separate diagnostic log. Exclude it from
+  the location comparison.
+* [Read-only timing replay](https://github.com/Tor1121/mimic/actions/runs/51507497893/artifacts/17737860182)
+  on dev4, using the global guides before the probe. These are
+  estimates with no detailed extraction. Zero fanout, capacitance
+  and slew violations at each corner. One fast-corner hold path
+  falls below +0.15 ns.
+
+| 3.1.0.dev4 guide estimate, ns | Setup | Hold | Setup skew | Hold skew |
+| --- | ---: | ---: | ---: | ---: |
+| Slow | +1.159801 | +1.017070 | +0.989227 | −1.019509 |
+| Typical | +5.862350 | +0.462058 | +0.827493 | −0.898767 |
+| Fast | +6.029929 | +0.144320 | +0.763710 | −0.812449 |
+
+In two scratch copies, a +3.20 ns setup target and +0.25 ns
+hold target estimated +3.207239 ns and +0.250710 ns at an
+extra 2,153.6928 µm². Raising the hold target to +0.35 ns
+estimated +3.222136 ns and +0.350036 ns at an extra
+11,265.6096 µm². Neither change was routed or applied to E1.
+These estimates cannot qualify a layout.
+
+#### 04:36–04:51 UTC · checking connectivity before a single release pilot
+
+* The [raw rc1 reader](https://github.com/Tor1121/mimic/actions/runs/51508285282/job/159183249255)
+  rejected `_16068_` exactly as in the first layout. The
+  separate full planner again stopped at line 141. One net
+  triggered the guard. Three guides on `net16502` reached
+  inside the inset while its protected SRAM input `A_DIN[4]`
+  lay on the rim.
+* [Preserve all protected nets](https://github.com/Tor1121/mimic/actions/runs/51508613501/job/159184328422).
+  The [full inventory](../experiments/design3/layout/rc1/connectivity.json)
+  shows two edits to short horizontal links. No change on any
+  of 110 protected nets. The strict box test flagged 57 unchanged
+  nets and stopped the job. On a fresh copy the native guide
+  reader accepted all 514,836 guides. All 145,363 terminals on
+  43,883 guided nets have contact. Preserve both outcomes. No
+  layout. The three archives contain the whole per-net record.
+* The single extra layout now targets **3.1.0**, superseding
+  the rc1 launch. Require the reader to export the guides it
+  actually selected into a disposable database on rc1 first.
+  Rebuild the preferred-direction graph on every such path.
+  Require a single component on every net and all pin contacts.
+  Only then repeat with 3.1.0 on the same input using the
+  release's CLI twice and compare every result. This is still
+  a preflight. Keep the circuit and all layout checks frozen.

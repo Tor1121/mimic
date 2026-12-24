@@ -102,8 +102,8 @@ The [raw reports](https://github.com/Tor1121/mimic/actions/runs/51494483092/arti
 and [partial views](https://github.com/Tor1121/mimic/actions/runs/51494483092/artifacts/17731712845)
 have a [checksum manifest](stopped-archives.json).
 [Read the reports](inspect_stop.py) and [inspect the net](net.py)
-from these files. Both are read-only. No new rc1 placement is
-authorised.
+from these files. Both are read-only. The additional pilot has moved to
+3.1.0 and is subject to the checks below.
 
 [Readback](https://github.com/Tor1121/mimic/actions/runs/51500020305/job/159156083900)
 [verified](stopped-readback.json) the step order, power-grid state
@@ -138,6 +138,105 @@ and access to the run artifacts, choose a new output directory.
 ```sh
 git show 33cdce2e3d9819edf98f3d61df03607b8c1d1d65:verif/layout/obstacle.py > obstacle.py
 python3 -B experiments/design3/layout/rc1/inspect_stop.py saved --fetch --planner obstacle.py
+```
+
+## The second 49% request on 3.1.0rc1
+
+**Stopped on the saved database.** No second placement, global
+route or detailed route was launched. The preflight column below
+contains no new layout measurements. The single extra pilot
+now targets 3.1.0 pending the full connectivity test. The preflight ran from the same
+[archived ODB](stopped-readback.json) in the original image
+with the [original rc1 planner](https://github.com/Tor1121/mimic/blob/33cdce2e3d9819edf98f3d61df03607b8c1d1d65/verif/layout/obstacle.py#L140-L141).
+
+| 3.1.0rc1 at 49% | [First layout](https://github.com/Tor1121/mimic/actions/runs/51494483092) | [Second preflight](https://github.com/Tor1121/mimic/actions/runs/51507497893/job/159180639879) |
+| --- | --- | --- |
+| Last operation | Probe, reading guides | Original planner on first layout's ODB |
+| Stop | DRT-0218 on `_16068_` | `obstacle.py` line 141 |
+| Elapsed build time | 17 min 49 s | No build |
+| Job including setup and uploads | 20 min 43 s | 2 min 12 s, preflight only |
+| Global route | 6 min 53.383 s | No route |
+| Metal3 demand / capacity | 219,746 / 243,591 (90.21%) | No new measurement |
+| Metal3 / total overflow | 7,964 / 8,161 | No new measurement |
+| Probe / final routing errors | No completed count / no route | Neither route started |
+| Probe setup, hold and both skews at slow, typical and fast | No extraction | No extraction |
+| Final setup, hold and both skews at slow, typical and fast | No extraction | No extraction |
+
+The first layout used the rc1 kit `e73adb40`, half spacing,
+automatic grouping, 60 detailed iterations and Metal2 to
+Metal4. The second request changes only the guide planning
+before the probe and final routes. There was no opportunity
+to test those calls in a layout.
+
+### What stopped the original planner
+
+```text
+ValueError: a special net or a pin would be disturbed
+```
+
+[The scan](all_guides.py) opens the ODB read-only, snapshots
+every net, then calls the unmodified planner in memory.
+It saw 43,886 nets and 514,833 guides. With only explicit
+layer transitions and preferred-direction steps inside each
+box, 43,824 nets had one component, 59 had multiple components
+and three had no guides. This describes the **input**. The
+planner refused the database before its first edit. No
+post-planner count exists for this invocation.
+
+The local `sideways` test for `_16068_` remains valid. The
+full planner checks the entire memory area first. If a guide
+extends inside the one-pitch inset, it checks *every* guide
+on that net in the memory rectangle, including the rim. A
+terminal or jumper in that set, or a special net, stops the
+whole pass. The short-link changes happen afterwards.
+
+### The negative control reproduced the router error
+
+The [native test](https://github.com/Tor1121/mimic/actions/runs/51508285282/job/159183249255)
+read the ODB in two independent processes. On the untouched
+database it counted 43,883 guided nets with 145,363 terminals.
+The three others were two separately wired supply nets and one
+net with fewer than two terminals. No multi-terminal signal
+was missing guides. The rc1 reader loaded all 514,833 guides
+with signal and clock routing restricted to Metal2 through
+Metal4. After pin access, `initGuide()` reproduced the original
+`DRT-0218` on `_16068_`. In the second process the original
+planner stopped again on line 141. Neither process assigned
+tracks or routed. The [control log](https://github.com/Tor1121/mimic/actions/runs/51508285282/artifacts/17738120378)
+retains 49 DRT-0418 off-grid SRAM terminal warnings and seven
+DRT-0349 warnings about unsupported LEF enclosure entries.
+
+### What preserving the pin changes
+
+[Inventory of every offending net](connectivity.json) found
+one, `net16502`. Three guides on that signal reach the inset.
+One terminal guide for SRAM input `A_DIN[4]` is on the rim.
+There are no special or jumper offenders. The existing
+[preserve entry point](../guides/README.md) excludes that
+entire net from both passes. It left all 110 protected nets
+unchanged. The source of both planner functions and rc1
+database lookup remains byte-identical to `33cdce2e`.
+
+[The comparison](https://github.com/Tor1121/mimic/actions/runs/51508613501/job/159184328422)
+moved two short links, on `_16068_` and `net16912`. Both
+became connected in the box graph. No other net changed.
+The [reader](native.py) accepted all 514,836 guides on
+43,217 signals and 666 clocks. All 145,363 terminals
+overlapped their guides. Both runs recorded identical SRAM
+inventories before the edits.
+
+The strict box graph still marked 57 **unchanged** nets as
+split. The job failed that assertion. It allows steps only
+within each original box and between the two layers of an
+explicit via. The actual reader merges intervals, connects
+touching guides and selects paths to pins. Check its
+[exported paths](projection.py) in a disposable memory copy
+before releasing any pilot. Keep Metal1 for pin access only.
+[Replay the full scan](review_guides.py) against the archived
+files with Python 3.11 and access to the run artifacts.
+
+```sh
+python3 -B experiments/design3/layout/rc1/review_guides.py --fetch
 ```
 
 **Unchecked.** No completed extraction, voltage-drop report,

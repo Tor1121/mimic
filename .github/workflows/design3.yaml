@@ -8,6 +8,51 @@ permissions:
 # Only a deliberately labelled trial starts additional jobs.
 # The existing workflows and their tests always run independently.
 jobs:
+  guide-paths:
+    if: github.ref == 'refs/heads/exp/design3' && contains(github.event.head_commit.message, '[guide paths]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 38
+    permissions:
+      contents: read
+      actions: read
+    env:
+      LAB: ${{ github.workspace }}/experiments/design3/layout
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Check the exact rc1 planner, previous database and negative control
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install --retries 3 pyyaml pytest
+          git show 33cdce2e3d9819edf98f3d61df03607b8c1d1d65:verif/layout/obstacle.py >obstacle.py
+          (cd "$LAB" && python3 -B -m pytest -q --tb=short check_rc1_*.py)
+          python3 -B "$LAB/rc1/inspect_stop.py" saved --fetch --planner obstacle.py
+          python3 -B "$LAB/guides/stage.py" obstacle.py preserved
+          python3 -B "$LAB/guides/stage.py" obstacle.py preserved --check
+          mkdir receipt
+          cp preserved/manifest.json receipt/
+      - name: Read the preferred-direction paths selected by rc1 in memory
+        run: bash "$LAB/rc1/paths.sh" rc1
+      - name: Check the release planner twice on disposable copies and compare every path
+        run: bash "$LAB/rc1/paths.sh" release
+      - name: Verify all three original guide archives including the stopped passes
+        if: always() && hashFiles('receipt/manifest.json') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B "$LAB/rc1/review_guides.py" --fetch
+      - uses: actions/upload-artifact@v7
+        if: always() && hashFiles('receipt/manifest.json') != ''
+        with:
+          name: native-guide-paths
+          path: receipt/
+          if-no-files-found: error
   rc1-diagnose:
     if: github.ref == 'refs/heads/exp/design3' && contains(github.event.head_commit.message, '[rc1 audit]')
     runs-on: ubuntu-24.04

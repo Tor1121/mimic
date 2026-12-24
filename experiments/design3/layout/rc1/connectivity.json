@@ -1,0 +1,656 @@
+{
+  "source": "7239f6f45000627f9e97f9d0e987a4254d120329",
+  "layout": "b28388b3b1e3d49fcabc32c83ba64a982abfddc4",
+  "original_run": 51494483092,
+  "version": "3.1.0rc1",
+  "openroad": "lln-26.4.post5",
+  "image": "sha256:262e41929dc9146ea00a05c6131d33195e2e52416b29c0867fd1114bbc926190",
+  "pdk": "e73adb4045731ddec21634146d536380057f6a26",
+  "planner_commit": "33cdce2e3d9819edf98f3d61df03607b8c1d1d65",
+  "planner_sha256": "9da3023ce52425440c76007128e79e48a0826af9dc2309d220415d3052b40065",
+  "input": {
+    "counts": {
+      "nets": 43886,
+      "wires": 0,
+      "guides": 514833,
+      "target": 95,
+      "guided": 43883,
+      "guided_pins": 145363,
+      "unused": 1,
+      "separate_supply": 2
+    },
+    "inventory": "7255568fdf88aa341301f7f1db8070684c419f8753dd2d4a3e6d2cd662751620",
+    "mode": "control",
+    "database": "ca8773a3fb0799480705f87748bca92741fdbedbd142a02e528c633b1b28ee45",
+    "planner": null,
+    "layers": [
+      "Metal2",
+      "Metal4"
+    ],
+    "clocks": [
+      "Metal2",
+      "Metal4"
+    ]
+  },
+  "input_components": {
+    "0": 3,
+    "1": 43824,
+    "2": 28,
+    "3": 11,
+    "4": 4,
+    "5": 2,
+    "6": 3,
+    "7": 3,
+    "8": 2,
+    "13": 3,
+    "17": 2,
+    "19": 1
+  },
+  "standalone": {
+    "status": "stopped before any guide edit",
+    "site": "verif/layout/obstacle.py:141",
+    "error": "ValueError: a special net or a pin would be disturbed",
+    "after": null
+  },
+  "control": {
+    "expected": "[ERROR DRT-0218] Guide is not connected to design for net _16068_",
+    "observed": [
+      "[ERROR DRT-0218] Guide is not connected to design for net _16068_"
+    ],
+    "warnings": [
+      "[WARNING DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is not supported. Skipping for layer Cont",
+      "[WARNING DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is not supported. Skipping for layer Via1",
+      "[WARNING DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is not supported. Skipping for layer Via1",
+      "[WARNING DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is not supported. Skipping for layer Via2",
+      "[WARNING DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is not supported. Skipping for layer Via3",
+      "[WARNING DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is not supported. Skipping for layer TopVia1",
+      "[WARNING DRT-0349] LEF58_ENCLOSURE with no CUTCLASS is not supported. Skipping for layer TopVia1",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_DIN[8] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_BIST_DIN[8] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_BM[7] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_BIST_BM[7] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_DOUT[7] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_DIN[9] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_DIN[6] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_BIST_DIN[6] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_BM[9] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_DOUT[9] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_BIST_DIN[10] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_BM[5] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_BIST_BM[10] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_BIST_BM[5] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_DOUT[5] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_DIN[11] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_BIST_DIN[4] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_DIN[3] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_BM[12] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_BM[3] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_BIST_BM[12] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_DOUT[12] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_DOUT[3] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_DIN[13] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_BIST_DIN[13] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_BM[2] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_BIST_BM[2] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_DIN[1] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_BIST_DIN[1] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_BM[14] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_BIST_BM[14] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_DOUT[14] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_BIST_DIN[15] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_BM[0] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_BIST_BM[0] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_DOUT[0] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_BIST_ADDR[0] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_BIST_ADDR[1] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_ADDR[6] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_BIST_ADDR[6] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_ADDR[7] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_BIST_ADDR[7] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_ADDR[9] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_BIST_ADDR[9] has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_DLY has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_BIST_CLK has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_BIST_REN has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_BIST_WEN has no pins on routing grid",
+      "[WARNING DRT-0418] Term u_core.u_store.u_sram/A_BIST_MEN has no pins on routing grid"
+    ]
+  },
+  "archive": [
+    {
+      "folder": "rc1-full-guide-scan",
+      "name": "rc1-full-guide-scan",
+      "run": 51507497893,
+      "head": "a9ec4f8c6244f929bce8daa5d1aa16d1143125c3",
+      "id": 17737150351,
+      "bytes": 607,
+      "sha256": "1a053af7890eadec35e78ee1093a547c9ea8e834ea4ebde8584712d4573f5c8d"
+    },
+    {
+      "folder": "rc1-native-guide-reader",
+      "name": "rc1-native-guide-reader",
+      "run": 51508285282,
+      "head": "ba0884a7887e7cdee82e8099fa17bc2501b8aee1",
+      "id": 17738120378,
+      "bytes": 2455,
+      "sha256": "4bbfea4f29df787deb94775e1e0cd2f47dbe3311bbcb5bc3f62c2456137bf99d"
+    },
+    {
+      "folder": "rc1-protected-guide-inventory",
+      "name": "rc1-protected-guide-inventory",
+      "run": 51508613501,
+      "head": "ea6607bd73897718737da67e71227b87022e0c96",
+      "id": 17738281086,
+      "bytes": 2063751,
+      "sha256": "aa042ad50c6a2cda772f88e7d9223d2a3ca69a11f2e8006660e80b56d3dbf850"
+    }
+  ],
+  "layout_started": false,
+  "final_views": null,
+  "blocked": {
+    "net16502": {
+      "special": false,
+      "kind": "SIGNAL",
+      "pins": [
+        [
+          "u_core.u_store.u_sram",
+          "A_DIN[4]"
+        ]
+      ],
+      "deep": 3,
+      "terminal": 1,
+      "jumper": 0,
+      "deep_protected": 0
+    }
+  },
+  "protected": {
+    "overlay": "c20a00686ac31f416b3fc328b65fe8664f3e133f8a7a28584819546c2fc3ddbb",
+    "counts": {
+      "detour": 0,
+      "outside": 43748,
+      "preserve": 110,
+      "reject": 0,
+      "rim": 28,
+      "special": 0
+    },
+    "guard": 1,
+    "protected": 0,
+    "specials": 0,
+    "jumpers": 0,
+    "terminals": 1,
+    "memory_pins": 1,
+    "audit": "4733debcc6547849e7030b117e989f1fee472a5590a5cb4f30c13b766320af77",
+    "refused": "107776f2b12142bb4415fe6b0c79928e91813c2f360b7465050c3346c55e92bd"
+  },
+  "screen": {
+    "input_sha256": "ca8773a3fb0799480705f87748bca92741fdbedbd142a02e528c633b1b28ee45",
+    "planner_sha256": "9da3023ce52425440c76007128e79e48a0826af9dc2309d220415d3052b40065",
+    "image": "sha256:262e41929dc9146ea00a05c6131d33195e2e52416b29c0867fd1114bbc926190",
+    "counts": {
+      "nets": 43886,
+      "guides": 514836,
+      "pins": 233197,
+      "guided": 43883,
+      "guided_pins": 145363,
+      "split": 57,
+      "missing_contacts": 0,
+      "unused_without_guides": 1,
+      "supply_without_guides": 2
+    },
+    "kinds": {
+      "SIGNAL": 43217,
+      "CLOCK": 666
+    },
+    "inventory": "b9a87bd1bcbf5e3c176d462476486abdd951e181a001c7b0a6b869d1f52e730d",
+    "target": [
+      "SIGNAL",
+      3,
+      95,
+      97,
+      2,
+      1,
+      0,
+      "cc3bfe087d51b90ec47f1f5fb221045511a54c6b69843b10078662a87df80685",
+      "6fb42d0ff090706f2ec526b7a3f847388b7096b0e962c5c5df8cd4749420158f"
+    ],
+    "failed": 57,
+    "failures": {
+      "disconnected guides": 57
+    },
+    "changed_count": 2,
+    "changed": [
+      "_16068_",
+      "net16912"
+    ],
+    "before_split": [
+      "_00000_",
+      "_01453_",
+      "_01465_",
+      "_02305_",
+      "_02972_",
+      "_04618_",
+      "_07379_",
+      "_12348_",
+      "_12402_",
+      "_14101_",
+      "_14890_",
+      "_16068_",
+      "_24059_",
+      "clknet_4_7_0_clk_regs",
+      "clknet_leaf_2_clk",
+      "net11698",
+      "net11701",
+      "net11729",
+      "net12961",
+      "net13493",
+      "net13890",
+      "net15235",
+      "net15293",
+      "net15296",
+      "net15519",
+      "net15525",
+      "net15543",
+      "net15591",
+      "net15636",
+      "net15685",
+      "net15737",
+      "net15753",
+      "net15775",
+      "net15902",
+      "net15972",
+      "net15974",
+      "net16005",
+      "net16006",
+      "net16026",
+      "net16040",
+      "net16101",
+      "net16197",
+      "net16201",
+      "net16225",
+      "net16228",
+      "net16314",
+      "net16388",
+      "net16642",
+      "net16862",
+      "net16870",
+      "net16912",
+      "net16919",
+      "net16940",
+      "net16966",
+      "net16996",
+      "net17062",
+      "u_core.g_sm\\[1\\].u_extctrl.g_bit\\[27\\].genblk1.g_latch.l",
+      "u_core.g_sm\\[3\\].r_clkdiv\\[8\\]",
+      "u_core.g_sm\\[3\\].r_pinctrl\\[15\\]"
+    ],
+    "exceptions": {
+      "_00000_": [
+        6,
+        6,
+        1,
+        0
+      ],
+      "_01453_": [
+        2,
+        2,
+        1,
+        0
+      ],
+      "_01465_": [
+        2,
+        2,
+        1,
+        0
+      ],
+      "_02305_": [
+        2,
+        2,
+        1,
+        0
+      ],
+      "_02972_": [
+        2,
+        2,
+        1,
+        0
+      ],
+      "_04618_": [
+        3,
+        3,
+        1,
+        0
+      ],
+      "_07379_": [
+        2,
+        2,
+        1,
+        0
+      ],
+      "_12348_": [
+        17,
+        17,
+        1,
+        0
+      ],
+      "_12402_": [
+        4,
+        4,
+        1,
+        0
+      ],
+      "_14101_": [
+        3,
+        3,
+        1,
+        0
+      ],
+      "_14890_": [
+        13,
+        12,
+        1,
+        0
+      ],
+      "_24059_": [
+        3,
+        3,
+        1,
+        0
+      ],
+      "clknet_4_7_0_clk_regs": [
+        2,
+        1,
+        1,
+        0
+      ],
+      "clknet_leaf_2_clk": [
+        19,
+        19,
+        1,
+        0
+      ],
+      "net11698": [
+        2,
+        2,
+        1,
+        0
+      ],
+      "net11701": [
+        2,
+        2,
+        1,
+        0
+      ],
+      "net11729": [
+        3,
+        3,
+        1,
+        0
+      ],
+      "net12961": [
+        2,
+        2,
+        1,
+        0
+      ],
+      "net13493": [
+        2,
+        2,
+        1,
+        0
+      ],
+      "net13890": [
+        2,
+        2,
+        1,
+        0
+      ],
+      "net15235": [
+        2,
+        1,
+        1,
+        0
+      ],
+      "net15293": [
+        2,
+        2,
+        1,
+        0
+      ],
+      "net15296": [
+        2,
+        2,
+        1,
+        0
+      ],
+      "net15519": [
+        8,
+        8,
+        1,
+        0
+      ],
+      "net15525": [
+        7,
+        7,
+        1,
+        0
+      ],
+      "net15543": [
+        2,
+        2,
+        1,
+        0
+      ],
+      "net15591": [
+        7,
+        6,
+        1,
+        0
+      ],
+      "net15636": [
+        6,
+        6,
+        1,
+        0
+      ],
+      "net15685": [
+        7,
+        6,
+        1,
+        0
+      ],
+      "net15737": [
+        2,
+        2,
+        1,
+        0
+      ],
+      "net15753": [
+        8,
+        8,
+        1,
+        0
+      ],
+      "net15775": [
+        13,
+        13,
+        1,
+        0
+      ],
+      "net15902": [
+        5,
+        5,
+        1,
+        0
+      ],
+      "net15972": [
+        5,
+        5,
+        1,
+        0
+      ],
+      "net15974": [
+        13,
+        13,
+        1,
+        0
+      ],
+      "net16005": [
+        2,
+        2,
+        1,
+        0
+      ],
+      "net16006": [
+        3,
+        2,
+        1,
+        0
+      ],
+      "net16026": [
+        2,
+        2,
+        1,
+        0
+      ],
+      "net16040": [
+        4,
+        4,
+        1,
+        0
+      ],
+      "net16101": [
+        6,
+        6,
+        1,
+        0
+      ],
+      "net16197": [
+        2,
+        2,
+        1,
+        0
+      ],
+      "net16201": [
+        3,
+        3,
+        1,
+        0
+      ],
+      "net16225": [
+        2,
+        2,
+        1,
+        0
+      ],
+      "net16228": [
+        2,
+        2,
+        1,
+        0
+      ],
+      "net16314": [
+        3,
+        3,
+        1,
+        0
+      ],
+      "net16388": [
+        3,
+        3,
+        1,
+        0
+      ],
+      "net16642": [
+        2,
+        2,
+        1,
+        0
+      ],
+      "net16862": [
+        2,
+        2,
+        1,
+        0
+      ],
+      "net16870": [
+        2,
+        2,
+        1,
+        0
+      ],
+      "net16919": [
+        4,
+        3,
+        1,
+        0
+      ],
+      "net16940": [
+        17,
+        17,
+        1,
+        0
+      ],
+      "net16966": [
+        4,
+        4,
+        1,
+        0
+      ],
+      "net16996": [
+        3,
+        3,
+        1,
+        0
+      ],
+      "net17062": [
+        2,
+        2,
+        1,
+        0
+      ],
+      "u_core.g_sm\\[1\\].u_extctrl.g_bit\\[27\\].genblk1.g_latch.l": [
+        3,
+        3,
+        1,
+        0
+      ],
+      "u_core.g_sm\\[3\\].r_clkdiv\\[8\\]": [
+        3,
+        3,
+        1,
+        0
+      ],
+      "u_core.g_sm\\[3\\].r_pinctrl\\[15\\]": [
+        2,
+        2,
+        1,
+        0
+      ]
+    },
+    "changed_exceptions": []
+  },
+  "reader": {
+    "counts": {
+      "nets": 43886,
+      "wires": 0,
+      "guides": 514836,
+      "target": 97,
+      "guided": 43883,
+      "guided_pins": 145363,
+      "unused": 1,
+      "separate_supply": 2
+    },
+    "inventory": "379198764b0955b2b353fbcedba5bb0aca422a9fb5ef74f4c393a39abbee1925",
+    "mode": "planned",
+    "database": "ca8773a3fb0799480705f87748bca92741fdbedbd142a02e528c633b1b28ee45",
+    "planner": "9da3023ce52425440c76007128e79e48a0826af9dc2309d220415d3052b40065",
+    "layers": [
+      "Metal2",
+      "Metal4"
+    ],
+    "clocks": [
+      "Metal2",
+      "Metal4"
+    ]
+  }
+}
