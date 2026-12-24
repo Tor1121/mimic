@@ -137,15 +137,14 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2834
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-                                                                                
 [INFO DRT-0180] Post processing.                                                
-[INFO DRT-0501] Runtime: 263.80s                                                
-[INFO] Running antenna repair iteration 3…                                      
+[INFO DRT-0501] Runtime: 264.49s                                                
+[INFO] Running antenna repair iteration 4…                                      
 + repair_antennas sg13cmos5l_antennanp -ratio_margin 15 -allow_congestion       
 [INFO GRT-0012] Found 0 antenna violations.                                     
 + detailed_route -droute_end_iter 60 -or_seed 42 -verbose 1 -output_drc         
 /home/runner/work/mimic/mimic/trial/chip/runs/wokwi/48-openroad-repairantennaspo
-stdrt/1-openroad-drtantennarepair/drt-run-3/tt_um_tor1121_mimic.drc             
+stdrt/1-openroad-drtantennarepair/drt-run-4/tt_um_tor1121_mimic.drc             
 [INFO DRT-0024]   Complete GatPoly.                                             
 [INFO DRT-0024]   Complete Cont.                                                
 [INFO DRT-0024]   Complete Metal1.                                              
@@ -161,4 +160,5 @@ stdrt/1-openroad-drtantennarepair/drt-run-3/tt_um_tor1121_mimic.drc
 [INFO DRT-0076]   Complete 1000 pins.                                           
 [INFO DRT-0078]   Complete 1067 pins.                                           
 [INFO DRT-0079]   Complete 100 unique inst patterns.                            
-[INFO DRT-0081]   Complete 176 unique inst patterns.
+[INFO DRT-0081]   Complete 176 unique inst patterns.                            
+[INFO DRT-0082]   Complete 10000 groups.
