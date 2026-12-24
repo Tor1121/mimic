@@ -8,6 +8,83 @@ permissions:
 # Only a deliberately labelled trial starts additional jobs.
 # The existing workflows and their tests always run independently.
 jobs:
+  rc1-diagnose:
+    if: github.ref == 'refs/heads/exp/design3' && contains(github.event.head_commit.message, '[rc1 audit]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    permissions:
+      contents: read
+      actions: read
+    env:
+      LAB: ${{ github.workspace }}/experiments/design3/layout
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Check the exact rc1 planner, previous database and negative control
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install --retries 3 pyyaml pytest
+          git show 33cdce2e3d9819edf98f3d61df03607b8c1d1d65:verif/layout/obstacle.py >obstacle.py
+          (cd "$LAB" && python3 -B -m pytest -q --tb=short check_rc1_*.py)
+          python3 -B "$LAB/rc1/inspect_stop.py" saved --fetch --planner obstacle.py
+      - name: Inventory the stop and read the preserved guides without routing
+        run: |
+          set -euo pipefail
+          image=ghcr.io/librelane/librelane@sha256:95c84e53d1859d0c2a1a766038679845b0cfd215d317785880c909d949818e07
+          id=sha256:262e41929dc9146ea00a05c6131d33195e2e52416b29c0867fd1114bbc926190
+          test "$(cat saved/reports/evidence/image.txt)" = "$id"
+          docker pull "$image"
+          test "$(docker image inspect --format '{{.Id}}' "$image")" = "$id"
+          mkdir receipt
+          docker run --rm --network none "$id" openroad -version | tee receipt/version.txt
+          python3 -B "$LAB/guides/stage.py" obstacle.py preserved
+          python3 -B "$LAB/guides/stage.py" obstacle.py preserved --check
+          mkdir receipt/scan receipt/reader
+          cp preserved/manifest.json receipt/
+          inspect_guides() {
+            docker run --rm --network none --read-only --tmpfs /tmp -e PYTHONDONTWRITEBYTECODE=1 \
+                -v "$LAB:/lab:ro" -v "$PWD/saved:/input:ro" -v "$PWD/receipt/$1:/out" \
+                -v "$PWD/obstacle.py:/obstacle.py:ro" -v "$PWD/preserved:/preserved:ro" -w /out "$id" \
+                openroad -exit -no_splash -threads 5 -python /lab/rc1/diagnose.py \
+                /input /obstacle.py /preserved "$1" /out
+          }
+          screen=0
+          inspect_guides scan 2>&1 | tee receipt/scan/log || screen=$?
+          echo "Scan exit $screen"
+          reader=0
+          inspect_guides reader 2>&1 | tee receipt/reader/log || reader=$?
+          echo "Reader exit $reader"
+          cmp receipt/{scan,reader}/guide-audit.json
+          cmp receipt/{scan,reader}/blocked.json
+          test "$reader" -eq 0
+          test -s receipt/reader/native.json
+          for code in DRT-0157 DRT-0178 DRT-0179 DRT-0245; do grep -F "$code" receipt/reader/log; done
+          python3 - <<'PY'
+          import json, re
+          from pathlib import Path
+          data = json.load(open("receipt/reader/native.json"))
+          log = Path("receipt/reader/log").read_text()
+          assert not re.search(r"\[ERROR |DRT-0218|Traceback",log)
+          assert re.findall(r"DRT-0157.*?Number of guides:\s*(\d+)",log)==[str(data["counts"]["guides"])]
+          screen = json.load(open("receipt/scan/guide-result.json"))
+          for k in ("guides","nets","guided","guided_pins"):
+              assert data["counts"][k]==screen["counts"][k]
+          assert screen["failed"]==0
+          PY
+          test "$screen" -eq 0
+      - uses: actions/upload-artifact@v7
+        if: always() && hashFiles('receipt/version.txt') != ''
+        with:
+          name: rc1-protected-guide-inventory
+          path: receipt/
+          if-no-files-found: error
   rc1-native:
     if: github.ref == 'refs/heads/exp/design3' && contains(github.event.head_commit.message, '[rc1 native]')
     runs-on: ubuntu-24.04

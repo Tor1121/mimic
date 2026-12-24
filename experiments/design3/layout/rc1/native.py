@@ -39,7 +39,7 @@ def inventory(block):
     return dict(counts=counts, inventory=digest(table))
 
 
-def main(saved,code,mode,out):
+def main(saved,code,mode,out,apply=None):
     import openroad
     import drt
     partial = saved/"partial"
@@ -58,7 +58,7 @@ def main(saved,code,mode,out):
     design.readDb(str(db))
     block = tech.getDB().getChip().getBlock()
     if mode=="planned":
-        runpy.run_path(str(code))["detour"](block)
+        (apply or runpy.run_path(str(code))["detour"])(block)
     data = inventory(block)
     counts = data["counts"]
     check(counts["target"]==(95 if mode=="control" else 97),"Wrong control")

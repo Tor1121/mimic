@@ -10739,3 +10739,28 @@ recovers the second reply. The failed job does not log this gap.
   answer different questions. The loader can join touching
   intervals, add bridges and use pin access points. Retain both
   records. Do not route on an unresolved split.
+
+#### 04:21 UTC · stopped before the second rc1 layout
+
+* [Full inventory before the planner](https://github.com/Tor1121/mimic/actions/runs/51507497893/job/159180639879)
+  verified the saved input, all 43,886 nets, 514,833 guides
+  and the split at `_16068_`. The strict grid graph found
+  43,824 single components, 59 candidate splits and three
+  nets without guides. These are **input** counts. A split
+  in that graph alone is not a router failure.
+* The exact `33cdce2e` planner stopped at line 141 before
+  changing any guide or calling `sideways`.
+  `ValueError: a special net or a pin would be disturbed`
+  There is no after count for this entry point. Do not
+  start a layout from it. The [raw log](https://github.com/Tor1121/mimic/actions/runs/51507497893/artifacts/17737150351)
+  and [native control](https://github.com/Tor1121/mimic/actions/runs/51508285282)
+  are separate from any layout.
+* Read-only diagnosis. Count all the nets that trigger that
+  exact guard. Compare the previously tested
+  [preserve entry point](../experiments/design3/layout/guides/README.md)
+  on two fresh memory copies. It runs the same pinned
+  definitions with whole protected nets held fixed, checks
+  every protected guide fingerprint and rejects deep supply
+  crossings. Keep the same strict graph test and independently
+  load all guides using the rc1 reader. Neither path writes an
+  ODB or starts routing. This comparison cannot release a job.
