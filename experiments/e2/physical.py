@@ -59,6 +59,20 @@ def source(work):
             ["src/mimic_repair.tcl", "verif/layout/repair.py"] and
             git("diff", "--name-only", spec["src"], leaf["src"]).decode().splitlines() ==
             ["mimic_repair.tcl"], "Clock repair must preserve all RTL and settings")
+    if (meta / "dev4.json").exists():
+        from stage import verify_dev4
+        current = load(HERE / "dev4.json")
+        require(load(meta / "dev4.json") == current and current["parent"] == tree, "Dev4 parent")
+        name, sha, latest = current["layer"]
+        require(digest(HERE / name) == sha and
+                git("diff", "--name-only", tree, latest).decode().splitlines() ==
+                ["src/librelane_plugin_mimic_repair.py", "verif/layout/corner.tcl", script,
+                 "verif/layout/strength.py", "verif/layout/test_corner.py"], "Unexpected dev4 change")
+        require(git("rev-parse", latest + ":src").decode().strip() == current["src"] and
+                old.replace(b"block.getDb().getTech()", b"block.getTech()") == git("show", latest + ":" + script),
+                "Different dev4 guide")
+        verify_dev4(chip, current)
+        tree = latest
     paths = subprocess.check_output(["git", "ls-tree", "-r", "--name-only", tree, "src",
                                      "verif/layout", "verif/netlist", "info.yaml"],
                                     cwd=HERE.parents[1], text=True).splitlines()
@@ -115,7 +129,7 @@ def views(work):
     require(detail == corners.extract(run) and detail["sta_sha256"] == digest(sta), "Different STA")
     config = load(run / "resolved.json")
     src = source(work)
-    leaf = load(HERE / "leaf.json")
+    leaf = load(HERE / ("dev4.json" if (meta / "dev4.json").exists() else "leaf.json"))
     # Include the original field names consumed by the frozen delay selector.
     measured = load(meta / "measure.json")
     require(measured["request"] == config["PL_TARGET_DENSITY_PCT"] == measured["initial"], "Placement")

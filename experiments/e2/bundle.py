@@ -46,6 +46,8 @@ def gather(work):
                  "physical/latches.log", "physical/boxes.log", "physical/rules.json", "physical/drc.magic.rpt",
                  "physical/magic-drc.log", "physical/map.log", "physical/supply.log", "physical/feedback.txt"):
         add("evidence/" + name, meta / name)
+    if (meta / "dev4.json").exists():
+        add("evidence/dev4.json", meta / "dev4.json")
     if (meta/"resume47").exists():
         add("evidence/resume47", meta/"resume47")
         add("evidence/guide-readback.json", chip/"guides.json")
@@ -143,9 +145,14 @@ def verify_layout(path, hashes):
         adapter = json.loads(z.read("evidence/guide_api.json"))
         timing = json.loads(z.read("evidence/sta_api.json"))
         leaf = json.loads(z.read("evidence/leaf.json"))
+        current = leaf
+        if "evidence/dev4.json" in hashes:
+            current = json.loads(z.read("evidence/dev4.json"))
+            need(current == json.loads(Path(__file__).with_name("dev4.json").read_bytes()) and
+                 leaf["layer"][2] == current["parent"], "Different dev4 changes")
         need(design["src"] == data["src"] and design["layers"][-1][2] == adapter["parent"] and
              adapter["layer"][2] == timing["parent"] and timing["layer"][2] == leaf["parent"] and
-             leaf["layer"][2] == data["staged_tree"] and leaf["src"] == data["source"],
+             current["layer"][2] == data["staged_tree"] and current["src"] == data["source"],
              "Different staged chip")
         verify_clock(data, json.loads(z.read("route/resolved.json")),
                      json.loads(z.read("route/final/metrics.json")), hashes)

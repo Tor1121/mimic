@@ -38,7 +38,7 @@ def check_inputs(work):
             all(v == 0 for v in previous["reported_checks"].values()), "Unreviewed parent")
     require(previous["synth_sha256"] == digest(synthesis(chip)), "Different synthesis reference")
     select = load(meta / "selection.json")
-    leaf = load(HERE / "leaf.json")
+    leaf = load(HERE / ("dev4.json" if (meta / "dev4.json").exists() else "leaf.json"))
     require(select["base"] == previous["staged_tree"] == leaf["layer"][2] and
             select["src"] == previous["source"] == leaf["src"] and
             previous["src"] == spec["src"], "Different source")

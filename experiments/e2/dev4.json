@@ -1,0 +1,17 @@
+{
+  "parent": "bc043e3d682f546e631f22474c7d7f36bde0ad95",
+  "src": "154b62909fd3fc9d000b941c7ab39da3471553ae",
+  "layer": ["dev4.patch", "90cac74f80998d12d607621c713f2b57a8f82f5f1dcafe6bf630cb1d642b19b7", "b0cefb2da0d3805ed6735f505f135ee96005fd20"],
+  "repair_commit": "92d4f51b2362857a611aae35357acd9bb60b0630",
+  "repair_diff_sha256": "8994d5d151314c7d6a28a689f574c2b967c02aca81a8609f1ceee9a25b385297",
+  "corner_sha256": "247b38656fb49bbe85851fc1478b947e15bcec0ffab95b5bfeed90cf562878f9",
+  "test_sha256": "f2e5d17f583a670354865f7be7c5eb849762c4f68d8c252d6cd08808ad66f7ae",
+  "guide_sha256": "cdb8c99959e02dc142d6223e8b58bd2963c86cc0d494e7f459a482d17d000ea1",
+  "runtime_sha256": "7814f6e4bdaa225177afda623b7993d0dda137722da39dde7ba841f1b3ef563a",
+  "guide_inputs": {
+    "design2/timing/edge.patch": "a795c26a6b6ceb4896c8bacebf9daa6bc0fbbd668b241e1ed2af375103ab9d0b",
+    "design2/combined/near-pins.patch": "67d15b0bc06602ec236d5c38e51d4afd824836933f6c48a33b4c116222463122",
+    "e2/rim.patch": "1b2108922552fb00cb9cc01cf3a6c55fa761e908a65164e89de17ed6a195f05d",
+    "design3/layout/guides/runtime.py": "a3fd632def8012d50c9a9378dfab48a5325d1a670bf34ebbf73f3d9f94dcb92f"
+  }
+}

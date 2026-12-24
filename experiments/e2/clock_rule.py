@@ -129,6 +129,10 @@ def global_route(work):
         need(record["settings"] == policy, "Hold pass changed its parent routing policy")
         return record
     step, = (work / "chip/runs/wokwi").glob("*-openroad-globalrouting")
+    return read_global(step, policy)
+
+
+def read_global(step, policy):
     need((step / "state_out.json").is_file(), "Unfinished global routing")
     log = step / "openroad-globalrouting.log"
     raw = log.read_text()

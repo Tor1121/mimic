@@ -308,12 +308,30 @@ Use the pinned support checkout and the unmodified dev4 kit specified
 in [the layout notes](../design3/layout/README.md). The build stages
 the edge guide patch, the [dev4 database accessor](guide_api.patch),
 the [timing reader](sta_api.patch) and the [register clock repair](leaf.patch).
-It then calls the existing adapter on the build copy. Use `--layout`
-to reproduce all four steps, `--timing` for the first three or
-`--guides` for the first two. The layout receipt's `src` field identifies
-the dual circuit. Its `source` field identifies the layout copy including
-the new Tcl. A tree comparison restricts this difference to the repair
-script. The circuit, tool configuration and constraints are unchanged.
+For a new build, `--layout` also applies [dev4.patch](dev4.patch).
+It uses `block.getTech()` and adds the provisional corner recorder
+from `92d4f51b`. The reader checks the recorded units, corner and
+all three libraries against the pinned dev4 inputs before replaying
+the emitted constraints. Reproduction of the measured reference
+within 0.0002 ns is still required. The build then calls the existing
+adapter on the build copy. For the first runs use `--legacy-layout`,
+`--timing` or `--guides` to reproduce the first four, three or two steps.
+The layout receipt's `src` field identifies the dual circuit. `source`
+identifies the layout copy. The only allowed differences under `src`
+are the repair Tcl and the recorder hook. The RTL stays identical.
+
+The original edge and near-pin patches and the E2 rim patch use or
+mention the old accessor. Their bytes are checked before using the
+staged guide reader. The auxiliary guide runtime is checked and
+converted separately in memory. It is absent from the layout worker.
+Both the earlier and current adapters have independent hashes.
+
+Run the tests on the actual staged tree before starting the layout.
+
+```sh
+python3 -B "$lab/stage.py" "$work/dev4-tests" --layout
+(cd "$work/dev4-tests" && python3 -B -m pytest -q -p no:cacheprovider verif/layout)
+```
 
 Dev4 reports clock fanout against the same limit of eight as the data
 paths. Before the final route, the repair partitions each reported
@@ -337,7 +355,7 @@ on the final design are claimed. The resulting pin digest can also be
 compared to `leaf_check.py --routed` when that temporary build survives.
 
 ```sh
-python3 -B -m pytest -q "$lab"/check_{bundle,clock_rule,clock_loads,detailed,footprints,hold_pass,physical,probe_archive}.py
+python3 -B -m pytest -q "$lab"/check_{bundle,clock_rule,clock_loads,detailed,drive,footprints,hold_pass,physical,probe_archive}.py
 ```
 
 For the first 50% run only, [the recovery record](evidence/n50-recovery.json)
