@@ -9,8 +9,10 @@ DEFAULTS = {"GRT_OVERFLOW_ITERS":50, "CTS_APPLY_NDR":"half"}
 FLOOR = {"RT_MIN_LAYER":"Metal1","RT_CLOCK_MIN_LAYER":"Metal2"}
 SEED = {"+Odb.ApplyDEFTemplate":"Mimic.SeedGroups"}
 GROUPS = {"CTS_APPLY_NDR":"none","PL_SKIP_INITIAL_PLACEMENT":True,"DRT_SAVE_DRC_REPORT_ITERS":5}
-CLUSTERS = {"groups8-s7":7, **{f"groups8-m1-s{n}":n for n in (7,8)}}
-STANDARD_LAYERS = {"groups8","groups8-s7"}
+SETUP = "GRT_RESIZER_SETUP_SLACK_MARGIN"
+EARLY = "groups8-s7-t32"
+CLUSTERS = {"groups8-s7":7, EARLY:7, **{f"groups8-m1-s{n}":n for n in (7,8)}}
+STANDARD_LAYERS = {"groups8","groups8-s7",EARLY}
 SEEDED = {"groups8","groups8-m1",*CLUSTERS}
 OPTIONS = {
     "original": {},
@@ -24,6 +26,15 @@ OPTIONS = {
     **{k:{**GROUPS,**({} if k in STANDARD_LAYERS else FLOOR),"CTS_SINK_CLUSTERING_SIZE":n}
        for k,n in CLUSTERS.items()},
 }
+OPTIONS[EARLY][SETUP] = 3.2
+
+
+def require_timing(config):
+    if (config.get("RUN_POST_GRT_RESIZER_TIMING") is not True or
+            config.get("GRT_RESIZER_HOLD_SLACK_MARGIN") != 0.25 or
+            config.get("GRT_RESIZER_ALLOW_SETUP_VIOS",False) is not False or
+            config.get("GRT_RESIZER_FIX_HOLD_FIRST",False) is not False):
+        raise ValueError("Different post-global-routing resizer settings")
 
 
 def identify(config, *, resolved=False):
@@ -43,6 +54,9 @@ def identify(config, *, resolved=False):
         if not seeded:
             raise ValueError("Missing group placement step")
         observed.update({k:config.get(k) for k in GROUPS})
+        if config.get(SETUP,1.2) != 1.2:
+            require_timing(config)
+            observed[SETUP] = config[SETUP]
     elif config.get("DRT_SAVE_DRC_REPORT_ITERS") is not None:
         observed["DRT_SAVE_DRC_REPORT_ITERS"]=config["DRT_SAVE_DRC_REPORT_ITERS"]
     for name,patch in OPTIONS.items():
@@ -60,6 +74,10 @@ def prepare(source, name, dest=None):
         raise ValueError("Expected the original dev4 settings")
     if name not in OPTIONS:
         raise ValueError("Unknown router trial")
+    if name == EARLY:
+        require_timing(cfg)
+        if cfg.get(SETUP) != 1.2:
+            raise ValueError("Expected the original 1.20 ns setup margin")
     target=cfg|OPTIONS[name]
     if name in SEEDED:
         meta=cfg["meta"]

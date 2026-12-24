@@ -10267,3 +10267,37 @@ Ranked experiments, all with frozen E1 at 49% on dev4.
   whitespace checks passed. The local placement is still
   running. The earlier grouped start is unchanged in the
   hosted build.
+
+### 24 December 00:11–01:24 UTC · reject the exchanged starts
+
+* The placement-only trial finished at 00:10:55. Measured on the
+  original 238 lines, its busiest cut fell from 1,234 to 1,224
+  nets. Cuts over 1,100 rose from 26 to 36. Total excess rose
+  from 1,841 to 2,018. The trial failed the second criterion.
+  Do not route this placement. Nine focused tests and the 231
+  documentation checks passed. The full local retest was still
+  running when access stopped. Its status is unknown.
+* At about 00:18 UTC the local session reported
+  `write_stdin failed: Unified exec process failed: exec-server transport disconnected; failed to resume exec-server session: recovery timed out after 45s`.
+  The last ordinary-spacing observation was 155 markers after
+  iteration 52, with iteration 53 in progress. The default
+  still had 43,999 markers after iteration 1 and was in iteration
+  2. Neither first detailed route had a closed database at the
+  last observation. No extracted timing or skew can be inferred
+  from these counts. Their run directories and the new placement
+  files were on that machine.
+* Repeated terminal connections returned `409 Conflict, environment_offline`.
+  Recovery from 00:50:19 to 01:20:19 ended with
+  `exec-server connection attempt failed: environment unavailable: timed out recovering environment readiness from ERS`.
+  The [49% pilot](https://github.com/Tor1121/mimic/actions/runs/51454922147)
+  was still running independently. No second density was started.
+* Prepare a new input only. `groups8-s7-t32` changes the setup
+  margin used by the resizer after global routing from +1.20 to
+  +3.20 ns. The earlier in-memory comparison supplies the reason
+  to test it. It leaves the +0.25 ns hold target and the 48 MHz
+  clock in place. It keeps Metal2 through Metal4, seven sinks,
+  ordinary spacing, the original 60 detailed iterations and all
+  checks. The full comparison uses two fresh E1 copies and
+  demands equal tool inputs apart from this one field. Run the
+  layout tests and replay the earlier seven-sink evidence with
+  the new reader. These steps do not invoke a router.
