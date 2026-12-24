@@ -54,7 +54,8 @@ jobs:
       contents: write   # progress reports on ci/explore-status only
       actions: read
     env:
-      NAME: ${{ matrix.case.circuit }}-${{ matrix.case.density }}
+      NAME: ${{ matrix.case.circuit }}-${{ matrix.case.density }}${{ matrix.case.layers && '-m1' || '' }}
+      LAYERS: ${{ matrix.case.layers || 'original' }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -112,7 +113,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always() && inputs.to == 'route'
         with:
-          name: run-${{ matrix.case.circuit }}-${{ matrix.case.density }}
+          name: run-${{ matrix.case.circuit }}-${{ matrix.case.density }}${{ matrix.case.layers && '-m1' || '' }}
           path: run.tar.zst
           compression-level: 0
           retention-days: 30
@@ -127,7 +128,8 @@ jobs:
       matrix:
         case: ${{ fromJSON(inputs.cases) }}
     env:
-      NAME: ${{ matrix.case.circuit }}-${{ matrix.case.density }}
+      NAME: ${{ matrix.case.circuit }}-${{ matrix.case.density }}${{ matrix.case.layers && '-m1' || '' }}
+      LAYERS: ${{ matrix.case.layers || 'original' }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -145,7 +147,7 @@ jobs:
       - run: python3 -m pip install --retries 3 -r tools3/requirements.txt pytest klayout
       - uses: actions/download-artifact@v8
         with:
-          name: run-${{ matrix.case.circuit }}-${{ matrix.case.density }}
+          name: run-${{ matrix.case.circuit }}-${{ matrix.case.density }}${{ matrix.case.layers && '-m1' || '' }}
       - name: Continue the same run directory
         run: |
           set -euo pipefail
@@ -189,7 +191,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always() && hashFiles('trial/chip/runs/wokwi/final/metrics.json') != ''
         with:
-          name: final-${{ matrix.case.circuit }}-${{ matrix.case.density }}
+          name: final-${{ matrix.case.circuit }}-${{ matrix.case.density }}${{ matrix.case.layers && '-m1' || '' }}
           path: |
             trial/evidence/
             trial/chip/*.log

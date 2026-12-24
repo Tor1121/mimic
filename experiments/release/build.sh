@@ -3,13 +3,18 @@
 # Lay out an experiment's frozen Verilog with main's own flow and LibreLane
 # 3.1.0, in two jobs because one job on GitHub ends after six hours:
 #
-#   build.sh prepare <e1|e2|two> <density> <work> <tt-support-tools>
+#   build.sh prepare <main|e1|e2|two> <density> <work> <tt-support-tools>
 #   build.sh route   <work>      placement, routing, repair, extraction, timing, IR drop
 #   build.sh finish  <work>      the rest of the same flow, on the same run directory
 #
 # Everything except the Verilog comes from main at BASIS. Two things differ
 # from main's settings: the placement density, and the guide pass of
 # ../design3/layout/guides before each detailed route. No check is switched off.
+#
+# LAYERS=metal1 also lets signals use Metal1. The fill step runs after routing,
+# and a decap cell has Metal1 plates between its rails, so it would short the
+# wires the router put there. That build therefore has no decap cells, only
+# filler cells, whose Metal1 is on the rails alone.
 set -euo pipefail
 here=$(realpath "$(dirname "$0")")
 repo=$(git -C "$here" rev-parse --show-toplevel)
@@ -27,6 +32,8 @@ stage() {
         e1)  rev=881dd3ad9399d93e8ec04030a3b3f2be54c75a4b; src=7239f6f45000627f9e97f9d0e987a4254d120329; run=(experiments/design3/stage.py "$2" --variant e1) ;;
         e2)  rev=fd697bf616e864fdb40d95562087c8bf887920e5; src=e57f70a0cd533becad3c9eda1d380e5ad992ac46; run=(experiments/e2/stage.py "$2") ;;
         two) rev=b9b26c6cba29337490f0312dfe09cc052fb8fd76; src=eaa793b2095f5c0273dabaca43a5a32078ac0ae8; run=(experiments/design3/stage.py "$2" --variant two) ;;
+        main) rev=$basis; src=$(git -C "$repo" rev-parse "$basis:src")
+              run=(-c 'import subprocess,sys; subprocess.run(["git","worktree","add","-q","--detach",sys.argv[1],"HEAD"],check=True)' "$2") ;;
         *) echo "Unknown circuit $1" >&2; exit 2 ;;
     esac
 }
@@ -59,7 +66,7 @@ prepare)
     git -C "$repo" ls-tree -r --name-only "$basis" src | grep -E '\.vh?$' | LC_ALL=C sort | cmp evidence/files -
     while read -r file; do cp "index/$file" "chip/$file"; done <evidence/files
     git -C "$tools" archive HEAD | tar -x -C chip/tt
-    printf '%s %s %s %s\n' "$variant" "$density" "$src" "$rev" | tee evidence/circuit.txt
+    printf '%s %s %s %s\n' "$variant" "$density-${LAYERS:-original}" "$src" "$rev" | tee evidence/circuit.txt
     mkdir -p "$PDK_ROOT"
     while read -r hash asset; do
         curl -fsSL --retry 3 --retry-all-errors \
@@ -69,7 +76,7 @@ prepare)
     done <"$lab/rc1/pdk.sha256"
     cd chip
     ./tt/tt_tool.py --create-user-config --pdk "$pdk"
-    python3 -B "$here/settings.py" "$density" "$lab"
+    python3 -B "$here/settings.py" "$density" "$lab" "${LAYERS:-original}"
     cp src/config_merged.json ../evidence/
     sha256sum src/*.v src/*.vh src/config*.json src/*.py src/*.tcl librelane_plugin_*.py \
         flow/{sram_check.tcl,check_power_grid.tcl,trim_macro_lef.py} verif/layout/*.{py,tcl} >../evidence/source.sha256

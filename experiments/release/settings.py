@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import sys
 
-density, lab = int(sys.argv[1]), Path(sys.argv[2])
+density, lab, layers = int(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
 sys.path.insert(0, str(lab))
 from guides import stage
 from release.prepare import ORIGIN, OVERLAY, PLUGIN, SCRIPT, get, plugin
@@ -21,6 +21,12 @@ require(cfg == dict(json.loads(text), PL_TARGET_DENSITY_PCT=density), "Another s
 require(cfg["meta"]["flow"] == "Classic" and cfg["meta"]["substituting_steps"] == STEPS, "Different steps")
 require(all(cfg[k] == v for k, v in FIXED.items()), "Changed fixed setting")
 require(not any(k in cfg for k in UNSET), "Unexpected setting")
+if layers == "metal1":
+    # Fill comes after routing, and decap cells have Metal1 between their rails.
+    cfg.update(RT_MIN_LAYER="Metal1", RT_CLOCK_MIN_LAYER="Metal2", DECAP_CELLS=[])
+    new = json.dumps(cfg, indent=2) + "\n"
+else:
+    require(layers == "original", "Unknown layer choice")
 p.write_text(new)
 
 base = get(BASIS, PLUGIN)
@@ -31,4 +37,4 @@ overlay = Path("../evidence/guide-overlay").resolve()
 require(stage.stage(original, overlay)["overlay"] == OVERLAY, "Different guide pass")
 Path(SCRIPT).write_bytes((overlay / "obstacle.py").read_bytes())
 Path(PLUGIN).write_bytes(plugin(base, get(ORIGIN, PLUGIN)))
-print(f"Main's settings, density {density}, guide pass before both detailed routes")
+print(f"Main's settings, density {density}, guide pass before both detailed routes, layers: {layers}")
