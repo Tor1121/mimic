@@ -45,7 +45,8 @@
  44 openroad-repairantennaspostgrt         done            +  16.4 min
  45 openroad-stamidpnr-3                   done            +  16.8 min
  46 project-repairrouting                  done            + 163.7 min
- 47 openroad-detailedrouting               RUNNING/FAILED  + 163.7 min
+ 47 openroad-detailedrouting               done            + 173.3 min
+ 48 openroad-repairantennaspostdrt         RUNNING/FAILED  + 173.3 min
 
 ## Area
 synthesis: 483,208 um^2
@@ -64,6 +65,7 @@ synthesis: 483,208 um^2
  41 openroad-globalrouting                   43594 cells      720,707 um^2
  44 openroad-repairantennaspostgrt           43668 cells      721,109 um^2
  46 project-repairrouting                    43668 cells      721,109 um^2
+ 47 openroad-detailedrouting                 43671 cells      721,246 um^2
 
 ## Global routing
 Metal2          195286        151909           77.79%             1 /  0 /  1
@@ -74,22 +76,29 @@ Total           659361        445998           67.64%             6 /  1 / 637
 [INFO GRT-0018] Total wirelength: 4449823 um
 
 ## Detailed routing
-violations per iteration: (none yet)
+violations per iteration: 911 408 354 7 0
+current iteration: 100% with 0 violations
+elapsed per report: 00:00:19 00:00:00 00:02:40 00:02:26 00:00:33 00:00:27 00:00:02 00:06:10
+Viol/Layer      Metal2
+Metal Spacing        5
+Short                2
 
 ## Metrics
 antenna__violating__nets                                     1
 clock__skew__worst_setup                                     0.918536
-design__instance__area                                       721109
-design__instance__area__stdcell                              641436
-design__instance__count                                      43668
-design__instance__count__stdcell                             43667
-design__instance__utilization                                0.59686
-design__instance__utilization__stdcell                       0.568397
+design__instance__area                                       721246
+design__instance__area__stdcell                              641572
+design__instance__count                                      43671
+design__instance__count__stdcell                             43670
+design__instance__utilization                                0.596972
+design__instance__utilization__stdcell                       0.568518
 design__max_cap_violation__count                             0
 design__max_fanout_violation__count                          0
 design__max_slew_violation__count                            0
 power__total                                                 0.0113283
 route__antenna_violation__count                              1
+route__drc_errors                                            0
+route__wirelength                                            3087528
 timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -54.40945981098008
 timing__hold__tns__corner:nom_slow_1p08V_125C                -14.17197688204735
@@ -128,28 +137,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2834
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO DRT-0181] Start track assignment.                                         
-[INFO DRT-0184] Done with 130125 vertical wires in 5 frboxes and 195489         
-horizontal wires in 2 frboxes.                                                  
-[INFO DRT-0186] Done with 39270 vertical wires in 5 frboxes and 40792 horizontal
-wires in 2 frboxes.                                                             
-[INFO DRT-0182] Complete track assignment.                                      
-[INFO DRT-0267] cpu time = 00:00:43, elapsed time = 00:00:19, memory = 1414.10  
-(MB), peak = 1413.77 (MB)                                                       
-[INFO DRT-0187] Start routing data preparation.                                 
-[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 1414.22  
-(MB), peak = 1413.89 (MB)                                                       
-[INFO DRT-0194] Start detail routing.                                           
-[INFO DRT-0195] Start 0th optimization iteration.                               
-    Completing 10% with 0 violations.                                           
-    elapsed time = 00:00:12, memory = 1501.27 (MB).                             
-    Completing 20% with 0 violations.                                           
-    elapsed time = 00:00:27, memory = 1788.19 (MB).                             
-    Completing 30% with 176 violations.                                         
-    elapsed time = 00:00:40, memory = 1931.79 (MB).                             
-    Completing 40% with 176 violations.                                         
-    elapsed time = 00:00:57, memory = 1933.82 (MB).                             
-    Completing 50% with 176 violations.                                         
-    elapsed time = 00:01:12, memory = 2030.45 (MB).                             
-    Completing 60% with 482 violations.                                         
-    elapsed time = 00:01:27, memory = 1992.12 (MB).
+[INFO DRT-0024]   Complete Cont.                                                
+[INFO DRT-0024]   Complete Metal1.                                              
+[INFO DRT-0024]   Complete Via1.                                                
+[INFO DRT-0024]   Complete Metal2.                                              
+[INFO DRT-0024]   Complete Via2.                                                
+[INFO DRT-0024]   Complete Metal3.                                              
+[INFO DRT-0024]   Complete Via3.                                                
+[INFO DRT-0024]   Complete Metal4.                                              
+[INFO DRT-0024]   Complete TopVia1.                                             
+[INFO DRT-0024]   Complete TopMetal1.                                           
+[INFO DRT-0033] GatPoly shape region query size = 0.                            
+[INFO DRT-0033] Cont shape region query size = 0.                               
+[INFO DRT-0033] Metal1 shape region query size = 1139555.                       
+[INFO DRT-0033] Via1 shape region query size = 35610.                           
+[INFO DRT-0033] Metal2 shape region query size = 15181.                         
+[INFO DRT-0033] Via2 shape region query size = 35610.                           
+[INFO DRT-0033] Metal3 shape region query size = 14246.                         
+[INFO DRT-0033] Via3 shape region query size = 35610.                           
+[INFO DRT-0033] Metal4 shape region query size = 7453.                          
+[INFO DRT-0033] TopVia1 shape region query size = 0.                            
+[INFO DRT-0033] TopMetal1 shape region query size = 0.                          
+[INFO DRT-0165] Start pin access.                                               
+[INFO DRT-0076]   Complete 1000 pins.                                           
+[INFO DRT-0078]   Complete 1065 pins.                                           
+[INFO DRT-0079]   Complete 100 unique inst patterns.
