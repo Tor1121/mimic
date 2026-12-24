@@ -10181,3 +10181,89 @@ Ranked experiments, all with frozen E1 at 49% on dev4.
   All 14 new tests passed. Keep setup pressure as an option
   if the standard-layer pilot needs it. No physical setting
   has been selected from these estimates.
+
+* The first staged TSV failed `git diff --cached --check`.
+  Fifteen lines ended with tab characters for the missing
+  fields. A final `extracted_path` column now says `reported`
+  or `unreported`. The earlier columns compare byte for byte.
+  Whitespace checks passed.
+* Replaying from a reduced dev4 file set first failed with
+  `ModuleNotFoundError: No module named 'measure'`. The next
+  copy used the wrong path for `reserve`. Both come from
+  `experiments/design2`. The third lacked `identity.json`.
+  Restored the repository structure, including that identity.
+  The fourth pass reproduced the native commands, all five
+  retained log digests and the paired table
+  (`0e6edd6c2a05fc67`) in the pinned image. The underlying
+  views had not changed. Compressed the two sets of inactive
+  timing reports and 26 earlier, inactive layout files after
+  checking live state references. All 32 decompressed hashes
+  match.
+
+#### 23:39 UTC · Rank alternatives for the two remaining physical risks
+
+1. Complete the standard-layer pilot with every check. If
+   it fits in time and has clean geometry but setup is short,
+   first measure the earlier setup target on its own guides.
+   Use the standard legal layers. Cost one in-memory comparison,
+   then one 49% layout if justified. No extra densities yet.
+2. Prepare for a different outcome, a route too slow to
+   finish. Test a change of **initial positions only** on
+   the stored placement graph. Let any two adjacent groups
+   exchange connected cells while keeping each group between
+   92% and 108% of its equal area share. Keep the best legal
+   prefix of moves for each boundary. Cost a few graph scans.
+   To earn a placement measurement the starting peak must
+   fall by at least 10%, total crossings must also fall and
+   no boundary may become busier. These are tests of the
+   starting hint only. The measured peak after placement,
+   clocks, buffering and actual route time still decide.
+   Do not start another layout on this evidence alone.
+3. Changing the router's reserve remains lower priority. It
+   cannot create an extra horizontal track. The existing
+   study showed how an apparent improvement at global routing
+   could increase the detailed router's work.
+
+#### 23:40–23:42 UTC · Adjacent exchanges on the same connectivity graph
+
+* Six deterministic sweeps changed the starting band of 970
+  movable cells. The first had 1,125 accepted moves. A cell
+  can move again at another boundary. The sixth sweep made
+  no improvement. The largest boundary count fell 18.5%,
+  from 1,058 to 862. The sum fell from 5,351 to 4,609. No
+  boundary count increased. Runtime was 7.65 CPU seconds.
+  Reconstructed the [starting positions](../experiments/design3/layout/routing/e1-49-refine8-seeds.json)
+  independently with the earlier partition reader and the
+  exact DEF, standard-cell LEF and graph. Recomputed the
+  minimum peak over all group orders. It agreed on all cuts,
+  areas, and the order. The fixed SRAM was unchanged.
+* Proceed to a **local placement measurement only**. The
+  criterion to beat is the equal-width placement at 1,234
+  peak crossings and 1,841 total excess over 1,100 on the
+  original 238 lines. Require both figures to improve.
+  Only consider proceeding beyond placement if the standard
+  pilot needs it. Do not start a route or any other density
+  here. Restored four original inputs to their original hashes.
+  The measurement copy carries the independent timing reader,
+  E1 source, original LEF and dev4 PDK. The state begins
+  with the earlier post-stripe grid check at zero. The dry
+  command accepted all 31,552 starting positions. Keep timing
+  and routing feedback in the native placement step.
+
+* At 23:41:28 UTC the 1,111 layout, 99 functional, 73
+  decision and 231 documentation tests had passed. A new
+  layout suite including the seven adjacent-exchange tests
+  is running. The independent exhaustive small-graph test
+  recomputes every candidate move from all nets. The stored
+  answer and coordinates were also regenerated from scratch.
+  All four files compared byte for byte at 23:44:37.
+  The low-priority dev4 diagnostic started at 23:42:19 from
+  the verified 49% input. The only new physical measurement
+  requested here is global placement. The two local clock
+  controls and the hosted pilot retain their full budgets.
+
+* At 23:49 UTC all 1,118 layout, 99 functional, 73 decision
+  and 231 documentation tests passed. Workflow lint and
+  whitespace checks passed. The local placement is still
+  running. The earlier grouped start is unchanged in the
+  hosted build.

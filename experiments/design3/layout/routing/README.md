@@ -2083,6 +2083,53 @@ python3 -B "$routing/strips.py" runs/base/*-openroad-globalplacement "$fresh"
 cmp "$fresh/seed.json" "$routing/e1-49-strips.json"
 ```
 
+### Can moving a few starting positions lower the peak?
+
+The [adjacent exchange study](refine.py) uses the same cell
+areas, graph, eight coordinates and fixed terminal group as
+the [original equal-width start](e1-49-bands.json).
+A cell can change its initial group. It remains movable in
+the actual placer. The active pilot still uses the original
+start. The numbers below count nets between groups before
+placement.
+
+| Starting positions | Fixed left | 1–2 | 2–3 | 3–4 | 4–5 | 5–6 | 6–7 | 7–8 | Sum |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original | 151 | 617 | 911 | 1,058 | 948 | 928 | 570 | 168 | 5,351 |
+| [970 positions changed](e1-49-refine8-seeds.json) | 151 | 521 | 780 | 862 | 776 | 854 | 526 | 139 | 4,609 |
+
+Move one cell across one boundary at a time. This changes
+no other boundary count. Start with the busiest boundary.
+A move that closes a crossing saves one. A move that opens
+one costs one. Pick the lowest cost available, resolving ties
+by area balance and then input order. Allow a temporary
+increase to make exchanges possible. Move each cell at most
+once per visit, keeping both groups within 8% of an equal
+share of the area. Stop after 500 moves without improvement
+or when no move is available. Keep only the best prefix of
+the visit and only if the count falls.
+
+[Six sweeps](e1-49-refine8-sweeps.json) took 7.65 CPU seconds.
+The last sweep found no improvement. The starting peak fell
+18.5%, and the sum fell 13.9%. These counts omit crossings
+within a group. The native placement diagnostic at 49% uses
+the same 238 physical cuts as the other measurements. Both
+the peak and the excess over 1,100 tracks have to beat the
+earlier 1,234 and 1,841 respectively before considering
+further steps.
+
+To reproduce the [new grouping](e1-49-refine8.part.gz) from the
+original E1 template DEF and dev4 standard-cell LEF, use a
+new output path. The comparison of compressed files can use
+the decompressed bytes across Python versions.
+
+```sh
+python3 -B refine.py "$before" "$lef" "$out"
+cmp "$out/seed.json" e1-49-refine8-seeds.json
+cmp "$out/results.json" e1-49-refine8-sweeps.json
+python3 -B -m pytest -q ../check_refine.py
+```
+
 ### Recreate the eight equal-width starts
 
 Start with a fresh `out`, the same five inputs in `out/measure`
