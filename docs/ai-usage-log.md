@@ -1555,6 +1555,33 @@ recordings and ran the published scripts again. The first table came out
 the same for all 805 files, and the second for all 402 in the half that
 was held back. Claude did not repeat the other half of the second attempt.
 
+## December 24. Board tests for ordinary parts, before any part is there
+
+**The owner** chose the parts to order, asked for a wiring table, a script
+and a pass rule for each of them, and asked that the rules be fixed before
+the first measurement.
+
+**Claude**, in a scheduled run without the owner, wrote
+[the page](parts-tests.md), the scripts, the laptop's programs and models of
+the parts, and read the data sheets that the page links to. It wrote both
+the scripts and the models, so a data sheet read wrongly would be wrong in
+both. Only real parts can show that. The parts' own answers were chosen as
+pass rules for this reason.
+
+What Claude got wrong first, the last one found by reading and the others
+by the rehearsal:
+
+- The first version answered a DMX512 frame too soon. The Pico needs about
+  3 ms to let go of the pair and listen. The laptop's program now waits 10 ms.
+- One test went on for eleven seconds after its limit when the chip stopped
+  answering, because it took the limit for a silent sensor.
+- The film of three parts at once would have sent the LED data only after
+  the display had finished. It now counts the frames that overlap.
+
+The reading also changed the parts list: a display without a CS pin would
+not work with the program used here. No part was ordered or connected, and
+no board ran any of this.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second

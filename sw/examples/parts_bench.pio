@@ -1,0 +1,67 @@
+; Small programs of our own for docs/parts-tests.md, where a part has to
+; answer: a display's register, the data that leaves an LED strip, and a
+; tone for an audio converter that needs no host once it is started.
+
+; ---- a register of an ST7789 display, over its one two-way data wire ----
+; A word from the host: the command in bits 31..24 and the number of bits to
+; read, minus one, in bits 23..16. OUT pin 0, SET pin 0 and IN pin 0 are the
+; display's SDA, side-set is its SCL. OUT and IN shift left. The display
+; takes a bit on the rising edge and shows the next one after the falling
+; edge, so the pad lets go on the falling edge after the command's last bit.
+; Four ticks a bit.
+.program lcd_read
+.side_set 1
+.wrap_target
+    pull block          side 0
+    set pindirs, 1      side 0
+    set x, 7            side 0
+command:
+    out pins, 1         side 0 [1]
+    jmp x-- command     side 1 [1]
+    set pindirs, 0      side 0
+    out x, 8            side 0
+answer:
+    nop                 side 0
+    in pins, 1          side 1 [1]
+    jmp x-- answer      side 0
+    push block          side 0
+.wrap
+
+; ---- the bits that leave the far end of a WS2812 strip ----
+; IN pin 0 and the strip's data output. A tick is 125 ns, as for the sender
+; (ten ticks a bit at 800 kbit/s). A pulse still high half a microsecond
+; after its rise is a 1. Shift left, autopush at 24: a word for every LED
+; that is not there.
+.program strip_return
+.wrap_target
+    wait 1 pin 0        [3]
+    in pins, 1
+    wait 0 pin 0
+.wrap
+
+; ---- a tone in I2S, sixteen bits a sample, both channels alike ----
+; Side-set: bit clock, then left/right clock. OUT pin 0: data, shift left,
+; autopull at 16. The store looks up every word this machine pushes, so Y,
+; counting down, walks through the 1,024 samples there for ever. The host
+; writes two samples of silence first. Six ticks a bit. The left/right clock
+; changes with the last bit of a sample, one bit before the next begins.
+.program i2s_tone
+.side_set 2
+.wrap_target
+first:
+    out pins, 1         side 0b00 [2]
+    jmp x-- first       side 0b01 [2]
+    out pins, 1         side 0b10
+    mov isr, y          side 0b10 [1]
+    push noblock        side 0b11
+    set x, 14           side 0b11 [1]
+second:
+    out pins, 1         side 0b10 [2]
+    jmp x-- second      side 0b11 [2]
+    out pins, 1         side 0b00
+    mov isr, y          side 0b00
+    jmp y-- ask         side 0b00
+ask:
+    push noblock        side 0b01
+    set x, 14           side 0b01 [1]
+.wrap

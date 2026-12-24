@@ -34,6 +34,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | [program-limits.md](program-limits.md) | 25 program and driver changes, timing measurements, the [latest ten](program-limits.md#third-batch-in-priority-order) and the remaining limits |
 | [external-parts.md](external-parts.md) | What to wire between the demo board and each bus |
 | [bench-session.md](bench-session.md) | Wire and run the 48 MHz DE10-Standard experiments from a Pico W |
+| [parts-tests.md](parts-tests.md) | Wire an ordinary sensor, display or bus, run one command, read PASS or FAIL. Simulated so far |
 | [isa.md](isa.md) | The instruction set, precisely, and where it differs from the Pico's |
 | [registers.md](registers.md) | Every setting of the chip, with a worked example |
 | [debugger.md](debugger.md) | Stop one machine, inspect its registers and queues, step or run to an address |

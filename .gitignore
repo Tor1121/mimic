@@ -36,3 +36,6 @@ verif/replay/obj_dir/
 verif/replay/mutant/
 verif/replay/heldout.tsv
 verif/replay/heldout3.tsv
+
+# written by sw/pc/parts_setup.py from a pico-examples checkout
+sw/board/pico_examples.py
