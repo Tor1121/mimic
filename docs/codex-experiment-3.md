@@ -10839,3 +10839,29 @@ These estimates cannot qualify a layout.
   Only then repeat with 3.1.0 on the same input using the
   release's CLI twice and compare every result. This is still
   a preflight. Keep the circuit and all layout checks frozen.
+
+#### 05:02 UTC · inspect the actual rc1 guide paths
+
+* [The rc1 reader](https://github.com/Tor1121/mimic/actions/runs/51512647554/job/159197498951)
+  exported 367,939 spans to a disposable database. All 59
+  nets flagged on the original input have a single connected
+  path, including the two changed nets. The protected memory
+  input also has one component. All 145,363 terminal contacts
+  are present. No spans cross a tile boundary on Metal1 or
+  leave the permitted layers. The three prior archive checks
+  and 31 local checks passed.
+* The independent graph of preferred-direction spans alone
+  joined 43,356 of 43,883 guided nets. It stopped with
+  `ValueError: Incomplete preferred-direction guide graph`
+  on 527 others. The 3.1.0 step was skipped. No layout.
+  [Keep this result](../experiments/design3/layout/rc1/path-reference.json)
+  and every remaining net's pin and guide geometry.
+* The reader uses both guide nodes and pin nodes in
+  `GuidePathFinder::constructAdjList`. Check the missing edges
+  on those same archived shapes. Admit an edge only when
+  both groups have positive contact on one continuous piece
+  of the same terminal on the same layer. Reject a gap, a
+  corner alone, or two different terminals. Require a witness
+  for every join, re-read the original database in rc1, then
+  apply the release planner twice and compare all paths and
+  witnesses. No switch to unrestricted guide directions.

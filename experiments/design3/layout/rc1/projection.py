@@ -95,7 +95,13 @@ def check_paths(block,required,watched,dest):
         print("RESOLVED",k,json.dumps(paths[k]),flush=True)
     for n,r in list(sorted(issues.items()))[:10]:
         print("ISSUE",n,r["components"],r["missing"][:3],r["bad"][:2],r["rows"][:4],flush=True)
-    require(not issues and totals["connected"]==43883,"Incomplete preferred-direction guide graph")
+    # The reader can reach distinct guides through one physical pin.
+    # Preserve the complete span-only result. Prove every remaining link.
+    from pin_paths import certify
+    graph = certify(dest,dest)
+    require(graph["unresolved"]==0 and graph["direct"]==totals["connected"] and
+            totals["connected"]+graph["through_pin"]==43883,
+            "Incomplete preferred-direction guide and pin graph")
 
 
 def main(db,mode,dest):

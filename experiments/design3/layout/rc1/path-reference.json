@@ -1,0 +1,22 @@
+{
+  "counts": {
+    "nets": 43886,
+    "spans": 367939,
+    "guided": 43883,
+    "connected": 43356,
+    "pins": 145363,
+    "missing": 0,
+    "invalid_spans": 0
+  },
+  "issues": 527,
+  "inventory": "b71a81fdd2f56c784498cb0b3c340421a3d4c64a79646e36bad8f7379501e08a",
+  "archive": {
+    "folder": "native-guide-paths",
+    "name": "native-guide-paths",
+    "run": 51512647554,
+    "head": "2af53986a63594d0a18d8a415174cfc00ab36fcc",
+    "id": 17738133273,
+    "bytes": 2039473,
+    "sha256": "2669e224e5179148732a2b3353c197552e6ae076abf78f5d35c3894f516c9cd5"
+  }
+}
