@@ -78,6 +78,36 @@ def check_physical_progress(base):
             print("POWER",json.dumps(rails,allow_nan=False))
 
 
+def locations(diagnostic):
+    """Pair each surviving report with its own detailed router invocation."""
+    from routing import marker_grid
+    paths = list(diagnostic.rglob("periodic-markers.tar.gz"))
+    if not paths:
+        return None
+    path, = paths
+    groups = sorted(set((stage,call) for (stage,call,n),_ in marker_grid.members(path)))
+    result = []
+    for stage, call in groups:
+        pattern = ("*-project-repairrouting/tmp*/runs/wokwi/01-openroad-detailedrouting"
+                   if stage=="probe" else "*-openroad-detailedrouting")
+        log, = (diagnostic/"chip/runs/wokwi").glob(pattern+"/openroad-detailedrouting.log")
+        result.append(marker_grid.read(path,log.read_bytes(),stage,call))
+    return result
+
+
+def decisions(flow, metrics, proposed):
+    """Recompute the electrical prefix of the actual repair options from all three corners."""
+    from routing import repair_targets
+    trace = repair_targets.trace(flow)
+    names, reports, leaves = repair_targets.targets(trace,metrics)
+    require(proposed[:len(names)]==names, "Different prefix in repair list")
+    categories = {}
+    for corner, nets in reports.items():
+        categories[corner] = dict(leaf_fanout=len(leaves[corner]),
+                                  nets={k:sum(t==k for t,n in nets) for k in repair_targets.PRIORITY})
+    return dict(electrical=names,remaining=proposed[len(names):],corners=categories)
+
+
 def inspect(record, cache, fetch):
     rows = record["archives"]
     names = ["d3-e1-49-"+k for k in ("reports","diagnostics")]
@@ -112,6 +142,10 @@ def inspect(record, cache, fetch):
                 print("ERROR",json.dumps(row[:350]))
         print("ITERATIONS",json.dumps(details(flow.read_text())))
         check_physical_progress(evidence)
+        for p in evidence.glob("*-project-repairrouting/repairs.json"):
+            metrics = load(p.with_name("trial-metrics.json"))
+            print("PREFIX",json.dumps(decisions(flow.read_bytes(),metrics,load(p)["MIMIC_REPAIR_NETS"])))
+        print("LOCATIONS",json.dumps(locations(diagnostic)))
 
 
 if __name__=="__main__":

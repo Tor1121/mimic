@@ -10504,3 +10504,44 @@ recovers the second reply. The failed job does not log this gap.
   and `FAIL: answered [1, 3, 4, 5] of 1 to 5`. The first reply
   took 1,469 ms and there were seven additional IPv6 frames.
   The check does not load the staged design.
+
+#### 02:47–02:57 UTC · both 49% jobs active, one on each toolchain
+
+* [The single rc1 build](https://github.com/Tor1121/mimic/actions/runs/51494483092/job/159137994664)
+  left the queue, repeated the preparation successfully and
+  entered the 60-iteration layout step. Its triggering parent
+  is pinned. The [dev4 pilot](https://github.com/Tor1121/mimic/actions/runs/51454922147)
+  continues untouched. Still no other density. The pinned
+  replay matches the six steps used in
+  [51467790123](https://github.com/Tor1121/mimic/actions/runs/51467790123/job/159049005655).
+  That control had zero grid and LVS errors, both rails
+  connected and 11 overlap entries on nine empty stretches.
+  These counts describe main's layout only. The support tools
+  differ from that run by one CI file only.
+* [The Linux rerun on 3c26f079](https://github.com/Tor1121/mimic/actions/runs/51484321252/job/159135527527)
+  had a different failure. Five replies with IPv6 off, then
+  `5 packets transmitted, 4 received, 20% packet loss, time 4015ms`
+  and `FAIL: answered [1, 2, 3, 5] of 1 to 5`. The first
+  three replies took 1,246, 1,086 and 1,162 ms. Seven IPv6
+  frames also arrived. The prior two-packet experiment
+  demonstrates one loss mechanism. It cannot locate this loss.
+  No test or driver changed between the two attempts.
+
+#### Read the physical clock types before the next placement decision
+
+* The first question after a timeout is whether even the
+  saved database can tell us which nets exceed the load
+  limit. Reopen the archived 49% seven-sink input. Read all
+  OpenDB net types and count every input including antenna
+  cells. Export the netlist and require its original digest.
+  At three corners compare the individual violating pins
+  with the netlist, OpenDB and the timing counters. The
+  existing control has one signal above eight and no clock.
+  Compare all 12,000 pin samples, worst timing and signed
+  skews to the saved local control. These are guide estimates.
+  No placement, routing, splitting or repair in this check.
+* Independently read the electrical part of a completed
+  proposal in planner order. For a stopped job, read each
+  surviving marker file with its own detailed step and
+  antenna round. Keep incomplete iterations separate. This
+  uses only the saved reports of the rejected Metal1 pilot.

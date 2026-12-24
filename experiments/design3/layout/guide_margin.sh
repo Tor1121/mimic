@@ -29,3 +29,11 @@ docker run --rm --network none -v "$older:$older:ro" -v "$current:$current:ro" \
     > "$proof/log" 2>&1 || { tail -n 35 "$proof/log"; exit 1; }
 grep '^ESTIMATE ' "$proof/log"
 test -s "$proof/0.25.json" && test -s "$proof/0.35.json"
+# Independent three-corner reads of the saved input. The capture remains read-only.
+docker run --rm --network none -v "$older:$older:ro" -v "$current:$current:ro" \
+    -v "$PWD/trial:$PWD/trial:ro" \
+    -v "$dest:$dest:ro" -v "$proof:$proof" -w "$lab" "$image_id" \
+    python3 -B saved_clocks.py "$PWD/trial" "$dest" "$proof" \
+    > "$proof/clock.log" 2>&1 || { tail -n 40 "$proof/clock.log"; exit 1; }
+grep -E '^(DATABASE|SAVED CLOCKS) ' "$proof/clock.log"
+test -s "$proof/clocks.json"

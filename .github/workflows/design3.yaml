@@ -257,6 +257,10 @@ jobs:
             guide-estimate/*.json
             guide-estimate/query.tcl
             guide-estimate/log
+            guide-estimate/*.tsv.gz
+            guide-estimate/*.json.gz
+            guide-estimate/clock.log
+            guide-estimate/audit.tcl
           if-no-files-found: error
 
   design3-routes:
