@@ -196,6 +196,38 @@ done
 python3 -B -m pytest -q ../check_budget.py
 ```
 
+### How expensive is the preferred hold margin?
+
+The [two trials](e1-49-hosted-groups8-m1-s7-hold.json) start again
+from the same guides, after the original timing resizer has run.
+The database is read-only. Each process requests +3.20 ns of setup
+margin. The first reproduces the archived output above, including the
+full SHA-256 of the two timing windows. The second changes only
+the hold target.
+
+| Requested hold | Estimated setup ns | Estimated hold ns | Below +0.30 ns out of 4,000 | New delay cells | Added area µm² |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| +0.25 ns | +3.251131 | +0.250013 | 304 | 49 | 1,083.1968 |
+| +0.35 ns | +3.252955 | +0.350066 | 0 | 548 | 9,231.6672 |
+
+An extra 499 delay cells occupy 8,148.4704 µm². Both cases retain
+one fanout violation. There were no slew or capacitance violations.
+These are estimates on the rejected Metal1 placement. Neither case
+places the extra cells or routes wires to them. Only a fresh route
+on the legal layers can establish how much margin survives.
+
+[Repeat the readback](../guide_margin.sh) with the pinned support
+tools in `tools3` and a fresh working directory. It downloads the
+[three verified inputs](e1-49-hosted-groups8-m1-s7-guides.json).
+The dev4 image has no network and can write only the new results
+on the host. It uses the original resizer commands and libraries.
+The [two-window check](../check_saved_margin.py) runs offline.
+
+```sh
+bash "$lab/layout/guide_margin.sh" "$lab/layout/routing/e1-49-hosted-groups8-m1-s7-guides.json"
+python3 -B -m pytest -q "$lab/layout/check_guide_margin.py" "$lab/layout/check_saved_margin.py"
+```
+
 ## First global route
 
 | Clock rule | Iterations per sequence | Router | Whole step | CPU | Metal3 overflow | Total overflow |

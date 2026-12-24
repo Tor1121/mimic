@@ -6,7 +6,12 @@ from pathlib import Path
 import re
 from tempfile import TemporaryDirectory
 
+import clock_compare
 import explore
+import grid
+import power
+import route_failure
+from routing import iterations
 import partial_grt
 from reopen import archives
 from restore import digest, load, one, require
@@ -36,6 +41,41 @@ def plan(options):
     sizes = options["MIMIC_REPAIR_SIZES"]
     require(len(sizes)%3 == 0, "Incomplete sizing record")
     return dict(nets=nets, sizes=len(sizes)//3, hold_pins=len(options["MIMIC_HOLD_PINS"]))
+
+
+def details(text):
+    """Separate full iteration tables, aborted iterations and repeated passes."""
+    result = []
+    for call in iterations.read(text):
+        totals = iterations.totals(call)
+        done = [row for row in call if "elapsed" in row]
+        cost = {}
+        for row in done:
+            mode = row["mode"]
+            cost[mode] = cost.get(mode,0)+row["elapsed"]
+        require(sum(cost.values())==totals["elapsed"],"Different per-mode time")
+        result.append(dict(**totals,mode_seconds=cost,
+                           elapsed_seconds=[row["elapsed"] for row in done],
+                           tail=call[-2:]))
+    return result
+
+
+def check_physical_progress(base):
+    """Check only completed steps in the stopped job. No final verdict here."""
+    pdn = power.step(base,grid.STEP)
+    before = power.output(power.step(base,"project-extendpowerstripes"))
+    require(before==load(pdn/"state_in.json"),"Different grid input after stripe extension")
+    rails = grid.check_grid(pdn,fresh=False)
+    power.zero(power.output(power.step(base,"checker-powergridviolations"))["metrics"],grid.GRID)
+    print("GRID",json.dumps(rails))
+    sta = list(base.glob("*-openroad-stapostpnr/state_out.json"))
+    if sta:
+        timed, = sta
+        summary = clock_compare.public(clock_compare.read(base))
+        print("CLOCKS",json.dumps(summary,allow_nan=False))
+        if list(base.glob("*-openroad-irdropreport/state_out.json")):
+            rails = route_failure.check_power(base,load(timed))
+            print("POWER",json.dumps(rails,allow_nan=False))
 
 
 def inspect(record, cache, fetch):
@@ -70,6 +110,8 @@ def inspect(record, cache, fetch):
             print("ERRORS",digest(log))
             for row in log.read_text(errors="replace").splitlines()[-15:]:
                 print("ERROR",json.dumps(row[:350]))
+        print("ITERATIONS",json.dumps(details(flow.read_text())))
+        check_physical_progress(evidence)
 
 
 if __name__=="__main__":

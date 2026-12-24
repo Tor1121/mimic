@@ -10347,3 +10347,73 @@ Ranked experiments, all with frozen E1 at 49% on dev4.
   directories read-only. Keep the archived database and kit
   read-only, with networking disabled in the measurement process.
   Same targets, no change to the running layout.
+
+#### 01:39 UTC · a second ping is lost on the inherited Linux test
+
+The unmodified 40 MHz register-bus test on
+[3c26f079](https://github.com/Tor1121/mimic/actions/runs/51484321252/job/159104320127)
+passed all five quiet-line pings. ARP worked with IPv6 enabled.
+The next lines were `5 packets transmitted, 4 received, 20% packet loss, time 4037ms`
+and `FAIL: answered [1, 3, 4, 5] of 1 to 5`. The job stopped
+before the SPI and UDP cases. This is a test on the reference
+model, separate from the staged E1 circuit.
+
+| Identical program and test | First echo ms | Additional IPv6 frames | Echo replies |
+| --- | ---: | ---: | ---: |
+| [cf16d754](https://github.com/Tor1121/mimic/actions/runs/51468761213/job/159052295108) | 731 | 6 | 5/5 |
+| [cfb84347](https://github.com/Tor1121/mimic/actions/runs/51482166021/job/159097152095) | 899 | 6 | 5/5 |
+| [bc865b62](https://github.com/Tor1121/mimic/actions/runs/51483536034/job/159101702554) | 908 | 6 | 5/5 |
+| [3c26f079](https://github.com/Tor1121/mimic/actions/runs/51484321252/job/159104320127) | 1,588 | 7 | 4/5 |
+
+Only experiment layout files, the design3 workflow and this
+notebook changed in that interval. The first reply exceeded
+the one-second interval in the fourth job. Wall time does not
+give the order at the pins. The [queued input control](../experiments/design3/link/queued_echo.py)
+reproduces the same missing reply with seven additional frames
+and a 436-clock idle gap. Changing the gap to 4,148 clocks
+recovers the second reply. The failed job does not log this gap.
+
+### 24 December 01:56 UTC · the price of +0.35 ns on the saved guides
+
+* [Both read-only processes](https://github.com/Tor1121/mimic/actions/runs/51484321464/job/159104321227)
+  finished. Both used the captured seven-sink database at 49%
+  with signal routing allowed on Metal1. This is the **rejected**
+  route. It is useful here because there is a known answer for
+  the first timing window. The 24 original layout tests, 43 on
+  each new stage and 1,135 layout experiment tests passed.
+* Verified the database and constraints against the same run,
+  the source against the staged E1, the kit, the three libraries
+  per corner, the native timing commands and both incoming
+  windows. The +0.25 ns control reproduced every byte from the
+  first window through the end of the saved log. Its SHA-256 is
+  `78719bb4ec551afde6652375803c267ad323e3ce999872b6d12ba17edd828ceb`.
+  Both trials start at 44,016 instances. The 4,000 setup and
+  4,000 hold samples start at minima of +1.266200 ns and
+  +0.134084 ns. The internal setup target stays at +3.20 ns.
+
+| Guide estimates on dev4 | Setup ns | Hold ns | Hold below +0.30 ns | Extra delays | Added cells | Added area µm² |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Target +0.25 ns | +3.251131 | +0.250013 | 304 | 49 | 67 | 1,083.1968 |
+| Target +0.35 ns | +3.252955 | +0.350066 | 0 | 548 | 566 | 9,231.6672 |
+
+* Difference of 499 delay cells, or 499 × 9 placement sites
+  × 0.48 × 3.78 = 8,148.4704 µm². The measured changes in
+  estimates were +0.001824 ns setup and +0.100053 ns hold.
+  One fanout violation remained in each case. No slew or
+  capacitance violation was reported. [The two observations](../experiments/design3/layout/routing/e1-49-hosted-groups8-m1-s7-hold.json)
+  retain the log and window hashes and the checksummed archive.
+  This is a second pass in memory on the same guides. It cannot
+  establish the price of an actual first pass or of routing on
+  Metal2 through Metal4. Keep the smaller target pending the
+  standard-layer extraction.
+
+#### 02:21 UTC · check the readback without running a layout
+
+* The post-stripe grid, iteration times, skew and IR now
+  have a second reading path through the same zipped reports.
+  Compare the hold trial's two full logs and all cell counts,
+  independently of the area totals printed on the runner.
+  Keep the original clock guard and every physical check.
+  The only long physical run in progress is still
+  [51454922147](https://github.com/Tor1121/mimic/actions/runs/51454922147)
+  at 49% on Metal2 through Metal4.

@@ -77,6 +77,7 @@ jobs:
         run: |
           cd experiments/design3/layout
           python3 -B review_saved.py routing/e1-49-hosted-groups8-m1-s7.json --fetch
+          python3 -B read_margin.py routing/e1-49-hosted-groups8-m1-s7-hold.json routing/e1-49-hosted-groups8-m1-s7-guides.json --fetch
       - name: Compare two hold margins on the same saved input
         if: contains(github.event.head_commit.message, '[guide timing]') && contains(github.event.head_commit.message, '[trial inputs]')
         env:
