@@ -14,9 +14,9 @@ Each row has one verdict. Of **101 entries**, **25 are lifted here**,
 [the second batch](#ten-more-limits-in-priority-order) and
 [the latest ten](#third-batch-in-priority-order).
 The 47 proposals and 29 hardware judgments are engineering assessments.
-The 25 changes have targeted tests. These counts use the original baseline. One of the 29, receiving Ethernet
-on the 48 MHz clock that full-speed USB needs, has since been added to the
-chip and is marked *Selectable*. The first Ethernet change also
+The 25 changes have targeted tests. These counts use the original baseline. Two of the 29 have since been
+added to the chip and are marked *Selectable*: receiving Ethernet on the
+48 MHz clock that full-speed USB needs, and a second live CRC. The first Ethernet change also
 landed on `main` in [the ping fix](../flow/reports/ping-second-reply-2026-12-17.md).
 It counts once. Both receive modes now use that transmitter.
 
@@ -382,7 +382,7 @@ See [the instruction differences](isa.md#differences-from-the-rp2040),
 | Four FIFO words per direction or eight joined, links only to the next machine | Needs hardware | Extra independent queue slots and arbitrary routing require storage and interconnect. Pack data or use the store for more effective depth. |
 | No native add, no spare register for repeated comparisons, single-pin waits and limited simultaneous pin actions | Could be lifted by a program | Use complement and decrement for increment, table walks for arithmetic, TX peek for constants, PIN_MATCH for a masked pattern, side-set or a synchronized helper for another action. |
 | General single-cycle arithmetic, extra register, more than two independent comparators, arbitrary pin truth tables or edge capture | Needs hardware | Each of the two registered matches costs an extra clock, and counting edges consumes instructions. Bypass removes synchronization only where input timing permits. |
-| One bit-serial CRC up to 32 bits. No two independent live accumulations | Needs hardware | Two seed banks can start different checks but share state. Precompute a known outgoing checksum or check buffered data on the host when a concurrent line-rate verdict is unnecessary. |
+| Two independent live CRCs at once | Selectable | The chip now has [two bit-serial units](registers.md#two-crc-units) of up to 32 bits. A third live check still needs precomputed or buffered data. |
 | Coder stuffing consumes a tick and constrains counting jumps. Manchester overrides NRZI | Needs hardware | Independent simultaneous encoders on one shift path would require more logic. Pre-encode fixed data or assign separate machines instead. |
 | No neighboring IRQ blocks or indexed RX FIFO moves. PIO_COMPAT enables sticky and inline outputs with bit 0 and combined MOV operation 3 with bit 1. Forced instruction runs next clock | Needs hardware | Exact binary semantics are fixed. Port individual sources with explicit direction updates, flags, ordinary pulls, two MOVs or a compensated schedule. |
 | Faster worst-case clock, routing capacity and pad timing margin | Needs hardware | These depend on cells, wires, process, voltage and temperature. A typical-corner estimate cannot raise the 48 MHz target. |
@@ -415,7 +415,7 @@ apply to the remaining task on today's chip. They do not revise the rounds.
 | Full 29-line Z80 interface | Needs hardware | Use address latches or expand the pin count. Banking cannot expose all signals simultaneously. |
 | PDI device subset, two address bytes with ten used bits, single-byte LDS/STS, valid stops assumed, no BREAK or stalled-clock recovery | Could be lifted by a program | The newer RAM already runs at 4 MHz with parity checks. Page in other opcodes, validate stops and reset on a long break or timeout. Stream bulk replies as in the wide TX test. |
 | DCF77 finite 102-minute playback, fixed standard time in 2000–2099, no leap seconds or drift correction | Could be lifted by a program | The calendar table walker already removes refill. Add century, zone and leap-event tables and periodic host calibration against an external reference. |
-| FlexRay single sample and bounded drift range, no five-sample vote at 10 Mbit/s | Needs hardware | At 48 MHz there are fewer than five machine samples per bit. Use a faster sampler for a true vote at that rate. Simultaneous channel CRCs also need independent engines. |
+| FlexRay single sample and bounded drift range, no five-sample vote at 10 Mbit/s | Needs hardware | At 48 MHz there are fewer than five machine samples per bit. Use a faster sampler for a true vote at that rate. The two channels could each use one of the two CRC units. That pair has not been tried. |
 | Maple RX does not classify start pulse counts, checksum checked by host, no light-gun sequence | Could be lifted by a program | Count B pulses while A is low, dispatch reset or special patterns from documented counts, and keep the XOR in the host or a helper. |
 | IEEE 488 control pads 8–15 and VPW TX pad 14 cannot release | Needs hardware | Keep external bus drivers and sense feedback. Moving a single signal to pads 0–7 costs a different pin assignment and cannot make dedicated outputs float. |
 | cJTAG TMSC and both PDI roles drive ones | Could be lifted by a program | On a compatible pulled-up link use direction bits for lows through idle and turnaround. Check timing against actual rise delay. A keeper alone cannot supply the pull-up. |
