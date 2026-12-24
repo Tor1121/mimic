@@ -44,7 +44,8 @@
  43 odb-diodesonports                      done            +  13.9 min
  44 openroad-repairantennaspostgrt         done            +  14.5 min
  45 openroad-stamidpnr-3                   done            +  14.7 min
- 46 project-repairrouting                  RUNNING/FAILED  + 187.2 min
+ 46 project-repairrouting                  done            + 189.0 min
+ 47 openroad-detailedrouting               RUNNING/FAILED  + 189.0 min
 
 ## Area
 synthesis: 503,296 um^2
@@ -71,6 +72,9 @@ Metal4          178284         80032           44.89%             1 /  2 / 87
 Total           614151        461420           75.13%            14 /  7 / 5960
 [INFO GRT-0022] Global adjustment: 30%
 [INFO GRT-0018] Total wirelength: 4751222 um
+
+## Detailed routing
+violations per iteration: (none yet)
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -124,28 +128,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2908
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-                    timing corner…                                              
-[14:38:05] VERBOSE  Logging subprocess to                           step.py:1322
-                    'runs/wokwi/46-project-repairrouting/probe/runs             
-                    /wokwi/09-openroad-stapostpnr/nom_fast_1p32V_m4             
-                    0C/sta.log'…                                                
-[14:38:05] VERBOSE  Logging subprocess to                           step.py:1322
-                    'runs/wokwi/46-project-repairrouting/probe/runs             
-                    /wokwi/09-openroad-stapostpnr/nom_typ_1p20V_25C             
-                    /sta.log'…                                                  
-[14:38:05] VERBOSE  Logging subprocess to                           step.py:1322
-                    'runs/wokwi/46-project-repairrouting/probe/runs             
-                    /wokwi/09-openroad-stapostpnr/nom_slow_1p08V_12             
-                    5C/sta.log'…                                                
-[14:38:45] INFO     Finished STA for the nom_typ_1p20V_25C       openroad.py:819
-                    timing corner.                                              
-[14:38:45] VERBOSE  Logging subprocess to                           step.py:1322
-                    'runs/wokwi/46-project-repairrouting/probe/runs             
-                    /wokwi/09-openroad-stapostpnr/nom_typ_1p20V_25C             
-                    /filter_unannotated.log'…                                   
-[14:38:51] INFO     Finished STA for the nom_slow_1p08V_125C     openroad.py:819
-                    timing corner.                                              
-[14:38:51] VERBOSE  Logging subprocess to                           step.py:1322
-                    'runs/wokwi/46-project-repairrouting/probe/runs             
-                    /wokwi/09-openroad-stapostpnr/nom_slow_1p08V_12             
-                    5C/filter_unannotated.log'…
+horizontal wires in 2 frboxes.                                                  
+[INFO DRT-0186] Done with 48698 vertical wires in 5 frboxes and 46541 horizontal
+wires in 2 frboxes.                                                             
+[INFO DRT-0182] Complete track assignment.                                      
+[INFO DRT-0267] cpu time = 00:00:43, elapsed time = 00:00:19, memory = 1544.25  
+(MB), peak = 1572.38 (MB)                                                       
+[INFO DRT-0187] Start routing data preparation.                                 
+[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 1544.30  
+(MB), peak = 1572.38 (MB)                                                       
+[INFO DRT-0194] Start detail routing.                                           
+[INFO DRT-0195] Start 0th optimization iteration.                               
+    Completing 10% with 0 violations.                                           
+    elapsed time = 00:00:14, memory = 1623.81 (MB).                             
+    Completing 20% with 0 violations.                                           
+    elapsed time = 00:00:28, memory = 1946.72 (MB).                             
+    Completing 30% with 463 violations.                                         
+    elapsed time = 00:00:42, memory = 2092.35 (MB).                             
+    Completing 40% with 463 violations.                                         
+    elapsed time = 00:00:59, memory = 2121.57 (MB).                             
+    Completing 50% with 463 violations.                                         
+    elapsed time = 00:01:12, memory = 2212.42 (MB).                             
+    Completing 60% with 928 violations.                                         
+    elapsed time = 00:01:26, memory = 2247.09 (MB).                             
+    Completing 70% with 928 violations.                                         
+    elapsed time = 00:01:42, memory = 2228.91 (MB).
