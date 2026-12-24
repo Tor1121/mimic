@@ -7,7 +7,9 @@
 The verdicts are read from the result tables of the five rounds, so the
 picture shows what those pages say. sw/tests/test_blind_picture.py fails
 if they differ. Rounds 4 and 4B were registered with their own scores, so
-nothing here adds them to the first three."""
+nothing here adds them to the first three.
+
+Two small marks say more about a miss. Neither changes a verdict or a score."""
 from html import escape
 from pathlib import Path
 import re
@@ -41,8 +43,32 @@ LOOK = {
     "Speaks part of it": (HALF, "works in part", "#7a5200", "#fdeecb"),
     "Not done": (DASH, "no result", "#52514e", "#ecebe7"),
 }
-WIDTH, LEFT, TOP, HIGH, GAP, SIZE = 780, 132, 74, 28, 6, 14
-ACROSS, CELL = 4, 153
+# Misses that worked on a later try. The writer then knew the first result, so
+# the try was not blind. Each name leads to the page and the words that say it.
+LATER = {
+    "caliper": ("docs/held-out-3.md", "The pinned decoders read 9 with the bottom bar and the distances"),
+    "seven_segment": ("docs/held-out-3.md", "All ten digits decode with a closed 9"),
+    "Epson": ("docs/held-out-4.md", "recovered all three seeded presses each for Epson, Xiaomi and Humax 4Phase"),
+    "Xiaomi": ("docs/held-out-4.md", "recovered all three seeded presses each for Epson, Xiaomi and Humax 4Phase"),
+    "Humax 4Phase": ("docs/held-out-4.md", "recovered all three seeded presses each for Epson, Xiaomi and Humax 4Phase"),
+    "pxx1": ("docs/held-out-4b.md", "the decoder read pxx1 model IDs 55, 22 and 62"),
+}
+# Misses we caused: the document or the instructions we gave the writer were wrong or incomplete.
+OURS = {
+    "xy2-100": ("docs/held-out-3.md", "a document that would not open and a document for another format"),
+    "caliper": ("docs/held-out-3.md", "The document was the organising session's choice"),
+    "Epson": ("docs/held-out-4.md", "We omitted that instruction"),
+    "Xiaomi": ("docs/held-out-4.md", "We omitted that instruction"),
+    "Humax 4Phase": ("docs/held-out-4.md", "We omitted that instruction"),
+    "pxx1": ("docs/held-out-4b.md", "This was our reference error"),
+}
+AGAIN = ('<path d="M{0} {1}m9.2 -2.6a5 5 0 1 0 .6 4" fill="none" stroke="#1d4f91" stroke-width="1.8"/>'
+         '<path d="M{0} {1}m10.6 -6v4.6h-4.6z" fill="#1d4f91"/>')
+FAULT = ('<path d="M{0} {1}m5 -6l6 11h-12z" fill="none" stroke="#a3260f" stroke-width="1.5" stroke-linejoin="round"/>'
+         '<path d="M{0} {1}m5 -2.4v3.6m0 1.2v1.4" stroke="#a3260f" stroke-width="1.5"/>')
+NOTES = ((LATER, AGAIN, "worked on a later try, not blind"), (OURS, FAULT, "missed through our own mistake"))
+WIDTH, LEFT, TOP, HIGH, GAP, SIZE = 838, 132, 98, 28, 6, 14
+ACROSS, CELL = 4, 168
 
 
 def verdicts(page):
@@ -78,6 +104,11 @@ def draw():
             body.append(f'<rect x="{x}" y="{top}" width="{CELL}" height="{HIGH}" rx="5" fill="{paper}"/>'
                         f'{sign(mark, x + 9, top + 14, ink)}'
                         f'<text x="{x + 26}" y="{top + 19}" fill="#222222">{escape(NAMES[name])}</text>')
+            right = x + CELL - 17
+            for names, note, _ in NOTES:
+                if name in names:
+                    body.append(note.format(right, top + 14))
+                    right -= 16
         y += max(-(-len(results) // ACROSS) * (HIGH + GAP), 42) + 10
     head = ['<text x="16" y="26" font-size="17" font-weight="bold" fill="#222222">Protocols we did not pick</text>']
     x = 16
@@ -85,6 +116,10 @@ def draw():
         head.append(f'{sign(mark, x, 47, ink)}'
                     f'<text x="{x + 17}" y="52" fill="#222222">{legend}</text>')
         x += 17 + 8 * len(legend) + 16
+    x = 16
+    for _, note, legend in NOTES:
+        head.append(f'{note.format(x, 71)}<text x="{x + 17}" y="76" fill="#222222">{legend}</text>')
+        x += 17 + 7 * len(legend) + 24
     return "\n".join([f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {y}" font-family="sans-serif" '
                       f'font-size="{SIZE}">', f'<rect width="{WIDTH}" height="{y}" fill="#ffffff"/>', *head, *body, "</svg>"]) + "\n"
 
