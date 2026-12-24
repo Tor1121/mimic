@@ -8,10 +8,10 @@ permissions:
 # Only a deliberately labelled trial starts additional jobs.
 # The existing workflows and their tests always run independently.
 jobs:
-  rc1-input:
-    if: github.ref == 'refs/heads/exp/design3' && startsWith(github.event.head_commit.message, '[rc1 inputs]')
+  rc1-e1-49:
+    if: github.ref == 'refs/heads/exp/design3' && github.run_attempt == 1 && github.event.before == '0fb723614236a93bbf1d81fe08b4cba3a213c0ab' && startsWith(github.event.head_commit.message, '[one rc1 E1]')
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 359
     steps:
       - uses: actions/checkout@v6
         with:
@@ -36,11 +36,140 @@ jobs:
           (cd trial/index && python3 -B -m pytest -q verif/layout)
           (cd "$lab" && python3 -B -m pytest -q --tb=short check_*.py)
           (cd trial/chip && sha256sum -c ../evidence/source.sha256 --quiet)
+      - name: Run the single rc1 comparison at 49% with 60 routing iterations
+        timeout-minutes: 341
+        run: bash experiments/design3/layout/rc1/pilot.sh build trial
+      - name: Retain every final view under its original name
+        uses: actions/upload-artifact@v7
+        if: always() && hashFiles('trial/chip/runs/wokwi/final/metrics.json') != ''
+        with:
+          name: rc1-e1-49-layout
+          path: |
+            trial/chip/runs/wokwi/resolved.json
+            trial/chip/runs/wokwi/final/
+          retention-days: 30
+          if-no-files-found: error
+      - name: Save the unmodified reports and read both extractions
+        if: always() && hashFiles('trial/chip/flow.log') != ''
+        run: python3 -B experiments/design3/layout/rc1/record.py capture trial
+      - uses: actions/upload-artifact@v7
+        if: always() && hashFiles('trial/partial/views.json') != ''
+        with:
+          name: rc1-e1-49-partial
+          path: trial/partial/
+          retention-days: 30
+          if-no-files-found: error
+      - name: Check all corners, latches, DRC, supplies, overlaps and final views
+        if: always() && hashFiles('trial/chip/runs/wokwi/final/metrics.json') != ''
+        run: python3 -B experiments/design3/layout/rc1/record.py checks trial
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: rc1-e1-49-inputs
-          path: trial/evidence/
+          name: rc1-e1-49-reports
+          path: |
+            trial/evidence/
+            trial/chip/flow.log
+          retention-days: 30
+          if-no-files-found: error
+
+  rc1-review:
+    needs: rc1-e1-49
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [dev4, logic, precheck, gate]
+    name: 'Review the single rc1 E1 route · ${{ matrix.suite }}'
+    env:
+      LAB: ${{ github.workspace }}/experiments/design3/layout
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: TinyTapeout/tt-support-tools
+          ref: a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd
+          persist-credentials: false
+          path: tools3
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v8
+        with:
+          name: rc1-e1-49-layout
+          path: saved
+      - uses: actions/download-artifact@v8
+        with:
+          name: rc1-e1-49-reports
+          path: reports
+      - name: Confirm every view and both original timing records
+        run: |
+          python3 -m pip install --retries 3 -r tools3/requirements.txt klayout
+          python3 -B "$LAB/rc1/verify_bundle.py" saved reports/evidence
+      - name: Check the finished layout in dev4 with the original LEF
+        if: matrix.suite == 'dev4'
+        run: bash "$LAB/rc1/recheck.sh" saved reports/evidence tools3
+      - name: Restore the same hardware, main checks and rc1 PDK without a layout
+        if: matrix.suite != 'dev4'
+        run: |
+          set -euo pipefail
+          bash "$LAB/rc1/pilot.sh" restore trial tools3
+          for name in source.sha256 frozen.sha256 stage.txt config_merged.json; do
+              cmp "trial/evidence/$name" "reports/evidence/$name"
+          done
+          cp reports/evidence/verified.json trial/evidence/
+          mkdir -p trial/chip/runs
+          mv saved trial/chip/runs/wokwi
+          echo "PDK_ROOT=$PWD/trial/pdks/e73adb4045731ddec21634146d536380057f6a26" >>"$GITHUB_ENV"
+      - uses: YosysHQ/setup-oss-cad-suite@v3
+        if: matrix.suite == 'logic'
+        with:
+          version: '2026-06-01'
+          github-token: ${{ github.token }}
+      - name: Install precheck
+        if: matrix.suite == 'precheck'
+        run: python3 -m pip install --retries 3 -r trial/chip/tt/precheck/requirements.txt
+      - uses: rikhuijzer/cache-install@c46c673b14b0780c6749d7a45f26ebc07c8c7388
+        if: matrix.suite == 'precheck'
+        with:
+          key: nix-${{ hashFiles('trial/chip/tt/precheck/default.nix') }}
+          nix_file: trial/chip/tt/precheck/default.nix
+      - name: Install the original pin simulation tools
+        if: matrix.suite == 'gate'
+        run: |
+          wget -q https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y
+          sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
+          python3 -m pip install --retries 3 -r trial/chip/test/requirements.txt
+      - name: Run the selected check on this netlist
+        if: matrix.suite != 'dev4'
+        run: |
+          set -euo pipefail
+          if [[ '${{ matrix.suite }}' == gate ]]; then
+              # The E1 pin suites import the candidate's own drivers.
+              python3 -B "$LAB/../checks/pins.py" trial/index review chip features \
+                  --gates trial/chip/runs/wokwi/final/nl/*.nl.v
+          else
+              bash "$LAB/post.sh" trial '${{ matrix.suite }}' review
+          fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: rc1-e1-49-review-${{ matrix.suite }}
+          path: |
+            review/
+            engine/runs/wokwi/*/config.json
+            engine/runs/wokwi/*/state_*.json
+            engine/runs/wokwi/*/*.log
+            engine/runs/wokwi/*/*.rpt
+            engine/runs/wokwi/*/feedback.txt
+            engine/runs/wokwi/*/reports/lvs.*
+            engine/runs/wokwi/resolved.json
+            engine/runs/wokwi/error.log
+          retention-days: 30
           if-no-files-found: error
 
   design3-reference:

@@ -10478,3 +10478,29 @@ recovers the second reply. The failed job does not log this gap.
    Use only the saved layout. This costs no second placement
    or route. The two versions have separate results. A passing
    replay is still a trial pending the ruling.
+
+#### 02:41–02:46 UTC · ready for one rc1 placement
+
+* [Input job 159132956306](https://github.com/Tor1121/mimic/actions/runs/51492945182/job/159132956306)
+  passed without calling the placer. It verified the full E1
+  source ID, all 12 Verilog and header files, the project file,
+  the settings and the supply map regenerated from the selected
+  kit. The image reported
+  `3.1.0rc1 e73adb4045731ddec21634146d536380057f6a26`.
+  Results were 24 checkout tests, 24 in main's flow, 43 on the
+  frozen tree and 1,160 in the layout experiment.
+* Use the [single-run procedure](../experiments/design3/layout/rc1).
+  A new job must reproduce the preparation. The trigger accepts
+  only the first attempt from this exact parent. Save the final
+  directory separately before analysing the reports. Bind every
+  review to its digest list. A clean result starts only checks
+  on those same files, including the independent six-step
+  dev4 replay at `d0daca0f`. No rc1 repeat and no other density.
+* The earlier [Linux check](https://github.com/Tor1121/mimic/actions/runs/51484321252)
+  finished its other five jobs. Requested one rerun of just the
+  failed job. The [check on the input commit](https://github.com/Tor1121/mimic/actions/runs/51492945158/job/159132956318)
+  had the same stop on the checkout. It received all five replies
+  with IPv6 off, then `5 packets transmitted, 4 received, 20% packet loss, time 4058ms`
+  and `FAIL: answered [1, 3, 4, 5] of 1 to 5`. The first reply
+  took 1,469 ms and there were seven additional IPv6 frames.
+  The check does not load the staged design.
