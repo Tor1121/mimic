@@ -1,0 +1,129 @@
+{
+  "logs": {
+    "evidence": "79310a580ed9dffdb609f83e7ac17524db7c3e440f82cd01b991e201e69cd031",
+    "chip": "7082885d3745b3e5ddd50dc3d87596034c695d51e21996004f18685a89663e98"
+  },
+  "grid": {
+    "design__power_grid_violation__count__net:VPWR": 0,
+    "design__power_grid_violation__count__net:VGND": 0,
+    "design__power_grid_violation__count": 0
+  },
+  "placement_targets": [
+    0.49,
+    0.5208,
+    0.5353,
+    0.5592,
+    0.5832,
+    0.6072,
+    0.6312,
+    0.6552
+  ],
+  "views": {
+    "def": {
+      "step": "45-openroad-stamidpnr-3",
+      "file": "44-openroad-repairantennas/1-openroad-diodeinsertion/tt_um_tor1121_mimic.def",
+      "sha256": "9e602137eb342bcd8c67c51de7e24a2fb156ff10b765da944f79eaff230fa36c"
+    },
+    "nl": {
+      "step": "45-openroad-stamidpnr-3",
+      "file": "39-openroad-resizertimingpostcts/tt_um_tor1121_mimic.nl.v",
+      "sha256": "8663646baebcbe3fb6fe7432087ef303e43ba6cff091bb4f4939fa98efbbc8cd"
+    },
+    "pnl": {
+      "step": "45-openroad-stamidpnr-3",
+      "file": "39-openroad-resizertimingpostcts/tt_um_tor1121_mimic.pnl.v",
+      "sha256": "ee2cc23081b2e4f58b4510bd12901316f1b637119ac982aafa02f847ac26884a"
+    },
+    "sdc": {
+      "step": "45-openroad-stamidpnr-3",
+      "file": "39-openroad-resizertimingpostcts/tt_um_tor1121_mimic.sdc",
+      "sha256": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6"
+    },
+    "odb": {
+      "step": "45-openroad-stamidpnr-3",
+      "file": "44-openroad-repairantennas/1-openroad-diodeinsertion/tt_um_tor1121_mimic.odb",
+      "sha256": "ca8773a3fb0799480705f87748bca92741fdbedbd142a02e528c633b1b28ee45"
+    }
+  },
+  "graph": {
+    "name": "_16068_",
+    "pitch": 7200,
+    "unrestricted": {
+      "vertices": 139,
+      "regions": 1,
+      "pins": [
+        [
+          "_33456_/X",
+          "_33462_/A1",
+          "_42294_/A2"
+        ]
+      ]
+    },
+    "preferred": {
+      "vertices": 139,
+      "regions": 2,
+      "pins": [
+        [
+          "_33456_/X",
+          "_33462_/A1"
+        ],
+        [
+          "_42294_/A2"
+        ]
+      ]
+    },
+    "remove": [
+      [
+        2,
+        2,
+        590400,
+        640800,
+        604800,
+        648000
+      ]
+    ],
+    "add": [
+      [
+        2,
+        3,
+        590400,
+        640800,
+        597600,
+        648000
+      ],
+      [
+        2,
+        3,
+        597600,
+        640800,
+        604800,
+        648000
+      ],
+      [
+        3,
+        3,
+        590400,
+        640800,
+        604800,
+        648000
+      ]
+    ],
+    "hypothetical": {
+      "vertices": 141,
+      "regions": 1,
+      "pins": [
+        [
+          "_33456_/X",
+          "_33462_/A1",
+          "_42294_/A2"
+        ]
+      ]
+    }
+  },
+  "runtimes": {
+    "22-project-extendpowerstripes": "00:00:01.307",
+    "23-mimic-sramcheckpowergrid": "00:00:07.624",
+    "32-checker-powergridviolations": "00:00:00.001",
+    "41-openroad-globalrouting": "00:06:53.383"
+  }
+}

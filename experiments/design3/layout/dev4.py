@@ -264,6 +264,9 @@ def verify(work, *, require_feedback=False):
             "Mismatched placement plugin")
     classify = require_feedback or config["ERROR_ON_ILLEGAL_OVERLAPS"] is False
     validate(config, classify=classify)
+    if "MIMIC_PROBE_END_ITERATION" in config:
+        from probe_window import verify as verify_window
+        verify_window(evidence,work/"chip/runs/wokwi")
     power = check(work, classify=classify)
     require(load(evidence / "power.json") == power, "Power or layout evidence changed")
     if classify:

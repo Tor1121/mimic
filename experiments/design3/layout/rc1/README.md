@@ -70,6 +70,9 @@ damaged control, pin simulation and precheck use the rc1 views.
 [Run 51494483092](https://github.com/Tor1121/mimic/actions/runs/51494483092/job/159137994664)
 started the native build at 02:56:47 UTC on 24 December.
 It stopped at 03:14:36 UTC after **17 min 49 s** with exit code 2.
+Including preparation and uploads the job log spans 20 min 43 s.
+The placer started at the requested 49.00%. Its last reported
+target was 65.52%. Global routing took **6 min 53.383 s**.
 
 ```text
 [DRT-0218] Guide is not connected to design for net _16068_
@@ -101,6 +104,13 @@ have a [checksum manifest](stopped-archives.json).
 [Read the reports](inspect_stop.py) and [inspect the net](net.py)
 from these files. Both are read-only. No new rc1 placement is
 authorised.
+
+[Readback](https://github.com/Tor1121/mimic/actions/runs/51500020305/job/159156083900)
+[verified](stopped-readback.json) the step order, power-grid state
+and file digests. The stripe step took 1.307 s. The SRAM grid
+check took 7.624 s and reported zero errors on VPWR and VGND.
+Both rails were connected. The two netlists, SDC, ODB and DEF
+are exactly the inputs to repair. No GDS or SPEF was produced.
 
 ### Where the guides separate
 

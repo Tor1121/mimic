@@ -10599,3 +10599,60 @@ recovers the second reply. The failed job does not log this gap.
   Require exact six-significant-digit JSON and cover the
   control and altered records. This affects only the
   pre-route diagnostic. Signoff criteria are unchanged.
+
+#### 03:35–03:37 UTC · the rc1 readback passed, including both rails
+
+* [Verified the three archives](https://github.com/Tor1121/mimic/actions/runs/51500020305/job/159156083900)
+  by size and digest. The two different log files each contain
+  `DRT-0218` and `_16068_`. The two netlists, DEF, ODB and SDC
+  match the last state entering repair. No final files, GDS
+  or SPEF. The job log including preparation and uploads spans
+  20 min 43 s. The native build took 17 min 49 s.
+  Global routing took 413.383 s. Placement started at 49.00%
+  and the last density target was 65.52%.
+* The stripe step took 1.307 s, then the SRAM grid check
+  took 7.624 s and reported zero on VPWR and VGND. Both
+  rails were connected. The [receipt](../experiments/design3/layout/rc1/stopped-readback.json)
+  pins the times, partial files, separate logs, grid and
+  geometry calculation. The preferred-direction graph has
+  139 vertices in two pieces. The pinned planner's one
+  horizontal Metal3 link with two via guides gives 141
+  vertices in one piece. No physical guide changed. No rc1
+  rerun or independent dev4 extraction of these partial files.
+
+#### 03:35 UTC · separate dev4 control
+
+* The same job passed 24 original checks, twice 43 staged
+  checks and 1,183 experiment tests. On the **rejected**
+  dev4 Metal1 control, the three guide readings and 12,000
+  pin samples reproduced exactly. Of 763 clock nets,
+  42 had eight loads and none had more. The only net above
+  eight was `net15985`, ten loads including three diodes.
+  Every one of the twelve planned splits was a signal in
+  OpenDB. These counts belong to the control alone.
+
+#### Ranked before further dev4 work at 49%
+
+1. Leave [the running pilot](https://github.com/Tor1121/mimic/actions/runs/51454922147)
+   alone. A clean route with insufficient setup would justify
+   measuring the 3.20 ns setup target on its own saved guides.
+   If it fits, the first choice keeps both routing budgets.
+2. If it runs out of time on the **temporary** route, assess
+   the cost through iteration 9. The first three iterations
+   request full rip-up. Iterations 3–9 cover all seven offsets
+   of the first targeted repair. Another full rip-up is
+   scheduled at 17. Main's [16-iteration trial](https://github.com/Tor1121/mimic/actions/runs/51399288231/job/158814104327)
+   spent 282.4 min in repair and another 27.1 min in the
+   final router. It left 103 errors. Shortening both is
+   unattractive. Test construction of the dev4 objects with
+   the earlier setup target and a shorter **measurement only**.
+   Leave the final route at 60, antenna repair at six on both,
+   and all checks on. The risk is less accurate repair input
+   and more work for the final router. No layout in this test.
+3. For a stopped first route, compare the periodic markers
+   with the Metal3 grid of that same repair input. Count
+   overloaded cells, immediate neighbours and the rest.
+   Require agreement with the completed iteration and
+   preserve exact repeat counts. A changing marker location
+   and a fixed blockage suggest different remedies. Costs
+   one read of the saved database. No setting chosen yet.

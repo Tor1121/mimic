@@ -11,8 +11,10 @@ SEED = {"+Odb.ApplyDEFTemplate":"Mimic.SeedGroups"}
 GROUPS = {"CTS_APPLY_NDR":"none","PL_SKIP_INITIAL_PLACEMENT":True,"DRT_SAVE_DRC_REPORT_ITERS":5}
 SETUP = "GRT_RESIZER_SETUP_SLACK_MARGIN"
 EARLY = "groups8-s7-t32"
-CLUSTERS = {"groups8-s7":7, EARLY:7, **{f"groups8-m1-s{n}":n for n in (7,8)}}
-STANDARD_LAYERS = {"groups8","groups8-s7",EARLY}
+PROBE = EARLY+"-p9"
+LIMIT = "MIMIC_PROBE_END_ITERATION"
+CLUSTERS = {"groups8-s7":7, EARLY:7, PROBE:7, **{f"groups8-m1-s{n}":n for n in (7,8)}}
+STANDARD_LAYERS = {"groups8","groups8-s7",EARLY,PROBE}
 SEEDED = {"groups8","groups8-m1",*CLUSTERS}
 OPTIONS = {
     "original": {},
@@ -27,6 +29,7 @@ OPTIONS = {
        for k,n in CLUSTERS.items()},
 }
 OPTIONS[EARLY][SETUP] = 3.2
+OPTIONS[PROBE] = OPTIONS[EARLY] | {LIMIT:9}
 
 
 def require_timing(config):
@@ -59,6 +62,8 @@ def identify(config, *, resolved=False):
             observed[SETUP] = config[SETUP]
     elif config.get("DRT_SAVE_DRC_REPORT_ITERS") is not None:
         observed["DRT_SAVE_DRC_REPORT_ITERS"]=config["DRT_SAVE_DRC_REPORT_ITERS"]
+    if LIMIT in config:
+        observed[LIMIT] = config[LIMIT]
     for name,patch in OPTIONS.items():
         expected = (DEFAULTS | patch) if resolved else patch
         if observed==expected and all(type(observed[k]) is type(v) for k,v in expected.items()):
@@ -74,7 +79,7 @@ def prepare(source, name, dest=None):
         raise ValueError("Expected the original dev4 settings")
     if name not in OPTIONS:
         raise ValueError("Unknown router trial")
-    if name == EARLY:
+    if name in (EARLY,PROBE):
         require_timing(cfg)
         if cfg.get(SETUP) != 1.2:
             raise ValueError("Expected the original 1.20 ns setup margin")

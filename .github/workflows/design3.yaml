@@ -279,6 +279,25 @@ jobs:
           print("Only the setup target changed from 1.20 to 3.20 ns")
           PY
           (cd "$lab" && python3 -B -m pytest -q --tb=short check_*.py)
+      - name: Compare temporary and final router objects on dev4 without running either
+        if: contains(github.event.head_commit.message, '[probe config]') && contains(github.event.head_commit.message, '[trial inputs]')
+        run: |
+          set -euo pipefail
+          lab=experiments/design3/layout
+          PREPARE_ONLY=1 bash "$lab/build.sh" scratch9 tools3 49 e1 original groups8-s7-t32-p9
+          cmp groups8-s7/evidence/stage.txt scratch9/evidence/stage.txt
+          cmp groups8-s7/evidence/flow-inputs.json scratch9/evidence/flow-inputs-before-probe.json
+          python3 -B - <<'PY'
+          import json
+          from pathlib import Path
+          def config(tag):
+              return json.loads((Path(tag)/"evidence/config_merged.json").read_bytes())
+          a = config("groups8-s7-t32")
+          b = config("scratch9")
+          assert b==dict(a,MIMIC_PROBE_END_ITERATION=9)
+          assert b["DRT_OPT_ITERS"]==60 and b["DRT_ANTENNA_REPAIR_ITERS"]==6
+          PY
+          bash "$lab/probe_dry.sh" scratch9
       - name: Verify the recorded route from both archived logs
         if: contains(github.event.head_commit.message, '[trial inputs]')
         env:

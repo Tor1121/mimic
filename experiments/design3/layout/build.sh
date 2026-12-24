@@ -60,12 +60,15 @@ case "$routing" in
         ;;
     *) echo "Unknown guide plan" >&2; exit 2 ;;
 esac
-if [[ "$router" == groups8 || "$router" == groups8-s7 || "$router" == groups8-s7-t32 || "$router" == groups8-m1 || "$router" == groups8-m1-s[78] ]]; then
+if [[ "$router" == groups8 || "$router" == groups8-s7 || "$router" == groups8-s7-t32 || "$router" == groups8-s7-t32-p9 || "$router" == groups8-m1 || "$router" == groups8-m1-s[78] ]]; then
     test "$routing" = original
     python3 -B "$lab/layout/dev4.py" groups "$PWD" --evidence ../evidence
 fi
 if [[ "$variant" == e1 || "$variant" == c2 ]]; then
     python3 -B "$lab/layout/dev4.py" strength "$PWD" --evidence ../evidence
+fi
+if [[ "$router" == groups8-s7-t32-p9 ]]; then
+    python3 -B "$lab/layout/probe_window.py" "$PWD" ../evidence
 fi
 if [[ "${PREPARE_ONLY:-0}" == 1 ]]; then exit 0; fi
 if [[ -z "${PDK_ROOT:-}" ]]; then

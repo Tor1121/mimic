@@ -61,6 +61,7 @@ def collect(folder):
     for pattern in ("resolved.json", "error.log", "warning.log", "final/metrics.*", "*/runtime.txt",
                     "*/state_out.json", "*/state_in.json", "*/trial-metrics.json", "*/*repair*.log",
                     "*-project-repairrouting/apply/*.log", "*-project-repairrouting/repairs.json",
+                    "*-project-repairrouting/probe-drt.json", "*-openroad-detailedrouting/config.json",
                     "*-project-repairrouting/guides/*.log",
                     "*-project-repairrouting/guides/guide-audit.json",
                     "*-openroad-globalplacement/openroad-globalplacement.log",
