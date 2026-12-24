@@ -11,7 +11,7 @@ jobs:
   design3-reference:
     if: github.ref == 'refs/heads/exp/design3' && startsWith(github.event.head_commit.message, '[reference design3]')
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 25
     permissions:
       contents: read
       actions: read
@@ -77,6 +77,22 @@ jobs:
         run: |
           cd experiments/design3/layout
           python3 -B review_saved.py routing/e1-49-hosted-groups8-m1-s7.json --fetch
+      - name: Compare two hold margins on the same saved input
+        if: contains(github.event.head_commit.message, '[guide timing]') && contains(github.event.head_commit.message, '[trial inputs]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash experiments/design3/layout/guide_margin.sh experiments/design3/layout/routing/e1-49-hosted-groups8-m1-s7-guides.json
+      - uses: actions/upload-artifact@v7
+        if: always() && hashFiles('guide-estimate/inputs.json') != ''
+        with:
+          name: d3-guide-estimate
+          path: |
+            guide-estimate/inputs.json
+            guide-estimate/*.log.gz
+            guide-estimate/*.json
+            guide-estimate/query.tcl
+            guide-estimate/log
+          if-no-files-found: error
 
   design3-routes:
     # Only 49% E1 with normal spacing, eight groups, Metal2–4 and a seven-sink limit.

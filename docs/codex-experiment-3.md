@@ -10301,3 +10301,34 @@ Ranked experiments, all with frozen E1 at 49% on dev4.
   demands equal tool inputs apart from this one field. Run the
   layout tests and replay the earlier seven-sink evidence with
   the new reader. These steps do not invoke a router.
+
+### 24 December 01:26–01:33 UTC · repeat the earlier extraction record
+
+* [The comparison](https://github.com/Tor1121/mimic/actions/runs/51482166043/job/159097151806)
+  verified 24 original layout tests, 43 on each new staging
+  copy and 1,126 experiment layout tests. Both E1 copies kept
+  the same source and layout plugins. The two merged inputs
+  differed only in the setup target, 1.20 versus 3.20 ns.
+* The [reader](../experiments/design3/layout/review_saved.py)
+  opened 3,270,780 bytes of reports and 19,728,580 bytes of
+  diagnostics from 51417143192. It checked each archive
+  digest, both copies of the flow log and the recorded
+  routing table. The four detailed passes took eight, five,
+  four and seven iterations, each ending at zero markers.
+  The proposal still has 12 signals, 60 sizes and zero hold
+  pins. Final extraction gave +0.027377 ns setup and
+  +0.243365 ns hold again. This is the rejected Metal1 route.
+  The two PSM-0069 messages belong to initial grid generation.
+  Both rails passed after the stripes. Magic and LVS failed.
+* [The six verification jobs](https://github.com/Tor1121/mimic/actions/runs/51468761213)
+  for the midnight commit all passed. The standard-layer
+  49% pilot was still running. The other densities remain
+  on hold.
+* New question for a saved database only. At +3.20 ns setup,
+  how many cells does it take to move the hold target from
+  +0.25 to +0.35 ns? Require the first process to reproduce
+  the archived timing windows. Require identical starting
+  measurements for the second. Keep the native resizing
+  commands, clock, parasitic model and nine timing libraries.
+  All changes are in memory. No new physical placement, route
+  or extraction is requested here.
