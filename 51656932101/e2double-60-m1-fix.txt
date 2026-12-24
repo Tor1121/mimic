@@ -123,12 +123,6 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2908
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Metal Spacing      176  10174      0    172     36                              
-Off Grid             0      1      0      0      0                              
-Short              234  15722      1   3163    383                              
-[INFO DRT-0267] cpu time = 02:05:34, elapsed time = 00:32:19, memory = 2087.85  
-(MB), peak = 2410.58 (MB)                                                       
-Total wire length = 3263590 um.                                                 
 Total wire length on LAYER Metal1 = 73428 um.                                   
 Total wire length on LAYER Metal2 = 1033624 um.                                 
 Total wire length on LAYER Metal3 = 1548095 um.                                 
@@ -147,4 +141,10 @@ Up-via summary (total 395911):
         395911                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 3rd optimization iteration.
+[INFO DRT-0195] Start 3rd optimization iteration.                               
+    Completing 10% with 30062 violations.                                       
+    elapsed time = 00:01:57, memory = 2202.36 (MB).                             
+    Completing 20% with 30062 violations.                                       
+    elapsed time = 00:03:55, memory = 2208.70 (MB).                             
+    Completing 30% with 23629 violations.                                       
+    elapsed time = 00:05:59, memory = 2316.83 (MB).
