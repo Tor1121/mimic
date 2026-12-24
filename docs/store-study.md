@@ -800,7 +800,7 @@ checks. See the register map for the current pin functions.
    pins as well, a command byte that has just arrived could choose the
    page that handles it. The CRC unit's pins do not allow this, and the
    study has not decided whether the page pins should.
-4. **Pins 28 to 31 as inputs** are free and could read "the outgoing
+4. **Pin 31 as an input** is free and could read "the outgoing
    stream is finished" and "the incoming stream is full", so that a
    program can wait for them. Cheap, probably in.
 

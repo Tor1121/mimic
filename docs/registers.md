@@ -86,6 +86,12 @@ value, low byte first ([SPI framing](#spi-framing), at the end).
 | 0x60 | `PIN_MATCH` | [31:16] which pads count, [15:0] the level each must have. Input pin 26 then reads 1 when every pad that counts had its level a clock ago ([A combination of pads](#a-combination-of-pads), below) |
 | 0x61 | `CRC_INIT_A` | [31:0] Set A start value, left-aligned (write only) |
 | 0x62 | `CRC_INIT_B` | [31:0] Set B start value, left-aligned (write only) |
+| 0x63 | `CRC_ROUTE` | [3:0] the machines that use the [second CRC unit](#two-crc-units). Read only: [18:16] that unit's control pins 26..24 |
+| 0x64 | `CRC_AUX` | [31:0] the second unit's register, as `CRC_REG` (read only; reads zero while `CRC_ROUTE` is zero) |
+| 0x67 | `PIN_MATCH_B` | As 0x60, independent input 30, empty mask reads false |
+| 0x69 | `MRX_CLOCK` | 0 for 40 MHz, 1 fixed 48 MHz, exactly 2 tracking 48 MHz. Other words use bit 0. Writes ignored during reception mode |
+| 0x6A | `PIO_COMPAT` | [Block-wide options](#pio_compat), writable mask 0xDF |
+| 0x6B | `PAGE_ORDER` | Bit 0 rotates page grants after each completion while requests remain |
 
 ## Per state machine
 
@@ -94,10 +100,10 @@ Machine *n* is at `0x20 + 0x10 * n + offset`.
 | Offset | Name | Contents |
 | --- | --- | --- |
 | 0x0 | `SM_CLKDIV` | [31:16] INT [15:8] FRAC |
-| 0x1 | `SM_EXECCTRL` | RP2040 layout |
+| 0x1 | `SM_EXECCTRL` | RP2040 layout. With OUTPUTS set, bit 17 retains the last write, 18 enables qualification and 23:19 selects the data bit |
 | 0x2 | `SM_SHIFTCTRL` | RP2040 layout |
 | 0x3 | `SM_ADDR` | [4:0] program counter (read only) |
-| 0x4 | `SM_INSTR` | read: current instruction; write: execute immediately |
+| 0x4 | `SM_INSTR` | Read current instruction (word at PC with MEASURED). Write to force on the next clock |
 | 0x5 | `SM_PINCTRL` | RP2040 layout |
 | 0x6 | `SM_TXF` | write: push TX FIFO |
 | 0x7 | `SM_RXF` | read: pop RX FIFO |
@@ -120,7 +126,7 @@ pushed word the store takes (`HOSTRX_TOP`), the CRC unit's polynomial.
 
 ### SMx_EXTCTRL
 
-Everything Mimic adds to a state machine is switched on here. All bits are
+These per-machine extensions are independent of the shared PIO_COMPAT word. All bits are
 0 after reset, and a machine with 0 here behaves like one of a PIO.
 
 | Bits | Field | Meaning |
@@ -217,7 +223,7 @@ host.pin_match({7: 1, 6: 0, 5: 1, 4: 1, 3: 0})    # pads 7..4 = 1011 and pad 3 l
   pins` has its answer on the pad five clocks after the pads matched.
 - **With no pad counting** (the value after reset) pin 26 reads 0, as it
   did before this register existed.
-- There is one comparator, for all four machines. As an *output*, pin 26
+- Both comparators serve all four machines. Use `host.pin_match(levels, second=True)` for input 30. INPUT_STAGE adds one clock to both paths. As an *output*, pin 26
   is still the CRC unit's `CRC_SET`; the two do not meet.
 
 The two lines of program above are `sw/examples/address_match.pio`,
@@ -227,7 +233,7 @@ which is tested on the model, on the Verilog and through the chip's pins
 
 ### CRC unit
 
-One CRC register for the chip, bit-serial, for any width up to 32 and either
+One CRC register for each unit, bit-serial, for any width up to 32 and either
 bit order. `Host.crc_config()` writes the registers below from a width, a
 polynomial as it is usually written, and a residue.
 
@@ -292,6 +298,46 @@ and execute W more `out pins, 1`. `sw/examples/crc.pio` has both.
 There is one register, so one CRC is in progress at a time: enough for a
 half-duplex bus, where a packet is either coming or going.
 
+### Two CRC units
+
+The chip has two of these units, so two protocols can each check their own
+packets at the same time. After reset every machine uses the first one and
+the second one does nothing.
+
+`Host.crc_route(mask)` writes `CRC_ROUTE`. Each machine whose bit is set
+uses the second unit with the same three control pins, 24 to 26. The chip
+ignores the write unless both units are idle, and the helper reads the
+register back to check.
+
+| | First unit | Second unit |
+|---|---|---|
+| "The CRC is right" | pin 24 | pin 28 |
+| The bit it would send next | pin 25 | pin 29 |
+| Its register | `CRC_REG` | `CRC_AUX` |
+
+Both units share parameter sets A and B. Each chooses its set on its own.
+Full-speed USB on machine 2 and Ethernet on machine 0 use mask 4.
+
+### PIO_COMPAT
+
+One word for all four machines, zero after reset. `Host.pio_compat()` writes
+it. Set it while all machines are stopped, and restart them afterwards.
+
+| Bit | Name | When set |
+|---|---|---|
+| 0 | `OUTPUTS` | `SM_EXECCTRL` gains the RP2040's `OUT_STICKY` (bit 17), `INLINE_OUT_EN` (18) and `OUT_EN_SEL` (23:19) |
+| 1 | `MOV` | The reserved `MOV` operation 3 inverts and reverses, as measured on a Pico W |
+| 2 | `IGNORE_DELAY` | An instruction written by the host runs without its own delay |
+| 3 | `PAD_INPUTS` | Pins 16 to 31 read zero, as on a chip without our additions |
+| 4 | `INPUT_STAGE` | One more clock between a pad and the programs |
+| 5 | | Reserved, reads zero |
+| 6 | `MEASURED` | `IRQ WAIT` side-sets once, and a forced instruction keeps the interrupted delay, as measured on a Pico W. `SM_INSTR` reads the word at the program counter |
+| 7 | `V0` | `MOV PINDIRS` and `WAIT JMPPIN`, which the RP2040 lacks, do nothing |
+
+With bit 6 set, the watchdog can restart a program in the middle of an
+`IRQ WAIT` that has a delay. The first instruction after that restart can
+then wait up to 31 extra ticks.
+
 ### Line coder
 
 Each machine has a small coder for lines that use NRZI and bit stuffing
@@ -350,8 +396,11 @@ is not ours, so a program cannot find the bits. With `MANCH` and `PAIR_EN`
 both set, a small fixed block, the *Manchester receiver*, does it, on the
 one pad named in `PAIR`:
 
-- It samples the pad on both edges of the clock. The clock must be 40 MHz:
-  eight samples of a bit.
+- It samples the pad on both edges of the clock. The default clock is 40 MHz. For 48 MHz select MRX_CLOCK before enabling the pair. At 40 MHz:
+  eight samples of a bit. At 48 MHz there are 9.6 samples per bit.
+  Fixed mode accepts a midpoint 7–12 samples after the previous one.
+  Tracking mode advances phase by 5/48 per sample and adjusts the
+  window by 1/48 for a displaced edge.
 - It follows the edge in the middle of each bit and moves by one sample
   when the sender's clock has drifted that far.
 - It takes a frame to begin with a 1 after a 1 that follow six or more
@@ -440,7 +489,12 @@ A swap is asked for in one of two ways:
   the page the machine is in: that starts the page again from its top.
 
 If several machines ask at once they are served one after another, the
-lowest number first, and each is held from the clock it asks. If the host
+lowest number first by default, and each is held from the clock it asks.
+With PAGE_ORDER bit 0 set, a handoff takes the next higher pending
+machine, wrapping to the lowest. Service after idle starts at the lowest.
+If the host leaves the store alone, a request then finishes within 396
+further clocks for machines 0 to 2 and 397 for machine 3.
+If the host
 and a program ask for the same machine in one clock, the host's page is
 the one loaded.
 
@@ -637,7 +691,7 @@ at the program counter. `Host.read_program()` does this.
 
 The configuration registers (`SMx_CLKDIV`, `SMx_EXECCTRL`, `SMx_SHIFTCTRL`,
 `SMx_PINCTRL`, `SMx_EXTCTRL`, `SMx_WDT_LIMIT`, `INPUT_SYNC_BYPASS`, `INTE`, `SYSCFG`, the three
-`PAD_*_INV`, `PIN_MATCH`, `CODER_CTRL`, the `CRC_POLY`, `CRC_RES`, `CRC_INIT` and
+`PAD_*_INV`, `PIN_MATCH`, `PIN_MATCH_B`, `CODER_CTRL`, the `CRC_POLY`, `CRC_RES`, `CRC_INIT` and
 `CRC_CTRL` registers) and `IMEM_DATA` are held in latches, written through a small
 sequencer (see `docs/architecture.md`). Such a write takes effect two clocks
 after the bus write instead of one. The sequencer takes one write at a time

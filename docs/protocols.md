@@ -20,10 +20,10 @@ replies and the chip transmitted them
 *New here? [start-here.md](start-here.md) explains what a program for this
 chip is.*
 
-**Set the board clock for the protocol.** The board must clock the whole
-chip at **40 MHz for 10 Mbit Ethernet reception** and **48 MHz for
-full-speed USB**. These programs cannot run together at one
-clock setting. An Ethernet bit takes 100 ns. At 40 MHz the receiver
+**Set the board clock for the protocol.** The original examples use **40 MHz for 10 Mbit Ethernet reception** and **48 MHz for
+full-speed USB**. The receiver can
+also run at 48 MHz, see [MRX_CLOCK](registers.md#line-coder), so both fit one
+clock. That pair has run in simulation, not yet on a board. An Ethernet bit takes 100 ns. At 40 MHz the receiver
 samples both edges of four clocks, giving eight samples per bit. The
 full-speed USB program uses four clocks per bit at 12 Mbit/s.
 The [USB tests](../sw/tests/test_usb_full_speed.py) check digital

@@ -1587,6 +1587,21 @@ The reading also changed the parts list: a display without a CS pin would
 not work with the program used here. No part was ordered or connected, and
 no board ran any of this.
 
+## December 24. The version called E2 gets a layout
+
+**Codex** had written the additions on experiment branches: two CRC units,
+a second pin match, Ethernet reception at 48 MHz and Pico timing on request.
+Its December 23 layouts did not meet our timing targets.
+
+**The owner** asked for the layouts to be tried again, with other tool
+versions and settings, when Claude first advised waiting. He was right to.
+
+**Claude** ran those layouts. One met every target and passed the checks
+listed in the pull request. Claude then moved the change onto `main` and
+rewrote the pages that describe registers and instructions. A proof script
+did not know the second CRC unit and failed. Claude added the unit to its
+list of shared parts, and the proof passed.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second
