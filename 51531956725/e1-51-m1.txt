@@ -137,28 +137,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2834
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Total wire length on LAYER Metal1 = 78754 um.                                   
-Total wire length on LAYER Metal2 = 883830 um.                                  
-Total wire length on LAYER Metal3 = 1517118 um.                                 
-Total wire length on LAYER Metal4 = 606543 um.                                  
-Total wire length on LAYER TopMetal1 = 0 um.                                    
-Total number of vias = 366062.                                                  
-Up-via summary (total 366062):                                                  
-                                                                                
-------------------                                                              
- GatPoly         0                                                              
-  Metal1    166308                                                              
-  Metal2    160011                                                              
-  Metal3     39743                                                              
-  Metal4         0                                                              
-------------------                                                              
-        366062                                                                  
-                                                                                
-                                                                                
-[INFO DRT-0267] cpu time = 00:24:23, elapsed time = 00:06:53, memory = 2325.25  
+wires in 2 frboxes.                                                             
+[INFO DRT-0182] Complete track assignment.                                      
+[INFO DRT-0267] cpu time = 00:00:42, elapsed time = 00:00:19, memory = 2361.84  
 (MB), peak = 2480.10 (MB)                                                       
-                                                                                
-[INFO DRT-0180] Post processing.                                                
-[INFO DRT-0501] Runtime: 618.33s                                                
-[INFO] Running antenna repair iteration 1…                                      
-+ repair_antennas sg13cmos5l_antennanp -ratio_margin 15 -allow_congestion
+[INFO DRT-0187] Start routing data preparation.                                 
+[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 2361.84  
+(MB), peak = 2480.10 (MB)                                                       
+[INFO DRT-0194] Start detail routing.                                           
+[INFO DRT-0195] Start 0th optimization iteration.                               
+    Completing 10% with 0 violations.                                           
+    elapsed time = 00:00:10, memory = 2365.95 (MB).                             
+    Completing 20% with 0 violations.                                           
+    elapsed time = 00:00:24, memory = 2365.95 (MB).                             
+    Completing 30% with 0 violations.                                           
+    elapsed time = 00:00:34, memory = 2365.95 (MB).                             
+    Completing 40% with 0 violations.                                           
+    elapsed time = 00:00:48, memory = 2398.47 (MB).                             
+    Completing 50% with 0 violations.                                           
+    elapsed time = 00:01:00, memory = 2366.12 (MB).                             
+    Completing 60% with 0 violations.                                           
+    elapsed time = 00:01:12, memory = 2398.32 (MB).                             
+    Completing 70% with 0 violations.                                           
+    elapsed time = 00:01:26, memory = 2366.55 (MB).                             
+    Completing 80% with 0 violations.                                           
+    elapsed time = 00:01:40, memory = 2371.23 (MB).
