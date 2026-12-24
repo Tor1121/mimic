@@ -123,12 +123,6 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2600
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO DRT-0199]   Number of violations = 5.                                     
-Viol/Layer      Metal2                                                          
-Metal Spacing        5                                                          
-[INFO DRT-0267] cpu time = 00:00:04, elapsed time = 00:00:03, memory = 3091.72  
-(MB), peak = 3360.11 (MB)                                                       
-Total wire length = 3066712 um.                                                 
 Total wire length on LAYER Metal1 = 112210 um.                                  
 Total wire length on LAYER Metal2 = 877158 um.                                  
 Total wire length on LAYER Metal3 = 1550329 um.                                 
@@ -147,4 +141,10 @@ Up-via summary (total 360368):
         360368                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 29th stubborn tiles iteration.
+[INFO DRT-0195] Start 29th stubborn tiles iteration.                            
+    Completing 10% with 5 violations.                                           
+    elapsed time = 00:02:35, memory = 3258.95 (MB).                             
+    Completing 20% with 5 violations.                                           
+    elapsed time = 00:03:24, memory = 3242.99 (MB).                             
+    Completing 30% with 5 violations.                                           
+    elapsed time = 00:04:55, memory = 3252.48 (MB).
