@@ -136,28 +136,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2908
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Viol/Layer      Metal1 Metal2 Metal3 Metal4                                     
-Metal Spacing       32     40      6      0                                     
-Short               16     35    126      4                                     
-[INFO DRT-0267] cpu time = 00:01:51, elapsed time = 00:00:29, memory = 2582.67  
-(MB), peak = 2712.92 (MB)                                                       
-Total wire length = 3245384 um.                                                 
-Total wire length on LAYER Metal1 = 68407 um.                                   
-Total wire length on LAYER Metal2 = 893787 um.                                  
-Total wire length on LAYER Metal3 = 1558909 um.                                 
-Total wire length on LAYER Metal4 = 724280 um.                                  
-Total wire length on LAYER TopMetal1 = 0 um.                                    
-Total number of vias = 411537.                                                  
-Up-via summary (total 411537):                                                  
                                                                                 
-------------------                                                              
- GatPoly         0                                                              
-  Metal1    171582                                                              
-  Metal2    182363                                                              
-  Metal3     57592                                                              
-  Metal4         0                                                              
-------------------                                                              
-        411537                                                                  
-                                                                                
-                                                                                
-[INFO DRT-0195] Start 3rd optimization iteration.
+[INFO DRT-0180] Post processing.                                                
+[INFO DRT-0501] Runtime: 224.38s                                                
+[INFO] Running antenna repair iteration 2…                                      
++ repair_antennas sg13cmos5l_antennanp -ratio_margin 15 -allow_congestion       
+[INFO GRT-0012] Found 0 antenna violations.                                     
++ detailed_route -droute_end_iter 60 -or_seed 42 -verbose 1 -output_drc         
+/home/runner/work/mimic/mimic/trial/chip/runs/wokwi/48-openroad-repairantennaspo
+stdrt/1-openroad-drtantennarepair/drt-run-2/tt_um_tor1121_mimic.drc             
+[INFO DRT-0024]   Complete GatPoly.                                             
+[INFO DRT-0024]   Complete Cont.                                                
+[INFO DRT-0024]   Complete Metal1.                                              
+[INFO DRT-0024]   Complete Via1.                                                
+[INFO DRT-0024]   Complete Metal2.                                              
+[INFO DRT-0024]   Complete Via2.                                                
+[INFO DRT-0024]   Complete Metal3.                                              
+[INFO DRT-0024]   Complete Via3.                                                
+[INFO DRT-0024]   Complete Metal4.                                              
+[INFO DRT-0024]   Complete TopVia1.                                             
+[INFO DRT-0024]   Complete TopMetal1.                                           
+[INFO DRT-0165] Start pin access.                                               
+[INFO DRT-0076]   Complete 1000 pins.                                           
+[INFO DRT-0078]   Complete 1122 pins.                                           
+[INFO DRT-0079]   Complete 100 unique inst patterns.                            
+[INFO DRT-0081]   Complete 172 unique inst patterns.
