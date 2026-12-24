@@ -128,28 +128,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2588
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO DRT-0024]   Complete Metal1.                                              
-[INFO DRT-0024]   Complete Via1.                                                
-[INFO DRT-0024]   Complete Metal2.                                              
-[INFO DRT-0024]   Complete Via2.                                                
-[INFO DRT-0024]   Complete Metal3.                                              
-[INFO DRT-0024]   Complete Via3.                                                
-[INFO DRT-0024]   Complete Metal4.                                              
-[INFO DRT-0024]   Complete TopVia1.                                             
-[INFO DRT-0024]   Complete TopMetal1.                                           
-[INFO DRT-0033] GatPoly shape region query size = 0.                            
-[INFO DRT-0033] Cont shape region query size = 0.                               
-[INFO DRT-0033] Metal1 shape region query size = 1070268.                       
-[INFO DRT-0033] Via1 shape region query size = 35610.                           
-[INFO DRT-0033] Metal2 shape region query size = 15181.                         
-[INFO DRT-0033] Via2 shape region query size = 35610.                           
-[INFO DRT-0033] Metal3 shape region query size = 14246.                         
-[INFO DRT-0033] Via3 shape region query size = 35610.                           
-[INFO DRT-0033] Metal4 shape region query size = 7453.                          
-[INFO DRT-0033] TopVia1 shape region query size = 0.                            
-[INFO DRT-0033] TopMetal1 shape region query size = 0.                          
-[INFO DRT-0165] Start pin access.                                               
-[INFO DRT-0076]   Complete 1000 pins.                                           
-[INFO DRT-0078]   Complete 1057 pins.                                           
-[INFO DRT-0079]   Complete 100 unique inst patterns.                            
-[INFO DRT-0081]   Complete 173 unique inst patterns.
+Total wire length on LAYER TopMetal1 = 0 um.                                    
+Total number of vias = 340398.                                                  
+Up-via summary (total 340398):                                                  
+                                                                                
+------------------                                                              
+ GatPoly         0                                                              
+  Metal1    157635                                                              
+  Metal2    150547                                                              
+  Metal3     32216                                                              
+  Metal4         0                                                              
+------------------                                                              
+        340398                                                                  
+                                                                                
+                                                                                
+[INFO DRT-0195] Start 2nd optimization iteration.                               
+    Completing 10% with 196 violations.                                         
+    elapsed time = 00:00:00, memory = 1951.03 (MB).                             
+    Completing 20% with 196 violations.                                         
+    elapsed time = 00:00:01, memory = 1951.03 (MB).                             
+    Completing 30% with 184 violations.                                         
+    elapsed time = 00:00:01, memory = 1951.03 (MB).                             
+    Completing 40% with 184 violations.                                         
+    elapsed time = 00:00:01, memory = 1951.03 (MB).                             
+    Completing 50% with 184 violations.                                         
+    elapsed time = 00:00:04, memory = 2011.52 (MB).
