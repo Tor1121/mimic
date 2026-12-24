@@ -123,28 +123,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2906
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Up-via summary (total 416864):                                                  
+Up-via summary (total 416863):                                                  
                                                                                 
 ------------------                                                              
  GatPoly         0                                                              
   Metal1    153606                                                              
-  Metal2    199820                                                              
+  Metal2    199819                                                              
   Metal3     63438                                                              
   Metal4         0                                                              
 ------------------                                                              
-        416864                                                                  
+        416863                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 43rd stubborn tiles iteration.                            
+[INFO DRT-0195] Start 46th stubborn tiles iteration.                            
     Completing 10% with 1 violations.                                           
-    elapsed time = 00:00:54, memory = 3869.98 (MB).                             
+    elapsed time = 00:00:33, memory = 3860.16 (MB).                             
     Completing 20% with 1 violations.                                           
-    elapsed time = 00:01:08, memory = 3866.35 (MB).                             
+    elapsed time = 00:00:50, memory = 3863.88 (MB).                             
     Completing 30% with 1 violations.                                           
-    elapsed time = 00:01:41, memory = 3823.00 (MB).                             
+    elapsed time = 00:01:13, memory = 3817.39 (MB).                             
     Completing 40% with 1 violations.                                           
-    elapsed time = 00:02:01, memory = 3814.50 (MB).                             
+    elapsed time = 00:01:45, memory = 3769.59 (MB).                             
     Completing 50% with 1 violations.                                           
-    elapsed time = 00:02:40, memory = 3869.76 (MB).                             
+    elapsed time = 00:02:14, memory = 3797.87 (MB).                             
     Completing 60% with 1 violations.                                           
-    elapsed time = 00:02:55, memory = 3816.53 (MB).
+    elapsed time = 00:02:41, memory = 3815.27 (MB).
