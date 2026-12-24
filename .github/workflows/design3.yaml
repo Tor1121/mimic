@@ -8,6 +8,41 @@ permissions:
 # Only a deliberately labelled trial starts additional jobs.
 # The existing workflows and their tests always run independently.
 jobs:
+  rc1-input:
+    if: github.ref == 'refs/heads/exp/design3' && startsWith(github.event.head_commit.message, '[rc1 inputs]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: TinyTapeout/tt-support-tools
+          ref: a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd
+          persist-credentials: false
+          path: tools3
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Verify frozen E1 with main's layout scripts, checks, rc1 image and PDK
+        run: |
+          set -euo pipefail
+          python3 -m pip install --retries 3 -r tools3/requirements.txt pytest klayout
+          lab=experiments/design3/layout
+          python3 -B -m pytest -q verif/layout
+          bash "$lab/rc1/pilot.sh" prepare trial tools3
+          (cd trial/index && python3 -B -m pytest -q verif/layout)
+          (cd "$lab" && python3 -B -m pytest -q --tb=short check_*.py)
+          (cd trial/chip && sha256sum -c ../evidence/source.sha256 --quiet)
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: rc1-e1-49-inputs
+          path: trial/evidence/
+          if-no-files-found: error
+
   design3-reference:
     if: github.ref == 'refs/heads/exp/design3' && startsWith(github.event.head_commit.message, '[reference design3]')
     runs-on: ubuntu-24.04

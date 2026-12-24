@@ -10432,3 +10432,49 @@ recovers the second reply. The failed job does not log this gap.
   iteration costs. Rename the variable and exercise the archive
   reader with both kinds of result in one invocation. No change
   to any existing test or to the running placement.
+
+### 24 December 02:24–02:35 UTC · check the replay and prepare the single rc1 exception
+
+* [The combined reader](https://github.com/Tor1121/mimic/actions/runs/51491026913/job/159126623063)
+  passed all 24 checkout tests, both sets of 43 staged tests and
+  1,139 layout experiment tests. It recovered four detail passes
+  from the rejected Metal1 run. Completed iterations took 4,506,
+  257, 123 and 414 seconds. It reproduced zero post-stripe grid
+  errors and both voltage drops. The independent cost check agreed
+  on all 499 additional delay cells.
+* [The unchanged Linux check](https://github.com/Tor1121/mimic/actions/runs/51491026860/job/159126623264)
+  passed with IPv6 off, then logged
+  `5 packets transmitted, 4 received, 20% packet loss, time 4006ms`
+  and `FAIL: answered [1, 3, 4, 5] of 1 to 5`. Seven extra IPv6
+  frames arrived. The first reply took 1,435 ms. As on the
+  earlier failure this was the checkout model. The gap at
+  the pins was not logged. Keep the failures with any reruns.
+
+#### Ranked before the next layout
+
+1. Keep [the 49% dev4 pilot](https://github.com/Tor1121/mimic/actions/runs/51454922147)
+   running unchanged. It is the only active dev4 layout.
+2. The single authorised **3.1.0rc1 trial** asks whether the
+   frozen E1 logic can close at 48 MHz with main's exact flow.
+   Price one 49% layout, up to a runner's six hours, with the
+   original 60 detailed iterations. No extra densities. First
+   verify the inputs without placing a cell. Take the build
+   scripts, repair planner, checks and settings from main at
+   `b28388b3b1e3d49fcabc32c83ba64a982abfddc4`.
+   Overlay just the Verilog and header from the checked E1
+   source tree `7239f6f45000627f9e97f9d0e987a4254d120329`.
+   Check every file, including the top and the macro model.
+   Keep the 48 MHz project file. Only the placement request
+   changes from 40% to 49%.
+3. Use the rc1 image with PDK `e73adb40`. Leave clock spacing
+   at half and the cluster size automatic. No Metal1 signals,
+   seed groups, additional timing recorder, guided detour step
+   or post-global setup override. Retain the stripe step and
+   the three check-only LEF steps. Record setup, hold and
+   signed skews in every corner on both extracted routes.
+   Preserve the final views before any further checks.
+4. A successful layout earns the separate dev4 replay of
+   grid, IR, extraction and LVS with the original LEF.
+   Use only the saved layout. This costs no second placement
+   or route. The two versions have separate results. A passing
+   replay is still a trial pending the ruling.
