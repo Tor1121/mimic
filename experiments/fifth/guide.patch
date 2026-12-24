@@ -1,0 +1,27 @@
+--- a/verif/layout/obstacle.py
++++ b/verif/layout/obstacle.py
+@@ -55,7 +55,7 @@
+     return sorted(paths)
+ 
+ 
+-def detour(block):
++def detour(block, tech):
+     """Edit only guides. Do not move cells, pins, wires or the supply grid."""
+     import odb
+     sram, = (i for i in block.getInsts() if i.getMaster().isBlock())
+@@ -71,7 +71,6 @@
+             (xs, ys) for i, c in enumerate(axis[:-1]))):
+         raise ValueError("expected a regular grid and one lower left SRAM")
+ 
+-    tech = block.getDb().getTech()
+     layers = {i: tech.findLayer("Metal" + str(i)) for i in (2, 3, 4)}
+     plans = {}
+     for net in block.getNets():
+@@ -119,6 +118,6 @@
+     @click.command()
+     @click_odb
+     def main(reader):
+-        detour(reader.block)
++        detour(reader.block, reader.tech)
+ 
+     main()

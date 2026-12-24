@@ -1,0 +1,63 @@
+--- a/src/mimic_core.v
++++ b/src/mimic_core.v
+@@ -244,9 +244,12 @@
+                 .go(sw_go & sw_mine & (sw_off == A_SM_WDT_LIMIT)));
+ 
+             // this machine's instruction memory
++            localparam WORDS = g == N_SM ? 4 : IMEM_SIZE;
+             wire [16*IMEM_SIZE-1:0] mem;
++            // A jump or fall-through past word three fetches JMP 0.
++            if (g == N_SM) assign mem[16*IMEM_SIZE-1:64] = 0;
+             genvar w;
+-            for (w = 0; w < IMEM_SIZE; w = w + 1) begin : g_word
++            for (w = 0; w < WORDS; w = w + 1) begin : g_word
+                 mimic_cfg #(.W(16), .LATCH(LATCH)) u_word (
+                     .clk(clk), .rst_n(rst_n), .d(sw_data[15:0]), .q(mem[16*w +: 16]),
+                     .setup(sw_setup & sw_imem & iw_mask[g] & (iw_addr == w)),
+@@ -258,7 +261,7 @@
+             end
+             assign f_rx_top[g]     = r_extctrl[EXTCTRL_HOSTRX_TOP_LSB];
+ 
+-            mimic_fifo #(.DEPTH_LOG2(FIFO_LOG2)) u_fifo (
++            mimic_fifo #(.DEPTH_LOG2(g == N_SM ? 1 : FIFO_LOG2)) u_fifo (
+                 .clk(clk), .rst_n(rst_n), .flush(flush),
+                 .join_tx(r_shiftctrl[SHIFTCTRL_FJOIN_TX_LSB]),
+                 .join_rx(r_shiftctrl[SHIFTCTRL_FJOIN_RX_LSB]),
+--- a/sw/mimic/model.py
++++ b/sw/mimic/model.py
+@@ -571,7 +571,7 @@
+             self.fifth = True
+             self.sm.append(SM(4))
+             self.imem.append([0] * self.imem_size)
+-            self.fifo.append(FifoPair(self.fifo_depth))
++            self.fifo.append(FifoPair(2))
+             self.last = effects + [None]
+         if "sm_enable" in host:
+             self.sm_enable = host["sm_enable"]
+@@ -594,7 +594,7 @@
+         # again by the store, sw/mimic/store.py.)
+         if "imem_write" in host:
+             for i in range(len(self.sm)):
+-                if self.iw_mask >> i & 1:
++                if self.iw_mask >> i & 1 and (i != 4 or self.iw_addr < 4):
+                     self.imem[i][self.iw_addr] = host["imem_write"]
+         self.sw_stage = (0, 2, 0)[self.sw_stage]
+         if sw_accept:
+--- a/sw/mimic/host.py
++++ b/sw/mimic/host.py
+@@ -169,12 +169,14 @@
+     def load_program(self, prog, sm=None, offset=0):
+         """Write a program into the instruction memory of machine `sm` (a
+         number, several, or None for all of them, which is how PIO's single
+-        shared memory looks). Each machine has 32 words of its own."""
++        shared memory looks). SM4 has only four words."""
+         words = prog.instructions if hasattr(prog, "instructions") else list(prog)
+         if offset + len(words) > R.IMEM_WORDS:
+             raise ValueError(f"{len(words)} instructions at {offset} do not fit in {R.IMEM_WORDS} words")
+         sms = range(self.n_sm) if sm is None else [sm] if isinstance(sm, int) else sm
+         mask = sum(1 << i for i in sms)
++        if mask & 16 and offset + len(words) > 4:
++            raise ValueError("SM4 has only four instructions")
+         self.bus.write(R.IMEM_PTR, (mask << R.IMEM_PTR_MASK_LSB) | offset)
+         for w in words:
+             self.bus.write(R.IMEM_DATA, w)
