@@ -1555,6 +1555,10 @@ recordings and ran the published scripts again. The first table came out
 the same for all 805 files, and the second for all 402 in the half that
 was held back. Claude did not repeat the other half of the second attempt.
 
+[The short account](ai-usage.md) of who did what named only the first AI.
+This log had recorded the second one, Codex, since December 12. Claude
+noticed the gap while drafting the write-up and added it.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second
