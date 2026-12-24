@@ -123,28 +123,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2869
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-wires in 2 frboxes.                                                             
-[INFO DRT-0182] Complete track assignment.                                      
-[INFO DRT-0267] cpu time = 00:00:33, elapsed time = 00:00:14, memory = 1373.62  
-(MB), peak = 1379.96 (MB)                                                       
-[INFO DRT-0187] Start routing data preparation.                                 
-[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 1373.62  
-(MB), peak = 1379.96 (MB)                                                       
-[INFO DRT-0194] Start detail routing.                                           
-[INFO DRT-0195] Start 0th optimization iteration.                               
-    Completing 10% with 0 violations.                                           
-    elapsed time = 00:01:40, memory = 1475.44 (MB).                             
-    Completing 20% with 0 violations.                                           
-    elapsed time = 00:03:40, memory = 1666.29 (MB).                             
-    Completing 30% with 11761 violations.                                       
-    elapsed time = 00:06:17, memory = 1844.63 (MB).                             
-    Completing 40% with 11761 violations.                                       
-    elapsed time = 00:08:46, memory = 1871.15 (MB).                             
-    Completing 50% with 11761 violations.                                       
-    elapsed time = 00:11:37, memory = 1934.18 (MB).                             
-    Completing 60% with 25043 violations.                                       
-    elapsed time = 00:13:44, memory = 2073.26 (MB).                             
-    Completing 70% with 25043 violations.                                       
-    elapsed time = 00:16:01, memory = 2135.04 (MB).                             
-    Completing 80% with 36935 violations.                                       
-    elapsed time = 00:18:24, memory = 2114.85 (MB).
+Off Grid             0      0      3      0      0      0      0                
+Recheck            117      0   8287      0   4563      0   1115                
+Short                0     82  23603    205  11149     27    585                
+[INFO DRT-0267] cpu time = 01:32:07, elapsed time = 00:23:38, memory = 2116.96  
+(MB), peak = 2217.92 (MB)                                                       
+Total wire length = 3386405 um.                                                 
+Total wire length on LAYER Metal1 = 0 um.                                       
+Total wire length on LAYER Metal2 = 1141487 um.                                 
+Total wire length on LAYER Metal3 = 1626394 um.                                 
+Total wire length on LAYER Metal4 = 618522 um.                                  
+Total wire length on LAYER TopMetal1 = 0 um.                                    
+Total number of vias = 399191.                                                  
+Up-via summary (total 399191):                                                  
+                                                                                
+------------------                                                              
+ GatPoly         0                                                              
+  Metal1    150710                                                              
+  Metal2    204996                                                              
+  Metal3     43485                                                              
+  Metal4         0                                                              
+------------------                                                              
+        399191                                                                  
+                                                                                
+                                                                                
+[INFO DRT-0195] Start 1st optimization iteration.
