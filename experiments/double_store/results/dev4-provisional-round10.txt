@@ -1,0 +1,18 @@
+3.1.0.dev4 step 47 provisional route, automatic clustering, half, 50
+Round  Violations
+0      71191
+1      54219
+2      51948
+3      23123
+4      18532
+5      16544
+6      15907
+7      15103
+8      14737
+9      14525
+10      13717
+Round 10
+Viol/Layer      Metal2   Via2 Metal3 Metal4
+Cut Spacing          0      1      0      0
+Metal Spacing     2657      0    431     18
+Short             7385      5   2745    475

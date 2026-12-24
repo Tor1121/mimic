@@ -659,3 +659,39 @@ setting or with the staged timing recorder.
 
 Before the push, the documentation and build-of-record suites passed
 all 239 tests together. No existing test was edited.
+
+## December 24, 2026 · UTC
+
+### 00:04 · dev4 provisional route
+
+The resumed pilot remains in step 47 with automatic clustering,
+`CTS_APPLY_NDR=half` and 50 overflow iterations. Its
+[first eleven completed rounds](../experiments/double_store/results/dev4-provisional-round10.txt)
+went from 71,191 violations to 13,717. Round 10 ended with 10,610
+shorts, 3,106 metal spacing errors and one cut spacing error.
+Round 11 is running. The timing planner has not run yet.
+
+The existing report keeper retains the temporary reports but omits
+the routed database and the netlists. At 22:33 on December 23 I
+started a separate offline reader, `ds-dev4-views`, with a read-only
+mount of `/workspace/ds-dev4-resume`. It waits for each completed
+provisional step before copying its selected files. The destination
+is `/workspace/ds-dev4-views`. Check `sha256.txt` there against
+the copies and the paths in the retained state files when available.
+A scratch test checked all eleven files including the route views,
+the wire length CSV, the post-fill netlist and the parasitics.
+The reader reserves 850 MiB of free space. No layout was started.
+At midnight there was 2.6 GiB free.
+
+### 00:04 · Historical rc1 provisional result only
+
+The historical run also used automatic clustering, the half rule
+and 50 iterations. On December 23 it finished the provisional route
+in step 47. The router reported 189 violations before adding 18 more
+antenna diodes, then 293 routing violations with zero antenna nets
+and pins failing. [The retained timing reports](../experiments/double_store/results/rc1-historical-probe.txt)
+match the provisional metrics at all three corners. Before the planned
+repairs, slow setup was −3.081 ns and fast hold was +0.041 ns.
+The planner selected 46 nets, 64 hold pins and 42 size changes.
+Step 47's output state matches the input to step 48, which is still
+routing. None of these historical measurements qualify for submission.
