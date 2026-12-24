@@ -44,7 +44,8 @@
  43 odb-diodesonports                      done            +  15.7 min
  44 openroad-repairantennaspostgrt         done            +  16.4 min
  45 openroad-stamidpnr-3                   done            +  16.8 min
- 46 project-repairrouting                  RUNNING/FAILED  + 163.1 min
+ 46 project-repairrouting                  done            + 163.7 min
+ 47 openroad-detailedrouting               RUNNING/FAILED  + 163.7 min
 
 ## Area
 synthesis: 483,208 um^2
@@ -71,6 +72,9 @@ Metal4          191062         75081           39.30%             1 /  1 / 10
 Total           659361        445998           67.64%             6 /  1 / 637
 [INFO GRT-0022] Global adjustment: 30%
 [INFO GRT-0018] Total wirelength: 4449823 um
+
+## Detailed routing
+violations per iteration: (none yet)
 
 ## Metrics
 antenna__violating__nets                                     1
@@ -124,28 +128,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2834
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-+ read_liberty -corner nom_typ_1p20V_25C                                        
-/home/runner/work/mimic/mimic/trial/pdks/e73adb4045731ddec21634146d536380057f6a2
-6/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x16_c2_bm_bist_t
-yp_1p20V_25C.lib                                                                
-Reading OpenROAD database at                                                    
-'/home/runner/work/mimic/mimic/trial/chip/runs/wokwi/46-project-repairrouting/tm
-pwoszgkyp/runs/wokwi/01-openroad-detailedrouting/tt_um_tor1121_mimic.odb'…      
-+ read_db                                                                       
-/home/runner/work/mimic/mimic/trial/chip/runs/wokwi/46-project-repairrouting/tmp
-woszgkyp/runs/wokwi/01-openroad-detailedrouting/tt_um_tor1121_mimic.odb         
-+ read_current_sdc                                                              
-Reading design constraints file at                                              
-'/nix/store/v89gwygkmm1rrb8pn8s5nalpc3by2n3c-python3-3.14.10-env/lib/python3.14/
-site-packages/librelane/scripts/base.sdc'…                                      
-+ read_sdc                                                                      
-/nix/store/v89gwygkmm1rrb8pn8s5nalpc3by2n3c-python3-3.14.10-env/lib/python3.14/s
-ite-packages/librelane/scripts/base.sdc                                         
-[INFO] Using clock clk                                                          
-[INFO] Setting output delay to: 4.1666666                                       
-[INFO] Setting input delay to: 4.1666666                                        
-[INFO] Setting load to: 0.006                                                   
-[INFO] Setting clock uncertainty to: 0.25                                       
-[INFO] Setting clock transition to: 0.15                                        
-[INFO] Setting timing derate to: 5.0%                                           
-+ set_routing_layers -signal Metal1-Metal4 -clock Metal2-Metal4
+[INFO DRT-0181] Start track assignment.                                         
+[INFO DRT-0184] Done with 130125 vertical wires in 5 frboxes and 195489         
+horizontal wires in 2 frboxes.                                                  
+[INFO DRT-0186] Done with 39270 vertical wires in 5 frboxes and 40792 horizontal
+wires in 2 frboxes.                                                             
+[INFO DRT-0182] Complete track assignment.                                      
+[INFO DRT-0267] cpu time = 00:00:43, elapsed time = 00:00:19, memory = 1414.10  
+(MB), peak = 1413.77 (MB)                                                       
+[INFO DRT-0187] Start routing data preparation.                                 
+[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 1414.22  
+(MB), peak = 1413.89 (MB)                                                       
+[INFO DRT-0194] Start detail routing.                                           
+[INFO DRT-0195] Start 0th optimization iteration.                               
+    Completing 10% with 0 violations.                                           
+    elapsed time = 00:00:12, memory = 1501.27 (MB).                             
+    Completing 20% with 0 violations.                                           
+    elapsed time = 00:00:27, memory = 1788.19 (MB).                             
+    Completing 30% with 176 violations.                                         
+    elapsed time = 00:00:40, memory = 1931.79 (MB).                             
+    Completing 40% with 176 violations.                                         
+    elapsed time = 00:00:57, memory = 1933.82 (MB).                             
+    Completing 50% with 176 violations.                                         
+    elapsed time = 00:01:12, memory = 2030.45 (MB).                             
+    Completing 60% with 482 violations.                                         
+    elapsed time = 00:01:27, memory = 1992.12 (MB).
