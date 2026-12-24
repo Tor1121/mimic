@@ -1555,10 +1555,15 @@ recordings and ran the published scripts again. The first table came out
 the same for all 805 files, and the second for all 402 in the half that
 was held back. Claude did not repeat the other half of the second attempt.
 
+[The short account](ai-usage.md) of who did what named only the first AI.
+This log had recorded the second one, Codex, since December 12. Claude
+noticed the gap while drafting the write-up and added it.
+
 ## December 24. Board tests for ordinary parts, before any part is there
 
-**The owner** chose the parts to order, asked for a wiring table, a script
-and a pass rule for each of them, and asked that the rules be fixed before
+**The owner** asked for tests with as many ordinary parts as possible, and
+agreed that a separate AI session prepares them. Claude proposed the list
+of parts and wrote the task, with the rule that every pass is fixed before
 the first measurement.
 
 **Claude**, in a scheduled run without the owner, wrote
