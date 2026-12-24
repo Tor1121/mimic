@@ -44,7 +44,7 @@
  43 odb-diodesonports                      done            +  12.9 min
  44 openroad-repairantennaspostgrt         done            +  13.4 min
  45 openroad-stamidpnr-3                   done            +  13.6 min
- 46 project-repairrouting                  RUNNING/FAILED  +  13.6 min
+ 46 project-repairrouting                  RUNNING/FAILED  + 157.3 min
 
 ## Area
 synthesis: 480,757 um^2
@@ -62,6 +62,7 @@ synthesis: 480,757 um^2
  39 openroad-resizertimingpostcts            43609 cells      780,267 um^2
  41 openroad-globalrouting                   43609 cells      780,267 um^2
  44 openroad-repairantennaspostgrt           43660 cells      780,544 um^2
+ 46 project-repairrouting                   165704 cells    1,199,792 um^2
 
 ## Global routing
 Metal2          183275        159803           87.19%             1 /  2 / 864
@@ -123,28 +124,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         3206
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-------------------                                                              
- GatPoly         0                                                              
-  Metal1    167098                                                              
-  Metal2    173456                                                              
-  Metal3     54691                                                              
-  Metal4         0                                                              
-------------------                                                              
-        395245                                                                  
-                                                                                
-                                                                                
-[INFO DRT-0195] Start 9th stubborn tiles iteration.                             
-    Completing 10% with 29 violations.                                          
-    elapsed time = 00:00:40, memory = 2301.52 (MB).                             
-    Completing 20% with 29 violations.                                          
-    elapsed time = 00:01:28, memory = 2277.86 (MB).                             
-    Completing 30% with 29 violations.                                          
-    elapsed time = 00:02:25, memory = 2261.08 (MB).                             
-    Completing 40% with 29 violations.                                          
-    elapsed time = 00:03:06, memory = 2263.02 (MB).                             
-    Completing 50% with 29 violations.                                          
-    elapsed time = 00:03:43, memory = 2282.61 (MB).                             
-    Completing 60% with 29 violations.                                          
-    elapsed time = 00:04:08, memory = 2289.34 (MB).                             
-    Completing 70% with 29 violations.                                          
-    elapsed time = 00:05:26, memory = 2309.42 (MB).
+                    0C/filter_unannotated.log'…                                 
+┏━━━━━━━━━━━━━━━━━━━━━━┳━━━━┳━━━━┳━━━━┳━━━━┳━━━┳━━━━┳━━━┳━━━━┳━━━┳━━━━┳━━━┳━━━━┓
+┃                      ┃    ┃    ┃    ┃    ┃   ┃    ┃   ┃    ┃   ┃    ┃ … ┃ M… ┃
+┃                      ┃ H… ┃ ←  ┃ H… ┃ H… ┃ ← ┃ S… ┃ ← ┃ S… ┃ … ┃ ←  ┃ … ┃ S… ┃
+┃ Corner/Group         ┃ WS ┃ R… ┃ T… ┃ V… ┃ … ┃ WS ┃ … ┃ T… ┃ … ┃ R… ┃ … ┃ V… ┃
+┡━━━━━━━━━━━━━━━━━━━━━━╇━━━━╇━━━━╇━━━━╇━━━━╇━━━╇━━━━╇━━━╇━━━━╇━━━╇━━━━╇━━━╇━━━━┩
+│ Overall              │ -… │ -… │ -… │ 10 │ … │ -… │ … │ -… │ … │ 69 │ 1 │ 9  │
+│ nom_fast_1p32V_m40C  │ -… │ -… │ -… │ 10 │ … │ 6… │ … │ 0… │ 0 │ 0  │ 1 │ 0  │
+│ nom_slow_1p08V_125C  │ 0… │ 0… │ 0… │ 0  │ 0 │ -… │ … │ -… │ … │ 69 │ 1 │ 9  │
+│ nom_typ_1p20V_25C    │ 0… │ 0… │ 0… │ 0  │ 0 │ 5… │ … │ 0… │ 0 │ 0  │ 1 │ 0  │
+└──────────────────────┴────┴────┴────┴────┴───┴────┴───┴────┴───┴────┴───┴────┘
+Possible Clock Frequencies
+┏━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━┓
+┃ Corner/Clock Name    ┃ clk     ┃
+┡━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━┩
+│ nom_fast_1p32V_m40C  │ 96.4897 │
+│ nom_slow_1p08V_125C  │ 40.9456 │
+│ nom_typ_1p20V_25C    │ 64.1830 │
+│ Worst Corner         │ 40.9456 │
+│ Best Corner          │ 96.4897 │
+└──────────────────────┴─────────┘
+[13:31:47] INFO     Saving views to                                 state.py:208
+                    '/home/runner/work/mimic/mimic/trial/chip/runs/             
+                    wokwi/46-project-repairrouting/probe/runs/wokwi             
+                    /final'…
