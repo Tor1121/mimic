@@ -557,6 +557,8 @@ jobs:
           sudo apt-get update -y >/dev/null; sudo apt-get install -y ./iverilog_13.0-1_amd64.deb >/dev/null
           python3 -m pip install --retries 3 -r trial/chip/test/requirements.txt >/dev/null
           nl=$PWD/trial/chip/runs/wokwi/final/nl/$TOP.nl.v
+          # also the foundry's model of the bigger memory
+          sed -i 's/RM_IHPSG13_1P_\*x16_c2_bm_bist/RM_IHPSG13_1P_*_c2_bm_bist/' trial/index/test/Makefile
           pins=trial/lab/experiments/design3/checks/pins.py; [ -f "$pins" ] || pins=experiments/design3/checks/pins.py
           python3 -B "$pins" trial/index review/pins chip features --gates "$nl"
           if [ -f trial/index/test/dual_crc_pins.py ]; then
@@ -577,6 +579,8 @@ jobs:
           set -euo pipefail
           cp trial/chip/src/config.json re/src/config.json; cp trial/chip/info.yaml re/info.yaml
           while read -r f; do cp "trial/chip/$f" "re/$f"; done <trial/evidence/files
+          rm re/verif/layout/*.supply.json; cp trial/chip/verif/layout/*.supply.json re/verif/layout/
+          for f in trial/chip/src/RM_*.v; do [ ! -f "$f" ] || cp "$f" re/src/; done
           mkdir -p re/build/runs; cp -r trial/chip/runs/wokwi re/build/runs/wokwi
           git -C tools3 worktree add -q "$PWD/re/tt" HEAD
           unset PDK_ROOT; cd re
