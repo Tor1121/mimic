@@ -44,7 +44,8 @@
  43 odb-diodesonports                      done            +  14.5 min
  44 openroad-repairantennaspostgrt         done            +  15.2 min
  45 openroad-stamidpnr-3                   done            +  15.7 min
- 46 project-repairrouting                  RUNNING/FAILED  + 158.6 min
+ 46 project-repairrouting                  done            + 158.7 min
+ 47 openroad-detailedrouting               RUNNING/FAILED  + 158.7 min
 
 ## Area
 synthesis: 483,208 um^2
@@ -71,6 +72,9 @@ Metal4          191062         66823           34.97%             1 /  0 /  1
 Total           659664        435075           65.95%             4 /  0 / 97
 [INFO GRT-0022] Global adjustment: 30%
 [INFO GRT-0018] Total wirelength: 4295952 um
+
+## Detailed routing
+violations per iteration: (none yet)
 
 ## Metrics
 antenna__violating__nets                                     1
@@ -124,28 +128,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2834
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-  Sequential cell                        5743   216829.87                       
-  Multi-Input combinational cell        24435   258711.67                       
-  Total                                 43830   723896.41                       
-Writing OpenROAD database to                                                    
-'/home/runner/work/mimic/mimic/trial/chip/runs/wokwi/46-project-repairrouting/ap
-ply/tt_um_tor1121_mimic.odb'…                                                   
-Writing netlist to                                                              
-'/home/runner/work/mimic/mimic/trial/chip/runs/wokwi/46-project-repairrouting/ap
-ply/tt_um_tor1121_mimic.nl.v'…                                                  
-Writing powered netlist to                                                      
-'/home/runner/work/mimic/mimic/trial/chip/runs/wokwi/46-project-repairrouting/ap
-ply/tt_um_tor1121_mimic.pnl.v'…                                                 
-Writing layout to                                                               
-'/home/runner/work/mimic/mimic/trial/chip/runs/wokwi/46-project-repairrouting/ap
-ply/tt_um_tor1121_mimic.def'…                                                   
-Writing timing constraints to                                                   
-'/home/runner/work/mimic/mimic/trial/chip/runs/wokwi/46-project-repairrouting/ap
-ply/tt_um_tor1121_mimic.sdc'…                                                   
-──────────────────── Guide through traffic around the SRAM ─────────────────────
-[12:50:39] VERBOSE  Running 'Mimic.AvoidSRAM' at                    step.py:1128
-                    'runs/wokwi/46-project-repairrouting/guides-fin             
-                    al'…                                                        
-[12:50:39] VERBOSE  Logging subprocess to                           step.py:1322
-                    'runs/wokwi/46-project-repairrouting/guides-fin             
-                    al/mimic-avoidsram.log'…
+horizontal wires in 2 frboxes.                                                  
+[INFO DRT-0186] Done with 38516 vertical wires in 5 frboxes and 39032 horizontal
+wires in 2 frboxes.                                                             
+[INFO DRT-0182] Complete track assignment.                                      
+[INFO DRT-0267] cpu time = 00:00:41, elapsed time = 00:00:17, memory = 1399.71  
+(MB), peak = 1399.47 (MB)                                                       
+[INFO DRT-0187] Start routing data preparation.                                 
+[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 1399.78  
+(MB), peak = 1399.60 (MB)                                                       
+[INFO DRT-0194] Start detail routing.                                           
+[INFO DRT-0195] Start 0th optimization iteration.                               
+    Completing 10% with 0 violations.                                           
+    elapsed time = 00:00:12, memory = 1497.62 (MB).                             
+    Completing 20% with 0 violations.                                           
+    elapsed time = 00:00:26, memory = 1692.00 (MB).                             
+    Completing 30% with 150 violations.                                         
+    elapsed time = 00:00:40, memory = 1951.18 (MB).                             
+    Completing 40% with 150 violations.                                         
+    elapsed time = 00:00:55, memory = 1955.86 (MB).                             
+    Completing 50% with 150 violations.                                         
+    elapsed time = 00:01:08, memory = 1978.41 (MB).                             
+    Completing 60% with 306 violations.                                         
+    elapsed time = 00:01:21, memory = 1994.96 (MB).                             
+    Completing 70% with 306 violations.                                         
+    elapsed time = 00:01:37, memory = 1967.06 (MB).
