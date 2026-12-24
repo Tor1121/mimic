@@ -39,7 +39,10 @@
  38 openroad-stamidpnr-1                   done            +   5.0 min
  39 openroad-resizertimingpostcts          done            +   7.2 min
  40 openroad-stamidpnr-2                   done            +   7.6 min
- 41 openroad-globalrouting                 RUNNING/FAILED  +   7.6 min
+ 41 openroad-globalrouting                 done            +  14.8 min
+ 42 openroad-checkantennas                 done            +  15.0 min
+ 43 odb-diodesonports                      done            +  15.0 min
+ 44 openroad-repairantennaspostgrt         RUNNING/FAILED  +  15.0 min
 
 ## Area
 synthesis: 483,208 um^2
@@ -55,10 +58,18 @@ synthesis: 483,208 um^2
  36 openroad-detailedplacement               38443 cells      624,558 um^2
  37 openroad-cts                             39115 cells      648,653 um^2
  39 openroad-resizertimingpostcts            43891 cells      726,643 um^2
+ 41 openroad-globalrouting                   43891 cells      726,643 um^2
 
 ## Global routing
+Metal2          195286        165490           84.74%             1 /  1 / 48
+Metal3          243591        219879           90.27%             6 /  0 / 7968
+Metal4          191062         80569           42.17%             2 /  0 / 141
+Total           629939        465938           73.97%             9 /  1 / 8157
+[INFO GRT-0022] Global adjustment: 30%
+[INFO GRT-0018] Total wirelength: 4765687 um
 
 ## Metrics
+antenna__violating__nets                                     45
 clock__skew__worst_setup                                     0.737445
 design__instance__area                                       726643
 design__instance__area__stdcell                              646970
@@ -70,6 +81,7 @@ design__max_cap_violation__count                             0
 design__max_fanout_violation__count                          0
 design__max_slew_violation__count                            0
 power__total                                                 0.0111694
+route__antenna_violation__count                              45
 timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -54.40945981098008
 timing__hold__tns__corner:nom_slow_1p08V_125C                -14.17197688204735
@@ -108,28 +120,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2834
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[10:20:31] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:323
+[INFO] Using clock clk                                                          
+[INFO] Setting output delay to: 4.1666666                                       
+[INFO] Setting input delay to: 4.1666666                                        
+[INFO] Setting load to: 0.006                                                   
+[INFO] Setting clock uncertainty to: 0.25                                       
+[INFO] Setting clock transition to: 0.15                                        
+[INFO] Setting timing derate to: 5.0%                                           
++ repair_antennas sg13cmos5l_antennanp -iterations 3 -ratio_margin 10           
+-allow_congestion                                                               
+[10:26:35] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
+                    congestion) for net: clk                                    
+[10:26:35] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
                     congestion) for net: clknet_0_clk                           
-[10:20:31] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:323
-                    congestion) for net: delaynet_7_clk                         
-[10:20:31] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:323
-                    congestion) for net: clknet_2_2_0_clk_regs                  
-[10:20:31] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:323
-                    congestion) for net: clknet_2_3_0_clk_regs                  
-[10:20:31] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:323
+[10:26:35] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
+                    congestion) for net: clknet_0_clk_regs                      
+[10:26:35] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
                     congestion) for net: clknet_2_0_0_clk_regs                  
-[10:20:31] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:323
+[10:26:35] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
                     congestion) for net: clknet_2_1_0_clk_regs                  
-[INFO GRT-0102] Start extra iteration 1/50                                      
-[INFO GRT-0102] Start extra iteration 2/50                                      
-[INFO GRT-0102] Start extra iteration 3/50                                      
-[INFO GRT-0102] Start extra iteration 4/50                                      
-[INFO GRT-0102] Start extra iteration 5/50                                      
-[INFO GRT-0102] Start extra iteration 6/50                                      
-[INFO GRT-0102] Start extra iteration 7/50                                      
-[INFO GRT-0102] Start extra iteration 8/50                                      
-[INFO GRT-0102] Start extra iteration 9/50                                      
-[INFO GRT-0102] Start extra iteration 10/50                                     
-[INFO GRT-0102] Start extra iteration 11/50                                     
-[INFO GRT-0102] Start extra iteration 12/50                                     
-[INFO GRT-0102] Start extra iteration 13/50
+[10:26:35] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
+                    congestion) for net: clknet_2_2_0_clk_regs                  
+[10:26:35] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
+                    congestion) for net: clknet_2_3_0_clk_regs                  
+[10:26:35] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
+                    congestion) for net: delaynet_7_clk
