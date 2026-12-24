@@ -11,6 +11,12 @@ An AI (Claude, by Anthropic, working as a coding agent) wrote the Verilog,
 the software model, the tests and the documents, and proposed most of the
 design.
 
+A second AI (Codex, by OpenAI) joined on December 12. It reviewed the
+first one's work, wrote proofs, tests and programs, and tried changes to
+the design on branches of its own. One of those experiments brought the
+chip [from 40 to 48 MHz](codex-experiment.md). The log names it wherever
+it did the work.
+
 The owner ran the project. He chose what to build and in what order, set
 the rules the work had to keep, decides what goes into the chip, did the
 work on real hardware, and brought in outside criticism.
