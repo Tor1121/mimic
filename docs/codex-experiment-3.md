@@ -10723,3 +10723,19 @@ recovers the second reply. The failed job does not log this gap.
   four surviving uploads to read back the actual iteration
   costs, guide estimates and marker locations. This is not
   another dev4 layout. No other density.
+
+#### 04:20 UTC · second, independent connectivity test before routing
+
+* Use the same saved database and the same pinned rc1 image
+  in separate processes with and without the guide planner.
+  [Load the guides](../experiments/design3/layout/rc1/native.py)
+  with the router itself. Call only pin access and `initGuide`.
+  Require the original `DRT-0218` on `_16068_` in the control.
+  Check the number of guides against the complete inventory and
+  require the planned case to finish guide and pin indexing.
+  Require unchanged nets, guides and wire presence on readback.
+  No track assignment, placement, routing or signoff in this job.
+* The preferred-direction screen and the native guide loader
+  answer different questions. The loader can join touching
+  intervals, add bridges and use pin access points. Retain both
+  records. Do not route on an unresolved split.
