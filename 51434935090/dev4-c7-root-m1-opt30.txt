@@ -123,28 +123,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2600
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-  Metal3     48428                                                              
-  Metal4         0                                                              
-------------------                                                              
-        360368                                                                  
-                                                                                
-                                                                                
-[INFO DRT-0195] Start 29th stubborn tiles iteration.                            
+[INFO DRT-0036] Metal3 guide region query size = 59356.                         
+[INFO DRT-0036] Via3 guide region query size = 0.                               
+[INFO DRT-0036] Metal4 guide region query size = 7144.                          
+[INFO DRT-0036] TopVia1 guide region query size = 0.                            
+[INFO DRT-0036] TopMetal1 guide region query size = 0.                          
+[INFO DRT-0179] Init gr pin query.                                              
+[INFO DRT-0267] cpu time = 00:00:02, elapsed time = 00:00:00, memory = 3151.98  
+(MB), peak = 3360.11 (MB)                                                       
+[INFO DRT-0245] skipped writing guide updates to database.                      
+[INFO DRT-0185] Post process initialize RPin region query.                      
+[INFO DRT-0181] Start track assignment.                                         
+[INFO DRT-0184] Done with 120370 vertical wires in 5 frboxes and 183147         
+horizontal wires in 2 frboxes.                                                  
+[INFO DRT-0186] Done with 43889 vertical wires in 5 frboxes and 41731 horizontal
+wires in 2 frboxes.                                                             
+[INFO DRT-0182] Complete track assignment.                                      
+[INFO DRT-0267] cpu time = 00:00:36, elapsed time = 00:00:15, memory = 3277.09  
+(MB), peak = 3360.11 (MB)                                                       
+[INFO DRT-0187] Start routing data preparation.                                 
+[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 3277.09  
+(MB), peak = 3360.11 (MB)                                                       
+[INFO DRT-0194] Start detail routing.                                           
+[INFO DRT-0195] Start 0th optimization iteration.                               
     Completing 10% with 5 violations.                                           
-    elapsed time = 00:02:35, memory = 3258.95 (MB).                             
-    Completing 20% with 5 violations.                                           
-    elapsed time = 00:03:24, memory = 3242.99 (MB).                             
-    Completing 30% with 5 violations.                                           
-    elapsed time = 00:04:55, memory = 3252.48 (MB).                             
-    Completing 40% with 5 violations.                                           
-    elapsed time = 00:05:41, memory = 3191.91 (MB).                             
-    Completing 50% with 5 violations.                                           
-    elapsed time = 00:07:06, memory = 3251.10 (MB).                             
-    Completing 60% with 5 violations.                                           
-    elapsed time = 00:07:38, memory = 3246.93 (MB).                             
-    Completing 70% with 5 violations.                                           
-    elapsed time = 00:09:25, memory = 3250.11 (MB).                             
-    Completing 80% with 5 violations.                                           
-    elapsed time = 00:10:46, memory = 3200.91 (MB).                             
-    Completing 90% with 5 violations.                                           
-    elapsed time = 00:12:10, memory = 3226.77 (MB).
+    elapsed time = 00:00:16, memory = 3295.38 (MB).
