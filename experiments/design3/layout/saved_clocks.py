@@ -4,6 +4,8 @@ from argparse import ArgumentParser
 from collections import Counter
 import gzip
 import json
+import math
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -91,6 +93,29 @@ def measure(cfg,corner,out,views):
     return mid.collect(folder)
 
 
+def saved_timing(reports, corner, metrics):
+    """Validate both serializations against their shared full-precision source."""
+    observed = {}
+    for arc, mode in mid.TIMING:
+        for kind, name in (("skew","clock__skew__worst_"+arc),("ws","timing__"+arc+"__ws")):
+            raw = reports[kind+"."+mode+".rpt"]
+            header = "Writing metric "+name+"__corner:"+corner+": "
+            lines = [s for s in raw.splitlines() if s.startswith("Writing metric ")]
+            require(len(lines)==1 and lines[0].startswith(header), "Wrong corner or missing metric")
+            value = float(lines[0][len(header):])
+            require(math.isfinite(value) and float(format(value,".6g"))==metrics[name],
+                    "Guide JSON differs from metric")
+            if kind=="skew":
+                result = clock_compare.parse_skew(raw,corner,arc)
+                require(abs(result["skew"]-value)<=0.00000051, "Skew report differs")
+            else:
+                rows = re.findall("^"+re.escape(corner)+r": (\S+)$",raw,re.M)
+                require("Worst Slack ("+arc.title()+")" in raw and len(rows)==1
+                        and float(rows[0])==value, "Slack report differs")
+            observed[name] = value
+    return observed
+
+
 def run(work, data, out):
     profile,cfg,odb,hashes = guide_margin.inputs(work,data)
     sys.path.insert(0,str(work/"chip"))
@@ -124,11 +149,8 @@ def run(work, data, out):
         metrics = row["metrics"]
         hits = list(electrical.failures(row["reports"]["electrical"]))
         findings = summary(nets,hits,pins,diodes,metrics)
-        for arc, mode in mid.TIMING:
-            t = clock_compare.parse_skew(row["reports"]["skew."+mode+".rpt"],corner,arc)
-            require(abs(t["skew"]-metrics["clock__skew__worst_"+arc])<=0.00000051,
-                    "Skew report differs")
-        report["corners"][corner] = dict(metrics=metrics,findings=findings,
+        raw = saved_timing(row["reports"],corner,metrics)
+        report["corners"][corner] = dict(metrics=metrics,findings=findings,full_precision=raw,
                                           short=sum(t<.15 for t,_ in row["paths"]["min"].values()))
         rows.append(row)
     require(guide_margin.inputs(work,data)[-1]==hashes, "Changed archived views")

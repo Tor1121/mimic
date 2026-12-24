@@ -308,6 +308,16 @@ jobs:
             guide-estimate/audit.tcl
           if-no-files-found: error
 
+
+      - name: Check the archived rc1 reports, pin shapes and guide graph without a build
+        if: always() && contains(github.event.head_commit.message, '[saved net]') && contains(github.event.head_commit.message, '[trial inputs]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git show 33cdce2e3d9819edf98f3d61df03607b8c1d1d65:verif/layout/obstacle.py >"$RUNNER_TEMP/obstacle.py"
+          python3 -B experiments/design3/layout/rc1/inspect_stop.py saved --fetch --planner "$RUNNER_TEMP/obstacle.py"
+
   design3-routes:
     # Only 49% E1 with normal spacing, eight groups, Metal2–4 and a seven-sink limit.
     if: github.ref == 'refs/heads/exp/design3' && startsWith(github.event.head_commit.message, '[dev4 standard7]')

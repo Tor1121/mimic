@@ -102,6 +102,34 @@ have a [checksum manifest](stopped-archives.json).
 from these files. Both are read-only. No new rc1 placement is
 authorised.
 
+### Where the guides separate
+
+The [read-only database inspection](https://github.com/Tor1121/mimic/actions/runs/51499368374/artifacts/17731134795)
+found 95 [guides](stopped-net.json) on this ordinary signal.
+All three pins have contact. No guide on this net reaches
+the memory. Two receivers occupy adjacent columns 82 and 83
+of a 7.2 µm grid. The link across row 89 spans x = 590.4 to
+604.8 µm on Metal2, whose preferred direction is vertical.
+
+[Model each guide](topology.py) as grid cells with edges only
+in the preferred direction and edges between layers at vias.
+The driver `_33456_/X` reaches `_33462_/A1`. The other receiver,
+`_42294_/A2`, is isolated. Allowing either direction connects
+all pins. Moving just this horizontal link to Metal3 with a via
+at each end also joins the graph while preserving all pin guides.
+The existing `sideways` planner proposes this change. The main
+layout flow used here does not include that planner. This is a
+specific hypothesis for DRT-0218. It does not establish how the
+detailed router would treat those guides.
+
+To read all three archived ZIPs from a checkout with history
+and access to the run artifacts, choose a new output directory.
+
+```sh
+git show 33cdce2e3d9819edf98f3d61df03607b8c1d1d65:verif/layout/obstacle.py > obstacle.py
+python3 -B experiments/design3/layout/rc1/inspect_stop.py saved --fetch --planner obstacle.py
+```
+
 **Unchecked.** No completed extraction, voltage-drop report,
 LVS, antenna signoff, final DRC or post-route timing. No final
 snapshot exists for precheck, equivalence, gate simulation

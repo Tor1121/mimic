@@ -10574,3 +10574,28 @@ recovers the second reply. The failed job does not log this gap.
   `ValueError: Skew report differs`. Check the two reports
   before relying on the new readback. No placement ran in
   this comparison.
+
+#### 03:19–03:24 UTC · read-only guide inspection on rc1, independent timing read on dev4
+
+* [The rc1 inspection](https://github.com/Tor1121/mimic/actions/runs/51499368374/job/159153949952)
+  opened the saved ODB read-only. It found 43,886 nets and
+  514,833 guides. All three pins of `_16068_` touch terminal
+  guides. None of its 95 guides reaches the SRAM. A graph
+  using preferred directions isolates `_42294_/A2` at a
+  horizontal Metal2 connection. An unrestricted graph joins
+  all three. Check the existing planner on those coordinates
+  only. No changes to the guides or to E1.
+* The archive reader stopped separately with
+  `ValueError: Log copies disagree`. It mistook the run log
+  in `runs/wokwi` for a copy of the console log. Both files
+  are in the original hash-pinned ZIP. Read each independently
+  and match the net geometry to the archived ODB inspection.
+* The dev4 guide read at seven sinks reported setup skew
+  1.0427512481960264 ns at the slow corner. The text shows
+  1.042751 and the JSON shows 1.04275. Comparing the rounded
+  values directly was a reader error. Verify both against
+  the full-precision line and do the same for slack. Keep
+  the original half-unit test for the six-place skew report.
+  Require exact six-significant-digit JSON and cover the
+  control and altered records. This affects only the
+  pre-route diagnostic. Signoff criteria are unchanged.
