@@ -123,28 +123,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2834
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
+Up-via summary (total 380527):                                                  
+                                                                                
 ------------------                                                              
  GatPoly         0                                                              
   Metal1    146309                                                              
-  Metal2    184229                                                              
-  Metal3     49987                                                              
+  Metal2    184226                                                              
+  Metal3     49992                                                              
   Metal4         0                                                              
 ------------------                                                              
-        380525                                                                  
+        380527                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 8th stubborn tiles iteration.                             
-    Completing 10% with 12 violations.                                          
-    elapsed time = 00:00:17, memory = 2224.12 (MB).                             
-    Completing 20% with 12 violations.                                          
-    elapsed time = 00:00:42, memory = 2233.15 (MB).                             
-    Completing 30% with 12 violations.                                          
-    elapsed time = 00:01:21, memory = 2251.83 (MB).                             
-    Completing 40% with 12 violations.                                          
-    elapsed time = 00:01:52, memory = 2219.56 (MB).                             
-    Completing 50% with 12 violations.                                          
-    elapsed time = 00:02:33, memory = 2283.82 (MB).                             
-    Completing 60% with 12 violations.                                          
-    elapsed time = 00:03:24, memory = 2380.75 (MB).                             
-    Completing 70% with 12 violations.                                          
-    elapsed time = 00:04:00, memory = 2450.05 (MB).
+[INFO DRT-0195] Start 16th stubborn tiles iteration.                            
+    Completing 10% with 2 violations.                                           
+    elapsed time = 00:00:16, memory = 2493.49 (MB).                             
+    Completing 20% with 2 violations.                                           
+    elapsed time = 00:00:30, memory = 2573.69 (MB).                             
+    Completing 30% with 2 violations.                                           
+    elapsed time = 00:00:44, memory = 2563.20 (MB).                             
+    Completing 40% with 2 violations.                                           
+    elapsed time = 00:00:54, memory = 2502.14 (MB).                             
+    Completing 50% with 2 violations.                                           
+    elapsed time = 00:01:15, memory = 2538.54 (MB).                             
+    Completing 60% with 2 violations.                                           
+    elapsed time = 00:01:29, memory = 2509.05 (MB).
