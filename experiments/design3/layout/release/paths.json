@@ -1,0 +1,38 @@
+{
+  "archive": {
+    "folder": "native-guide-paths",
+    "name": "native-guide-paths",
+    "run": 51517945399,
+    "head": "8f2610ebcfc2cbb95a215451e36456dde62542da",
+    "id": 17740388957,
+    "bytes": 4157176,
+    "sha256": "e2828e3082f629f960e0aaa545091fe22c5bb8a1bddefa8803310fcd6fe7be9d"
+  },
+  "counts": {
+    "nets": 43886,
+    "spans": 367939,
+    "guided": 43883,
+    "connected": 43356,
+    "pins": 145363,
+    "missing": 0,
+    "invalid_spans": 0
+  },
+  "inventory": "b71a81fdd2f56c784498cb0b3c340421a3d4c64a79646e36bad8f7379501e08a",
+  "physical": {
+    "nets": 43886,
+    "guided": 43883,
+    "spans": 367939,
+    "terminals": 145363,
+    "direct": 43356,
+    "through_pin": 527,
+    "unresolved": 0,
+    "inventory": "b71a81fdd2f56c784498cb0b3c340421a3d4c64a79646e36bad8f7379501e08a",
+    "before": {
+      "2": 518,
+      "3": 9
+    },
+    "witness": "f0ab6d9a689323a932c2b9ae992ef97d9b44267f50e19dfd2c5626fafa33875b",
+    "links": 536,
+    "pins_with_multiple_boxes": 177
+  }
+}

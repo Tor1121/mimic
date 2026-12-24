@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Record both extractions, even if an rc1 route fails after the first one."""
+"""Record both extractions, even if a route fails after the first one."""
 from datetime import datetime
 from pathlib import Path
 import json
@@ -14,7 +14,7 @@ sys.path[:0] = [str(HERE.parent), str(PRIOR)]
 import clock_compare
 import congestion
 import corners
-from rc1.inputs import BASIS, KIT, SOURCE, VERSION, check, require
+from rc1.inputs import BASIS, KIT, SOURCE, VERSION, RELEASE, check, require
 from restore import digest, load
 
 
@@ -35,12 +35,18 @@ def layers(log):
     return [congestion.congestion("Final congestion report:" + part) for part in parts]
 
 
-def read(out):
+def label(version):
+    require(version in (VERSION,RELEASE), "Unsupported measurement version")
+    return "release" if version==RELEASE else "rc1"
+
+
+def read(out,version=VERSION):
     """Only an explicit post-route STA output may populate the after row."""
-    report = dict(version=VERSION, pdk=KIT, source=SOURCE, layout=BASIS, request=49)
-    for label in ("start", "end", "exit.code"):
-        if (out/label).is_file():
-            report[label] = (out/label).read_text().strip()
+    label(version)
+    report = dict(version=version, pdk=KIT, source=SOURCE, layout=BASIS, request=49)
+    for item in ("start", "end", "exit.code"):
+        if (out/item).is_file():
+            report[item] = (out/item).read_text().strip()
     if "end" in report:
         duration = datetime.fromisoformat(report["end"]) - datetime.fromisoformat(report["start"])
         report["seconds"] = int(duration.total_seconds())
@@ -65,6 +71,15 @@ def read(out):
         report["global"] = layers(path.read_text())
     for path in sorted(out.glob("*-openroad-detailedrouting/state_out.json")):
         report["outer_drt"] = load(path)["metrics"]["route__drc_errors"]
+    if version==RELEASE:
+        for path in out.glob("*-openroad-repairantennaspostdrt/state_out.json"):
+            report["post_antenna_drt"] = load(path)["metrics"]["route__drc_errors"]
+        for path in out.glob("*-project-repairrouting/probe-01-openroad-detailedrouting/state_out.json"):
+            report["probe_drt"] = load(path)["metrics"]["route__drc_errors"]
+        for path in out.glob("*-project-repairrouting/guides-*/guide-audit.json"):
+            audit = load(path)
+            report[path.parent.name] = {k:audit[k] for k in (
+                "input_odb","status","counts","guide_count","overlay")}
     if (out/"resolved.json").is_file():
         cfg = load(out/"resolved.json")
         report["settings"] = {k:cfg[k] for k in (
@@ -101,12 +116,15 @@ def preserve_partial(work, run):
         write(work/"partial/views.json",table)
 
 
-def capture(work):
+def capture(work,version=VERSION):
     out = work/"evidence"
     chip = work/"chip"
     run = chip/"runs/wokwi"
     shutil.copyfile(chip/"flow.log", out/"flow.log")
     for glob in ("*.json", "*.log", "*/state_*.json", "*/config.json", "*/runtime.txt",
+                 "*/guides-*/*.log", "*/guides-*/*.json", "*/probe-*/*.json", "*/probe-*/*.log",
+                 "*/apply/state_*.json", "*/apply/config.json", "*/guides-*/runtime.txt",
+                 "*-openroad-repairantennaspostdrt/*/*.log", "*-openroad-repairantennaspostdrt/*/*.json",
                  "*/trial-metrics.json", "*/repairs.json", "*/apply/*.log", "*/*.log",
                  "*/*-grid-errors.rpt", "*/irdrop.rpt", "*/feedback.txt", "*/cif_scale.txt",
                  "*-openroad-stapostpnr/*/*.rpt", "*-openroad-stapostpnr/*/*.log",
@@ -122,12 +140,12 @@ def capture(work):
     write(out/"final-hashes.json", hashes)
     if not (final/"metrics.json").is_file():
         preserve_partial(work,run)
-    data = read(out)
-    write(out/"rc1.json", data)
-    print("RC1", json.dumps(data, allow_nan=False))
+    data = read(out,version)
+    write(out/(label(version)+".json"), data)
+    print(label(version).upper(), json.dumps(data, allow_nan=False))
 
 
-def checks(work):
+def checks(work,version=VERSION):
     chip = work/"chip"
     run = chip/"runs/wokwi"
     out = work/"evidence"
@@ -156,15 +174,16 @@ def checks(work):
     write(out/"collection.json", statuses)
     require(not any(statuses.values()), "At least one route check failed")
     cfg = load(out/"resolved.json")
-    check(cfg, resolved=True)
+    check(cfg, resolved=True, version=version)
     require(cfg["RUN_POST_GRT_RESIZER_TIMING"] is False and
             not list(out.glob("*-openroad-resizertimingpostgrt/state_out.json")),
             "Unexpected post-global timing pass")
-    report = read(out)
-    require(report==load(out/"rc1.json") and report["exit.code"]=="0", "Unfinished native run")
+    report = read(out,version)
+    report_path = out/(label(version)+".json")
+    require(report==load(report_path) and report["exit.code"]=="0", "Unfinished native run")
     require([s.split()[-1] for s in (out/"stage.txt").read_text().splitlines()][-1]==SOURCE and
             (out/"flow-revision").read_text().strip()==BASIS and
-            (out/"selection.txt").read_text().strip()==VERSION+" "+KIT, "Wrong inputs")
+            (out/"selection.txt").read_text().strip()==version+" "+KIT, "Wrong inputs")
     require(report["global"] and all(x["Metal1"]["demand"]==0 for x in report["global"]),
             "Unexpected first-layer routing")
     row = load(out/"measure.json")
@@ -195,9 +214,17 @@ def checks(work):
         views[key] = hashes[rel]
     require(row["nl_sha256"]==views["nl"] and row["def_sha256"]==views["def"], "Different route")
     print("FINAL", json.dumps(views))
-    write(out/"verified.json", dict(verified_sha256=views, version=VERSION, stage=SOURCE,
-                                    basis=BASIS, timing=row, rc1_sha256=digest(out/"rc1.json")))
+    if version==RELEASE:
+        from release.observed import bindings
+        require(report["probe_drt"]==report["before"]["counts"]["route__drc_errors"] and
+                report["post_antenna_drt"]==0, "Mismatch in route counts")
+        write(out/"guide-bindings.json",bindings(out))
+    stamp = dict(verified_sha256=views, version=version, stage=SOURCE, basis=BASIS, timing=row)
+    stamp[label(version)+"_sha256"] = digest(report_path)
+    write(out/"verified.json", stamp)
 
 
 if __name__ == "__main__":
-    {"capture":capture,"checks":checks}[sys.argv[1]](Path(sys.argv[2]).resolve())
+    require(sys.argv[3:] in ([],["--release"]), "Unknown build version")
+    version = RELEASE if sys.argv[3:] else VERSION
+    {"capture":capture,"checks":checks}[sys.argv[1]](Path(sys.argv[2]).resolve(),version)

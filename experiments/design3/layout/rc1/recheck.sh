@@ -9,8 +9,14 @@ old=$(realpath "${2:?original evidence}")
 tools=$(realpath "${3:?pinned tools}")
 out="$PWD/review"
 rev=d0daca0f856674aab1d52c2136b1fc9a7241882a
+mode=()
+case "${4:-}" in
+    "") ;;
+    --release|--diagnostic-release) mode=("$4") ;;
+    *) exit 2 ;;
+esac
 mkdir "$out" engine
-python3 -B "$here/verify_bundle.py" "$build" "$old" | tee "$out/views.before"
+python3 -B "$here/verify_bundle.py" "$build" "$old" "${mode[@]}" | tee "$out/views.before"
 git archive "$rev" | tar -x -C engine
 test "$(git -C "$tools" rev-parse HEAD)" = a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd
 mkdir engine/tt
@@ -44,7 +50,7 @@ date -u +%FT%TZ >"$out/end"
 tail -40 "$out/flow.log"
 status=0
 python3 -B flow/recheck.py report "$build" 2>&1 | tee "$out/report.log" || status=$?
-python3 -B "$here/verify_bundle.py" "$build" "$old" | tee "$out/views.after"
+python3 -B "$here/verify_bundle.py" "$build" "$old" "${mode[@]}" | tee "$out/views.after"
 cmp "$out/views.before" "$out/views.after"
 test "$rc" = 0 && test "$status" = 0 || exit 1
 python3 -B - "$here/.." <<'PY'

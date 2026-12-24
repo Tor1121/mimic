@@ -38,82 +38,222 @@ permissions:
   actions: read
 
 jobs:
-  guide-paths:
-    # Continuation of the E1 handover. Compare the saved guide paths in
-    # 3.1.0rc1 and 3.1.0. The gzip files carry a header byte that depends on
-    # the Python that wrote them, so test each archive and compare contents.
-    # Nothing is placed or routed.
+  release-e1-49:
+    if: github.ref == 'refs/heads/build/e1-release' && github.run_attempt == 1 && (inputs.to == 'rehearse' || inputs.to == 'layout')
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 359
     permissions:
-      contents: read
+      contents: write   # progress reports on ci/explore-status only
       actions: read
-    env:
-      LAB: ${{ github.workspace }}/experiments/design3/layout
-      GH_TOKEN: ${{ github.token }}
+    outputs:
+      complete: ${{ steps.snapshot.outputs.complete }}
     steps:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: TinyTapeout/tt-support-tools
+          ref: a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd
+          persist-credentials: false
+          path: tools3
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
-      - name: Planner, saved database and negative control
+      - name: Check the saved guide evidence, all inputs, both live guide calls and frozen E1
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python3 -m pip install --retries 3 pyyaml pytest
+          python3 -m pip install --retries 3 -r tools3/requirements.txt pytest klayout
+          lab=experiments/design3/layout
           git show 33cdce2e3d9819edf98f3d61df03607b8c1d1d65:verif/layout/obstacle.py >obstacle.py
-          (cd "$LAB" && python3 -B -m pytest -q --tb=short check_rc1_*.py)
-          python3 -B "$LAB/rc1/inspect_stop.py" saved --fetch --planner obstacle.py
-          python3 -B "$LAB/guides/stage.py" obstacle.py preserved
-          python3 -B "$LAB/guides/stage.py" obstacle.py preserved --check
-          mkdir receipt
-          cp preserved/manifest.json receipt/
-          python3 -B "$LAB/rc1/pin_paths.py" receipt/saved --fetch
-      - name: Paths in 3.1.0rc1
+          python3 -B "$lab/rc1/inspect_stop.py" saved --fetch --planner obstacle.py
+          python3 -B "$lab/rc1/review_guides.py" --fetch
+          python3 -B "$lab/release/approve.py" --fetch
+          unset GH_TOKEN
+          python3 -B -m pytest -q verif/layout
+          bash "$lab/release/pilot.sh" prepare trial tools3 saved
+          (cd trial/index && python3 -B -m pytest -q verif/layout)
+          (cd "$lab" && python3 -B -m pytest -q --tb=short check_*.py)
+          (cd trial/chip && sha256sum -c ../evidence/source.sha256 --quiet)
+      - name: Run the single 3.1.0 pilot at 49% with both guide passes and 60 routing iterations
+        if: inputs.to == 'layout'
+        timeout-minutes: 337
+        env:
+          PROGRESS_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          bash "$LAB/rc1/paths.sh" rc1
-          gzip -t receipt/{saved,rc1}/witness.json.gz
-          cmp receipt/{saved,rc1}/pins.json
-          cmp <(gzip -dc receipt/saved/witness.json.gz) <(gzip -dc receipt/rc1/witness.json.gz)
-      - name: Paths in 3.1.0
-        run: |
-          set -euo pipefail
-          bash "$LAB/rc1/paths.sh" release
-          grep -Fx 'CONNECTED final' receipt/release/log
-          for f in projected.json pins.json; do cmp "receipt/rc1/$f" "receipt/release/$f"; done
-          for f in paths witness unresolved; do
-              gzip -t "receipt/rc1/$f.json.gz" "receipt/release/$f.json.gz"
-              cmp <(gzip -dc "receipt/rc1/$f.json.gz") <(gzip -dc "receipt/release/$f.json.gz")
-          done
-      - name: Certify both readings from their own files
-        run: |
-          set -euo pipefail
-          PYTHONPATH="$LAB/rc1" python3 -B - <<'EOF'
-          import gzip, json
-          from pathlib import Path
-          from all_guides import digest
-          from pin_paths import certify
-          for name in ("rc1", "release"):
-              a = Path("receipt") / name
-              b = Path("verified") / name
-              result = certify(a, b)
-              x = gzip.decompress((a / "witness.json.gz").read_bytes())
-              assert x == gzip.decompress((b / "witness.json.gz").read_bytes())
-              data = json.loads(x)
-              assert digest(data) == "f0ab6d9a689323a932c2b9ae992ef97d9b44267f50e19dfd2c5626fafa33875b"
-              assert len(data) == 527
-              assert result["unresolved"] == 0
-              assert result["direct"] + result["through_pin"] == 43883
-              print(name, result)
-          print("RESULT: PASS")
-          EOF
-          python3 -B "$LAB/rc1/review_guides.py" --fetch
-      - uses: actions/upload-artifact@v7
-        if: always() && hashFiles('receipt/manifest.json') != ''
+          # Publish the router's progress. The build itself has no network.
+          (
+            set +e
+            cd trial
+            last=""
+            while sleep 300; do
+              python3 -B ../flow/explore_report.py chip/runs/wokwi chip/flow.log >progress.txt 2>&1
+              now=$(grep -vE '^\s*[0-9]+ .* min$' progress.txt | md5sum)
+              if [ "$now" != "$last" ]; then
+                GITHUB_TOKEN=$PROGRESS_TOKEN bash ../flow/explore_publish.sh e1-release-49 progress.txt >/dev/null 2>&1
+                last=$now
+              fi
+            done
+          ) &
+          watcher=$!
+          trap 'kill $watcher 2>/dev/null || true' EXIT
+          env -u PROGRESS_TOKEN bash experiments/design3/layout/release/pilot.sh build trial
+      - name: Identify a completed snapshot even if a later check failed
+        id: snapshot
+        if: always() && hashFiles('trial/chip/runs/wokwi/final/metrics.json') != ''
+        run: echo 'complete=yes' >> "$GITHUB_OUTPUT"
+      - name: Retain every final view under its original name
+        uses: actions/upload-artifact@v7
+        if: always() && hashFiles('trial/chip/runs/wokwi/final/metrics.json') != ''
         with:
-          name: native-guide-paths
-          path: receipt/
+          name: release-e1-49-layout
+          path: |
+            trial/chip/runs/wokwi/resolved.json
+            trial/chip/runs/wokwi/final/
+          retention-days: 30
+          if-no-files-found: error
+      - name: Save the unmodified reports and read both extractions
+        if: always() && hashFiles('trial/chip/flow.log') != ''
+        run: python3 -B experiments/design3/layout/rc1/record.py capture trial --release
+      - uses: actions/upload-artifact@v7
+        if: always() && hashFiles('trial/partial/views.json') != ''
+        with:
+          name: release-e1-49-partial
+          path: trial/partial/
+          retention-days: 30
+          if-no-files-found: error
+      - name: Retain both guide inputs and outputs for independent readback
+        if: always() && hashFiles('trial/chip/runs/wokwi/*-project-repairrouting/guides-*/guide-audit.json') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-e1-49-guides
+          path: |
+            trial/chip/runs/wokwi/*-project-repairrouting/guides-*/*.odb
+            trial/chip/runs/wokwi/*-project-repairrouting/apply/*.odb
+            trial/chip/runs/wokwi/*-openroad-repairantennaspostgrt/**/*.odb
+            trial/chip/runs/wokwi/*-openroad-repairantennas/**/*.odb
+          retention-days: 30
+          if-no-files-found: error
+      - name: Check all corners, latches, DRC, supplies, overlaps and final views
+        if: always() && hashFiles('trial/chip/runs/wokwi/final/metrics.json') != ''
+        run: python3 -B experiments/design3/layout/rc1/record.py checks trial --release
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: release-e1-49-reports
+          path: |
+            trial/evidence/
+            trial/chip/flow.log
+          retention-days: 30
+          if-no-files-found: error
+
+  release-review:
+    needs: release-e1-49
+    if: always() && needs.release-e1-49.outputs.complete == 'yes' && github.run_attempt == 1
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [dev4, logic, precheck, gate]
+    name: 'Review the single 3.1.0 E1 route · ${{ matrix.suite }}'
+    env:
+      LAB: ${{ github.workspace }}/experiments/design3/layout
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: TinyTapeout/tt-support-tools
+          ref: a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd
+          persist-credentials: false
+          path: tools3
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-e1-49-layout
+          path: saved
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-e1-49-reports
+          path: reports
+      - name: Confirm every view and both original timing records
+        run: |
+          python3 -m pip install --retries 3 -r tools3/requirements.txt klayout
+          set -euo pipefail
+          mode=--release
+          if [[ '${{ matrix.suite }}' == dev4 && ! -e reports/evidence/verified.json ]]; then
+              mode=--diagnostic-release
+          fi
+          python3 -B "$LAB/rc1/verify_bundle.py" saved reports/evidence "$mode"
+          echo "VIEW_MODE=$mode" >>"$GITHUB_ENV"
+      - name: Check the finished layout in dev4 with the original LEF
+        if: matrix.suite == 'dev4'
+        run: bash "$LAB/rc1/recheck.sh" saved reports/evidence tools3 "$VIEW_MODE"
+      - name: Restore the same hardware, main checks and 3.1.0 PDK without a layout
+        if: matrix.suite != 'dev4'
+        run: |
+          set -euo pipefail
+          bash "$LAB/release/pilot.sh" restore trial tools3
+          for name in source.sha256 frozen.sha256 stage.txt config_merged.json; do
+              cmp "trial/evidence/$name" "reports/evidence/$name"
+          done
+          cp reports/evidence/verified.json trial/evidence/
+          mkdir -p trial/chip/runs
+          mv saved trial/chip/runs/wokwi
+          echo "PDK_ROOT=$PWD/trial/pdks/e73adb4045731ddec21634146d536380057f6a26" >>"$GITHUB_ENV"
+      - uses: YosysHQ/setup-oss-cad-suite@v3
+        if: matrix.suite == 'logic'
+        with:
+          version: '2026-06-01'
+          github-token: ${{ github.token }}
+      - name: Install precheck
+        if: matrix.suite == 'precheck'
+        run: python3 -m pip install --retries 3 -r trial/chip/tt/precheck/requirements.txt
+      - uses: rikhuijzer/cache-install@c46c673b14b0780c6749d7a45f26ebc07c8c7388
+        if: matrix.suite == 'precheck'
+        with:
+          key: nix-${{ hashFiles('trial/chip/tt/precheck/default.nix') }}
+          nix_file: trial/chip/tt/precheck/default.nix
+      - name: Install the original pin simulation tools
+        if: matrix.suite == 'gate'
+        run: |
+          wget -q https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y
+          sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
+          python3 -m pip install --retries 3 -r trial/chip/test/requirements.txt
+      - name: Run the selected check on this netlist
+        if: matrix.suite != 'dev4'
+        run: |
+          set -euo pipefail
+          if [[ '${{ matrix.suite }}' == gate ]]; then
+              # The E1 pin suites import the candidate's own drivers.
+              python3 -B "$LAB/../checks/pins.py" trial/index review chip features \
+                  --gates trial/chip/runs/wokwi/final/nl/*.nl.v
+          else
+              bash "$LAB/post.sh" trial '${{ matrix.suite }}' review
+          fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: release-e1-49-review-${{ matrix.suite }}
+          path: |
+            review/
+            engine/runs/wokwi/*/config.json
+            engine/runs/wokwi/*/state_*.json
+            engine/runs/wokwi/*/*.log
+            engine/runs/wokwi/*/*.rpt
+            engine/runs/wokwi/*/feedback.txt
+            engine/runs/wokwi/*/reports/lvs.*
+            engine/runs/wokwi/resolved.json
+            engine/runs/wokwi/error.log
+          retention-days: 30
           if-no-files-found: error
