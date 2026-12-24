@@ -8,6 +8,51 @@ permissions:
 # Only a deliberately labelled trial starts additional jobs.
 # The existing workflows and their tests always run independently.
 jobs:
+  rc1-saved:
+    if: github.ref == 'refs/heads/exp/design3' && startsWith(github.event.head_commit.message, '[rc1 saved]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    permissions:
+      contents: read
+      actions: read
+    env:
+      LAB: ${{ github.workspace }}/experiments/design3/layout
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Reopen the one failed run and match both original ZIPs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -m pip install --retries 3 pyyaml
+          python3 -B "$LAB/rc1/inspect_stop.py" saved --fetch
+      - name: Read the offending net in its own database with no layout command
+        if: always() && hashFiles('saved/partial/views.json') != ''
+        run: |
+          set -euo pipefail
+          image=ghcr.io/librelane/librelane@sha256:95c84e53d1859d0c2a1a766038679845b0cfd215d317785880c909d949818e07
+          id=sha256:262e41929dc9146ea00a05c6131d33195e2e52416b29c0867fd1114bbc926190
+          test "$(cat saved/reports/evidence/image.txt)" = "$id"
+          docker pull "$image"
+          test "$(docker image inspect --format '{{.Id}}' "$image")" = "$id"
+          mkdir receipt
+          docker run --rm --network none --read-only --tmpfs /tmp -e PYTHONDONTWRITEBYTECODE=1 \
+              -v "$LAB:/lab:ro" -v "$PWD/saved/partial:/input:ro" -v "$PWD/receipt:/out" -w /out \
+              "$id" openroad -exit -no_splash -threads 1 -python /lab/rc1/net.py /input /out/net.json \
+              | tee receipt/openroad.log
+          test -s receipt/net.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: rc1-e1-49-inspection
+          path: receipt/
+          if-no-files-found: error
+
+
   rc1-e1-49:
     if: github.ref == 'refs/heads/exp/design3' && github.run_attempt == 1 && github.event.before == '0fb723614236a93bbf1d81fe08b4cba3a213c0ab' && startsWith(github.event.head_commit.message, '[one rc1 E1]')
     runs-on: ubuntu-24.04

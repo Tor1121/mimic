@@ -64,3 +64,45 @@ the power grid, IR, extraction and LVS checks. It uses the new
 extraction's own feedback. The finished layout is mounted read-only
 and checked again afterwards. Equivalence with a deliberately
 damaged control, pin simulation and precheck use the rc1 views.
+
+## 49% outcome on 3.1.0rc1
+
+[Run 51494483092](https://github.com/Tor1121/mimic/actions/runs/51494483092/job/159137994664)
+started the native build at 02:56:47 UTC on 24 December.
+It stopped at 03:14:36 UTC after **17 min 49 s** with exit code 2.
+
+```text
+[DRT-0218] Guide is not connected to design for net _16068_
+```
+
+The error came from the first detailed route in the repair
+probe. There is no completed detailed DRC count. The repair
+step never reached extraction or emitted a repair list.
+The [record](stopped.json) confirms 60 detailed iterations
+available, half spacing, automatic sink grouping and Metal2
+through Metal4. Metal1 has zero signal routing capacity and
+zero demand.
+
+| Global routing on rc1 | Capacity | Demand | Use | Overflow |
+| --- | ---: | ---: | ---: | ---: |
+| Metal2 | 195,286 | 165,332 | 84.66% | 39 |
+| Metal3 | 243,591 | 219,746 | 90.21% | 7,964 |
+| Metal4 | 191,062 | 80,148 | 41.95% | 158 |
+| All | 629,939 | 465,226 | 73.85% | 8,161 |
+
+| rc1 extraction | Corners | Setup | Hold | Setup skew | Hold skew | Routing errors |
+| --- | --- | --- | --- | --- | --- | --- |
+| Before repair | Slow, typical, fast | Unavailable | Unavailable | Unavailable | Unavailable | DRT-0218 before the count |
+| After repair | Slow, typical, fast | Unavailable | Unavailable | Unavailable | Unavailable | No second route |
+
+The [raw reports](https://github.com/Tor1121/mimic/actions/runs/51494483092/artifacts/17731333561)
+and [partial views](https://github.com/Tor1121/mimic/actions/runs/51494483092/artifacts/17731712845)
+have a [checksum manifest](stopped-archives.json).
+[Read the reports](inspect_stop.py) and [inspect the net](net.py)
+from these files. Both are read-only. No new rc1 placement is
+authorised.
+
+**Unchecked.** No completed extraction, voltage-drop report,
+LVS, antenna signoff, final DRC or post-route timing. No final
+snapshot exists for precheck, equivalence, gate simulation
+or the independent dev4 checks.

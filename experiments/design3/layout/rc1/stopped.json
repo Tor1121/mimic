@@ -1,0 +1,50 @@
+{
+  "version": "3.1.0rc1",
+  "pdk": "e73adb4045731ddec21634146d536380057f6a26",
+  "source": "7239f6f45000627f9e97f9d0e987a4254d120329",
+  "layout": "b28388b3b1e3d49fcabc32c83ba64a982abfddc4",
+  "request": 49,
+  "start": "2026-12-24T02:56:47Z",
+  "end": "2026-12-24T03:14:36Z",
+  "exit.code": "2",
+  "seconds": 1069,
+  "global": [
+    {
+      "Metal1": {
+        "resource": 0,
+        "demand": 0,
+        "overflow": 0
+      },
+      "Metal2": {
+        "resource": 195286,
+        "demand": 165332,
+        "overflow": 39
+      },
+      "Metal3": {
+        "resource": 243591,
+        "demand": 219746,
+        "overflow": 7964
+      },
+      "Metal4": {
+        "resource": 191062,
+        "demand": 80148,
+        "overflow": 158
+      },
+      "Total": {
+        "resource": 629939,
+        "demand": 465226,
+        "overflow": 8161
+      }
+    }
+  ],
+  "settings": {
+    "CTS_APPLY_NDR": "half",
+    "CTS_SINK_CLUSTERING_SIZE": null,
+    "DRT_OPT_ITERS": 60,
+    "RT_MIN_LAYER": "Metal2",
+    "RT_MAX_LAYER": "Metal4",
+    "PL_TARGET_DENSITY_PCT": 49,
+    "GRT_OVERFLOW_ITERS": 50
+  },
+  "resolved_version": "3.1.0rc1"
+}

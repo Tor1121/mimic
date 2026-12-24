@@ -10545,3 +10545,32 @@ recovers the second reply. The failed job does not log this gap.
   surviving marker file with its own detailed step and
   antenna round. Keep incomplete iterations separate. This
   uses only the saved reports of the rejected Metal1 pilot.
+
+#### 03:14–03:19 UTC · the single rc1 trial stopped in its first detailed route
+
+* [R1 at 49%](https://github.com/Tor1121/mimic/actions/runs/51494483092/job/159137994664)
+  used 3.1.0rc1 with `e73adb40`, the frozen source tree `7239f6f4`
+  and main's layout files at `b28388b3`. Preparation passed
+  24, 24, 43 and 1,164 checks. Only the requested density changed.
+  Half spacing, automatic clock grouping, 60 detailed iterations,
+  Metal2 to Metal4 and zero Metal1 demand. Native elapsed time
+  was **17 min 49 s**, 02:56:47 to 03:14:36, exit 2.
+* Exact stop in the first probe, `drt.tcl` line 109,
+  `[DRT-0218] Guide is not connected to design for net _16068_`.
+  Metal3 demand was 219,746 of 243,591 (90.21%), overflow
+  7,964 of 8,161 overall. This is global overflow. Detailed
+  routing failed before a completed error count or extraction.
+  Setup, hold and both skews at every corner are unavailable
+  before and after repair. No final layout exists for a dev4
+  recheck. [Tables, reports and partial views](../experiments/design3/layout/rc1/README.md#49-outcome-on-310rc1).
+  Read back both ZIPs and inspect the net in the existing ODB.
+  No new rc1 launch. The dev4 pilot continues separately.
+* [The Linux check on R1](https://github.com/Tor1121/mimic/actions/runs/51494483007/job/159137994415)
+  passed with six extra IPv6 frames and the first reply at
+  1,224 ms. A first reply later than one second alone does
+  not predict packet loss.
+* [The saved dev4 comparison](https://github.com/Tor1121/mimic/actions/runs/51496094713/job/159143261066)
+  passed 24, 43, 43 and 1,173 tests, then stopped at
+  `ValueError: Skew report differs`. Check the two reports
+  before relying on the new readback. No placement ran in
+  this comparison.
