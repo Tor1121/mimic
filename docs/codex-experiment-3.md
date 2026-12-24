@@ -10656,3 +10656,70 @@ recovers the second reply. The failed job does not log this gap.
    preserve exact repeat counts. A changing marker location
    and a fixed blockage suggest different remedies. Costs
    one read of the saved database. No setting chosen yet.
+
+#### 03:35–03:50 UTC · the shorter measurement is available for testing
+
+* [Resolved on the pinned dev4 image and its own kit](https://github.com/Tor1121/mimic/actions/runs/51501976971/job/159162501166).
+  The control and earlier setup target share all source hashes.
+  The third copy differs only in the temporary route policy
+  in the repair plugin and the corresponding setting. The
+  real step constructors report last iterations 9 and 60.
+  Each uses six antenna repairs and a 15% detailed antenna
+  margin setting. Every other key of the two step
+  configurations matches. No step ran in the constructor test.
+* Passed 24 checkout checks, 43 on each of three staged copies
+  and 1,190 experiment checks. The original rc1 archive reader
+  reproduced the logs, grid counters, partial view digests,
+  placement targets, runtimes and disconnected graph from
+  the checked-in record. The clock protection remains in place.
+  No circuit change or new density.
+* Requested exactly one retry of each earlier failed Linux
+  job at 03:46 and 03:49 UTC, after all five other checks
+  finished. This selects those two software jobs alone.
+
+#### 04:02 UTC · both Linux retries finished
+
+* [The first](https://github.com/Tor1121/mimic/actions/runs/51491026860/job/159168404127)
+  passed every phase, with 6 IPv6 frames and the first
+  response at 707 ms during the background traffic test.
+  [The second](https://github.com/Tor1121/mimic/actions/runs/51492945158/job/159166661990)
+  passed with IPv6 off, then received 7 extra frames. Replies
+  1 through 3 took 1,332, 874 and 1,192 ms.
+  `5 packets transmitted, 4 received, 20% packet loss, time 4083ms`
+  and `FAIL: answered [1, 2, 3, 5] of 1 to 5`. The original
+  attempt on this revision lost number 2. The log cannot
+  establish the actual arrival order. Both jobs run the
+  checkout's older driver. No further repeats. The Linux
+  checks on the rc1 trial commit and the four subsequent
+  updates all passed the first time.
+
+#### 04:12 UTC · one more rc1 trial authorised, gated on the whole saved design
+
+1. Run the original planner from `33cdce2e` on a memory
+   copy of the [stopped database](https://github.com/Tor1121/mimic/actions/runs/51494483092/artifacts/17731712845)
+   first. Use rc1's database lookup. Count all 43,886
+   nets. Check preferred directions and layer transitions,
+   require physical pin contact and compare every net's
+   terminals, protected guides and wire class. Require the
+   original split on `_16068_` as a negative control.
+   Keep per-net records. A failed preflight means stop before
+   routing. No layout in this check.
+2. Only a clean result can release one further 49% rc1
+   build. Carry over the complete previous configuration,
+   60 detailed iterations, half spacing, automatic grouping,
+   Metal2 through Metal4 and every check. The single change
+   is to run the same guide planner before both detailed
+   routes, including after any incremental global routing.
+   No replacement timing recorder. A finished layout can
+   then face the independent dev4 checks.
+
+#### 04:14 UTC · the separate dev4 pilot reached its time limit
+
+* [51454922147](https://github.com/Tor1121/mimic/actions/runs/51454922147/job/159005415821)
+  ran undisturbed. At 04:14:40 UTC the job printed
+  `The action 'Build the frozen E1 circuit at 48 MHz with LibreLane 3.1.0.dev4' has timed out after 337 minutes.`
+  The collector then raised `ValueError: Incomplete project-repairrouting`.
+  The workflow ended in failure. No final timing. Use the
+  four surviving uploads to read back the actual iteration
+  costs, guide estimates and marker locations. This is not
+  another dev4 layout. No other density.

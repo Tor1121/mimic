@@ -8,6 +8,56 @@ permissions:
 # Only a deliberately labelled trial starts additional jobs.
 # The existing workflows and their tests always run independently.
 jobs:
+  rc1-connectivity:
+    if: github.ref == 'refs/heads/exp/design3' && contains(github.event.head_commit.message, '[rc1 guides]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    permissions:
+      contents: read
+      actions: read
+    env:
+      LAB: ${{ github.workspace }}/experiments/design3/layout
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Check the exact rc1 planner, previous database and negative control
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install --retries 3 pyyaml pytest
+          git show 33cdce2e3d9819edf98f3d61df03607b8c1d1d65:verif/layout/obstacle.py >obstacle.py
+          (cd "$LAB" && python3 -B -m pytest -q --tb=short check_rc1_*.py)
+          python3 -B "$LAB/rc1/inspect_stop.py" saved --fetch --planner obstacle.py
+      - name: Apply the original planner in memory and check all nets before routing
+        run: |
+          set -euo pipefail
+          image=ghcr.io/librelane/librelane@sha256:95c84e53d1859d0c2a1a766038679845b0cfd215d317785880c909d949818e07
+          id=sha256:262e41929dc9146ea00a05c6131d33195e2e52416b29c0867fd1114bbc926190
+          test "$(cat saved/reports/evidence/image.txt)" = "$id"
+          docker pull "$image"
+          test "$(docker image inspect --format '{{.Id}}' "$image")" = "$id"
+          mkdir receipt
+          docker run --rm --network none "$id" openroad -version | tee receipt/version.txt
+          docker run --rm --network none --read-only --tmpfs /tmp -e PYTHONDONTWRITEBYTECODE=1 \
+              -v "$LAB:/lab:ro" -v "$PWD/saved/partial:/input:ro" -v "$PWD/receipt:/out" \
+              -v "$PWD/obstacle.py:/obstacle.py:ro" -w /out "$id" \
+              openroad -exit -no_splash -threads 1 -python /lab/rc1/all_guides.py /input /obstacle.py /out \
+              | tee receipt/scan.log
+          test -s receipt/guide-result.json
+          python3 -B -c 'import json; assert json.load(open("receipt/guide-result.json"))["failed"]==0'
+      - uses: actions/upload-artifact@v7
+        if: always() && hashFiles('receipt/version.txt') != ''
+        with:
+          name: rc1-full-guide-scan
+          path: receipt/
+          if-no-files-found: error
+
   rc1-saved:
     if: github.ref == 'refs/heads/exp/design3' && startsWith(github.event.head_commit.message, '[rc1 saved]')
     runs-on: ubuntu-24.04
@@ -305,12 +355,30 @@ jobs:
         run: |
           cd experiments/design3/layout
           python3 -B review_saved.py routing/e1-49-hosted-groups8-m1-s7.json --fetch
+          python3 -B review_saved.py routing/e1-49-hosted-groups8-s7-index.json --fetch
           python3 -B read_margin.py routing/e1-49-hosted-groups8-m1-s7-hold.json routing/e1-49-hosted-groups8-m1-s7-guides.json --fetch
       - name: Compare two hold margins on the same saved input
         if: contains(github.event.head_commit.message, '[guide timing]') && contains(github.event.head_commit.message, '[trial inputs]')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash experiments/design3/layout/guide_margin.sh experiments/design3/layout/routing/e1-49-hosted-groups8-m1-s7-guides.json
+        run: bash experiments/design3/layout/guide_margin.sh experiments/design3/layout/routing/e1-49-hosted-groups8-s7-guides.json
+      - name: Compare Metal3 pressure to markers from the first router call
+        if: always() && contains(github.event.head_commit.message, '[marker map]') && hashFiles('guide-estimate/inputs.json') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          lab=$(realpath experiments/design3/layout)
+          source "$lab/toolchain.sh"
+          dest="$PWD/guide-estimate"
+          odb="$PWD/guide-data/d3-e1-49-capture/before.odb"
+          test -s "$odb"
+          docker run --rm --network none --read-only --tmpfs /tmp -e PYTHONDONTWRITEBYTECODE=1 \
+              -v "$lab:/reader:ro" -v "$odb:/before.odb:ro" -v "$dest:/out" -w /out \
+              -e ROUTE_TILES=/out/metal3.json -e ROUTE_ODB=/before.odb \
+              "$image_id" openroad -exit -no_splash -threads 1 -python /reader/routing/metal3_odb.py
+          python3 -B "$lab/marker_bands.py" "$lab/routing/e1-49-hosted-groups8-s7-index.json" \
+              "$dest/inputs.json" guide-data "$dest"
       - uses: actions/upload-artifact@v7
         if: always() && hashFiles('guide-estimate/inputs.json') != ''
         with:
