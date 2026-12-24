@@ -42,6 +42,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | [codex-experiment-2.md](codex-experiment-2.md) | What fits at 48 MHz when one feature at a time is added to the frozen chip |
 | [codex-experiment-3.md](codex-experiment-3.md) | Fair page loading, PIO output control and a 48 MHz USB report carried in a network frame |
 | [design3-compatibility.md](design3-compatibility.md) | Which PIO settings and programs work unchanged in each trial, what remains and how to check on a Pico |
+| [e2.md](e2.md) | How E2 checks USB and Ethernet at the same time, with E1 compatibility tests and layout results |
 | [verification.md](verification.md) | Each layer of checking, what it shows and what it does not |
 | Program deadlines | [I²C and 1-Wire](../flow/reports/program-deadlines-2026-12-17.md), [digital full-speed USB](../flow/reports/usb-reply-deadline.md) and [SPI target](../flow/reports/spi-target-deadline.md) timing proofs and counterexamples |
 | [program-faults.md](program-faults.md) | Faults planted in eleven protocol programs, the tests that caught them and the timing fixes |
