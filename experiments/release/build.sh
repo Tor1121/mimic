@@ -3,7 +3,7 @@
 # Lay out an experiment's frozen Verilog with main's own flow and LibreLane
 # 3.1.0, in two jobs because one job on GitHub ends after six hours:
 #
-#   build.sh prepare <main|e1|e2|two> <density> <work> <tt-support-tools>
+#   build.sh prepare <main|e1|e2|two|fifth|double> <density> <work> <tt-support-tools>
 #   build.sh route   <work>      placement, routing, repair, extraction, timing, IR drop
 #   build.sh finish  <work>      the rest of the same flow, on the same run directory
 #
@@ -34,6 +34,10 @@ stage() {
         two) rev=b9b26c6cba29337490f0312dfe09cc052fb8fd76; src=eaa793b2095f5c0273dabaca43a5a32078ac0ae8; run=(experiments/design3/stage.py "$2" --variant two) ;;
         main) rev=$basis; src=$(git -C "$repo" rev-parse "$basis:src")
               run=(-c 'import subprocess,sys; subprocess.run(["git","worktree","add","-q","--detach",sys.argv[1],"HEAD"],check=True)' "$2") ;;
+        fifth) # main with a fifth machine
+             rev=077adb7f9f84674426a4f2f0b4c3e09e6b8e39d7; src=12160bd2a66a9fa6d038f591f042f4ce87bb045d; run=("$here/patched.py" fifth "$2" "$basis") ;;
+        double) # C2 with twice the memory: a 1,024 x 32 macro
+             rev=ac5c69203048aa298e320c0e8f0c51568927feaf; src=3a6105aa4ca2ef223de93bb525fdba78f3944a97; run=("$here/patched.py" double "$2") ;;
         *) echo "Unknown circuit $1" >&2; exit 2 ;;
     esac
 }
@@ -61,9 +65,12 @@ prepare)
     (cd lab && python3 -B "${run[@]}") | tee evidence/stage.txt
     test "$(git -C index write-tree --prefix=src/)" = "$src"
     git -C "$repo" archive "$basis" | tar -x -C chip
+    if [ "$variant" = double ]; then
+        python3 -B "$here/patched.py" double-config index chip
+    fi
     cmp index/info.yaml chip/info.yaml
     git -C index ls-files 'src/*.v' 'src/*.vh' | LC_ALL=C sort >evidence/files
-    git -C "$repo" ls-tree -r --name-only "$basis" src | grep -E '\.vh?$' | LC_ALL=C sort | cmp evidence/files -
+    (cd chip && find src -name '*.v' -o -name '*.vh') | LC_ALL=C sort | cmp evidence/files -
     while read -r file; do cp "index/$file" "chip/$file"; done <evidence/files
     git -C "$tools" archive HEAD | tar -x -C chip/tt
     printf '%s %s %s %s\n' "$variant" "$density-${LAYERS:-original}" "$src" "$rev" | tee evidence/circuit.txt

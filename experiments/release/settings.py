@@ -35,6 +35,12 @@ original = Path("../evidence/original-obstacle.py").resolve()
 original.write_bytes(get(ORIGIN, SCRIPT))
 overlay = Path("../evidence/guide-overlay").resolve()
 require(stage.stage(original, overlay)["overlay"] == OVERLAY, "Different guide pass")
-Path(SCRIPT).write_bytes((overlay / "obstacle.py").read_bytes())
+guide = (overlay / "obstacle.py").read_text()
+if layers == "metal1":
+    # The pass writes a changed net's guides again and must know every layer.
+    known = 'for i in (2, 3, 4)}'
+    require(guide.count(known) == 1, "Expected one list of layers")
+    guide = guide.replace(known, 'for i in (1, 2, 3, 4)}')
+Path(SCRIPT).write_text(guide)
 Path(PLUGIN).write_bytes(plugin(base, get(ORIGIN, PLUGIN)))
 print(f"Main's settings, density {density}, guide pass before both detailed routes, layers: {layers}")
