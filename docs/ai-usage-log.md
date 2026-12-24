@@ -1587,6 +1587,13 @@ The reading also changed the parts list: a display without a CS pin would
 not work with the program used here. No part was ordered or connected, and
 no board ran any of this.
 
+## December 24. Two more marks on the picture of the blind trials
+
+**The owner** asked for marks on the front page that show which misses were
+our own mistake and which worked later. **Claude** took both lists from the
+round pages, drew the marks and wrote a test that compares them with those
+pages. No verdict and no score changed.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second
