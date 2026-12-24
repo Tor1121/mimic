@@ -44,7 +44,8 @@
  43 odb-diodesonports                      done            +  17.4 min
  44 openroad-repairantennaspostgrt         done            +  18.1 min
  45 openroad-stamidpnr-3                   done            +  18.5 min
- 46 project-repairrouting                  RUNNING/FAILED  + 208.8 min
+ 46 project-repairrouting                  done            + 209.4 min
+ 47 openroad-detailedrouting               RUNNING/FAILED  + 209.4 min
 
 ## Area
 synthesis: 505,099 um^2
@@ -71,6 +72,9 @@ Metal4          191062         92167           48.24%             2 /  2 / 271
 Total           629939        493122           78.28%            16 /  4 / 14517
 [INFO GRT-0022] Global adjustment: 30%
 [INFO GRT-0018] Total wirelength: 5092358 um
+
+## Detailed routing
+violations per iteration: (none yet)
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -124,28 +128,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2906
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-                    32V_m40C/filter_unannotated.log'…                           
-┏━━━━━━━━━━━━━━━━━━━━━━┳━━━━┳━━━━┳━━━━┳━━━━┳━━━┳━━━━┳━━━┳━━━━┳━━━┳━━━━┳━━━┳━━━━┓
-┃                      ┃    ┃    ┃    ┃    ┃   ┃    ┃   ┃    ┃   ┃    ┃ … ┃ M… ┃
-┃                      ┃ H… ┃ ←  ┃ H… ┃ H… ┃ ← ┃ S… ┃ ← ┃ S… ┃ … ┃ ←  ┃ … ┃ S… ┃
-┃ Corner/Group         ┃ WS ┃ R… ┃ T… ┃ V… ┃ … ┃ WS ┃ … ┃ T… ┃ … ┃ R… ┃ … ┃ V… ┃
-┡━━━━━━━━━━━━━━━━━━━━━━╇━━━━╇━━━━╇━━━━╇━━━━╇━━━╇━━━━╇━━━╇━━━━╇━━━╇━━━━╇━━━╇━━━━┩
-│ Overall              │ 0… │ 0… │ 0… │ 0  │ 0 │ -… │ … │ -… │ 8 │ 8  │ 3 │ 40 │
-│ nom_fast_1p32V_m40C  │ 0… │ 0… │ 0… │ 0  │ 0 │ 5… │ … │ 0… │ 0 │ 0  │ 3 │ 0  │
-│ nom_slow_1p08V_125C  │ 1… │ 1… │ 0… │ 0  │ 0 │ -… │ … │ -… │ 8 │ 8  │ 3 │ 40 │
-│ nom_typ_1p20V_25C    │ 0… │ 0… │ 0… │ 0  │ 0 │ 4… │ … │ 0… │ 0 │ 0  │ 3 │ 4  │
-└──────────────────────┴────┴────┴────┴────┴───┴────┴───┴────┴───┴────┴───┴────┘
-Possible Clock Frequencies
-┏━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┓
-┃ Corner/Clock Name    ┃ clk      ┃
-┡━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━┩
-│ nom_fast_1p32V_m40C  │ 106.4601 │
-│ nom_slow_1p08V_125C  │ 44.1866  │
-│ nom_typ_1p20V_25C    │ 70.0531  │
-│ Worst Corner         │ 44.1866  │
-│ Best Corner          │ 106.4601 │
-└──────────────────────┴──────────┘
-[09:30:23] INFO     Saving views to                                 state.py:208
-                    '/home/runner/work/mimic/mimic/trial/chip/runs/             
-                    wokwi/46-project-repairrouting/tmp892nus6v/runs             
-                    /wokwi/final'…
+wires in 2 frboxes.                                                             
+[INFO DRT-0182] Complete track assignment.                                      
+[INFO DRT-0267] cpu time = 00:00:44, elapsed time = 00:00:19, memory = 1590.77  
+(MB), peak = 1605.48 (MB)                                                       
+[INFO DRT-0187] Start routing data preparation.                                 
+[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 1590.82  
+(MB), peak = 1605.48 (MB)                                                       
+[INFO DRT-0194] Start detail routing.                                           
+[INFO DRT-0195] Start 0th optimization iteration.                               
+    Completing 10% with 0 violations.                                           
+    elapsed time = 00:00:11, memory = 1669.50 (MB).                             
+    Completing 20% with 0 violations.                                           
+    elapsed time = 00:00:27, memory = 1976.62 (MB).                             
+    Completing 30% with 427 violations.                                         
+    elapsed time = 00:00:38, memory = 2144.16 (MB).                             
+    Completing 40% with 427 violations.                                         
+    elapsed time = 00:00:51, memory = 2158.55 (MB).                             
+    Completing 50% with 427 violations.                                         
+    elapsed time = 00:01:03, memory = 2206.34 (MB).                             
+    Completing 60% with 718 violations.                                         
+    elapsed time = 00:01:17, memory = 2250.88 (MB).                             
+    Completing 70% with 718 violations.                                         
+    elapsed time = 00:01:32, memory = 2281.29 (MB).                             
+    Completing 80% with 1012 violations.                                        
+    elapsed time = 00:01:44, memory = 2313.89 (MB).
