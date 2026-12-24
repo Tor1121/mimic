@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: Apache-2.0
+"""In a copy of main: set the density and add the guide pass. Nothing else."""
+import json
+from pathlib import Path
+import sys
+
+density, lab = int(sys.argv[1]), Path(sys.argv[2])
+sys.path.insert(0, str(lab))
+from guides import stage
+from release.prepare import ORIGIN, OVERLAY, PLUGIN, SCRIPT, get, plugin
+from rc1.inputs import BASIS, STEPS, FIXED, UNSET, require
+
+require(35 <= density <= 65, "Unsuitable density")
+p = Path("src/config_merged.json")
+text = p.read_text()
+old = '"PL_TARGET_DENSITY_PCT": 40,'
+require(text.count(old) == 1, "Expected main's original density")
+new = text.replace(old, f'"PL_TARGET_DENSITY_PCT": {density},')
+cfg = json.loads(new)
+require(cfg == dict(json.loads(text), PL_TARGET_DENSITY_PCT=density), "Another setting changed")
+require(cfg["meta"]["flow"] == "Classic" and cfg["meta"]["substituting_steps"] == STEPS, "Different steps")
+require(all(cfg[k] == v for k, v in FIXED.items()), "Changed fixed setting")
+require(not any(k in cfg for k in UNSET), "Unexpected setting")
+p.write_text(new)
+
+base = get(BASIS, PLUGIN)
+require(Path(PLUGIN).read_bytes() == base and not Path(SCRIPT).exists(), "Unexpected initial plugin")
+original = Path("../evidence/original-obstacle.py").resolve()
+original.write_bytes(get(ORIGIN, SCRIPT))
+overlay = Path("../evidence/guide-overlay").resolve()
+require(stage.stage(original, overlay)["overlay"] == OVERLAY, "Different guide pass")
+Path(SCRIPT).write_bytes((overlay / "obstacle.py").read_bytes())
+Path(PLUGIN).write_bytes(plugin(base, get(ORIGIN, PLUGIN)))
+print(f"Main's settings, density {density}, guide pass before both detailed routes")
