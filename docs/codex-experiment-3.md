@@ -10332,3 +10332,18 @@ Ranked experiments, all with frozen E1 at 49% on dev4.
   commands, clock, parasitic model and nine timing libraries.
   All changes are in memory. No new physical placement, route
   or extraction is requested here.
+
+### 24 December 01:38 UTC · include both readers in the timing container
+
+* [Run 51483535954](https://github.com/Tor1121/mimic/actions/runs/51483535954/job/159101701679)
+  passed 1,135 experiment layout tests, 24 original layout tests
+  and 43 in each staged copy. It verified the archived Metal1
+  measurements and downloaded the pinned dev4 image. The new
+  measurement stopped before loading a database with
+  `ModuleNotFoundError: No module named 'measure'` in
+  `metrics.py` line 13. The read-only mount of the layout
+  directory lacked the shared reader in the previous experiment.
+* Check both dependencies before launch and mount both experiment
+  directories read-only. Keep the archived database and kit
+  read-only, with networking disabled in the measurement process.
+  Same targets, no change to the running layout.

@@ -17,7 +17,13 @@ mkdir -p "$(dirname "$PDK_ROOT")"
 bash "$lab/install_pdk.sh" "$PDK_ROOT"
 check_dev4 trial/evidence
 cp "$manifest" "$proof/inputs.json"
-docker run --rm --network none -v "$lab:$lab:ro" -v "$PWD/trial:$PWD/trial:ro" \
+# The archive checks also use design2/measure.py and design3/checks.
+older=$(realpath "$lab/../../design2")
+current=$(realpath "$lab/..")
+test -s "$older/measure.py"
+test -s "$current/checks/archives.py"
+docker run --rm --network none -v "$older:$older:ro" -v "$current:$current:ro" \
+    -v "$PWD/trial:$PWD/trial:ro" \
     -v "$dest:$dest:ro" -v "$proof:$proof" -w "$lab" "$image_id" \
     python3 -B guide_margin.py "$dest" --work "$PWD/trial" --out "$proof" \
     > "$proof/log" 2>&1 || { tail -n 35 "$proof/log"; exit 1; }
