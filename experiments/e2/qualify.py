@@ -10,6 +10,7 @@ def qualify(rows):
     require(len(rows) == 3, "Three independent results required")
     require(len({row["src"] for row in rows}) == 1, "Mixed source trees")
     require(all(row["clock_rule"] == rows[0]["clock_rule"] for row in rows), "Mixed clock settings")
+    require(all(row.get("signal_layers") == rows[0].get("signal_layers") for row in rows), "Mixed layer settings")
     require(len({row["metrics"]["initial"] for row in rows}) == 3, "Repeated placement density")
     for key in ("def", "gds", "odb"):
         require(len({r["verified_sha256"][key] for r in rows}) == 3, "Repeated " + key)

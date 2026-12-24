@@ -10,6 +10,8 @@ import struct
 BASE = "b2d1b85ec533b0f98b3cbce2aa5a21969736452005a5ea7c77267544ae2b2c21"
 RESOLVED = "f01be8d2eb121ef9bde6efcb2a632a1a8678697ffab30f826cceebd0b56e038f"
 NDR, ITERS = "CTS_APPLY_NDR", "GRT_OVERFLOW_ITERS"
+SIGNAL_M1 = dict(RT_MIN_LAYER="Metal1", RT_CLOCK_MIN_LAYER="Metal2")
+STANDARD = dict(RT_MIN_LAYER="Metal2", RT_CLOCK_MIN_LAYER=None)
 
 
 def need(condition, label):
@@ -33,17 +35,26 @@ def inputs(meta):
     normalized = source.replace(target, key + b"50,")
     need(hashlib.sha256(normalized).hexdigest() == BASE, "Changed original configuration")
     config = json.loads((meta / "config_merged.json").read_bytes())
+    if (meta / "signal-m1.json").exists():
+        change = {NDR: "none", **SIGNAL_M1}
+        need(json.loads((meta / "signal-m1.json").read_bytes()) == change and
+             not set(base).intersection(change) and config == base | change, "Different signal layer policy")
+        return {NDR: "none", ITERS: 50}
     if config == {**base, NDR: "none"}:
         return {NDR: "none", ITERS: 50}
     need(config == {**base, ITERS: 5}, "Unexpected clock or routing change")
     return {NDR: "half", ITERS: 5}
 
 
-def unchanged(resolved, chip, pdk):
+def unchanged(resolved, chip, pdk, *, signal_m1=False):
     """The 427 other fields of the original dev4 run, with local paths normalized."""
     need(resolved["DESIGN_DIR"] == str(chip / "src") and resolved["PDK_ROOT"] == pdk,
          "Different design or PDK directory")
     fixed = {k: v for k, v in resolved.items() if k not in (NDR, ITERS, "PL_TARGET_DENSITY_PCT")}
+    if signal_m1:
+        need(resolved[NDR] == "none" and resolved[ITERS] == 50 and
+             all(k in fixed and fixed[k] == v for k, v in SIGNAL_M1.items()), "Wrong Metal1 trial")
+        fixed.update(STANDARD)
     canonical = json.dumps(fixed, sort_keys=True, separators=(",", ":"))
     canonical = canonical.replace(str(chip), "<chip>").replace(pdk, "<pdk>")
     need(len(fixed) == 427 and hashlib.sha256(canonical.encode()).hexdigest() == RESOLVED,
@@ -57,17 +68,26 @@ def settings(work):
     resolved = json.loads((run / "resolved.json").read_bytes())
     need(all(resolved[key] == value for key, value in policy.items()), "Different clock settings")
     held = (meta / "selection.json").is_file()
+    signal_m1 = (meta / "signal-m1.json").is_file()
+    if signal_m1:
+        need(all(resolved[k] == v for k, v in SIGNAL_M1.items()), "Wrong effective layers")
     if held:
         parent = json.loads((meta / "placement/original.json").read_bytes())
         need(parent["clock_rule"] == policy, "Mixed clock settings in hold pass")
+        need(parent.get("signal_layers", STANDARD) == (SIGNAL_M1 if signal_m1 else STANDARD),
+             "Mixed layer settings in hold pass")
     else:
-        unchanged(resolved, work / "chip", json.loads((meta / "kit.json").read_bytes())["root"])
+        unchanged(resolved, work / "chip", json.loads((meta / "kit.json").read_bytes())["root"],
+                  signal_m1=signal_m1)
     for step, key in (("cts", NDR), ("globalrouting", ITERS)):
         configs = list(run.glob("*-openroad-" + step + "/config.json"))
         if not configs and held:
             continue  # This step, if skipped by the restart, comes from the checked parent.
         path, = configs
-        need(json.loads(path.read_bytes())[key] == policy[key], "Different setting at " + step)
+        config = json.loads(path.read_bytes())
+        need(config[key] == policy[key], "Different setting at " + step)
+        if signal_m1 and step == "globalrouting":
+            need(all(config[k] == v for k, v in SIGNAL_M1.items()), "Different global routing range")
     return policy
 
 

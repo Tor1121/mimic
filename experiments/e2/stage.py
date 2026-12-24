@@ -29,8 +29,11 @@ def guide_inputs(spec):
 def verify_dev4(chip, spec):
     guide_inputs(spec)
     layout = chip / "verif/layout"
-    for file, key in (("obstacle.py", "guide"), ("corner.tcl", "corner"), ("test_corner.py", "test")):
-        require(hashlib.sha256((layout / file).read_bytes()).hexdigest(), spec[key + "_sha256"])
+    for file, key in ((layout / "obstacle.py", "guide"), (layout / "strength.py", "reader"),
+                      (chip / "src/librelane_plugin_mimic_repair.py", "plugin")):
+        require(hashlib.sha256(file.read_bytes()).hexdigest(), spec[key + "_sha256"])
+    for name in ("corner.tcl", "test_corner.py"):
+        require((layout / name).exists(), False)
     for directory in (chip / "src", chip / "verif"):
         for file in directory.rglob("*.py"):
             require(any(call in file.read_bytes() for call in (b"block.getDb(", b"block.getDataBase(")), False)
@@ -41,15 +44,17 @@ def stage(path, layout=False, command=False, reply=False, board=False, tracking=
     spec = json.loads((HERE / "identity.json").read_bytes())
     create(path, "e1")
     require(git(path, "write-tree", "--prefix=src/"), spec["parent"])
-    depth = 4 if drive or layout else 3 if legacy else 2 if timing else 1 if guides else 0
+    depth = 5 if drive else 4 if layout else 3 if legacy else 2 if timing else 1 if guides else 0
     layers = spec["layers"][:2 if depth else 1]
     expected_src = {}
-    for adapter in ("guide_api", "sta_api", "leaf", "drive" if drive else "dev4")[:depth]:
+    for adapter in ("guide_api", "sta_api", "leaf", "dev4", "drive")[:depth]:
         api = json.loads((HERE / (adapter + ".json")).read_bytes())
         require(layers[-1][2], api["parent"])
         layers.append(api["layer"])
         if adapter in ("leaf", "drive", "dev4"):
             expected_src[api["layer"][0]] = api["src"]
+        if adapter == "dev4":
+            direct = api
     depth = 4 if tracking else 3 if board else 2 if reply else 1 if command else 0
     for name in ("command", "reply", "board", "tracking")[:depth]:
         firmware = json.loads((HERE / (name + ".json")).read_bytes())
@@ -62,10 +67,9 @@ def stage(path, layout=False, command=False, reply=False, board=False, tracking=
         require(git(path, "write-tree"), tree)
         src = expected_src.get(name, spec["src"])
         if name == "dev4.patch":
-            require(git(path, "diff", "--name-only", spec["src"], src).splitlines(),
-                    ["librelane_plugin_mimic_repair.py", "mimic_repair.tcl"])
-            verify_dev4(path, api)
-        elif src != spec["src"]:
+            require(git(path, "diff", "--name-only", direct["parent"], tree), "verif/layout/obstacle.py")
+            verify_dev4(path, direct)
+        if src != spec["src"]:
             require(git(path, "diff", "--name-only", spec["src"], src), "mimic_repair.tcl")
         require(git(path, "write-tree", "--prefix=src/"), src)
         require(git(path, "diff", "--name-only"), "")

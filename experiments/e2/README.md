@@ -309,16 +309,15 @@ in [the layout notes](../design3/layout/README.md). The build stages
 the edge guide patch, the [dev4 database accessor](guide_api.patch),
 the [timing reader](sta_api.patch) and the [register clock repair](leaf.patch).
 For a new build, `--layout` also applies [dev4.patch](dev4.patch).
-It uses `block.getTech()` and adds the provisional corner recorder
-from `92d4f51b`. The reader checks the recorded units, corner and
-all three libraries against the pinned dev4 inputs before replaying
-the emitted constraints. Reproduction of the measured reference
-within 0.0002 ns is still required. The build then calls the existing
+It changes one line to use `block.getTech()`. The E2 timing reader
+checks the corner, units, three library paths and the original
+constraints against the pinned dev4 scripts and STA log. It must
+reproduce measured setup within 0.0002 ns. The build calls the existing
 adapter on the build copy. For the first runs use `--legacy-layout`,
 `--timing` or `--guides` to reproduce the first four, three or two steps.
 The layout receipt's `src` field identifies the dual circuit. `source`
-identifies the layout copy. The only allowed differences under `src`
-are the repair Tcl and the recorder hook. The RTL stays identical.
+identifies the layout copy. Only the repair Tcl differs under `src`.
+The RTL and repair plugin stay identical.
 
 The original edge and near-pin patches and the E2 rim patch use or
 mention the old accessor. Their bytes are checked before using the
@@ -354,8 +353,26 @@ With `--before-outer` it stops at the repair, so no electrical checks
 on the final design are claimed. The resulting pin digest can also be
 compared to `leaf_check.py --routed` when that temporary build survives.
 
+The [50% saved plan](evidence/n50-plan.json) includes clocks. To check
+the original failure, keep the failed repair directory as
+`chip/before-leaves`, including the original `mimic_repair.tcl`.
+In `chip/clock-audit` place the verified provisional archive manifest
+and its detailed-route ODB and netlist as `manifest.json`, `input.odb`
+and `input.nl.v`. For each corner, save the bytes between
+`%OL_CREATE_REPORT checks.rpt` (excluding its newline) and
+`%OL_END_REPORT` in the initial STA log as `<corner>/checks.rpt`.
+Copy `audit_plan.py` there. From the mounted chip directory run
+
 ```sh
-python3 -B -m pytest -q "$lab"/check_{bundle,clock_rule,clock_loads,detailed,drive,footprints,hold_pass,physical,probe_archive}.py
+openroad -no_init -no_splash -exit -threads 1 -python clock-audit/audit_plan.py clock-audit clock-audit/result.json
+```
+
+It reads the pin and net types directly from the saved database,
+rebuilds the plan, calls the unchanged signal procedure on every
+selected clock and rechecks every original netlist connection.
+
+```sh
+python3 -B -m pytest -q "$lab"/check_{bundle,clock_rule,clock_loads,detailed,drive,footprints,hold_pass,layers,physical,probe_archive}.py
 ```
 
 For the first 50% run only, [the recovery record](evidence/n50-recovery.json)
@@ -369,14 +386,19 @@ openroad -exit -no_splash -threads 1 -python audit_guides.py runs/wokwi guides.j
 
 The density parameter changes only the initial placement target. New
 builds use `CTS_APPLY_NDR="none"` with the default 50 overflow iterations.
-The only alternate mode, `half5` as the fourth argument, is for a timing
-regression. It keeps the default `"half"` rule and changes just
+The fourth argument `half5` is for the earlier timing regression
+trial. It keeps the default `"half"` rule and changes just
 `GRT_OVERFLOW_ITERS` to 5. Compare overflow only with the same settings.
+The separate `signal-m1` trial uses `"none"`, 50 and explicitly sets
+`RT_MIN_LAYER=Metal1`, `RT_CLOCK_MIN_LAYER=Metal2`. This clock range
+applies to the non-leaf network. The router can use Metal1 on the
+last connections to registers and the SRAM.
 
 ```sh
 bash "$lab/build.sh" "$work/pilot" "$support" 50
 PREPARE_ONLY=1 bash "$lab/build.sh" "$work/d51" "$support" 51
 PREPARE_ONLY=1 bash "$lab/build.sh" "$work/d52" "$support" 52
+PREPARE_ONLY=1 bash "$lab/build.sh" "$work/m50" "$support" 50 signal-m1
 ```
 
 Before interpreting timing, compare the clock rule, the actual
@@ -385,6 +407,18 @@ The comparison normalizes only the design and PDK path prefixes and
 accounts separately for target density. The recorded skew values are
 signed worst-path skew per corner. The latency report gives a separate
 network spread by clock edge.
+
+For the fixed-placement measurement, start with a fresh ordinary
+50% build copy and the saved 50% input to global routing. Use
+`signal_floor.py PARENT FRESH CHECKPOINT m1` to prepare
+`src/fixed-m1.json` in that copy and print the absolute state path.
+Run the same local worker with `--from OpenROAD.GlobalRouting`,
+`--to OpenROAD.GlobalRouting`, `--with-initial-state` and that path.
+Use tag `fixed-m1`, directory `runs/fixed-m1` and record the actual
+exit code in `runs/fixed-m1.exit`. Repeat the reader with `--after`.
+It requires the same input bytes and every other configuration field.
+This diagnostic ends before the guide and timing repair. Measure the
+effect on placement separately with the full `signal-m1` build.
 
 For the independent final grid and prechecks, use a local Python
 environment with the support tools' dependencies. A single offline

@@ -40,15 +40,18 @@ if s.count(old) != 1 or not 35 <= d <= 65:
 new = s.replace(old, f'"PL_TARGET_DENSITY_PCT": {d},')
 assert json.loads(new) == dict(json.loads(s), PL_TARGET_DENSITY_PCT=d)
 base = json.loads(new)
-if "CTS_APPLY_NDR" in base or "GRT_OVERFLOW_ITERS" in base:
+if set(base) & {"CTS_APPLY_NDR", "GRT_OVERFLOW_ITERS", "RT_MIN_LAYER", "RT_CLOCK_MIN_LAYER"}:
     raise ValueError("Expected the pinned dev4 defaults before the clock rule")
 Path("../evidence/before-clock.json").write_text(new)
-change = {"none": {"CTS_APPLY_NDR": "none"}, "half5": {"GRT_OVERFLOW_ITERS": 5}}[sys.argv[2]]
-key, value = next(iter(change.items()))
+change = {"none": {"CTS_APPLY_NDR": "none"}, "half5": {"GRT_OVERFLOW_ITERS": 5},
+          "signal-m1": {"CTS_APPLY_NDR": "none", "RT_MIN_LAYER": "Metal1",
+                        "RT_CLOCK_MIN_LAYER": "Metal2"}}[sys.argv[2]]
+if sys.argv[2] == "signal-m1":
+    Path("../evidence/signal-m1.json").write_text(json.dumps(change, indent=2) + "\n")
 marker = f'"PL_TARGET_DENSITY_PCT": {d},'
-updated = new.replace(marker, f'{marker}\n    "{key}": {json.dumps(value)},')
+updated = new.replace(marker, marker + "".join(f'\n    "{k}": {json.dumps(v)},' for k, v in change.items()))
 if json.loads(updated) != dict(base, **change):
-    raise ValueError("Clock rule must be the only additional change")
+    raise ValueError("Unexpected configuration change")
 p.write_text(updated)
 PY
 cp src/config_merged.json ../evidence/

@@ -48,6 +48,8 @@ def gather(work):
         add("evidence/" + name, meta / name)
     if (meta / "dev4.json").exists():
         add("evidence/dev4.json", meta / "dev4.json")
+    if (meta / "signal-m1.json").exists():
+        add("evidence/signal-m1.json", meta / "signal-m1.json")
     if (meta/"resume47").exists():
         add("evidence/resume47", meta/"resume47")
         add("evidence/guide-readback.json", chip/"guides.json")
@@ -156,6 +158,15 @@ def verify_layout(path, hashes):
              "Different staged chip")
         verify_clock(data, json.loads(z.read("route/resolved.json")),
                      json.loads(z.read("route/final/metrics.json")), hashes)
+        if "signal_layers" in data or "evidence/signal-m1.json" in hashes:
+            import clock_rule
+            layers = clock_rule.STANDARD
+            if "evidence/signal-m1.json" in hashes:
+                layers = clock_rule.SIGNAL_M1
+                need(json.loads(z.read("evidence/signal-m1.json")) == {"CTS_APPLY_NDR": "none", **layers}
+                     and data["clock_rule"]["CTS_APPLY_NDR"] == "none", "Metal1 clock settings")
+            config = json.loads(z.read("route/resolved.json"))
+            need(data["signal_layers"] == layers == {k: config[k] for k in layers}, "Route layers")
         need(data["extraction"]["feedback_sha256"] == hashes["evidence/physical/feedback.txt"],
              "Changed overlap feedback")
         need(data["results_sha256"] == hashes["evidence/precheck/results.xml"], "Precheck changed")

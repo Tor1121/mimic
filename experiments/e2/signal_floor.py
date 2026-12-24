@@ -10,8 +10,8 @@ from checkpoint import paths
 
 
 POLICY = dict(CTS_APPLY_NDR="none", GRT_OVERFLOW_ITERS=50)
-METAL1 = dict(RT_MIN_LAYER="Metal1", RT_CLOCK_MIN_LAYER="Metal2")
-METAL2 = dict(RT_MIN_LAYER="Metal2", RT_CLOCK_MIN_LAYER=None)
+METAL1 = clock_rule.SIGNAL_M1
+METAL2 = clock_rule.STANDARD
 LIMITS = dict(RT_MAX_LAYER="Metal4", RT_CLOCK_MAX_LAYER=None,
               GRT_ADJUSTMENT=.30, GRT_LAYER_ADJUSTMENTS=[0] * 5)
 

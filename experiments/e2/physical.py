@@ -65,10 +65,9 @@ def source(work):
         require(load(meta / "dev4.json") == current and current["parent"] == tree, "Dev4 parent")
         name, sha, latest = current["layer"]
         require(digest(HERE / name) == sha and
-                git("diff", "--name-only", tree, latest).decode().splitlines() ==
-                ["src/librelane_plugin_mimic_repair.py", "verif/layout/corner.tcl", script,
-                 "verif/layout/strength.py", "verif/layout/test_corner.py"], "Unexpected dev4 change")
-        require(git("rev-parse", latest + ":src").decode().strip() == current["src"] and
+                git("diff", "--name-only", tree, latest).decode().splitlines() == [script],
+                "Only the guide reader can change")
+        require(git("rev-parse", latest + ":src").decode().strip() == current["src"] == leaf["src"] and
                 old.replace(b"block.getDb().getTech()", b"block.getTech()") == git("show", latest + ":" + script),
                 "Different dev4 guide")
         verify_dev4(chip, current)
@@ -140,6 +139,7 @@ def views(work):
                 requested=config["PL_TARGET_DENSITY_PCT"], clock_ns=config["CLOCK_PERIOD"],
                 reported_checks=status, toolchain=dev4.identify(), power=load(meta / "power.json"),
                 corners=detail, clock_rule=clock_rule.settings(work),
+                signal_layers={k: config[k] for k in clock_rule.SIGNAL_M1},
                 path_skew=clock_rule.post_route(run, corners.CORNERS),
                 initial_global_route=clock_rule.global_route(work))
 
