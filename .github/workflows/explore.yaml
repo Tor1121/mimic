@@ -58,22 +58,7 @@ jobs:
       - run: |
           set +e
           [ -f run.tar.zst ] && { zstd -dc run.tar.zst | tar -xpf - ; rm run.tar.zst; }
-          find . -name '*.rpt*' -o -name '*repairs*.json' | grep -v '/pdks/' | head -80
-          for d in $(find . -type d -name 'nom_fast*' | grep stapostpnr); do
-            echo "== $d"; for g in $d/min.rpt*; do (gzip -dcf $g 2>/dev/null || cat $g) > /tmp/min; done
-            python3 - <<'EOF'
-          import re
-          t=open('/tmp/min').read().split('Startpoint: ')[1:]
-          rows=[]
-          for p in t:
-              e=re.search(r'^Endpoint: (\S+)(.*)',p,re.M); s=re.search(r'^\s*([-+.\d]+)\s+slack \(',p,re.M)
-              if e and s: rows.append((float(s[1]),p.split()[0],e[1],e[2][:60]))
-          print('MIN paths',len(rows),'below 0.05:',sum(r[0]<.05 for r in rows),'below 0.1:',sum(r[0]<.1 for r in rows),'below 0.15:',sum(r[0]<.15 for r in rows),'last',rows[-1][0] if rows else None)
-          for r in sorted(rows)[:30]: print('HOLD',r)
-          EOF
+          for f in $(find . -path '*repairrouting*' -name 'mimic-splitlongnets.log*' | grep -v /pdks/); do
+            echo "== $f"; (gzip -dcf $f 2>/dev/null || cat $f) | grep -vE '^\s*$' | tail -60
           done
-          for d in $(find . -type d -name 'nom_slow*' | grep stapostpnr); do
-            for g in $d/checks.rpt*; do (gzip -dcf $g 2>/dev/null || cat $g) | grep -B3 -A2 VIOLATED | head -40; done
-            for g in $d/max.rpt*; do (gzip -dcf $g 2>/dev/null || cat $g) > /tmp/max; done; head -75 /tmp/max | cut -c1-130
-            grep -c 'Startpoint' /tmp/max; grep -E 'slack \(' /tmp/max | head -25
-          done
+          for f in $(find . -path '*repairrouting*' -name '*repair*.json' | grep -v /pdks/); do echo "== $f"; head -c 3000 $f; done
