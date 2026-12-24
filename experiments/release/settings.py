@@ -41,6 +41,16 @@ if layers == "metal1":
     known = 'for i in (2, 3, 4)}'
     require(guide.count(known) == 1, "Expected one list of layers")
     guide = guide.replace(known, 'for i in (1, 2, 3, 4)}')
+    # Metal1 runs sideways like Metal3. Where a wire on it crossed the memory's
+    # right edge, keep the outside part and climb to the same Metal4 bend.
+    for a, b in (
+            ('if g.low < 2 or g.high > 4:', 'if g.low < 1 or g.high > 4:'),
+            ('if g.low != 3 or g.high != 3 or g.Y != g.y + pitch:',
+             'if g.low not in (1, 3) or g.high != g.low or g.Y != g.y + pitch:'),
+            ("        via(3, x, g.y)\n",
+             "        for layer in range(g.low, 4):\n            via(layer, x, g.y)\n")):
+        require(guide.count(a) == 1, "Expected one " + a.strip())
+        guide = guide.replace(a, b)
 Path(SCRIPT).write_text(guide)
 Path(PLUGIN).write_bytes(plugin(base, get(ORIGIN, PLUGIN)))
 print(f"Main's settings, density {density}, guide pass before both detailed routes, layers: {layers}")

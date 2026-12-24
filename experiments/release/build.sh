@@ -84,6 +84,7 @@ prepare)
     cd chip
     ./tt/tt_tool.py --create-user-config --pdk "$pdk"
     python3 -B "$here/settings.py" "$density" "$lab" "${LAYERS:-original}"
+    if [ "${LAYERS:-original}" = metal1 ]; then python3 -B "$here/test_bridge.py" verif/layout/obstacle.py; fi
     cp src/config_merged.json ../evidence/
     sha256sum src/*.v src/*.vh src/config*.json src/*.py src/*.tcl librelane_plugin_*.py \
         flow/{sram_check.tcl,check_power_grid.tcl,trim_macro_lef.py} verif/layout/*.{py,tcl} >../evidence/source.sha256
