@@ -124,27 +124,27 @@ timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
 (MB), peak = 2435.04 (MB)                                                       
-Total wire length = 3257266 um.                                                 
-Total wire length on LAYER Metal1 = 69131 um.                                   
-Total wire length on LAYER Metal2 = 896821 um.                                  
-Total wire length on LAYER Metal3 = 1558953 um.                                 
-Total wire length on LAYER Metal4 = 732359 um.                                  
+Total wire length = 3257283 um.                                                 
+Total wire length on LAYER Metal1 = 69129 um.                                   
+Total wire length on LAYER Metal2 = 896822 um.                                  
+Total wire length on LAYER Metal3 = 1558964 um.                                 
+Total wire length on LAYER Metal4 = 732367 um.                                  
 Total wire length on LAYER TopMetal1 = 0 um.                                    
-Total number of vias = 410732.                                                  
-Up-via summary (total 410732):                                                  
+Total number of vias = 410739.                                                  
+Up-via summary (total 410739):                                                  
                                                                                 
 ------------------                                                              
  GatPoly         0                                                              
-  Metal1    171352                                                              
-  Metal2    182108                                                              
-  Metal3     57272                                                              
+  Metal1    171351                                                              
+  Metal2    182112                                                              
+  Metal3     57276                                                              
   Metal4         0                                                              
 ------------------                                                              
-        410732                                                                  
+        410739                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 9th stubborn tiles iteration.                             
-    Completing 10% with 8 violations.                                           
-    elapsed time = 00:00:10, memory = 2224.09 (MB).                             
-    Completing 20% with 8 violations.                                           
-    elapsed time = 00:00:19, memory = 2228.64 (MB).
+[INFO DRT-0195] Start 11th stubborn tiles iteration.                            
+    Completing 10% with 2 violations.                                           
+    elapsed time = 00:00:27, memory = 2347.08 (MB).                             
+    Completing 20% with 2 violations.                                           
+    elapsed time = 00:00:34, memory = 2348.45 (MB).
