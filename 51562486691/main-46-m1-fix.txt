@@ -137,28 +137,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2588
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO DRT-0036] Via2 guide region query size = 0.                               
-[INFO DRT-0036] Metal3 guide region query size = 55665.                         
-[INFO DRT-0036] Via3 guide region query size = 0.                               
-[INFO DRT-0036] Metal4 guide region query size = 7048.                          
-[INFO DRT-0036] TopVia1 guide region query size = 0.                            
-[INFO DRT-0036] TopMetal1 guide region query size = 0.                          
-[INFO DRT-0179] Init gr pin query.                                              
-[INFO DRT-0267] cpu time = 00:00:02, elapsed time = 00:00:00, memory = 2283.07  
-(MB), peak = 2451.26 (MB)                                                       
-[INFO DRT-0245] skipped writing guide updates to database.                      
-[INFO DRT-0181] Start track assignment.                                         
-[INFO DRT-0184] Done with 116054 vertical wires in 5 frboxes and 177873         
 horizontal wires in 2 frboxes.                                                  
 [INFO DRT-0186] Done with 35935 vertical wires in 5 frboxes and 36810 horizontal
 wires in 2 frboxes.                                                             
 [INFO DRT-0182] Complete track assignment.                                      
-[INFO DRT-0267] cpu time = 00:00:33, elapsed time = 00:00:14, memory = 2285.23  
+[INFO DRT-0267] cpu time = 00:00:32, elapsed time = 00:00:14, memory = 2371.46  
 (MB), peak = 2451.26 (MB)                                                       
 [INFO DRT-0187] Start routing data preparation.                                 
-[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 2285.23  
+[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 2371.46  
 (MB), peak = 2451.26 (MB)                                                       
 [INFO DRT-0194] Start detail routing.                                           
 [INFO DRT-0195] Start 0th optimization iteration.                               
     Completing 10% with 0 violations.                                           
-    elapsed time = 00:00:08, memory = 2316.73 (MB).
+    elapsed time = 00:00:08, memory = 2342.37 (MB).                             
+    Completing 20% with 0 violations.                                           
+    elapsed time = 00:00:17, memory = 2363.56 (MB).                             
+    Completing 30% with 0 violations.                                           
+    elapsed time = 00:00:25, memory = 2373.14 (MB).                             
+    Completing 40% with 0 violations.                                           
+    elapsed time = 00:00:34, memory = 2429.02 (MB).                             
+    Completing 50% with 0 violations.                                           
+    elapsed time = 00:00:42, memory = 2405.96 (MB).                             
+    Completing 60% with 0 violations.                                           
+    elapsed time = 00:00:51, memory = 2388.30 (MB).                             
+    Completing 70% with 0 violations.                                           
+    elapsed time = 00:01:00, memory = 2374.05 (MB).
