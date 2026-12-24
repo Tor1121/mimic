@@ -6,6 +6,7 @@
 #   build.sh prepare <main|e1|e2|two|fifth|double> <density> <work> <tt-support-tools>
 #   build.sh route   <work>      placement, routing, repair, extraction, timing, IR drop
 #   build.sh finish  <work>      the rest of the same flow, on the same run directory
+#   build.sh second  <work>      repair and route a finished route once more, in runs/second
 #
 # Everything except the Verilog comes from main at BASIS. Two things differ
 # from main's settings: the placement density, and the guide pass of
@@ -26,6 +27,7 @@ image=ghcr.io/librelane/librelane@sha256:7ef59cbef9f3285e519f94ae394147614e0cdf1
 split=Mimic.OpenROAD.IRDropReport
 next=Magic.StreamOut
 export PYTHONDONTWRITEBYTECODE=1
+RUN=${RUN:-wokwi}
 
 stage() {
     case "$1" in
@@ -43,9 +45,10 @@ stage() {
 }
 
 flow() {
-    docker run --rm --network none -v "$PDK_ROOT:$PDK_ROOT:ro" -v "$PWD:$PWD" -w "$PWD" \
+    docker run --rm --network none ${MIMIC_SECOND:+-e MIMIC_SECOND="$MIMIC_SECOND"} \
+        -v "$PDK_ROOT:$PDK_ROOT:ro" -v "$PWD:$PWD" -w "$PWD" \
         "$image" python3 -m librelane --manual-pdk --pdk-root "$PDK_ROOT" --pdk "$pdk" \
-        --run-tag wokwi --force-run-dir runs/wokwi --hide-progress-bar -j 4 "$@" src/config_merged.json
+        --run-tag "$RUN" --force-run-dir "runs/$RUN" --hide-progress-bar -j 4 "$@" src/config_merged.json
 }
 
 unchanged() {
@@ -73,7 +76,7 @@ prepare)
     (cd chip && find src -name '*.v' -o -name '*.vh') | LC_ALL=C sort | cmp evidence/files -
     while read -r file; do cp "index/$file" "chip/$file"; done <evidence/files
     git -C "$tools" archive HEAD | tar -x -C chip/tt
-    printf '%s %s %s %s\n' "$variant" "$density-${LAYERS:-original}" "$src" "$rev" | tee evidence/circuit.txt
+    printf '%s %s %s %s\n' "$variant" "$density-${LAYERS:-original}-${FIXES:-released}" "$src" "$rev" | tee evidence/circuit.txt
     mkdir -p "$PDK_ROOT"
     while read -r hash asset; do
         curl -fsSL --retry 3 --retry-all-errors \
@@ -83,7 +86,7 @@ prepare)
     done <"$lab/rc1/pdk.sha256"
     cd chip
     ./tt/tt_tool.py --create-user-config --pdk "$pdk"
-    python3 -B "$here/settings.py" "$density" "$lab" "${LAYERS:-original}"
+    python3 -B "$here/settings.py" "$density" "$lab" "${LAYERS:-original}" "${FIXES:-released}"
     if [ "${LAYERS:-original}" = metal1 ]; then python3 -B "$here/test_bridge.py" verif/layout/obstacle.py; fi
     cp src/config_merged.json ../evidence/
     sha256sum src/*.v src/*.vh src/config*.json src/*.py src/*.tcl librelane_plugin_*.py \
@@ -97,20 +100,26 @@ prepare)
     docker pull -q "$image"
     unchanged
     ;;
-route|finish)
+route|second|finish)
     work=$(realpath "${2:?directory}"); export PDK_ROOT="$work/pdks/$kit"; cd "$work/chip"
     docker pull -q "$image"; unchanged
     rc=0
     if [ "$mode" = route ]; then
         flow --to "$split" >flow.log 2>&1 || rc=$?
+    elif [ "$mode" = second ]; then
+        # Start from the route as measured: after its antenna repair.
+        state=$(ls "$PWD"/runs/wokwi/*-openroad-repairantennaspostdrt/state_out.json)
+        mkdir -p runs/second
+        RUN=second MIMIC_SECOND="$PWD" flow --from Project.RepairRouting --with-initial-state "$state" \
+            --to "$split" >second.log 2>&1 || rc=$?
     else
-        test "$(cat ../evidence/route.exit)" = 0
-        rm -rf runs/wokwi/final
+        test "$(cat "../evidence/$([ "$RUN" = second ] && echo second || echo route).exit")" = 0
+        rm -rf "runs/$RUN/final"
         flow --from "$next" >finish.log 2>&1 || rc=$?
     fi
     sudo chown -R "$(id -u)" runs 2>/dev/null || true
     echo "$rc" | tee "../evidence/$mode.exit"
-    tail -45 "$([ "$mode" = route ] && echo flow.log || echo finish.log)"
+    [ "$mode" = route ] && tail -45 flow.log || tail -45 "$mode.log"
     unchanged
     exit "$rc"
     ;;

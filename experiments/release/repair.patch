@@ -1,0 +1,186 @@
+diff --git a/src/mimic_repair.tcl b/src/mimic_repair.tcl
+index a2493e74..d526d624 100644
+--- a/src/mimic_repair.tcl
++++ b/src/mimic_repair.tcl
+@@ -83,14 +83,28 @@ proc split_signal {net} {
+     }
+     set loads {}
+     set drivers {}
++    set renamed {}
+     foreach term [$net getITerms] {
+         set inst [$term getInst]
+         set master [[$inst getMaster] getName]
+-        if {![string match sg13cmos5l_* $master]} { error "macro on $name" }
+         lassign [$inst getLocation] u v
++        if {![string match sg13cmos5l_* $master]} {
++            # A macro is large. Measure from the pin, not from its corner.
++            if {[$term getIoType] ne "INPUT"} { error "macro drives $name" }
++            set box [$term getBBox]
++            set u [expr {([$box xMin]+[$box xMax])/2}]
++            set v [expr {([$box yMin]+[$box yMax])/2}]
++        }
+         switch [$term getIoType] {
+             OUTPUT { lappend drivers [list $u $v] }
+             INPUT {
++                # The timer cannot find a name with escaped brackets. Lend
++                # such a cell a plain name until its buffer is placed.
++                if {[string first "\\" [$inst getName]] >= 0} {
++                    set plain "mimic_repair_[llength $renamed]"
++                    lappend renamed $inst [$inst getName]
++                    if {![$inst rename $plain]} { error "cannot rename a load of $name" }
++                }
+                 set pin "[$inst getName]/[[$term getMTerm] getName]"
+                 lappend loads [list $pin $u $v [expr {$master eq "sg13cmos5l_antennanp"}]]
+             }
+@@ -111,6 +125,9 @@ proc split_signal {net} {
+     puts "Splitting $name at $location for $pins"
+     insert_buffer -buffer_cell $buffer -load_pins $pins -location $location \
+         -buffer_name bridge -net_name split
++    foreach {inst old} $renamed {
++        if {![$inst rename $old]} { error "cannot restore $old" }
++    }
+ }
+ 
+ proc repair_signals {names sizes} {
+diff --git a/verif/layout/electrical.py b/verif/layout/electrical.py
+index 7efb060c..8f462367 100644
+--- a/verif/layout/electrical.py
++++ b/verif/layout/electrical.py
+@@ -47,7 +47,18 @@ def cells(netlist):
+                 for pin, signal in re.findall(r"\.(\w+)\s*\(([^)]*)\)", ports)}
+         if len(pins) != ports.count("("):
+             raise ValueError(f"Unknown connection format for {inst}")
+-        yield inst, cell, pins
++        yield inst.lstrip("\\"), cell, dict(bits(pins))
++
++
++def bits(pins):
++    """One entry for each bit of a macro's buses, as the reports name them."""
++    for pin, signal in pins.items():
++        if not signal.startswith("{"):
++            yield pin, signal
++            continue
++        wires = [w.strip().lstrip("\\") for w in signal.strip("{}").split(",")]
++        for i, wire in enumerate(wires):
++            yield f"{pin}[{len(wires)-1-i}]", wire
+ 
+ 
+ def connections(netlist):
+@@ -95,7 +106,12 @@ def explain(build):
+             where = ", ".join(h[2] for h in hits)
+             print(f"  {kind} {net}  {lengths.get(net, '?')}  "
+                   f"{actual:g}/{limit:g}{unit}  {diodes[net]} diodes  {where}")
+-    return sorted(affected, key=lambda name: (affected[name], name))
++    # A signal buffer cannot repair the clock tree. Leave such a net to the
++    # final checks, which still report it.
++    clocks = [net for net in affected if net.startswith("clknet_")]
++    if clocks:
++        print("Not repairable here, clock nets:", *clocks)
++    return sorted(affected.keys() - set(clocks), key=lambda name: (affected[name], name))
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/verif/layout/minimum.py b/verif/layout/minimum.py
+index fe1705da..4f101c30 100644
+--- a/verif/layout/minimum.py
++++ b/verif/layout/minimum.py
+@@ -10,13 +10,16 @@ else:
+     from electrical import cells, report
+ 
+ DELAY = "sg13cmos5l_dlygate4sd3_1"
++# Routing again moves short paths by some tens of picoseconds. Delay every
++# register input with less slack than this once one repair is needed.
++MARGIN = .120
+ 
+ 
+ def short_paths(checks):
+-    """Yield slacks and D pins, including paths with less than 20 ps to spare."""
++    """Yield slacks and D pins, including paths with less than MARGIN to spare."""
+     for path in checks.split("Startpoint: ")[1:]:
+         result = re.search(r"^\s*([-+.\d]+)\s+slack \((MET|VIOLATED)\)", path, re.M)
+-        if not result or float(result[1]) >= .020:
++        if not result or float(result[1]) >= MARGIN:
+             continue
+         body = path.partition("data arrival time")[0]
+         endpoint = re.search(r"^Endpoint: (_\d+_) \(rising edge-triggered flip-flop ", body, re.M)
+@@ -47,17 +50,22 @@ def choose_delays(build):
+     run = build / "runs/wokwi"
+     stage, = run.glob("*-openroad-stapostpnr")
+     metrics = json.loads((stage / "state_out.json").read_text())["metrics"]
+-    if not metrics["timing__hold_vio__count"]:
++    if not metrics["timing__hold_vio__count"] and metrics.get("timing__hold__ws", MARGIN) >= MARGIN:
+         return {}
+     selected = set()
+     for folder in sorted(stage.glob("nom_*")):
+         pairs = list(short_paths(report(folder / "min.rpt")))
+         failures = {pin for pin, bad in pairs if bad}
++        # Do not slow down an input that is already on a long path.
++        long = set(re.findall(r"^Endpoint: (_\d+_) ", report(folder / "max.rpt"), re.M))
++        pairs = [(pin, bad) for pin, bad in pairs if bad or pin[:-2] not in long]
+         count = metrics[f"timing__hold_vio__count__corner:{folder.name}"]
+         if count != len(failures):
+             raise ValueError(f"Expected {count} failing endpoints at {folder.name}")
+         selected.update(pin for pin, _ in pairs)
+     if not selected:
+-        raise ValueError("The reported hold failures do not appear in the timing paths")
++        if metrics["timing__hold_vio__count"]:
++            raise ValueError("The reported hold failures do not appear in the timing paths")
++        return {}
+     netlist, = (run / "final/nl").glob("*.nl.v")
+     return group_receivers(report(netlist), selected)
+diff --git a/verif/layout/repair.py b/verif/layout/repair.py
+index 4392521b..3c576a3c 100644
+--- a/verif/layout/repair.py
++++ b/verif/layout/repair.py
+@@ -99,8 +99,10 @@ def routed_netlist(run):
+ def plan(build, strengthen, hold, follow):
+     nets = explain(build)
+     delays = choose_delays(build) if hold else {}
+-    if delays.keys() & set(nets):
+-        raise ValueError("A single net would need two types of repair")
++    for net in sorted(delays.keys() & set(nets)):
++        # The buffer for the electrical limit delays this input as well.
++        print(f"One buffer for both faults on {net}")
++        del delays[net]
+     nets.extend(delays)
+     sizes = {}
+     if strengthen or follow:
+diff --git a/verif/layout/test_electrical.py b/verif/layout/test_electrical.py
+index cf2bc743..367e449a 100644
+--- a/verif/layout/test_electrical.py
++++ b/verif/layout/test_electrical.py
+@@ -16,6 +16,19 @@ class ElectricalReports(unittest.TestCase):
+         self.assertEqual(diodes["sm[1].a"], 1)
+         self.assertNotIn("branch", diodes)
+ 
++    def test_macro_buses_have_one_entry_per_bit(self):
++        pins, _ = connections(r"""
++ RM_IHPSG13_1P_1024x16_c2_bm_bist \u_core.u_sram (.A_CLK(clk),
++    .A_ADDR({\u_core.adr[2] ,
++    _17_,
++    net9}));
++ sg13cmos5l_dlhq_1 \u_core.g_sm[0].u_latch (.D(_17_), .GATE(g), .Q(q));
++""")
++        self.assertEqual(pins["u_core.u_sram/A_ADDR[2]"], "u_core.adr[2]")
++        self.assertEqual(pins["u_core.u_sram/A_ADDR[1]"], "_17_")
++        self.assertEqual(pins["u_core.u_sram/A_ADDR[0]"], "net9")
++        self.assertEqual(pins["u_core.g_sm[0].u_latch/D"], "_17_")
++
+     def test_fanout_slack_can_be_blank(self):
+         rows = list(failures("""
+ max slew
+diff --git a/verif/layout/test_minimum.py b/verif/layout/test_minimum.py
+index 43d46fe4..6378341b 100644
+--- a/verif/layout/test_minimum.py
++++ b/verif/layout/test_minimum.py
+@@ -23,8 +23,8 @@ Endpoint: _80_ (rising edge-triggered flip-flop clocked by clk)
+   0.2 data arrival time
+  -0.030 slack (VIOLATED)
+ """
+-        edge = sample.replace("_80_", "_81_").replace("-0.030", "0.019").replace("VIOLATED", "MET")
+-        spare = edge.replace("_81_", "_82_").replace("0.019", "0.020")
++        edge = sample.replace("_80_", "_81_").replace("-0.030", "0.119").replace("VIOLATED", "MET")
++        spare = edge.replace("_81_", "_82_").replace("0.119", "0.120")
+         self.assertEqual(list(short_paths(sample + edge + spare)), [("_80_/D", True), ("_81_/D", False)])
+         with self.assertRaisesRegex(ValueError, "register D"):
+             list(short_paths(sample.replace("/D ", "/CLK ")))

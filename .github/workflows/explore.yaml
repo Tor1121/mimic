@@ -54,8 +54,9 @@ jobs:
       contents: write   # progress reports on ci/explore-status only
       actions: read
     env:
-      NAME: ${{ matrix.case.circuit }}-${{ matrix.case.density }}${{ matrix.case.layers && '-m1' || '' }}
+      NAME: ${{ matrix.case.circuit }}-${{ matrix.case.density }}${{ matrix.case.layers && '-m1' || '' }}${{ matrix.case.fixes && '-fix' || '' }}
       LAYERS: ${{ matrix.case.layers || 'original' }}
+      FIXES: ${{ matrix.case.fixes || 'released' }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -113,7 +114,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always() && inputs.to == 'route'
         with:
-          name: run-${{ matrix.case.circuit }}-${{ matrix.case.density }}${{ matrix.case.layers && '-m1' || '' }}
+          name: run-${{ matrix.case.circuit }}-${{ matrix.case.density }}${{ matrix.case.layers && '-m1' || '' }}${{ matrix.case.fixes && '-fix' || '' }}
           path: run.tar.zst
           compression-level: 0
           retention-days: 30
@@ -128,8 +129,9 @@ jobs:
       matrix:
         case: ${{ fromJSON(inputs.cases) }}
     env:
-      NAME: ${{ matrix.case.circuit }}-${{ matrix.case.density }}${{ matrix.case.layers && '-m1' || '' }}
+      NAME: ${{ matrix.case.circuit }}-${{ matrix.case.density }}${{ matrix.case.layers && '-m1' || '' }}${{ matrix.case.fixes && '-fix' || '' }}
       LAYERS: ${{ matrix.case.layers || 'original' }}
+      FIXES: ${{ matrix.case.fixes || 'released' }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -147,7 +149,7 @@ jobs:
       - run: python3 -m pip install --retries 3 -r tools3/requirements.txt pytest klayout
       - uses: actions/download-artifact@v8
         with:
-          name: run-${{ matrix.case.circuit }}-${{ matrix.case.density }}${{ matrix.case.layers && '-m1' || '' }}
+          name: run-${{ matrix.case.circuit }}-${{ matrix.case.density }}${{ matrix.case.layers && '-m1' || '' }}${{ matrix.case.fixes && '-fix' || '' }}
       - name: Continue the same run directory
         run: |
           set -euo pipefail
@@ -191,10 +193,181 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always() && hashFiles('trial/chip/runs/wokwi/final/metrics.json') != ''
         with:
-          name: final-${{ matrix.case.circuit }}-${{ matrix.case.density }}${{ matrix.case.layers && '-m1' || '' }}
+          name: final-${{ matrix.case.circuit }}-${{ matrix.case.density }}${{ matrix.case.layers && '-m1' || '' }}${{ matrix.case.fixes && '-fix' || '' }}
           path: |
             trial/evidence/
             trial/chip/*.log
             trial/chip/runs/wokwi/resolved.json
             trial/chip/runs/wokwi/final/
+          retention-days: 30
+  second:
+    if: github.run_attempt == 1 && inputs.to == 'second'
+    name: second ${{ matrix.case.circuit }} ${{ matrix.case.density }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 359
+    strategy:
+      fail-fast: false
+      matrix:
+        case: ${{ fromJSON(inputs.cases) }}
+    permissions:
+      contents: write   # progress reports on ci/explore-status only
+      actions: read
+    env:
+      NAME: ${{ matrix.case.circuit }}-${{ matrix.case.density }}${{ matrix.case.layers && '-m1' || '' }}${{ matrix.case.fixes && '-fix' || '' }}
+      LAYERS: ${{ matrix.case.layers || 'original' }}
+      FIXES: ${{ matrix.case.fixes || 'released' }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: TinyTapeout/tt-support-tools
+          ref: a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd
+          persist-credentials: false
+          path: tools3
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: python3 -m pip install --retries 3 -r tools3/requirements.txt pytest klayout
+      - name: Assemble the circuit in a copy of main
+        run: |
+          git config --global user.name build
+          git config --global user.email build@users.noreply.github.com
+          experiments/release/build.sh prepare "${{ matrix.case.circuit }}" "${{ matrix.case.density }}" trial tools3
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ matrix.case.from }}
+          run-id: ${{ matrix.case.run }}
+          github-token: ${{ github.token }}
+      - name: Put the finished route back in its place
+        run: |
+          set -euo pipefail
+          rmdir trial/chip/runs/wokwi
+          zstd -dc run.tar.zst | tar -xpf - trial/chip/runs trial/evidence/route.exit && rm run.tar.zst
+          test "$(cat trial/evidence/route.exit)" = 0
+      - name: Repair and route once more
+        id: second
+        if: inputs.to == 'second'
+        env:
+          PROGRESS_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          (
+            set +e
+            cd trial; last=""
+            while sleep 300; do
+              python3 -B ../flow/explore_report.py chip/runs/second chip/second.log >progress.txt 2>&1
+              now=$(grep -vE '^\s*[0-9]+ .* min$' progress.txt | md5sum)
+              if [ "$now" != "$last" ]; then
+                GITHUB_TOKEN=$PROGRESS_TOKEN bash ../flow/explore_publish.sh "$NAME-second" progress.txt >/dev/null 2>&1
+                last=$now
+              fi
+            done
+          ) &
+          watcher=$!
+          trap 'kill $watcher 2>/dev/null || true' EXIT
+          env -u PROGRESS_TOKEN timeout --kill-after=30 325m experiments/release/build.sh second trial
+      - name: Timing after routing
+        if: always() && inputs.to == 'second'
+        run: |
+          docker ps -q | xargs -r docker kill || true
+          sudo chown -R "$(id -u)" trial/chip/runs || true
+          python3 -B flow/explore_report.py trial/chip/runs/second trial/chip/second.log | tee trial/report.txt
+      - name: Pack the run directory with its file times
+        if: always() && inputs.to == 'second'
+        run: |
+          df -h .
+          tar --exclude=trial/pdks --exclude=trial/lab --exclude=trial/index --exclude=trial/chip/runs/wokwi/46-project-repairrouting -cf - trial | zstd -T0 -3 -q -o run.tar.zst
+          ls -la run.tar.zst
+      - uses: actions/upload-artifact@v7
+        if: always() && inputs.to == 'second'
+        with:
+          name: second-${{ matrix.case.circuit }}-${{ matrix.case.density }}${{ matrix.case.layers && '-m1' || '' }}${{ matrix.case.fixes && '-fix' || '' }}
+          path: run.tar.zst
+          compression-level: 0
+          retention-days: 30
+  finish-second:
+    needs: second
+    if: always() && inputs.to == 'second' && github.run_attempt == 1
+    name: finish second ${{ matrix.case.circuit }} ${{ matrix.case.density }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 359
+    strategy:
+      fail-fast: false
+      matrix:
+        case: ${{ fromJSON(inputs.cases) }}
+    env:
+      NAME: ${{ matrix.case.circuit }}-${{ matrix.case.density }}${{ matrix.case.layers && '-m1' || '' }}${{ matrix.case.fixes && '-fix' || '' }}
+      LAYERS: ${{ matrix.case.layers || 'original' }}
+      FIXES: ${{ matrix.case.fixes || 'released' }}
+      RUN: second
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: TinyTapeout/tt-support-tools
+          ref: a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd
+          persist-credentials: false
+          path: tools3
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: python3 -m pip install --retries 3 -r tools3/requirements.txt pytest klayout
+      - uses: actions/download-artifact@v8
+        with:
+          name: second-${{ matrix.case.circuit }}-${{ matrix.case.density }}${{ matrix.case.layers && '-m1' || '' }}${{ matrix.case.fixes && '-fix' || '' }}
+      - name: Continue the same run directory
+        run: |
+          set -euo pipefail
+          zstd -dc run.tar.zst | tar -xpf - && rm run.tar.zst
+          test "$(cat trial/evidence/second.exit)" = 0
+          kit=e73adb4045731ddec21634146d536380057f6a26
+          mkdir -p "trial/pdks/$kit"
+          while read -r hash asset; do
+            curl -fsSL --retry 3 --retry-all-errors "https://github.com/fossi-foundation/ciel-releases/releases/download/ihp-sg13-$kit/$asset" -o asset
+            echo "$hash  asset" | sha256sum -c -
+            tar xf asset -C "trial/pdks/$kit"; rm asset
+          done <experiments/design3/layout/rc1/pdk.sha256
+          experiments/release/build.sh finish trial
+      - name: Main's own checks on the finished layout
+        if: always() && hashFiles('trial/chip/runs/second/final/metrics.json') != ''
+        working-directory: trial/chip
+        run: |
+          set -uo pipefail
+          r=runs/second; bad=0
+          python3 -B verif/netlist/check_latches.py $r/final/nl/*.nl.v || bad=1
+          python3 -B verif/layout/macro_supply.py check $r/final/def/*.def verif/layout/*.supply.json || bad=1
+          python3 -B verif/layout/macro_supply.py drc $r/final/def/*.def "$(find $r -name drc.magic.rpt | head -1)" verif/layout/*.supply.json || bad=1
+          entries=$(find $r -name feedback.txt | head -1); [ -n "$entries" ] || { entries=/tmp/none; : >$entries; }
+          python3 -B verif/layout/macro_supply.py overlaps $r/final/def/*.def "$entries" verif/layout/*.supply.json || bad=1
+          python3 -B - <<'EOF' || bad=1
+          import json
+          m = json.load(open("runs/second/final/metrics.json"))
+          for k in sorted(m):
+              if k.startswith(("timing__setup__ws", "timing__hold__ws", "route__drc", "design__lvs_error", "antenna__violating",
+                               "design__max_slew_violation__count", "design__max_cap_violation__count",
+                               "design__max_fanout_violation__count", "design__power_grid_violation", "clock__skew")):
+                  print(k, m[k])
+          setup = min(v for k, v in m.items() if k.startswith("timing__setup__ws"))
+          hold = min(v for k, v in m.items() if k.startswith("timing__hold__ws"))
+          print("TIMING", round(setup, 3), round(hold, 3))
+          assert setup >= 0.5 and hold >= 0.15, "timing below the target"
+          assert m["route__drc_errors"] == 0 and m["design__lvs_error__count"] == 0
+          EOF
+          test "$(cat ../evidence/finish.exit)" = 0 || bad=1
+          [ $bad = 0 ] && echo "RESULT: PASS $NAME" || { echo "RESULT: FAIL $NAME"; exit 1; }
+      - uses: actions/upload-artifact@v7
+        if: always() && hashFiles('trial/chip/runs/second/final/metrics.json') != ''
+        with:
+          name: final-second-${{ matrix.case.circuit }}-${{ matrix.case.density }}${{ matrix.case.layers && '-m1' || '' }}${{ matrix.case.fixes && '-fix' || '' }}
+          path: |
+            trial/evidence/
+            trial/chip/*.log
+            trial/chip/runs/second/resolved.json
+            trial/chip/runs/second/final/
           retention-days: 30
