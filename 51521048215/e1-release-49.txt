@@ -137,28 +137,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2834
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO DRT-0036] TopVia1 guide region query size = 0.                            
-[INFO DRT-0036] TopMetal1 guide region query size = 0.                          
-[INFO DRT-0179] Init gr pin query.                                              
-[INFO DRT-0267] cpu time = 00:00:02, elapsed time = 00:00:00, memory = 2547.54  
-(MB), peak = 2777.32 (MB)                                                       
-[INFO DRT-0245] skipped writing guide updates to database.                      
-[INFO DRT-0181] Start track assignment.                                         
-[INFO DRT-0184] Done with 150332 vertical wires in 5 frboxes and 217282         
 horizontal wires in 2 frboxes.                                                  
 [INFO DRT-0186] Done with 50819 vertical wires in 5 frboxes and 38880 horizontal
 wires in 2 frboxes.                                                             
 [INFO DRT-0182] Complete track assignment.                                      
-[INFO DRT-0267] cpu time = 00:00:36, elapsed time = 00:00:15, memory = 2547.54  
+[INFO DRT-0267] cpu time = 00:00:37, elapsed time = 00:00:16, memory = 2664.55  
 (MB), peak = 2777.32 (MB)                                                       
 [INFO DRT-0187] Start routing data preparation.                                 
-[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 2547.54  
+[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 2664.55  
 (MB), peak = 2777.32 (MB)                                                       
 [INFO DRT-0194] Start detail routing.                                           
 [INFO DRT-0195] Start 0th optimization iteration.                               
     Completing 10% with 0 violations.                                           
-    elapsed time = 00:00:09, memory = 2573.86 (MB).                             
+    elapsed time = 00:00:09, memory = 2664.55 (MB).                             
     Completing 20% with 0 violations.                                           
-    elapsed time = 00:00:19, memory = 2575.99 (MB).                             
+    elapsed time = 00:00:19, memory = 2664.55 (MB).                             
     Completing 30% with 0 violations.                                           
-    elapsed time = 00:00:28, memory = 2656.74 (MB).
+    elapsed time = 00:00:28, memory = 2664.55 (MB).                             
+    Completing 40% with 0 violations.                                           
+    elapsed time = 00:00:40, memory = 2664.55 (MB).                             
+    Completing 50% with 0 violations.                                           
+    elapsed time = 00:00:48, memory = 2737.48 (MB).                             
+    Completing 60% with 0 violations.                                           
+    elapsed time = 00:00:58, memory = 2664.55 (MB).                             
+    Completing 70% with 0 violations.                                           
+    elapsed time = 00:01:10, memory = 2664.55 (MB).
