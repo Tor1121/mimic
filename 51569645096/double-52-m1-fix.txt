@@ -46,7 +46,18 @@
  45 openroad-stamidpnr-3                   done            +  13.6 min
  46 project-repairrouting                  done            + 157.9 min
  47 openroad-detailedrouting               done            + 172.7 min
- 48 openroad-repairantennaspostdrt         RUNNING/FAILED  + 172.7 min
+ 48 openroad-repairantennaspostdrt         done            + 203.2 min
+ 49 odb-removeroutingobstructions          done            + 203.3 min
+ 50 openroad-checkantennas-1               done            + 203.4 min
+ 51 checker-trdrc                          done            + 203.4 min
+ 52 odb-reportdisconnectedpins             done            + 203.4 min
+ 53 checker-disconnectedpins               done            + 203.4 min
+ 54 odb-reportwirelength                   done            + 203.4 min
+ 55 checker-wirelength                     done            + 203.4 min
+ 56 openroad-fillinsertion                 done            + 203.5 min
+ 57 odb-cellfrequencytables                done            + 203.5 min
+ 58 openroad-rcx                           done            + 203.7 min
+ 59 openroad-stapostpnr                    RUNNING/FAILED  + 203.7 min
 
 ## Area
 synthesis: 480,757 um^2
@@ -66,6 +77,8 @@ synthesis: 480,757 um^2
  44 openroad-repairantennaspostgrt           43660 cells      780,544 um^2
  46 project-repairrouting                   165704 cells    1,199,792 um^2
  47 openroad-detailedrouting                 43693 cells      781,163 um^2
+ 48 openroad-repairantennaspostdrt           43713 cells      781,272 um^2
+ 58 openroad-rcx                            165559 cells    1,199,792 um^2
 
 ## Global routing
 Metal2          183275        159803           87.19%             1 /  2 / 864
@@ -86,19 +99,19 @@ Short                1
 ## Metrics
 antenna__violating__nets                                     0
 clock__skew__worst_setup                                     1.00907
-design__instance__area                                       781163
-design__instance__area__stdcell                              640980
-design__instance__count                                      43693
-design__instance__count__stdcell                             43692
-design__instance__utilization                                0.646566
-design__instance__utilization__stdcell                       0.600174
+design__instance__area                                       1199790
+design__instance__area__stdcell                              641089
+design__instance__count                                      165559
+design__instance__count__stdcell                             43712
+design__instance__utilization                                0.646656
+design__instance__utilization__stdcell                       0.600276
 design__max_cap_violation__count                             0
 design__max_fanout_violation__count                          1
 design__max_slew_violation__count                            0
 power__total                                                 0.00652523
 route__antenna_violation__count                              0
 route__drc_errors                                            0
-route__wirelength                                            3256413
+route__wirelength                                            3254850
 timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -64.2248370442354
 timing__hold__tns__corner:nom_slow_1p08V_125C                -28.80060005335732
@@ -136,29 +149,32 @@ timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2763
 timing__setup_vio__count__corner:nom_slow_1p08V_125C         3206
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
+## Check reports in openroad-stapostpnr
+files: COMMANDS config.json nom_fast_1p32V_m40C/_env_ThreadPoolExecutor-6_0.tcl nom_fast_1p32V_m40C/resolved.sdc nom_fast_1p32V_m40C/sta.log nom_slow_1p08V_125C/_env_ThreadPoolExecutor-6_1.tcl nom_slow_1p08V_125C/min.rpt nom_slow_1p08V_125C/resolved.sdc nom_slow_1p08V_125C/sta.log nom_typ_1p20V_25C/_env_ThreadPoolExecutor-6_2.tcl nom_typ_1p20V_25C/resolved.sdc nom_typ_1p20V_25C/sta.log state_in.json
+
 ## Tail of the flow log
-                                                                                
-                                                                                
-[INFO DRT-0267] cpu time = 00:06:37, elapsed time = 00:01:42, memory = 2575.55  
-(MB), peak = 2715.48 (MB)                                                       
-                                                                                
-[INFO DRT-0180] Post processing.                                                
-[INFO DRT-0501] Runtime: 262.64s                                                
-[INFO] Running antenna repair iteration 5…                                      
-+ repair_antennas sg13cmos5l_antennanp -ratio_margin 15 -allow_congestion       
-[INFO GRT-0012] Found 0 antenna violations.                                     
-+ detailed_route -droute_end_iter 60 -or_seed 42 -verbose 1 -output_drc         
-/home/runner/work/mimic/mimic/trial/chip/runs/wokwi/48-openroad-repairantennaspo
-stdrt/1-openroad-drtantennarepair/drt-run-5/tt_um_tor1121_mimic.drc             
-[INFO DRT-0024]   Complete GatPoly.                                             
-[INFO DRT-0024]   Complete Cont.                                                
-[INFO DRT-0024]   Complete Metal1.                                              
-[INFO DRT-0024]   Complete Via1.                                                
-[INFO DRT-0024]   Complete Metal2.                                              
-[INFO DRT-0024]   Complete Via2.                                                
-[INFO DRT-0024]   Complete Metal3.                                              
-[INFO DRT-0024]   Complete Via3.                                                
-[INFO DRT-0024]   Complete Metal4.                                              
-[INFO DRT-0024]   Complete TopVia1.                                             
-[INFO DRT-0024]   Complete TopMetal1.                                           
-[INFO DRT-0165] Start pin access.
+[14:17:58] INFO     Running RCX for corners matching nom_*      openroad.py:2351
+                    (/home/runner/work/mimic/mimic/trial/chip/r                 
+                    uns/wokwi/58-openroad-rcx/nom/rcx.log)…                     
+[14:17:58] VERBOSE  OpenROAD will use 5 threads                  openroad.py:565
+[14:17:58] VERBOSE  Logging subprocess to                           step.py:1322
+                    'runs/wokwi/58-openroad-rcx/nom/rcx.log'…                   
+[14:18:10] INFO     Finished RCX for corners matching nom_*.    openroad.py:2360
+────────────────────── Static Timing Analysis (Post-PnR) ───────────────────────
+[14:18:10] VERBOSE  Running 'OpenROAD.STAPostPNR' at                step.py:1128
+                    'runs/wokwi/59-openroad-stapostpnr'…                        
+[14:18:10] INFO     Starting STA for the nom_fast_1p32V_m40C     openroad.py:804
+                    timing corner…                                              
+[14:18:10] INFO     Starting STA for the nom_slow_1p08V_125C     openroad.py:804
+                    timing corner…                                              
+[14:18:10] INFO     Starting STA for the nom_typ_1p20V_25C       openroad.py:804
+                    timing corner…                                              
+[14:18:10] VERBOSE  Logging subprocess to                           step.py:1322
+                    'runs/wokwi/59-openroad-stapostpnr/nom_fast_1p3             
+                    2V_m40C/sta.log'…                                           
+[14:18:10] VERBOSE  Logging subprocess to                           step.py:1322
+                    'runs/wokwi/59-openroad-stapostpnr/nom_slow_1p0             
+                    8V_125C/sta.log'…                                           
+[14:18:10] VERBOSE  Logging subprocess to                           step.py:1322
+                    'runs/wokwi/59-openroad-stapostpnr/nom_typ_1p20             
+                    V_25C/sta.log'…
