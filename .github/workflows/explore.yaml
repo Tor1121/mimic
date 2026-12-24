@@ -371,3 +371,226 @@ jobs:
             trial/chip/runs/second/resolved.json
             trial/chip/runs/second/final/
           retention-days: 30
+  finish-saved:
+    if: inputs.to == 'finish' && github.run_attempt == 1
+    name: finish saved ${{ matrix.case.circuit }} ${{ matrix.case.density }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 359
+    strategy:
+      fail-fast: false
+      matrix:
+        case: ${{ fromJSON(inputs.cases) }}
+    permissions:
+      contents: read
+      actions: read
+    env:
+      NAME: ${{ matrix.case.circuit }}-${{ matrix.case.density }}${{ matrix.case.layers && '-m1' || '' }}${{ matrix.case.fixes && '-fix' || '' }}
+      LAYERS: ${{ matrix.case.layers || 'original' }}
+      FIXES: ${{ matrix.case.fixes || 'released' }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: TinyTapeout/tt-support-tools
+          ref: a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd
+          persist-credentials: false
+          path: tools3
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: python3 -m pip install --retries 3 -r tools3/requirements.txt pytest klayout
+      - uses: actions/download-artifact@v8
+        with:
+          name: run-${{ matrix.case.circuit }}-${{ matrix.case.density }}${{ matrix.case.layers && '-m1' || '' }}${{ matrix.case.fixes && '-fix' || '' }}
+          run-id: ${{ matrix.case.run }}
+          github-token: ${{ github.token }}
+      - name: Continue the same run directory
+        run: |
+          set -euo pipefail
+          zstd -dc run.tar.zst | tar -xpf - && rm run.tar.zst
+          test "$(cat trial/evidence/route.exit)" = 0
+          kit=e73adb4045731ddec21634146d536380057f6a26
+          mkdir -p "trial/pdks/$kit"
+          while read -r hash asset; do
+            curl -fsSL --retry 3 --retry-all-errors "https://github.com/fossi-foundation/ciel-releases/releases/download/ihp-sg13-$kit/$asset" -o asset
+            echo "$hash  asset" | sha256sum -c -
+            tar xf asset -C "trial/pdks/$kit"; rm asset
+          done <experiments/design3/layout/rc1/pdk.sha256
+          experiments/release/build.sh finish trial
+      - name: Main's own checks on the finished layout
+        if: always() && hashFiles('trial/chip/runs/wokwi/final/metrics.json') != ''
+        working-directory: trial/chip
+        run: |
+          set -uo pipefail
+          r=runs/wokwi; bad=0
+          python3 -B verif/netlist/check_latches.py $r/final/nl/*.nl.v || bad=1
+          python3 -B verif/layout/macro_supply.py check $r/final/def/*.def verif/layout/*.supply.json || bad=1
+          python3 -B verif/layout/macro_supply.py drc $r/final/def/*.def "$(find $r -name drc.magic.rpt | head -1)" verif/layout/*.supply.json || bad=1
+          entries=$(find $r -name feedback.txt | head -1); [ -n "$entries" ] || { entries=/tmp/none; : >$entries; }
+          python3 -B verif/layout/macro_supply.py overlaps $r/final/def/*.def "$entries" verif/layout/*.supply.json || bad=1
+          python3 -B - <<'EOF' || bad=1
+          import json
+          m = json.load(open("runs/wokwi/final/metrics.json"))
+          for k in sorted(m):
+              if k.startswith(("timing__setup__ws", "timing__hold__ws", "route__drc", "design__lvs_error", "antenna__violating",
+                               "design__max_slew_violation__count", "design__max_cap_violation__count",
+                               "design__max_fanout_violation__count", "design__power_grid_violation", "clock__skew")):
+                  print(k, m[k])
+          setup = min(v for k, v in m.items() if k.startswith("timing__setup__ws"))
+          hold = min(v for k, v in m.items() if k.startswith("timing__hold__ws"))
+          print("TIMING", round(setup, 3), round(hold, 3))
+          assert setup >= 0.5 and hold >= 0.15, "timing below the target"
+          assert m["route__drc_errors"] == 0 and m["design__lvs_error__count"] == 0
+          EOF
+          test "$(cat ../evidence/finish.exit)" = 0 || bad=1
+          [ $bad = 0 ] && echo "RESULT: PASS $NAME" || { echo "RESULT: FAIL $NAME"; exit 1; }
+      - uses: actions/upload-artifact@v7
+        if: always() && hashFiles('trial/chip/runs/wokwi/final/metrics.json') != ''
+        with:
+          name: final-${{ matrix.case.circuit }}-${{ matrix.case.density }}${{ matrix.case.layers && '-m1' || '' }}${{ matrix.case.fixes && '-fix' || '' }}
+          path: |
+            trial/evidence/
+            trial/chip/*.log
+            trial/chip/runs/wokwi/resolved.json
+            trial/chip/runs/wokwi/final/
+          retention-days: 30
+  review:
+    # Checks on a finished layout: from = its artifact, run = the run that made it.
+    if: inputs.to == 'review' && github.run_attempt == 1
+    name: ${{ matrix.suite }} ${{ matrix.case.from }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        case: ${{ fromJSON(inputs.cases) }}
+        suite: [precheck, logic, gate, dev4]
+    permissions:
+      contents: read
+      actions: read
+    env:
+      LAYERS: ${{ matrix.case.layers || 'original' }}
+      FIXES: ${{ matrix.case.fixes || 'released' }}
+      PDK: ihp-sg13cmos5l
+      R: ${{ matrix.case.round || 'wokwi' }}
+      TOP: tt_um_tor1121_mimic
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: TinyTapeout/tt-support-tools
+          ref: a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd
+          persist-credentials: false
+          path: tools3
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: python3 -m pip install --retries 3 -r tools3/requirements.txt pytest klayout
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ matrix.case.from }}
+          run-id: ${{ matrix.case.run }}
+          github-token: ${{ github.token }}
+          path: saved
+      - name: The same circuit and main's own checks
+        run: |
+          set -euo pipefail
+          git config --global user.name build
+          git config --global user.email build@users.noreply.github.com
+          experiments/release/build.sh prepare "${{ matrix.case.circuit }}" "${{ matrix.case.density }}" trial tools3 >prepare.log 2>&1 || { tail -30 prepare.log; exit 1; }
+          cmp trial/evidence/source.sha256 saved/evidence/source.sha256
+          rm -rf trial/chip/runs/wokwi && mkdir -p trial/chip/runs
+          mv "saved/chip/runs/$R" trial/chip/runs/wokwi
+          sha256sum trial/chip/runs/wokwi/final/{gds,nl,def}/*
+          echo "PDK_ROOT=$PWD/trial/pdks/e73adb4045731ddec21634146d536380057f6a26" >>"$GITHUB_ENV"
+          mkdir review
+      - uses: YosysHQ/setup-oss-cad-suite@v3
+        if: matrix.suite == 'logic'
+        with:
+          version: '2026-06-01'
+          github-token: ${{ github.token }}
+      - name: The routed netlist is the Verilog, and a changed gate is noticed
+        if: matrix.suite == 'logic'
+        working-directory: trial/chip
+        run: |
+          set -euo pipefail
+          nl=$PWD/runs/wokwi/final/nl/$TOP.nl.v
+          lib=$PDK_ROOT/$PDK/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib
+          for fill in zero one; do
+            FILL=$fill bash verif/equiv/run.sh "$nl" "$lib" "$RUNNER_TEMP/eq-$fill" 2>&1 | tail -5
+            grep -q "Networks are equivalent" "$RUNNER_TEMP/eq-$fill/cec.log"
+          done
+          python3 -B verif/equiv/plant.py "$nl" "$RUNNER_TEMP/wrong.nl.v"
+          if FILL=zero bash verif/equiv/run.sh "$RUNNER_TEMP/wrong.nl.v" "$lib" "$RUNNER_TEMP/eq-wrong"; then exit 1; fi
+          grep -Eq "Verification failed|are NOT EQUIVALENT" "$RUNNER_TEMP/eq-wrong/cec.log"
+          echo "RESULT: PASS logic"
+      - uses: rikhuijzer/cache-install@c46c673b14b0780c6749d7a45f26ebc07c8c7388
+        if: matrix.suite == 'precheck'
+        with:
+          key: nix-${{ hashFiles('trial/chip/tt/precheck/default.nix') }}
+          nix_file: trial/chip/tt/precheck/default.nix
+      - name: Tiny Tapeout's precheck
+        if: matrix.suite == 'precheck'
+        run: |
+          set -euo pipefail
+          chip=$PWD/trial/chip; final=$chip/runs/wokwi/final; b=$chip/submission; mkdir "$b"
+          python3 -m pip install --retries 3 -r "$chip/tt/precheck/requirements.txt" >/dev/null
+          cp "$chip/info.yaml" "$final/gds/$TOP.gds" "$final/lef/$TOP.lef" "$b"
+          cp "$final/nl/$TOP.nl.v" "$b/$TOP.v"
+          cd "$chip/tt/precheck"; nix-build >/dev/null; rc=0
+          nix-shell --run "python precheck.py --gds '$b/$TOP.gds' --tech $PDK" >"$GITHUB_WORKSPACE/review/precheck.log" 2>&1 || rc=$?
+          tail -40 "$GITHUB_WORKSPACE/review/precheck.log"; cp reports/results.* "$GITHUB_WORKSPACE/review/"
+          test $rc = 0
+          python3 -B "$GITHUB_WORKSPACE/experiments/design3/layout/prechecks.py" "$GITHUB_WORKSPACE/review/results.xml"
+          echo "RESULT: PASS precheck"
+      - name: The pin tests on the routed netlist
+        if: matrix.suite == 'gate'
+        run: |
+          set -euo pipefail
+          wget -q https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y >/dev/null; sudo apt-get install -y ./iverilog_13.0-1_amd64.deb >/dev/null
+          python3 -m pip install --retries 3 -r trial/chip/test/requirements.txt >/dev/null
+          nl=$PWD/trial/chip/runs/wokwi/final/nl/$TOP.nl.v
+          pins=trial/lab/experiments/design3/checks/pins.py; [ -f "$pins" ] || pins=experiments/design3/checks/pins.py
+          python3 -B "$pins" trial/index review/pins chip features --gates "$nl"
+          if [ -f trial/index/test/dual_crc_pins.py ]; then
+            cd trial/index/test; ln -sf "$nl" gate_level_netlist.v
+            FST=-none make SIM=icarus GATES=yes WAVES=0 COCOTB_RESULTS_FILE="$GITHUB_WORKSPACE/review/dual.xml" COCOTB_TEST_MODULES=dual_crc_pins 2>&1 | tail -15
+            ! grep -q '<failure\|<error\|<skipped' "$GITHUB_WORKSPACE/review/dual.xml"; grep -q testcase "$GITHUB_WORKSPACE/review/dual.xml"
+          fi
+          echo "RESULT: PASS gate"
+      - uses: actions/checkout@v6
+        if: matrix.suite == 'dev4'
+        with:
+          ref: try/recheck-dev4
+          path: re
+          submodules: recursive
+      - name: Power grid, IR drop, extraction and LVS with dev4 and the foundry's LEF
+        if: matrix.suite == 'dev4'
+        run: |
+          set -euo pipefail
+          cp trial/chip/src/config.json re/src/config.json; cp trial/chip/info.yaml re/info.yaml
+          while read -r f; do cp "trial/chip/$f" "re/$f"; done <trial/evidence/files
+          mkdir -p re/build/runs; cp -r trial/chip/runs/wokwi re/build/runs/wokwi
+          git -C tools3 worktree add -q "$PWD/re/tt" HEAD
+          unset PDK_ROOT; cd re
+          want=$(sed -n 's/^ *librelane-version: *//p' .github/workflows/gds.yaml | head -1); test "$want" = 3.1.0.dev4
+          pip install librelane==$want --retries 3 >/dev/null
+          ./tt/tt_tool.py --create-user-config --pdk $PDK
+          python3 flow/recheck.py prepare build
+          mkdir -p runs/wokwi; rc=0
+          python -m librelane --docker-no-tty --dockerized --pdk $PDK --run-tag wokwi --force-run-dir runs/wokwi --hide-progress-bar --with-initial-state recheck/state.json src/config_recheck.json >flow.log 2>&1 || rc=$?
+          [ $rc = 0 ] || tail -40 flow.log
+          python3 flow/recheck.py report build
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: review-${{ matrix.suite }}-${{ matrix.case.from }}
+          path: review/
+          if-no-files-found: ignore
