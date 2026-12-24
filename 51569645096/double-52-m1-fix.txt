@@ -44,7 +44,8 @@
  43 odb-diodesonports                      done            +  12.9 min
  44 openroad-repairantennaspostgrt         done            +  13.4 min
  45 openroad-stamidpnr-3                   done            +  13.6 min
- 46 project-repairrouting                  RUNNING/FAILED  + 157.3 min
+ 46 project-repairrouting                  done            + 157.9 min
+ 47 openroad-detailedrouting               RUNNING/FAILED  + 157.9 min
 
 ## Area
 synthesis: 480,757 um^2
@@ -71,6 +72,9 @@ Metal4          178284         80833           45.34%             1 /  2 / 201
 Total           617344        469023           75.97%            12 /  6 / 7829
 [INFO GRT-0022] Global adjustment: 30%
 [INFO GRT-0018] Total wirelength: 4833576 um
+
+## Detailed routing
+violations per iteration: (none yet)
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -124,28 +128,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         3206
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-                    0C/filter_unannotated.log'…                                 
-┏━━━━━━━━━━━━━━━━━━━━━━┳━━━━┳━━━━┳━━━━┳━━━━┳━━━┳━━━━┳━━━┳━━━━┳━━━┳━━━━┳━━━┳━━━━┓
-┃                      ┃    ┃    ┃    ┃    ┃   ┃    ┃   ┃    ┃   ┃    ┃ … ┃ M… ┃
-┃                      ┃ H… ┃ ←  ┃ H… ┃ H… ┃ ← ┃ S… ┃ ← ┃ S… ┃ … ┃ ←  ┃ … ┃ S… ┃
-┃ Corner/Group         ┃ WS ┃ R… ┃ T… ┃ V… ┃ … ┃ WS ┃ … ┃ T… ┃ … ┃ R… ┃ … ┃ V… ┃
-┡━━━━━━━━━━━━━━━━━━━━━━╇━━━━╇━━━━╇━━━━╇━━━━╇━━━╇━━━━╇━━━╇━━━━╇━━━╇━━━━╇━━━╇━━━━┩
-│ Overall              │ -… │ -… │ -… │ 10 │ … │ -… │ … │ -… │ … │ 69 │ 1 │ 9  │
-│ nom_fast_1p32V_m40C  │ -… │ -… │ -… │ 10 │ … │ 6… │ … │ 0… │ 0 │ 0  │ 1 │ 0  │
-│ nom_slow_1p08V_125C  │ 0… │ 0… │ 0… │ 0  │ 0 │ -… │ … │ -… │ … │ 69 │ 1 │ 9  │
-│ nom_typ_1p20V_25C    │ 0… │ 0… │ 0… │ 0  │ 0 │ 5… │ … │ 0… │ 0 │ 0  │ 1 │ 0  │
-└──────────────────────┴────┴────┴────┴────┴───┴────┴───┴────┴───┴────┴───┴────┘
-Possible Clock Frequencies
-┏━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━┓
-┃ Corner/Clock Name    ┃ clk     ┃
-┡━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━┩
-│ nom_fast_1p32V_m40C  │ 96.4897 │
-│ nom_slow_1p08V_125C  │ 40.9456 │
-│ nom_typ_1p20V_25C    │ 64.1830 │
-│ Worst Corner         │ 40.9456 │
-│ Best Corner          │ 96.4897 │
-└──────────────────────┴─────────┘
-[13:31:47] INFO     Saving views to                                 state.py:208
-                    '/home/runner/work/mimic/mimic/trial/chip/runs/             
-                    wokwi/46-project-repairrouting/probe/runs/wokwi             
-                    /final'…
+Short              149      3    243      1    500     24                       
+[INFO DRT-0267] cpu time = 00:08:10, elapsed time = 00:02:06, memory = 2149.32  
+(MB), peak = 2277.78 (MB)                                                       
+Total wire length = 3256488 um.                                                 
+Total wire length on LAYER Metal1 = 86003 um.                                   
+Total wire length on LAYER Metal2 = 893418 um.                                  
+Total wire length on LAYER Metal3 = 1585973 um.                                 
+Total wire length on LAYER Metal4 = 691093 um.                                  
+Total wire length on LAYER TopMetal1 = 0 um.                                    
+Total number of vias = 395437.                                                  
+Up-via summary (total 395437):                                                  
+                                                                                
+------------------                                                              
+ GatPoly         0                                                              
+  Metal1    167215                                                              
+  Metal2    173597                                                              
+  Metal3     54625                                                              
+  Metal4         0                                                              
+------------------                                                              
+        395437                                                                  
+                                                                                
+                                                                                
+[INFO DRT-0195] Start 1st optimization iteration.                               
+    Completing 10% with 1296 violations.                                        
+    elapsed time = 00:00:09, memory = 2265.94 (MB).
