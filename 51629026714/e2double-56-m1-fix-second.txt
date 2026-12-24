@@ -1,0 +1,89 @@
+## Steps reached
+  1 project-repairrouting                  done            +   0.0 min
+  2 openroad-detailedrouting               RUNNING/FAILED  +   0.0 min
+
+## Area
+  1 project-repairrouting                    45609 cells      805,376 um^2
+
+## Detailed routing
+violations per iteration: (none yet)
+
+## Metrics
+antenna__violating__nets                                     0
+clock__skew__worst_setup                                     0.742659
+design__instance__area                                       805371
+design__instance__area__stdcell                              665188
+design__instance__count                                      45609
+design__instance__count__stdcell                             45608
+design__instance__utilization                                0.666602
+design__instance__utilization__stdcell                       0.622841
+design__max_cap_violation__count                             0
+design__max_fanout_violation__count                          1
+design__max_slew_violation__count                            0
+power__total                                                 0.00673934
+route__antenna_violation__count                              0
+route__drc_errors                                            0
+route__wirelength                                            3224778
+timing__hold__tns                                            0
+timing__hold__tns__corner:nom_fast_1p32V_m40C                -66.03760925011206
+timing__hold__tns__corner:nom_slow_1p08V_125C                -29.00041355808837
+timing__hold__tns__corner:nom_typ_1p20V_25C                  0
+timing__hold__wns                                            0
+timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.4525241975890618
+timing__hold__wns__corner:nom_slow_1p08V_125C                -0.6554507122580505
+timing__hold__wns__corner:nom_typ_1p20V_25C                  0
+timing__hold__ws                                             0.312708
+timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.4525241975890618
+timing__hold__ws__corner:nom_slow_1p08V_125C                 -0.6554507122580505
+timing__hold__ws__corner:nom_typ_1p20V_25C                   0.312708
+timing__hold_vio__count                                      0
+timing__hold_vio__count__corner:nom_fast_1p32V_m40C          1346
+timing__hold_vio__count__corner:nom_slow_1p08V_125C          61
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            0
+timing__setup__tns                                           0
+timing__setup__tns__corner:nom_fast_1p32V_m40C               -118274.80527964354
+timing__setup__tns__corner:nom_slow_1p08V_125C               -332684.9640373217
+timing__setup__tns__corner:nom_typ_1p20V_25C                 0
+timing__setup__wns                                           0
+timing__setup__wns__corner:nom_fast_1p32V_m40C               -52.309830836423174
+timing__setup__wns__corner:nom_slow_1p08V_125C               -128.24967051355256
+timing__setup__wns__corner:nom_typ_1p20V_25C                 0
+timing__setup__ws                                            5.33207
+timing__setup__ws__corner:nom_fast_1p32V_m40C                -52.309830836423174
+timing__setup__ws__corner:nom_slow_1p08V_125C                -128.24967051355256
+timing__setup__ws__corner:nom_typ_1p20V_25C                  5.33207
+timing__setup_r2r__ws                                        9.47101
+timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -52.30983
+timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -128.249664
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              9.47101
+timing__setup_vio__count                                     0
+timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2823
+timing__setup_vio__count__corner:nom_slow_1p08V_125C         2908
+timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
+
+## Tail of the flow log
+Total wire length on LAYER TopMetal1 = 0 um.                                    
+Total number of vias = 406293.                                                  
+Up-via summary (total 406293):                                                  
+                                                                                
+------------------                                                              
+ GatPoly         0                                                              
+  Metal1    171900                                                              
+  Metal2    180674                                                              
+  Metal3     53719                                                              
+  Metal4         0                                                              
+------------------                                                              
+        406293                                                                  
+                                                                                
+                                                                                
+[INFO DRT-0195] Start 1st optimization iteration.                               
+    Completing 10% with 78 violations.                                          
+    elapsed time = 00:00:06, memory = 2205.46 (MB).                             
+    Completing 20% with 78 violations.                                          
+    elapsed time = 00:00:14, memory = 2227.18 (MB).                             
+    Completing 30% with 78 violations.                                          
+    elapsed time = 00:00:21, memory = 2184.74 (MB).                             
+    Completing 40% with 78 violations.                                          
+    elapsed time = 00:00:31, memory = 2251.62 (MB).                             
+    Completing 50% with 78 violations.                                          
+    elapsed time = 00:00:41, memory = 2223.77 (MB).
