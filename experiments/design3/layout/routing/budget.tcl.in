@@ -1,0 +1,30 @@
+
+if {![grt::have_routes]} { error "Missing saved guides" }
+estimate_parasitics -global_routing
+if {![est::check_corner_wire_cap]} { error "Missing parasitics" }
+proc window_read {when} {
+    puts "Window begin $when"
+    puts "Slacks [sta::format_time [sta::worst_slack_cmd max] 6] [sta::format_time [sta::worst_slack_cmd min] 6]"
+    foreach gate {==PINS==} {
+        set p [get_pins $gate]
+        if {[llength $p]!=1} { error "Missing pin $gate" }
+        puts "Endpoint $gate [get_property $p slack_max] [get_property $p slack_min]"
+    }
+    foreach arc {max min} {
+        set sample [find_timing_paths -path_delay $arc -group_path_count 2000 -endpoint_path_count 1 -sort_by_slack]
+        puts "Path count $arc [llength $sample]"
+        foreach path $sample {
+            set target [get_property [get_property $path endpoint] full_name]
+            puts "Limit $arc $target [get_property $path slack]"
+        }
+    }
+    puts "Electrical [sta::max_fanout_violation_count] [sta::max_capacitance_violation_count] [sta::max_slew_violation_count]"
+    set counts [dict create]
+    set block [ord::get_db_block]
+    foreach inst [$block getInsts] {
+        dict incr counts [[$inst getMaster] getName]
+    }
+    puts "Cells $counts"
+    puts "Window end $when"
+}
+window_read before

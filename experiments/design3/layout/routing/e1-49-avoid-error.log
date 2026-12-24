@@ -1,0 +1,25 @@
+[WARNING ORD-0039] .openroad ignored with -python
+Traceback (most recent call last):
+  File "/workspace/d3/grt/local/base3/chip/verif/layout/obstacle.py", line 175, in <module>
+    main()
+    ~~~~^^
+  File "/nix/store/hwpn9njs9l4ymgm41gc7gr46m8q9yk5v-openroad-2026-02-17-python3-3.13.13-env/lib/openroad-2026-02-17-python3.13/site-packages/click/core.py", line 1485, in __call__
+    return self.main(*args, **kwargs)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/nix/store/hwpn9njs9l4ymgm41gc7gr46m8q9yk5v-openroad-2026-02-17-python3-3.13.13-env/lib/openroad-2026-02-17-python3.13/site-packages/click/core.py", line 1406, in main
+    rv = self.invoke(ctx)
+  File "/nix/store/hwpn9njs9l4ymgm41gc7gr46m8q9yk5v-openroad-2026-02-17-python3-3.13.13-env/lib/openroad-2026-02-17-python3.13/site-packages/click/core.py", line 1269, in invoke
+    return ctx.invoke(self.callback, **ctx.params)
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nix/store/hwpn9njs9l4ymgm41gc7gr46m8q9yk5v-openroad-2026-02-17-python3-3.13.13-env/lib/openroad-2026-02-17-python3.13/site-packages/click/core.py", line 824, in invoke
+    return callback(*args, **kwargs)
+  File "/nix/store/qs4izsy8n6gxz4zr31bjpwcq83nq2422-python3-3.13.13-env/lib/python3.13/site-packages/librelane/scripts/odbpy/reader.py", line 221, in wrapper
+    function(**kwargs)
+    ~~~~~~~~^^^^^^^^^^
+  File "/workspace/d3/grt/local/base3/chip/verif/layout/obstacle.py", line 173, in main
+    detour(reader.block)
+    ~~~~~~^^^^^^^^^^^^^^
+  File "/workspace/d3/grt/local/base3/chip/verif/layout/obstacle.py", line 118, in detour
+    tech = block.getDb().getTech()
+           ^^^^^^^^^^^
+AttributeError: 'dbBlock' object has no attribute 'getDb'. Did you mean: 'getDft'?

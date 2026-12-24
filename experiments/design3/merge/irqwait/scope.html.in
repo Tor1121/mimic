@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Mimic · Two machines, one pin</title>
+<style>
+:root{--ink:#163133;--paper:#f6f5ee;--muted:#526564;--line:#c8d1c9;--mint:#80efc6;--gold:#ffbb84;--deep:#102f31;--green:#066849;--rust:#98400a;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 system-ui,sans-serif}main{max-width:1210px;padding:27px clamp(14px,3.5vw,52px);margin:auto}
+h1,h2,p,ol{margin:0}h1{font-size:clamp(33px,4.65vw,63px);letter-spacing:-.056em;line-height:1.05;font-weight:675;margin:23px 0 12px}h2{font-size:21px;letter-spacing:-.035em;font-weight:680}
+header,.row,nav,.switch,.bar,.middle,.groups,footer{display:flex;align-items:center}header,.spread,footer{justify-content:space-between;gap:10px}header{padding-bottom:15px;border-bottom:1px solid var(--line)}
+.mono,code,output{font:500 14px/1.3 var(--mono);font-variant-numeric:tabular-nums}
+.kicker,.codeTop{font:600 11px var(--mono);letter-spacing:.11em;text-transform:uppercase}
+.brand{font-weight:800;font-size:20px;letter-spacing:.12em;gap:10px}.brand svg{color:var(--green)}
+.intro{max-width:76ch;font-size:clamp(15px,1.5vw,18px);color:#395452;text-wrap:pretty}
+button{cursor:pointer;font:inherit;color:inherit;border:0;background:transparent;padding:0;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #3ca8eb;outline-offset:3px;z-index:2}
+nav{gap:12px 24px;flex-wrap:wrap;margin:23px 0 15px;justify-content:space-between}
+.switch{gap:3px;background:#e5e9e1;padding:4px;border-radius:9px}
+.switch button,.act{font-size:14px;line-height:1;font-weight:610;border-radius:6px;padding:11px 14px;white-space:nowrap}
+.switch button[aria-pressed=true]{background:var(--ink);color:white}
+.switch button:not([aria-pressed=true]):hover{background:#f9fcf5}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,31%);gap:22px}
+.screen{background:var(--deep);color:#f2f5ec;border-radius:14px;padding:21px 22px 16px;min-width:0;--left:124px;--right:30px;--n:12}
+.screen .kicker{color:#bad1c7}.screen output{font-size:17px}
+.bar{gap:7px}.act{background:#224648;border:1px solid #476565;min-height:36px;display:grid;place-items:center}
+.act:hover{background:#345b5c}.act:disabled{opacity:.45;cursor:default}
+.play{display:flex;align-items:center;gap:8px;margin-right:4px;min-width:84px;justify-content:center}
+#tick{margin-left:auto;white-space:nowrap}#counter{min-width:50px;color:#d3e2d8}
+#chart{margin:14px 0 13px;--cell:calc(100% / var(--n));cursor:crosshair;user-select:none}
+.track{display:grid;grid-template-columns:var(--left) 1fr var(--right);align-items:center;position:relative}
+.track>span{font-size:13px}.track>b{text-align:right;font-size:15px;font-family:var(--mono)}
+.lane{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));position:relative}
+.lane em,.lane button{display:grid;place-items:center;height:31px;font:600 13px var(--mono);border-left:1px solid #ffffff17}
+.lane em:last-of-type{border-right:1px solid #ffffff17}
+.lane .cursor{background:#f6f5ee17;border-right:1px solid #eefde673;border-left:1px solid #eefde673}
+.lane button{color:#b7cfc9;font-size:12px;height:28px;padding-top:1px}
+.lane button.cursor,.lane button:hover{background:var(--paper);color:var(--ink);border-radius:5px 5px 0 0}
+.lane i{font-style:normal;min-width:17px;border:1px solid currentColor;text-align:center;border-radius:4px;line-height:18px}
+.lane svg{position:absolute;width:100%;height:100%;pointer-events:none}
+.dot{color:#76928e}.series{font-weight:690;font-size:14px;display:flex;align-items:center;gap:11px;padding:12px 0 3px}
+.series:after{content:"";height:1px;flex:1;background:currentColor;opacity:.23}
+.base{color:var(--gold)}.opt{color:var(--mint)}.common{color:#f4f4e7}
+.scrub{gap:12px;justify-content:space-between}#range{width:100%;accent-color:var(--mint);cursor:pointer;margin:0}
+.note{font-size:12px;color:#bed3cf;line-height:1.5}.readout{margin-top:14px;padding-top:13px;border-top:1px solid #ffffff35;font-size:15px;min-height:63px}
+aside{align-self:start}.block{padding:9px 0 18px;border-bottom:1px solid var(--line)}
+.block+.block{padding-top:17px}.sub{font-size:13px;color:var(--muted);margin-top:7px}
+ol{padding:0;list-style:none;margin-top:13px}.source li{display:grid;grid-template-columns:20px 46px 1fr;align-items:center;padding:5px 6px;font:500 14px var(--mono);border-left:3px solid transparent}
+.source small,.source span{color:#657876;font:12px var(--mono)}
+.source li:nth-child(5){margin-top:6px}.source .sm0{background:#e0e7df;border-left-color:#536d67}
+.source .sm1{background:#d1eddf;border-left-color:#087653}.source li:nth-child(5){margin-top:7px}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{font-size:14px;border-top:1px solid var(--line);padding:8px 0;text-align:left}
+td{text-align:right;font:600 14px var(--mono)}
+.good{color:var(--green)}.diff{color:var(--rust)}.minor{font:12px var(--mono);color:var(--muted)}
+.below{margin-top:22px;border-top:1px solid var(--line);padding-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.below p{font-size:14px;margin-top:7px;color:#385452}footer{border-top:1px solid var(--line);margin-top:20px;padding-top:16px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+#export{color:var(--green);font-weight:660;border-bottom:1px solid}
+details{font-size:13px;color:var(--muted);margin-top:16px;overflow-wrap:anywhere}summary{cursor:pointer;color:var(--ink);font-weight:610}details code{font-size:12px}details p{margin:9px 0 5px}
+@media(max-width:965px){.stage{grid-template-columns:1fr}aside{display:grid;grid-template-columns:1fr 1fr;gap:26px}.block+.block{padding-top:9px}.block{border:0}.below{margin-top:0}}
+@media(max-width:650px){main{padding:16px 13px}header{padding-bottom:9px}.brand{font-size:17px}.kicker{font-size:10px;letter-spacing:.065em}h1{margin:19px 0 9px}nav{margin:17px 0 12px;gap:8px}.switch{width:100%}.switch button{flex:auto;padding:11px 6px;font-size:13px}
+.screen{--left:78px;--right:17px;padding:14px 12px 12px;border-radius:10px}#chart{margin-top:11px}.track>span{font-size:12px}.track>b,.screen output{font-size:13px}.lane em,.lane button{height:28px;font-size:11px}.lane i{min-width:14px;line-height:16px}.act{padding:9px 10px;font-size:13px}.bar{gap:5px}.play{min-width:70px;margin:0}.series{font-size:13px}.readout{font-size:14px;min-height:76px}
+aside,.below{grid-template-columns:1fr;gap:9px}.stage{gap:12px}.below{gap:18px}.block{padding:7px 0 12px}.source li{grid-template-columns:22px 52px auto}.note{font-size:11px}.block+.block{border-top:1px solid var(--line);padding-top:15px}
+#tick{font-size:14px}.screen .kicker{font-size:9px}.bar #counter{display:none}}
+</style>
+<main>
+<header><div class="row brand"><svg width="35" height="24" viewBox="0 0 35 24" fill="none" aria-hidden="true"><path d="M1 19H5V5H13V19H21V5H29V19H34" stroke="currentColor" stroke-width="3.3"/></svg>MIMIC</div><span class="kicker">PIO &nbsp; / &nbsp; Shared outputs</span></header>
+<h1>Two machines, one pin</h1>
+<p class="intro" id="intro"></p>
+<nav aria-label="Choose the test">
+<div class="switch" aria-label="Instruction" role="group"><button data-op="irqwait">IRQ WAIT</button><button data-op="wait">WAIT 1 IRQ</button><button data-op="set">IRQ SET</button></div>
+<div class="switch" aria-label="What to write" role="group"><button data-plane="levels">Pin level</button><button data-plane="dirs">Output enable</button></div>
+</nav>
+<div class="stage">
+<section class="screen" aria-label="Digital RTL traces">
+<div class="bar">
+<button id="play" class="act play">Play</button>
+<button id="prev" class="act" aria-label="Previous clock">←</button>
+<button id="next" class="act" aria-label="Next clock">→</button>
+<button id="clash" class="act" title="Go to SM0's SET instruction">Tick 5</button>
+<output id="tick" for="range"></output><span id="counter" class="minor">/ 31</span>
+</div>
+<div id="chart"></div>
+<div class="row scrub"><label for="range" class="kicker">RTL</label><input id="range" type="range" min="0" max="31" value="5" aria-label="Clock since launch"></div>
+<div class="readout" id="event" aria-live="polite"></div>
+<p class="note">A box is a write. A dot means no write. Lines and program counters show the state after each rising edge.</p>
+</section>
+<aside>
+<section class="block">
+<div class="row spread"><h2>Six instructions</h2><span class="minor">PIO 0–5</span></div>
+<p id="directive" class="sub mono"></p>
+<ol id="program" class="source"></ol>
+<p class="sub" id="pcs"></p>
+</section>
+<section class="block">
+<div class="row spread"><h2>Final reading</h2><span id="source" class="minor"></span></div>
+<table aria-label="Parked result from hardware and RTL"><tbody id="results"></tbody></table>
+<p class="sub" id="finding"></p>
+</section>
+</aside>
+</div>
+<section class="below">
+<div><h2>Why the pin is shared</h2><p id="why"></p></div>
+<div><h2>What the Pico measured</h2><p>The Pico W read internal latches after both machines parked. The traces above come from RTL simulation. The hardware reading alone cannot establish the clock of a change.</p></div>
+</section>
+<details><summary>How to read and reproduce the capture</summary>
+<p>Both dividers are one. Enable both machines together, then leave the host idle for 32 clocks. SM0 starts at 0. SM1 starts at 4. In E1, write COMPAT bit 6 before launch for the measured behaviour. Reset clears it. No other option is needed.</p>
+<p>The packed value is PC0 and PC1 in one hex digit each, then one byte each of IRQ flags, output enables and levels. The Pico GPIO mux is unchanged. The level test keeps the driver off.</p>
+<p>Source trees and the SHA-256 of the unedited D3Y capture</p>
+<div id="hashes"></div>
+</details>
+<footer><span>RP2040 · 125 MHz · 22 Dec 2026</span><button id="export">Save this RTL trace as CSV ↓</button></footer>
+</main>
+<script>
+"use strict";
+const data=@TRACES@;
+const $=id=>document.getElementById(id);
+let tick=5,op="irqwait",plane="levels",timer=0,start=0;
+const active=()=>data.cases[plane+"-"+op+"-auto"];
+const field=()=>plane==="levels"?"level":"enable";
+const label=()=>plane==="levels"?"Pin level":"Enable";
+const hex=(v,n=2)=>v.toString(16).padStart(n,"0");
+function end(t){
+ return ["pc0","pc1","irq","enable","level"].map((key,i)=>hex(t[key].at(-1),i<2?1:2)).join("");
+}
+function summary(c){
+ const en=plane==="dirs";
+ const noun=en?"output enable":"pin level";
+ const intro={irqwait:"While SM1 waits, SM0 writes a zero at tick 5. Does SM1 keep writing a one on every clock?",
+ wait:"This control uses WAIT 1 IRQ. SM1 keeps writing a one until SM0 raises the flag.",
+ set:"This control sets IRQ4 without waiting. SM1 writes once. SM0 gets the next turn."};
+ $("intro").textContent=intro[op];
+ $("directive").textContent=".side_set 1 opt"+(en?" pindirs":"");
+ const lines=["nop [4]",en?"set pindirs, 0":"set pins, 0",op==="wait"?"irq 4":"irq clear 4","jmp 3",
+ ({irqwait:"irq wait 4",wait:"wait 1 irq 4",set:"irq 4"})[op]+" side 1","jmp 5"];
+ $("program").innerHTML=c.words.map((w,i)=>'<li class="'+(i===1?"sm0":i===4?"sm1":"")+'"><span>'+i+'</span><small>'+w+"</small>"+lines[i]+"</li>").join("");
+ $("source").textContent="D3Y "+String(c.sample).padStart(3,"0");
+ const rows=[["Pico W",c.pico],["Main",end(c.main)],["C2",end(c.c2)],["E1 · off",end(c.e1)],["E1 · on",end(c.enabled)]];
+ $("results").innerHTML=rows.map(([name,v],i)=>'<tr><th scope="row">'+name+'</th><td class="'+(i===0?"":v===c.pico?"good":"diff")+'">'+v+"</td></tr>").join("");
+ $("finding").textContent=(end(c.main)===c.pico?"All four runs agree with the Pico.":"Only E1 with the option on agrees with the Pico.")+" The final "+noun+" is "+parseInt(c.pico.slice(en?4:6,en?6:8),16)+".";
+ $("why").textContent="SM0 uses SET at address 1. SM1 uses optional side-set at address 4. Both target bit 0 of the "+noun+". If they write together, the higher machine number wins.";
+ document.querySelectorAll("[data-op],[data-plane]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.op===op||b.dataset.plane===plane)));
+}
+function caption(c){
+ const a=c.main,b=c.enabled;
+ const repeat=a.sm1[tick]===1,other=b.sm1[tick]===1;
+ if(tick===0)return "SM1 writes 1 by side-set as SM0 starts its delay. "+(op==="wait"?"The flag is still clear.":"IRQ4 is now set.");
+ if(tick===5){
+  if(repeat&&!other)return "SM0 writes 0. Main and C2 let SM1 overwrite it with 1. E1 with the option on keeps SM0’s zero.";
+  return repeat?"Both machines write. SM1 has priority, so the bit stays at 1 in every run.":"Only SM0 writes. The bit falls to 0 in every run.";
+ }
+ if(tick===6)return (op==="wait"?"SM0 sets IRQ4.":"SM0 clears IRQ4.")+(repeat&&!other?" Only the older behaviour repeats side-set.":"");
+ if(tick===7&&op!=="set")return "SM1 sees the release. "+(repeat&&!other?"Main and C2 write 1 again. E1 with the option on leaves the bit alone.":"The wait finishes with the bit still at 1.");
+ if(tick<5)return "SM0 is in its four-clock delay. "+(repeat&&!other?"E1 leaves the pin alone while the other runs keep writing 1.":repeat?"SM1 repeats its write.":"SM1 has already parked.");
+ return "Both machines are parked. "+(a[field()][tick]===b[field()][tick]?"All runs hold the same bit.":"The two values persist without help from the host.");
+}
+function draw(){
+ const c=active(),a=c.main,b=c.enabled,k=field();
+ const n=window.innerWidth<420?9:12;
+ start=Math.max(0,Math.min(32-n,tick-n+3));
+ const indices=Array.from({length:n},(_,i)=>start+i);
+ $("chart").style.setProperty("--n",n);
+ const show=x=>x==null?"·":String(x);
+ const point=i=>i===tick?"cursor":"";
+ function track(name,line,cls,kind){
+  let body=indices.map(i=>kind==="axis"?'<button type="button" tabindex="-1" aria-label="Tick '+i+'" class="'+point(i)+'">'+i+'</button>':
+   '<em class="'+point(i)+'">'+(kind==="write"?(line[i]==null?'<span class="dot">·</span>':"<i>"+line[i]+"</i>"):kind==="pc"?line[i]:"")+"</em>").join("");
+  if(kind==="wave"){
+   const y=v=>v?6:24;
+   const d="M0 "+y(line[Math.max(0,start-1)])+indices.map((i,j)=>" V"+y(line[i])+" H"+(j+1)*20).join("");
+   body+='<svg aria-hidden="true" viewBox="0 0 '+(20*n)+' 30" preserveAspectRatio="none"><path d="'+d+'" fill="none" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>';
+  }
+  return '<div class="track '+cls+'"><span>'+name+'</span><div class="lane">'+body+'</div><b>'+(kind==="axis"?"":show(line[tick]))+"</b></div>";
+ }
+ function pair(title,t,cls){
+  return '<div class="series '+cls+'">'+title+"</div>"+track("PC1",t.pc1,cls,"pc")+track("SM1 write",t.sm1,cls,"write")+track(label(),t[k],cls,"wave");
+ }
+ $("chart").innerHTML=track("Tick",null,"common","axis")+track("IRQ4",a.irq.map(v=>(v>>4)&1),"common","wave")+
+ track("PC0",a.pc0,"common","pc")+track("SM0 write",a.sm0,"common","write")+pair("Main · C2 · E1 off",a,"base")+pair("E1 on",b,"opt");
+ $("event").textContent=caption(c);
+ $("tick").textContent="Tick "+tick;
+ $("pcs").textContent="After tick "+tick+", PC0 is "+a.pc0[tick]+". PC1 is "+a.pc1[tick]+(a.pc1[tick]===b.pc1[tick]?" in all runs.":" on main, C2 and E1 at reset. It is "+b.pc1[tick]+" on E1 with the option on.");
+ $("range").value=tick;
+ $("prev").disabled=tick===0;
+ $("next").disabled=tick===31;
+ if(!timer)$("play").textContent=tick===5||tick===31?"↻ Replay":"Play";
+}
+function pause(){clearInterval(timer);timer=0;$("play").textContent=tick===5||tick===31?"↻ Replay":"Play"}
+function go(i){pause();tick=Math.min(31,Math.max(0,i));draw()}
+function reset(){summary(active());go(5)}
+$("prev").onclick=()=>go(tick-1);
+$("next").onclick=()=>go(tick+1);
+$("clash").onclick=()=>go(5);
+$("range").oninput=e=>go(+e.target.value);
+$("chart").onclick=e=>{
+ const cell=e.target.closest(".lane");
+ if(cell){const r=cell.getBoundingClientRect();go(start+Math.floor((e.clientX-r.x)*cell.querySelectorAll("em,button").length/r.width))}
+};
+document.querySelectorAll("[data-op]").forEach(b=>b.onclick=()=>{op=b.dataset.op;reset()});
+document.querySelectorAll("[data-plane]").forEach(b=>b.onclick=()=>{plane=b.dataset.plane;reset()});
+$("play").onclick=()=>{
+ if(timer)return pause();
+ if(tick===31||tick===5)go(0);
+ $("play").textContent="Ⅱ Pause";
+ timer=setInterval(()=>{tick++;draw();if(tick===31)pause()},600);
+};
+document.addEventListener("keydown",e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.target===$("range"))return;
+ if(["ArrowLeft","ArrowRight","Home","End"].includes(e.key)){
+  e.preventDefault();go({ArrowLeft:tick-1,ArrowRight:tick+1,Home:0,End:31}[e.key]);
+ }
+});
+window.addEventListener("resize",draw);
+$("export").onclick=()=>{
+ const c=active(),rows=["rtl,tick,sm0_write,sm1_write,pc0,pc1,irq_mask,level,enable"];
+ for(const key of ["main","c2","e1","enabled"]){
+  const t=c[key];for(let i=0;i<32;i++)rows.push([({e1:"e1-off",enabled:"e1-on"})[key]||key,i,t.sm0[i],t.sm1[i],t.pc0[i],t.pc1[i],t.irq[i],t.level[i],t.enable[i]].join(","));
+ }
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([rows.join("\n")+"\n"],{type:"text/csv"}));
+ a.download=plane+"-"+op+"-rtl.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+$("hashes").innerHTML=Object.entries({...data.src,D3Y:data.capture_sha256}).map(([k,v])=>"<p>"+k+" <code>"+v+"</code></p>").join("");
+reset();
+</script>
+</html>

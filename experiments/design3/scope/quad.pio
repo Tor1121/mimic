@@ -1,0 +1,87 @@
+; Four consecutive inputs. A word every four clocks for as long as
+; the recorder is running. The first complete word goes at index 1.
+.program sample_four
+    in pins, 4
+
+; Inputs 11..15 carry the low address, 16..20 the cyclic Gray bank,
+; 21 the write bit and 22 the stop request. The address is sampled
+; at the same phase on every group, including the final cursor read.
+.program write_four
+.wrap_target
+    pull block
+    mov isr, pins
+    in osr, 16
+    jmp pin stop
+.wrap
+stop:
+    nop
+    mov y, pins
+    irq set 7
+drain:
+    pull block
+    jmp drain
+
+; Drive the five feedback wires every fourth clock. Poll probe 2
+; between updates. Skip one poll on each reload, never a sample.
+.program address
+    set y, 30
+    nop
+idle:
+    mov pins, !y
+    jmp y-- look
+    set y, 31
+    jmp idle
+look:
+    jmp pin high
+    jmp idle
+high:
+    set x, 15
+active:
+    mov pins, !y
+    jmp y-- listen
+    set y, 31
+    jmp active
+listen:
+    jmp pin high
+    jmp x-- active
+    mov pins, !y
+    irq set 6
+halt:
+    jmp halt
+
+; SM3 ticks once per four input clocks. Delay 31 makes each bank
+; last exactly 32 samples of the address bus. The transition from
+; bank 31 to bank 0 needs just the same single IRQ change.
+.program bank
+    irq clear 4 [31]
+    irq set 0 [31]
+    irq set 1 [31]
+    irq clear 0 [31]
+    irq set 2 [31]
+    irq set 0 [31]
+    irq clear 1 [31]
+    irq clear 0 [31]
+    irq set 3 [31]
+    irq set 0 [31]
+    irq set 1 [31]
+    irq clear 0 [31]
+    irq clear 2 [31]
+    irq set 0 [31]
+    irq clear 1 [31]
+    irq clear 0 [31]
+    irq set 4 [31]
+    irq set 0 [31]
+    irq set 1 [31]
+    irq clear 0 [31]
+    irq set 2 [31]
+    irq set 0 [31]
+    irq clear 1 [31]
+    irq clear 0 [31]
+    irq clear 3 [31]
+    irq set 0 [31]
+    irq set 1 [31]
+    irq clear 0 [31]
+    irq clear 2 [31]
+    irq set 0 [31]
+    irq clear 1 [31]
+    irq clear 0 [31]

@@ -1,0 +1,80 @@
+{
+  "date_utc": "2026-12-22",
+  "pdk_version": "e73adb4045731ddec21634146d536380057f6a26",
+  "library_sha256": {
+    "sg13cmos5l_udp.v": "5491a3edf7468792b5222e7abe057e0583a407c01b2086d4fd44a55b6cf88055",
+    "sg13cmos5l_stdcell.v": "485945f1b167daa68354548f46c95bdbff7d931516fc5b4edd47f2e2cd555735",
+    "RM_IHPSG13_1P_core_behavioral_bm_bist.v": "d0a6258f8e9c93d1d5b1f78c0a1d66f30d28b1ad8037e5e07f53d1a4e3670b12",
+    "RM_IHPSG13_1P_1024x16_c2_bm_bist.v": "c02a559c25515dc90f7a2266ef4b1eb2dc50d8a779f1853b2ca698fe980acc11"
+  },
+  "runs": [
+    {
+      "src": "9ee3be291a15e3c1265f8ba729b41dde86263eca",
+      "alpha": 5,
+      "circuit": "ff",
+      "clocks": 21792,
+      "differences": 9,
+      "first": 21695,
+      "mode": "control",
+      "pixels": "59028a7005a55208710a560c0d",
+      "spi_sha256": "6e481f62051034e70fc8a68296c2443f530a805eb23167baa47090673e29533b",
+      "transfers": 61,
+      "variant": 0
+    },
+    {
+      "src": "60a1916260bef2d1566e6594d48e457d39dfca66",
+      "alpha": 5,
+      "circuit": "ff",
+      "clocks": 22048,
+      "differences": 0,
+      "first": 21951,
+      "mode": "both",
+      "pixels": "a2a203707070a5a571710b0c0d",
+      "spi_sha256": "86e23e4b52143a176957106e513ac33c13ce3465981dca3ea9bde0b15dbd7063",
+      "transfers": 62,
+      "variant": 0
+    },
+    {
+      "src": "bb532ef0c14df4c74bd9536776b20f5ee37d6a81",
+      "alpha": 5,
+      "circuit": "latch+macro",
+      "clocks": 22048,
+      "differences": 0,
+      "first": 21951,
+      "mode": "both",
+      "pixels": "a2a203707070a5a571710b0c0d",
+      "sdk": false,
+      "spi_sha256": "86e23e4b52143a176957106e513ac33c13ce3465981dca3ea9bde0b15dbd7063",
+      "transfers": 62,
+      "variant": 0
+    },
+    {
+      "src": "bb532ef0c14df4c74bd9536776b20f5ee37d6a81",
+      "alpha": 5,
+      "circuit": "latch+macro",
+      "clocks": 21792,
+      "differences": 7,
+      "first": 21695,
+      "mode": "control",
+      "pixels": "59a28a7005a552527171560c0d",
+      "sdk": true,
+      "spi_sha256": "91d257f5992dafa0536286c9c02d36f017cdae02dc5157479e4538f231339ec6",
+      "transfers": 61,
+      "variant": 0
+    },
+    {
+      "src": "bb532ef0c14df4c74bd9536776b20f5ee37d6a81",
+      "alpha": 5,
+      "circuit": "latch+macro",
+      "clocks": 22048,
+      "differences": 0,
+      "first": 21951,
+      "mode": "both",
+      "pixels": "a2a203707070a5a571710b0c0d",
+      "sdk": true,
+      "spi_sha256": "fd93461a036dc0b51622c1475c6f5a4713f8905604ddf40f86512ac81127d58b",
+      "transfers": 62,
+      "variant": 0
+    }
+  ]
+}

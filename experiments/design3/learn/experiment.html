@@ -1,0 +1,61 @@
+<section id="teach" hidden>
+<div id="teachSwitch" role="group" aria-label="What to teach">
+  <button id="teachSimple" aria-pressed="true">Pin replies</button>
+  <button id="teachCable" aria-pressed="false">Two-chip link</button>
+</div>
+<div id="teachReplies">
+<div class="topline">
+  <div>
+    <div class="kicker">07 / Self-programming · Digital simulation</div>
+    <h1>Teach the chip a reply</h1>
+    <p class="sub">Show the chip 15 examples on its pins. It turns each reply into a PIO instruction. Two machines then answer new queries while the other two keep loading pages.</p>
+  </div>
+  <div class="items benchButtons"><button id="teachReset">Example</button><button id="teachSwap">Reverse replies</button></div>
+</div>
+<form id="teachForm" class="panel benchSetup" autocomplete="off" novalidate>
+  <label>Replies for keys 1 to F<input id="teachTable" value="4FB3128DE60A95C" spellcheck="false" disabled></label>
+  <label>Test keys <span>1 to F</span><input id="teachKeys" value="37C4A91BDF2E865" spellcheck="false" disabled></label>
+  <label>Phase <span>clocks</span><input id="teachPhase" type="number" min="0" max="197" value="161" disabled></label>
+  <button id="teachRun" disabled>Teach and test</button>
+</form>
+<p role="status" id="teachNote">Preparing two copies of the circuit…</p>
+<div class="main" id="teachResult" hidden>
+  <div class="panel instrument">
+    <div class="meter">
+      <div class="stat"><strong id="teachWait"></strong><span>Request to SM3 release</span></div>
+      <div class="stat"><strong>3 clocks</strong><span>Key to reply</span></div>
+      <div class="stat"><strong>1 / clock</strong><span>Replies after startup</span></div>
+    </div>
+    <div class="display">
+      <div class="minihead"><span class="tiny">Two workers keep reloading</span><span class="teachCaption" id="teachMark"></span></div>
+      <svg id="teachTiming" class="chart" role="img" aria-label="First two workers mark reloads. Fixed priority keeps both responders waiting. Fair order releases them 99 clocks apart."></svg>
+      <div class="items teachPicks"><button id="teachNow">At handoff</button><button id="teachNext">One clock later</button></div>
+      <div class="minihead teachSub"><span class="tiny">One query per clock</span><span id="teachClock" class="teachCaption"></span></div>
+      <svg id="teachPipe" class="chart" role="img" aria-label="Keys and delayed replies on the fair circuit. Move the slider to inspect each query."></svg>
+      <div class="items benchSlider">
+        <button id="teachBack" aria-label="Previous query">←</button>
+        <input type="range" id="teachCursor" min="0" max="14" value="0" aria-label="Query number">
+        <button id="teachForward" aria-label="Next query">→</button>
+      </div>
+    </div>
+    <div class="insight" id="teachExplain"></div>
+  </div>
+  <aside class="panel payload">
+    <div class="sidehead"><h3>Instructions read back</h3><span id="teachMatch" class="pill"></span></div>
+    <p class="note">Each tile shows an input key, the reply and its instruction word. Pick a tile to inspect the program.</p>
+    <div id="teachMap" role="group" aria-label="Generated program"></div>
+    <div id="teachDecode"></div>
+    <div class="items benchButtons">
+      <button id="teachFair">Fair replay ↓</button>
+      <button id="teachFixed">Fixed replay ↓</button>
+    </div>
+  </aside>
+</div>
+<div class="panel sequence">
+  <div><h3><span>01</span>Program without SPI</h3><p>SM2 starts with 15 blank replies. It records each example as SET PINS with four new data bits. The host bus stays idle through teaching and use.</p></div>
+  <div><h3><span>02</span>Miss a turn</h3><p>Move the commit pulse one clock later. With fair order, both responders finish loading even when they miss the handoff. Under fixed priority neither starts in this run.</p></div>
+  <div><h3><span>03</span>Answer at full rate</h3><p>SM2 looks up one key while SM3 sends the previous reply. They swap jobs every clock. Try a repeated key or change the order of the queries.</p></div>
+</div>
+</div>
+@@PAIR_HTML@@
+</section>

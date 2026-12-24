@@ -1,0 +1,378 @@
+{
+  "clocks": 2181176,
+  "pins": "47ae2a16f5f46c03739b23bff85b2f1b6857ab848cd2a584cd67dd580ebb1028",
+  "receiver": "95e5dc4371bb0bf0344211a37af98849d19806f99629e2c30ba1b92fe71f65fc",
+  "host": {
+    "reads": 4,
+    "writes": 144,
+    "read_data_bits": 128
+  },
+  "device": {
+    "reads": 3742,
+    "writes": 536,
+    "read_data_bits": 119744
+  },
+  "pages_sha256": "3e14f0f5e72270f1d2bea9be3002116c7abd8c468c2b925c0c6728195808fb32",
+  "startup": {
+    "zero": 494564,
+    "se0": [
+      4,
+      528003
+    ],
+    "packets": 62,
+    "sof": [
+      576012,
+      624012,
+      672012,
+      720012,
+      768012,
+      816012,
+      864012,
+      912012,
+      960012,
+      1008012,
+      1056012,
+      1104012,
+      1152012,
+      1200012,
+      1248012,
+      1296012,
+      1344012
+    ],
+    "setup": [
+      1056376,
+      1104276,
+      1248275,
+      1344276
+    ],
+    "reset_recovery": 528373,
+    "address_recovery": 126791,
+    "gaps": {
+      "ack": [
+        21,
+        21,
+        21,
+        21,
+        21,
+        21,
+        21,
+        21,
+        21
+      ],
+      "response": [
+        20,
+        13,
+        13,
+        13,
+        20,
+        20,
+        13,
+        20,
+        13,
+        13,
+        13,
+        13,
+        20,
+        20,
+        13
+      ],
+      "control": [
+        16183,
+        7867,
+        7867,
+        7867,
+        16183,
+        16183,
+        7867,
+        127,
+        7867,
+        7867,
+        7960
+      ]
+    },
+    "status_end": 1353257
+  },
+  "service": {
+    "reads": 3734,
+    "writes": 291,
+    "read_data_bits": 119488
+  },
+  "control": [
+    {
+      "packet": 14,
+      "address": 0,
+      "next_address": 0,
+      "bytes": 8,
+      "fifo_words": 5,
+      "first_spi": 1061494,
+      "last_spi_end": 1063262,
+      "token_k": 1073198,
+      "margin": 9936
+    },
+    {
+      "packet": 17,
+      "address": 0,
+      "next_address": 0,
+      "bytes": 8,
+      "fifo_words": 5,
+      "first_spi": 1074686,
+      "last_spi_end": 1076454,
+      "token_k": 1081699,
+      "margin": 5245
+    },
+    {
+      "packet": 20,
+      "address": 0,
+      "next_address": 0,
+      "bytes": 2,
+      "fifo_words": 3,
+      "first_spi": 1083846,
+      "last_spi_end": 1085110,
+      "token_k": 1090200,
+      "margin": 5090
+    },
+    {
+      "packet": 30,
+      "address": 0,
+      "next_address": 11,
+      "bytes": 0,
+      "fifo_words": 3,
+      "first_spi": 1111486,
+      "last_spi_end": 1112750,
+      "token_k": 1121102,
+      "margin": 8352
+    },
+    {
+      "packet": 39,
+      "address": 11,
+      "next_address": 11,
+      "bytes": 8,
+      "fifo_words": 5,
+      "first_spi": 1253450,
+      "last_spi_end": 1255218,
+      "token_k": 1265097,
+      "margin": 9879
+    },
+    {
+      "packet": 42,
+      "address": 11,
+      "next_address": 11,
+      "bytes": 8,
+      "fifo_words": 5,
+      "first_spi": 1266642,
+      "last_spi_end": 1268410,
+      "token_k": 1273598,
+      "margin": 5188
+    },
+    {
+      "packet": 46,
+      "address": 11,
+      "next_address": 11,
+      "bytes": 8,
+      "fifo_words": 5,
+      "first_spi": 1274794,
+      "last_spi_end": 1276562,
+      "token_k": 1296275,
+      "margin": 19713
+    },
+    {
+      "packet": 49,
+      "address": 11,
+      "next_address": 11,
+      "bytes": 1,
+      "fifo_words": 3,
+      "first_spi": 1298066,
+      "last_spi_end": 1299330,
+      "token_k": 1304780,
+      "margin": 5450
+    },
+    {
+      "packet": 59,
+      "address": 11,
+      "next_address": 11,
+      "bytes": 0,
+      "fifo_words": 3,
+      "first_spi": 1349226,
+      "last_spi_end": 1350490,
+      "token_k": 1352875,
+      "margin": 2385
+    }
+  ],
+  "switch": 1354778,
+  "change": {
+    "transactions": 82,
+    "lead": 3,
+    "length": 31683,
+    "reads": [
+      [
+        1,
+        251662080
+      ],
+      [
+        67,
+        22
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        105,
+        2
+      ]
+    ],
+    "instruction_bursts": [
+      25,
+      32,
+      32,
+      30
+    ],
+    "words": 193,
+    "normalized_sha256": "076fc88ee986d589446ab37911c850cb887dd948fdcf11a07c14674819c3fec1"
+  },
+  "armed": 1386461,
+  "inputs": [
+    {
+      "raw": "02000000000102000000000208004500002e6ce74000401149d4c0000202c0000201bb80b798001ab40a4d494d49432d52580108ecff96a539a46629938e2bb6",
+      "id": "6ce7",
+      "udp_valid": false,
+      "transitions": 898,
+      "window": [
+        1391812,
+        1394812
+      ],
+      "first_high": 1391839,
+      "carried": "ecff96a539a46629",
+      "recovered": "ecfe96a539a46629"
+    },
+    {
+      "raw": "02000000000102000000000208004500002e94ba400040112201c0000202c0000201bb80b798001ab40a4d494d49432d52580108ecfe96a539a4662974ca1300",
+      "id": "94ba",
+      "udp_valid": true,
+      "transitions": 906,
+      "window": [
+        1487812,
+        1490812
+      ],
+      "first_high": 1487838,
+      "carried": "ecfe96a539a46629",
+      "recovered": "ecfe96a539a46629"
+    },
+    {
+      "raw": "02000000000102000000000208004500002eb2a3400040110418c0000202c0000201bb80b798001aa5c24d494d49432d52580108ec2375e6a0662f49c2146073",
+      "id": "b2a3",
+      "udp_valid": true,
+      "transitions": 910,
+      "window": [
+        1620012,
+        1623012
+      ],
+      "first_high": 1620039,
+      "carried": "ec2375e6a0662f49",
+      "recovered": "ec2375e6a0662f49"
+    }
+  ],
+  "reports": [
+    "ecfe96a539a46629",
+    "ec2375e6a0662f49"
+  ],
+  "polls": [
+    {
+      "frame": 17,
+      "sof": 1392012,
+      "token": 1392335,
+      "kind": "nak",
+      "reply": 1392489,
+      "gap": 18
+    },
+    {
+      "frame": 18,
+      "sof": 1440012,
+      "token": 1440335,
+      "kind": "nak",
+      "reply": 1440489,
+      "gap": 18
+    },
+    {
+      "frame": 19,
+      "sof": 1488012,
+      "token": 1488335,
+      "kind": "nak",
+      "reply": 1488489,
+      "gap": 18
+    },
+    {
+      "frame": 20,
+      "sof": 1536012,
+      "token": 1536335,
+      "kind": "DATA0",
+      "reply": 1536491,
+      "gap": 20,
+      "report": "ecfe96a539a46629",
+      "ack": [
+        1536905,
+        1536982
+      ],
+      "ack_gap": 19,
+      "fresh": true,
+      "tx": [
+        1536919,
+        1540007
+      ],
+      "overlap": 63
+    },
+    {
+      "frame": 21,
+      "sof": 1584012,
+      "token": 1584335,
+      "kind": "DATA0",
+      "reply": 1584491,
+      "gap": 20,
+      "report": "ecfe96a539a46629",
+      "ack": [
+        1584904,
+        1584981
+      ],
+      "ack_gap": 18,
+      "fresh": false
+    },
+    {
+      "frame": 22,
+      "sof": 1632012,
+      "token": 1632335,
+      "kind": "DATA1",
+      "reply": 1632491,
+      "gap": 20,
+      "report": "ec2375e6a0662f49",
+      "ack": [
+        1632901,
+        1632978
+      ],
+      "ack_gap": 19,
+      "fresh": true,
+      "tx": [
+        1632915,
+        1636003
+      ],
+      "overlap": 63
+    },
+    {
+      "frame": 23,
+      "sof": 1680012,
+      "token": 1680335,
+      "kind": "nak",
+      "reply": 1680489,
+      "gap": 18
+    }
+  ],
+  "masked": [
+    1536905,
+    1536982
+  ],
+  "forwarded": [
+    "020000000002020000000001080045000036000040004011b6b3c0000201c0000202b798bb8000221ef001084d494d4943010b01ecfe96a51301695a39a46629c65b99d606152c9b",
+    "020000000002020000000001080045000036000040004011b6b3c0000201c0000202b798bb8000221ef001084d494d4943010b01ec2375e613dc8a19a0662f495f99d0b67f93f7cf"
+  ],
+  "spare": 5351,
+  "packets": 86
+}

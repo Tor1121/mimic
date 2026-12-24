@@ -1,0 +1,3 @@
+236 common state bits, 94 SRAM command bits, 9 other output ports plus readback, 1 new bit
+zero policy, arbitrary off, enabling edge, uncontested, idle, isolated grant, exact winners and exception, three witnesses, contention control OK
+one policy, arbitrary off, enabling edge, uncontested, idle, isolated grant, exact winners and exception, three witnesses, contention control OK

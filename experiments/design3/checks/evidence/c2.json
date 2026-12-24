@@ -1,0 +1,176 @@
+{
+  "checks": {
+    "common": {
+      "clocks": 105554445,
+      "excluded_models": 43,
+      "log_sha256": "02d81a099f1b16f38e131b984b4168f86ad0135ed1100fc98868147d40a47bcf",
+      "mode": "common",
+      "models": 7116,
+      "passed": 2820,
+      "tests": 2852,
+      "tree": "4554bf95e7af444c3c9e2fb0c3a733d116287b75",
+      "tsv_sha256": "82752281db6c9453fb04f22f66f2688bcf76071d2afbe34dd76d356b29b2b8fa",
+      "xfailed": 32
+    },
+    "device": {
+      "clocks": 3860031,
+      "excluded_models": 0,
+      "log_sha256": "485eb7650bf83bf7ea533acb1eeb6fe428736b7577c2080e387bb4416f49b33e",
+      "mode": "device",
+      "models": 123,
+      "passed": 123,
+      "repeated": {
+        "clocks": 108557,
+        "tests": 4,
+        "tsv_sha256": "f13a4015b982da92d4d4b907e774bde875899e4ea28d31840a17e370002563da"
+      },
+      "tests": 123,
+      "tree": "4554bf95e7af444c3c9e2fb0c3a733d116287b75",
+      "tsv_sha256": "9a22a3cfd149c6ab219f828fa7f5bee04d54144a17a4e056046db2efef9ebeea",
+      "xfailed": 0
+    },
+    "examples": {
+      "assembler": 70,
+      "cases": 16400,
+      "emulator_corrections": [
+        [
+          "8789",
+          "26804"
+        ],
+        [
+          "3535",
+          "1"
+        ],
+        [
+          "641",
+          "2"
+        ]
+      ],
+      "instructions": 2303768,
+      "log_sha256": "27f98a835c768920dfc0910632d557bdae15b30709ef76c5d4d07cdf5af3a960",
+      "mismatches": 0,
+      "stops": {
+        "deadlock": 264,
+        "known:autopull-race": 693,
+        "known:ifempty-without-autopull": 747,
+        "known:iffull-without-autopush": 1013,
+        "known:mov-pindirs": 488,
+        "known:out-exec-32": 158,
+        "known:out-stall-pc": 927,
+        "known:out-stall-sideset": 127,
+        "known:pin30-31": 171,
+        "known:pull-barrier": 330,
+        "known:wait-jmppin": 257,
+        "limit": 10942,
+        "starved": 283
+      }
+    },
+    "ff": {
+      "cases": {
+        "edges": 36,
+        "lockstep": 15,
+        "order": 1,
+        "outputs": 1,
+        "two": 4
+      },
+      "passed": 57,
+      "receipt": "cc7f85e22d89585bcd0f2fade4e483e46bf286439180d84596a1e5f9269c0352"
+    },
+    "formal": {
+      "additional_pin_log": "6eaef88e39ce311555559eaad4023cec4bfb1311859727c7c09911247e7b5bff",
+      "controls": 3,
+      "layout": 43,
+      "log_sha256": "f1bd22cc0263dde5b1ecf566aba8965c8f6e91b3234f8f342e47119423ad8984",
+      "program_controls": 11,
+      "programs": 11,
+      "proof_or_cover": 54
+    },
+    "heldout": {
+      "clocks": 128455369,
+      "excluded_models": 0,
+      "log_sha256": "2bd94cc41ca673a1c5b592bcc9cd7f4e40a7c36aa6f5661310ccf80910e7f78a",
+      "mode": "heldout",
+      "models": 916,
+      "passed": 727,
+      "tests": 733,
+      "tree": "4554bf95e7af444c3c9e2fb0c3a733d116287b75",
+      "tsv_sha256": "08e6eaf956f6d735176098f43bd325bd07e3c199f1462af87189ded4b47fe4af",
+      "xfail_ids": [
+        "verif/heldout/runs3/caliper/test_caliper.py::test_caliper_measurements[reading0]",
+        "verif/heldout/runs3/caliper/test_caliper.py::test_caliper_measurements[reading1]",
+        "verif/heldout/runs3/caliper/test_caliper.py::test_caliper_measurements[reading2]",
+        "verif/heldout/runs3/cjtag/test_cjtag.py::test_seven_toggle_sigrok[case0]",
+        "verif/heldout/runs3/cjtag/test_cjtag.py::test_seven_toggle_sigrok[case1]",
+        "verif/heldout/runs3/cjtag/test_cjtag.py::test_seven_toggle_sigrok[case2]"
+      ],
+      "xfailed": 6
+    },
+    "interface": {
+      "boards": {
+        "24": {
+          "passed": 6,
+          "sha256": "2c6d9beaefd9a08c1a3d40141a3a3b1ab3c3732ddbe3dc91dc7f10d9508af83d"
+        },
+        "48": {
+          "passed": 3,
+          "sha256": "16924cbecb95759dd0667b76a13ee8facb86128274c22686c90d5f18d2b5990d"
+        },
+        "ram": {
+          "passed": 15,
+          "sha256": "809cecdb6b5aec0244b555170a22d1e04fa16a0df579f9eae3b01bc05b40334a"
+        }
+      },
+      "datagrams": 5,
+      "edges": "0f68a7a05d45a8c0111de5264847d1f4d03ba876b8466c5e87510d7773c3767d",
+      "edits": 15,
+      "extra": {
+        "cases": {
+          "image": 1,
+          "recover": 1
+        },
+        "passed": 2,
+        "receipt": "7f07bcdd377fb1647794514fa89d64b7207a0092610746540818ebf0595adb7e"
+      },
+      "host": "b14a38ddf190e0f80a6ffe6a21355dc4b418d74ef2754e4953181a87332229d7",
+      "pings": 14
+    },
+    "latch": {
+      "cases": {
+        "edges": 36,
+        "lockstep": 15,
+        "order": 1,
+        "outputs": 1,
+        "two": 4
+      },
+      "passed": 57,
+      "receipt": "d84e09a41c7e7d1d1cd33fcf91f3da3956be95791d4965484d27aa68909719dc"
+    },
+    "links": {
+      "cases": {
+        "image": 1,
+        "overlap": 2,
+        "recover": 1,
+        "reports": 2,
+        "retry": 1,
+        "return": 2,
+        "timer": 1
+      },
+      "passed": 10,
+      "receipt": "f46c3c92b1ee8b9bf2e3388e03754b9b50371f5fdfacc632dbaaccae9ed7dbf7"
+    },
+    "package": {
+      "cases": {
+        "additional": 7,
+        "chip": 58,
+        "features": 6,
+        "pages": 2
+      },
+      "passed": 73,
+      "receipt": "bac9e4224ceb64972f9c0eefd7955fba539df72f67da639675afec7a4a9f9fef"
+    }
+  },
+  "complete": true,
+  "src": "5aa1621c16e379abdc66c1c9c7df9bf86a45f6b4",
+  "tree": "4554bf95e7af444c3c9e2fb0c3a733d116287b75",
+  "variant": "c2"
+}

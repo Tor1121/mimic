@@ -1,0 +1,27 @@
+{
+  "examples": {
+    "ethernet": {
+      "changed_rows": 48203,
+      "csv_sha256": "0e6a5892a34b6e3ea73650fcbea41f377ddefd70fb1309e9f6f8808a384a1b4c",
+      "quiet_clocks": 64443,
+      "sim_time_ns": 4939700.0,
+      "spi_after_cutoff": 0,
+      "store_writes": 296
+    },
+    "i2c": {
+      "changed_rows": 46485,
+      "csv_sha256": "f8bbb3b06db9fe2d37be7875990f57d1fb6a3c095de9ba92f298bd5e6f30b78f",
+      "quiet_clocks": 34099,
+      "sim_time_ns": 5704900.0,
+      "spi_after_cutoff": 0,
+      "store_writes": 256
+    }
+  },
+  "package": 2,
+  "peer_source": "6034bc5cc17e9226092f7fc50cb24db48e83c659",
+  "simulator": "Icarus Verilog",
+  "software": 7,
+  "source": "5aa1621c16e379abdc66c1c9c7df9bf86a45f6b4",
+  "tree": "4554bf95e7af444c3c9e2fb0c3a733d116287b75",
+  "variant": "c2"
+}

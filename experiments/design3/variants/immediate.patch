@@ -1,0 +1,355 @@
+diff --git a/src/mimic_core.v b/src/mimic_core.v
+index 8833b7620b3c300dd0674b79d88c42c44f610255..c4818023515ce40893dfaaa5db5545b6a51de6da 100644
+--- a/src/mimic_core.v
++++ b/src/mimic_core.v
+@@ -104,7 +104,7 @@ module mimic_core #(
+     wire        sw_sel_sm = (sw_addr >= A_SM_BASE) && (sw_index < N_SM);
+     wire        sw_imem   = (sw_addr == A_IMEM_DATA);
+
+-    reg [4:0] pio_compat; reg [15:0] input_stage;
++    reg [5:0] pio_compat; reg [15:0] input_stage;
+     wire        loopback = syscfg[SYSCFG_LOOPBACK_LSB];
+     // Loopback reads driven pads directly. A released bidirectional pad reads high.
+     wire [15:0] drv_out = pad_out ^ out_inv;
+@@ -171,7 +171,7 @@ module mimic_core #(
+     genvar g;
+     generate
+         for (g = 0; g < N_SM; g = g + 1) begin : g_sm
+-            // configuration registers of this machine
++            localparam [6:0] HOST_EXEC = A_SM_BASE + g*A_SM_STRIDE + {3'd0,A_SM_INSTR};
+             wire [31:0] r_clkdiv, r_exec_base, r_shiftctrl, r_pinctrl, r_extctrl;
+             wire [23:0] r_wdt_limit;
+             wire [31:0] r_execctrl = {r_exec_base[31:24], output_modes[7*g +: 7], r_exec_base[16:0]};
+@@ -257,8 +257,8 @@ module mimic_core #(
+             );
+
+             // only machine 0, the head of the FIFO chain, is wired to the
+-            // Manchester receiver: to all four, the wires alone cost routing
+-            // the chip does not have
++            // The store's own injected jump and a page held across a host write keep the old timing.
++            wire inject = pio_compat[PIO_COMPAT_IMMEDIATE_LSB] && h_we && h_addr == HOST_EXEC && !st_hold[g];
+             mimic_sm #(.SM_ID(g), .MRX(g == 0), .SUPPORT_COMPAT(1)) u_sm (
+                 .clk(clk), .rst_n(rst_n),
+                 .en(sm_enable[g] & ~st_hold[g]),
+@@ -266,9 +266,9 @@ module mimic_core #(
+                 .clkdiv_restart(ctrl_div_restart[g]), .pad_oe(drv_oe),
+                 .cod_nrzi(cod_ctrl[CODER_NRZI_LSB]), .cod_stuff(cod_ctrl[CODER_STUFF_LSB +: 3]),
+                 .cod_idle(cod_ctrl[CODER_IDLE_LSB]), .cod_manch(cod_ctrl[CODER_MANCH_LSB]),
+-                .cod_lvl(cod_ctrl[CODER_LEVELS_LSB]),
++                .cod_lvl(cod_ctrl[CODER_LEVELS_LSB]), .direct_instr(h_wdata[15:0]),
+                 .mrx_valid(mrx_valid), .mrx_bit(mrx_bit), .mrx_take(mrx_take[g]),
+-                .pio_options(pio_compat[2:1]), .force_valid(force_v), .force_instr(bus_wdata[15:0]),
++                .pio_options({inject, pio_compat[5] | pio_compat[2], pio_compat[1]}), .force_valid(force_v), .force_instr(bus_wdata[15:0]),
+                 .cfg_clkdiv(r_clkdiv), .cfg_execctrl(r_execctrl),
+                 .cfg_shiftctrl(r_shiftctrl), .cfg_pinctrl(r_pinctrl),
+                 .cfg_extctrl(r_extctrl), .cfg_wdt_limit(r_wdt_limit),
+@@ -307,7 +307,7 @@ module mimic_core #(
+                     A_SM_EXECCTRL:  rd = {exec_stalled, r_execctrl[30:0]};
+                     A_SM_SHIFTCTRL: rd = r_shiftctrl;
+                     A_SM_ADDR:      rd = {27'd0, pc};
+-                    A_SM_INSTR:     rd = {16'd0, cur_instr};
++                    A_SM_INSTR:     rd = {16'd0, pio_compat[5] ? mem_instr : cur_instr};
+                     A_SM_PINCTRL:   rd = r_pinctrl;
+                     A_SM_RXF:       rd = rx_empty[g] ? 32'd0 : rx_rdata;
+                     A_SM_EXTCTRL:   rd = r_extctrl;
+@@ -315,7 +315,7 @@ module mimic_core #(
+                     A_SM_DBG_Y:     rd = d_y;
+                     A_SM_DBG_ISR:   rd = d_isr;
+                     A_SM_DBG_OSR:   rd = d_osr;
+-                    A_SM_DBG_STATE: rd = d_state;
++                    A_SM_DBG_STATE: rd = {pio_compat[5], d_state[30:0]};
+                     default:        rd = 32'd0;
+                 endcase
+             end
+@@ -545,7 +545,7 @@ module mimic_core #(
+                 A_PIN_MATCH:         bus_rdata = pin_match;
+                 A_PIN_MATCH_B:       bus_rdata = pin_match_b;
+                 A_MRX_CLOCK:         bus_rdata = {30'd0, mrx_clock};
+-                A_PIO_COMPAT:        bus_rdata = {27'd0, pio_compat};
++                A_PIO_COMPAT:        bus_rdata = {26'd0, pio_compat};
+                 A_PINS:              bus_rdata = pins;
+                 A_CRC_CTRL:          bus_rdata = crc_ctrl_rd;
+                 A_CRC_REG:           bus_rdata = crc_value;
+@@ -567,8 +567,8 @@ module mimic_core #(
+     // pending sequencer write must never interpret idle inputs as a command.
+     wire wr_compat = h_we && (h_addr == A_PIO_COMPAT);
+     always @(posedge clk or negedge rst_n)
+-        if (!rst_n)         pio_compat <= 5'd0;
+-        else if (wr_compat) pio_compat <= h_wdata[4:0];
++        if (!rst_n)         pio_compat <= 6'd0;
++        else if (wr_compat) pio_compat <= h_wdata[5:0];
+
+     // Optional input stage after synchronization. A SET followed by INs
+     // on the same pin now sees the new level after two clocks with the
+diff --git a/src/mimic_regs.vh b/src/mimic_regs.vh
+index 323d02b1c5ed9dea2a8b54dc234456ecc4ded23b..414d034d81dd95cd7e6923c6d19994e1b5055f68 100644
+--- a/src/mimic_regs.vh
++++ b/src/mimic_regs.vh
+@@ -163,5 +163,6 @@ localparam integer PIO_COMPAT_MOV_LSB = 1;
+ localparam integer PIO_COMPAT_IGNORE_DELAY_LSB = 2;
+ localparam integer PIO_COMPAT_PAD_INPUTS_LSB = 3;
+ localparam integer PIO_COMPAT_INPUT_STAGE_LSB = 4;
+-localparam [31:0] PIO_COMPAT_WMASK = 32'h0000001F;
++localparam integer PIO_COMPAT_IMMEDIATE_LSB = 5;
++localparam [31:0] PIO_COMPAT_WMASK = 32'h0000003F;
+ localparam [31:0] EXECCTRL_OUT_WMASK = 32'h00FE0000;
+diff --git a/src/mimic_sm.v b/src/mimic_sm.v
+index b16e1d52ee96ff9c85cc81156cb2de46ce2bc83c..106d47c882b3b789c074b5dc41848872cb43dd72 100644
+--- a/src/mimic_sm.v
++++ b/src/mimic_sm.v
+@@ -35,8 +35,8 @@ module mimic_sm #(
+     output wire        mrx_take,       // a coded IN of this machine takes it
+     input  wire        force_valid,
+     input  wire [15:0] force_instr,
+-    input  wire [1:0]  pio_options,     // bit 0: MOV op 3, bit 1: ignore host-injected delay
+-    // configuration registers (RP2040 layouts; EXTCTRL is Mimic-specific)
++    input  wire [2:0]  pio_options,    // bit 0: MOV op 3, bit 1: omit forced delay, bit 2: inject now
++    input  wire [15:0] direct_instr,   // unsequenced host data, independent of the store's data bus
+     input  wire [31:0] cfg_clkdiv,
+     input  wire [31:0] cfg_execctrl,
+     input  wire [31:0] cfg_shiftctrl,
+@@ -216,13 +216,13 @@ module mimic_sm #(
+         sat32 = (v > 7'd32) ? 6'd32 : v[5:0];
+     endfunction
+
+-    // ------------------------------------------------- what runs this cycle
++    wire inject   = (SUPPORT_COMPAT != 0) && pio_options[2];
+     wire tick     = (div_cnt == 16'd0);
+-    wire active   = forced | (en & tick);
+-    wire do_delay = active & ~forced & (delay != 5'd0);
++    wire active   = inject | forced | (en & tick);
++    wire do_delay = active & ~inject & ~forced & (delay != 5'd0);
+     wire evaluate = active & ~do_delay;
+
+-    wire [15:0] instr = exec_valid ? exec_instr : mem_instr;
++    wire [15:0] instr = inject ? direct_instr : exec_valid ? exec_instr : mem_instr;
+     wire [2:0]  op  = instr[15:13];
+     wire [4:0]  ds  = instr[12:8];
+     wire [7:0]  arg = instr[7:0];
+@@ -558,7 +558,7 @@ module mimic_sm #(
+                     // reserved encoding: no-op
+                 end else if (arg[6]) begin
+                     irq_clr[irqn] = 1'b1;
+-                end else if (phase) begin
++                end else if (phase && !inject) begin
+                     // flag was raised on the first cycle; wait until it is cleared
+                     if (irq[irqn]) begin
+                         stall = 1'b1;  phase_n = 1'b1;  wait_stall = 1'b1;
+@@ -760,7 +760,7 @@ module mimic_sm #(
+     wire hi_late  = wdt_cnt[23:12] > cfg_wdt_limit[23:12];
+     wire lo_due   = wdt_cnt[11:0] >= cfg_wdt_limit[11:0];
+     wire wdt_due  = cfg_extctrl[30] ? (hi_equal ? lo_due : hi_late) : wdt_cnt[wdt_log2];
+-    assign wdt_fire = evaluate & stall & wait_stall & wdt_en & wdt_due;
++    assign wdt_fire = evaluate & stall & wait_stall & wdt_en & (inject ? (cfg_extctrl[30] && cfg_wdt_limit == 0) : wdt_due);
+
+     // ------------------------------------------------------- state update
+     wire [8:0]  frac_sum = {1'b0, div_frac} + {1'b0, div_fracval};
+@@ -840,7 +840,7 @@ module mimic_sm #(
+                     delay <= (exec_new || (forced && ignore_forced_delay)) ? 5'd0 : delay_field;
+                     if (jump)
+                         pc <= jump_addr;
+-                    else if (!exec_valid)
++                    else if (!exec_valid && !inject)
+                         pc <= (pc == wrap_top) ? wrap_bottom : pc + 5'd1;
+                 end
+             end
+@@ -868,7 +868,23 @@ module mimic_sm #(
+                 phase <= 1'b0;  exec_valid <= 1'b0;  forced <= 1'b0;  wdt_cnt <= 24'd0;
+             end
+
+-            if (force_valid) begin
++            // A direct word replaces the fetch on this edge. Only a
++            // stalled direct word needs the shared instruction latch.
++            // Preserve a paused program's child, IRQ phase or countdown
++            // across a successful non-branch, including a direct NOP.
++            if (inject) begin
++                delay <= 5'd0;
++                if (stall && !wdt_fire) begin
++                    exec_instr <= direct_instr;
++                    exec_valid <= 1'b1;  forced <= 1'b1;
++                    wdt_cnt <= {23'd0, wait_stall};
++                end else if (!stall && !forced && !exec_new && !jump) begin
++                    exec_valid <= exec_valid;
++                    phase <= phase;
++                    wdt_cnt <= wdt_cnt;
++                    delay <= delay;
++                end
++            end else if (force_valid) begin
+                 exec_instr <= force_instr;
+                 exec_valid <= 1'b1;  forced <= 1'b1;
+                 phase <= 1'b0;  delay <= 5'd0;  wdt_cnt <= 24'd0;
+diff --git a/sw/mimic/debugger.py b/sw/mimic/debugger.py
+index 856ca2f2b5c90b34b66db5376047db17deb41067..0f9d43d03ab16a03ab93cf5ba56462c0272c38ec 100644
+--- a/sw/mimic/debugger.py
++++ b/sw/mimic/debugger.py
+@@ -4,6 +4,7 @@ from . import isa, regs as R
+
+
+ # SM_DBG_STATE. A forced instruction runs even with CTRL.ENABLE clear.
++_IMMEDIATE = 1 << 31  # INSTR shows PC memory, even when the EXEC latch is active
+ _FORCED = 1 << 27
+ _PHASE = 1 << 26
+ _EXEC = 1 << 25
+@@ -98,6 +99,8 @@ class Debugger:
+     def step(self, timeout=1000):
+         """Execute one word. A timed-out force remains live until it completes."""
+         state = self._stopped(timeout)
++        if state & _IMMEDIATE and state & _EXEC:
++            raise RuntimeError("disable immediate mode to step a pending EXEC")
+         instr = self._read(R.SM_INSTR)
+         if not state & _EXEC:
+             # A forced word doesn't increment PC. Install fall-through first,
+diff --git a/sw/mimic/host.py b/sw/mimic/host.py
+index d9263190e2530b517282a2c0411d1c35ac1e8d9d..f30800658dd7f57974bfa2c209687156199ec631 100644
+--- a/sw/mimic/host.py
++++ b/sw/mimic/host.py
+@@ -176,7 +176,7 @@ class Host:
+         self._pio_options = 0
+
+     def pio_compat(self, outputs=True, mov=False, ignore_delay=False, pad_inputs=False,
+-                   input_stage=False):
++                   input_stage=False, immediate=False):
+         """Choose the block-wide options before loading programs.
+
+         outputs enables EXECCTRL[23:17]. Turning it off clears those fields.
+@@ -186,12 +186,16 @@ class Host:
+         signals. Leave this off for programs using the CRC or match inputs.
+         input_stage delays the PIO inputs by one more core clock for
+         RP2040 feedback timing. Leave it off for the original wire programs.
++        immediate executes a host INSTR on its write edge, ignores the
++        forced delay and reads instruction memory at the current PC.
++        Page holds continue to use the original injected jump sequence.
+         """
+         value = (int(bool(outputs)) << R.PIO_COMPAT_OUTPUTS_LSB |
+                  int(bool(mov)) << R.PIO_COMPAT_MOV_LSB |
+                  int(bool(ignore_delay)) << R.PIO_COMPAT_IGNORE_DELAY_LSB |
+                  int(bool(pad_inputs)) << R.PIO_COMPAT_PAD_INPUTS_LSB |
+-                 int(bool(input_stage)) << R.PIO_COMPAT_INPUT_STAGE_LSB)
++                 int(bool(input_stage)) << R.PIO_COMPAT_INPUT_STAGE_LSB |
++                 int(bool(immediate)) << R.PIO_COMPAT_IMMEDIATE_LSB)
+         self.bus.write(R.PIO_COMPAT, value)
+         self._pio_options = value
+
+diff --git a/sw/mimic/model.py b/sw/mimic/model.py
+index e602542cb56f186ec516812dfbee7d93923bf77c..02ac4ae0548354e46ce75c32b2a61b0ac1abf1a2 100644
+--- a/sw/mimic/model.py
++++ b/sw/mimic/model.py
+@@ -12,7 +12,7 @@ the datasheet leaves room for interpretation are listed in docs/isa.md under
+ """
+
+ from collections import deque
+-from dataclasses import dataclass, field
++from dataclasses import dataclass, field, replace
+
+ from . import isa
+ from . import regs as R
+@@ -291,6 +291,7 @@ class Mimic:
+         # clock too, the decoder's state (mrx_sample), and the bit it holds
+         # for a machine's coded IN
+         self.pio_compat = 0
++        self.page_hold = 0
+         self.mrx_clock = self.mrx_phase_hi = 0
+         self.mrx_n1 = 0
+         self.mrx = (0, MRX_IDLE, 0, 0, 0, 0)
+@@ -429,13 +430,36 @@ class Mimic:
+         cod_idle, cod_levels = self.cod_idle, self.cod_levels
+         irq_now = self.irq
+
++        # On an actual INSTR write displace the normal fetch. Page
++        # holds (including the engine's ending jump) retain their timing.
++        direct = None
++        if (self.pio_compat & (1 << R.PIO_COMPAT_IMMEDIATE_LSB) and
++                bus is not None and bus[0] == "w"):
++            i, off = self._sm_of(bus[1])
++            if i is not None and off == R.SM_INSTR and not self.page_hold & (1 << i):
++                direct = i
++
+         # 1. every state machine evaluates against start-of-cycle state
+         effects = []
+         for sm in self.sm:
+             f = self.fifo[sm.index]
+             tick = sm.div_cnt == 0
+             enabled = bool((self.sm_enable >> sm.index) & 1)
+-            e = self._eval(sm, f, pins, irq_now, tick, enabled)
++            if sm.index != direct:
++                e = self._eval(sm, f, pins, irq_now, tick, enabled)
++            else:
++                # Evaluate on a copy with no old IRQ phase or consumed
++                # watchdog budget. Commit only this word's effects.
++                resume = replace(sm, forced=True, exec_valid=True, exec_instr=bus[2] & 0xffff,
++                                 delay=0, phase=False, wdt_cnt=0)
++                e = self._eval(resume, f, pins, irq_now, tick, enabled)
++                if e.stalled:
++                    e.nxt["delay"] = 0
++                    if not e.wdt_fire:
++                        e.nxt.update(exec_instr=resume.exec_instr, exec_valid=True, forced=True)
++                elif not sm.forced and "pc" not in e.nxt and not e.nxt["exec_valid"]:
++                    for name in ("exec_valid", "phase", "wdt_cnt", "delay"):
++                        e.nxt.pop(name, None)
+             # A retained write is an input to this clock's arbitration, even
+             # on divider gaps, stalls and stopped machines. Side-set still wins.
+             if sm.sticky and sm.held and "held" not in e.nxt:
+@@ -603,7 +627,7 @@ class Mimic:
+                 sm.forced = False
+                 sm.wdt_cnt = 0
+             forced = host.get("force_instr")
+-            if forced is not None and forced[0] == i:
++            if forced is not None and forced[0] == i and direct != i:
+                 sm.exec_instr = forced[1]
+                 sm.exec_valid = True
+                 sm.forced = True
+@@ -1111,7 +1135,8 @@ class Mimic:
+             # the delay of an instruction that EXECs another is ignored; the
+             # executed instruction's own delay applies. Host forcing has a
+             # separate opt-in rule (RP2040 datasheet, section 3.5.7).
+-            skip = sm.forced and self.pio_compat & (1 << R.PIO_COMPAT_IGNORE_DELAY_LSB)
++            skip = sm.forced and self.pio_compat & ((1 << R.PIO_COMPAT_IGNORE_DELAY_LSB) |
++                                                    (1 << R.PIO_COMPAT_IMMEDIATE_LSB))
+             nxt["delay"] = 0 if exec_new is not None or skip else delay
+             if jump is not None:
+                 nxt["pc"] = jump
+@@ -1162,6 +1187,8 @@ class Mimic:
+             if off == R.SM_ADDR:
+                 return sm.pc
+             if off == R.SM_INSTR:
++                if self.pio_compat & (1 << R.PIO_COMPAT_IMMEDIATE_LSB):
++                    return self.imem[i][sm.pc]
+                 return sm.exec_instr if sm.exec_valid else \
+                     self.imem[sm.index][sm.pc]
+             if off == R.SM_PINCTRL:
+@@ -1186,7 +1213,8 @@ class Mimic:
+             if off == R.SM_DBG_STATE:
+                 return (sm.isr_cnt | (sm.osr_cnt << 8) | (sm.delay << 16)
+                         | (int(sm.exec_valid) << 25) | (int(sm.phase) << 26)
+-                        | (int(sm.forced) << 27))
++                        | (int(sm.forced) << 27)
++                        | ((self.pio_compat >> R.PIO_COMPAT_IMMEDIATE_LSB & 1) << 31))
+             return 0
+         if addr == R.CTRL:
+             return self.sm_enable
+diff --git a/sw/mimic/regs.py b/sw/mimic/regs.py
+index be7a460ef054e5a36e9024c3c8c3e1b69a36caa4..51f786bd286ac8267c5abc8f93957b5a4894cca3 100644
+--- a/sw/mimic/regs.py
++++ b/sw/mimic/regs.py
+@@ -221,7 +221,8 @@ PIO_COMPAT_MOV_LSB = 1
+ PIO_COMPAT_IGNORE_DELAY_LSB = 2
+ PIO_COMPAT_PAD_INPUTS_LSB = 3
+ PIO_COMPAT_INPUT_STAGE_LSB = 4
+-PIO_COMPAT_WMASK = 0x1F
++PIO_COMPAT_IMMEDIATE_LSB = 5
++PIO_COMPAT_WMASK = 0x3F
+ EXECCTRL_OUT_WMASK = 0x00FE0000
+
+
+diff --git a/sw/mimic/store.py b/sw/mimic/store.py
+index afb733261d4e2a1bce0c02d56feba25969541720..21b83cf436302510060db61631f9897df5e26cb3 100644
+--- a/sw/mimic/store.py
++++ b/sw/mimic/store.py
+@@ -339,6 +339,7 @@ class MimicStore:
+         # the held machines stand still, exactly as if their enable bits were 0
+         enable = core.sm_enable
+         core.sm_enable = enable & ~self.hold
++        core.page_hold = self.hold
+         r = core.step(pads_in, core_bus, mid)
+         if core_bus is not None and core_bus[0] == "w" and core_bus[1] == R.CTRL:
+             enable = core.sm_enable | 0                             # the host has just written the enables

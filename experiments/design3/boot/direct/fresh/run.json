@@ -1,0 +1,16 @@
+{
+  "commands": "04d83eca54a74e56e92fb79bd004f532e3ea198aff54ba758a62a3be530aeb85",
+  "bytes": 7261908,
+  "expected_start": {
+    "host": "4f1536a67c0c1fe6077760127c2f696e4e662becd73376ebb82677cf3c9c651b",
+    "device": "c42138933ce6071758e9bbe13bebfc7021e2e6d66e92441fc624ec5af118107e"
+  },
+  "binary": "62fcc268f73544d6d099024ebf9246fea2c78a231d7565f2f2500ec8304e3697",
+  "cases": {
+    "fresh": [
+      "ok",
+      0,
+      "6d696d69632d3438"
+    ]
+  }
+}

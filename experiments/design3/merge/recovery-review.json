@@ -1,0 +1,11 @@
+{
+  "launches": 1408,
+  "autonomous": 704,
+  "timeouts": 640,
+  "irq6_high": 640,
+  "boundary": 256,
+  "unchanged": 788,
+  "shortened": 620,
+  "clocks_saved": 9920,
+  "controls": 4
+}

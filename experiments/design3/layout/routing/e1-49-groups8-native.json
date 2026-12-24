@@ -1,0 +1,21 @@
+{
+  "scope": "49% dev4. Same E1 input through the template step. Native and diagnostic placement outputs compared before design repair.",
+  "version": "3.1.0.dev4",
+  "src": "7239f6f45000627f9e97f9d0e987a4254d120329",
+  "pdk": "89d42ee6d2fd9b50b86a1aada6fee6673c3e6008",
+  "grid_errors": 0,
+  "seed_positions": "a98b7350319ad23e70ee68e250acdf6459a8af3c34c14a01fd380b39ba2f4894",
+  "configuration": "13edca34793307769bee37a483b10d8c40ac26dbcf5d54c1bdd19ed1bdd12462",
+  "seed_seconds": 2.627,
+  "native_seconds": 2497.365,
+  "native_cpu_seconds": 341.729,
+  "native_log": "7f7f1b10a3ebbc0af1f9117810d0fadaafa7df928f05c111d8a5c4485f564584",
+  "diagnostic_log": "96de753b0f49dafe3b2f47da31c51e7595433268b7218c19735c87891f138409",
+  "equal_outputs": {
+    "odb": "5b93f02e412e7216beb079dfd51dd658a874b477badfa50cf983ed45d06aa9ce",
+    "def": "94e579285c8db674ac457783c62abd04eb040a285db8a185ebca81818dcecbf0",
+    "nl.v": "19db2849a34eef79a9251740c16342f0746236de02d3c184c0c1392459f814d7",
+    "pnl.v": "4395ac540e99e872048e7d935c1d3da44eb5d53072457f00d3858769d9d22f6c",
+    "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6"
+  }
+}

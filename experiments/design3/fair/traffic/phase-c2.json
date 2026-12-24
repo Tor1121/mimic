@@ -1,0 +1,21 @@
+{
+  "inputs": {
+    "mimic_seq.v": "682e5426109f8ebc947a6f28b35682b5dcc2e75e2e9dcaae920ff8da622ac552",
+    "mimic_store.v": "b5ab4b8dca1159d5518077cdc4b38d32a78af76e59aad8605df0b05e9f72165c",
+    "mimic_regs.vh": "2bef664475222e405aac46d5487bbb35df1c01d9ebfd02640c70ce0587dd1b09",
+    "phase.py": "36742cc564eb163b6fae4f61f56884e5fd6e23164379212e7ad1a76b6b879b7e",
+    "phase.sv": "3008a663914d84978caf97720a1af6f2097ea44a6932d7fd8afb70d24fe9175f",
+    "progress.sv": "0a3c8449dbe5973ffa5f5350900a7b74581e1a5f57b43f395f2055e865f7216e"
+  },
+  "aligned": "proved",
+  "off_phase": "detected",
+  "cases": [
+    "tied",
+    "offset",
+    "duplicate",
+    "word",
+    "jump",
+    "handoff",
+    "poll"
+  ]
+}

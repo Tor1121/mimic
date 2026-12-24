@@ -1,0 +1,92 @@
+{
+  "annotation": {
+    "cells": 44120,
+    "checked_cells": 11,
+    "checked_ends": 50,
+    "fallbacks": 0,
+    "modules": 104273,
+    "wire_ends": 203661
+  },
+  "comparison": "entire",
+  "matched_sha256": "aec3b754bbd4a20abd380f2b2c67815e40afbc3d1d2b03f7c4af3bcbb744fb42",
+  "prefix_bytes": 0,
+  "result": {
+    "clock_gates": 40,
+    "commands": 243,
+    "commands_sha256": "a37ea9fe262b9fa8312361808808a18f9f77c35eb08ce3b210ccd195fb2c134a",
+    "control_ps": [
+      2079802065,
+      2079802265
+    ],
+    "corner": "slow",
+    "derived": {
+      "connections.vh": "c52eff4af8915de1f7248b7a601a1c0e1d216e42d87e0a7089dd3cf289db1d75",
+      "dut.v": "39a4b90db134bf459e9fcebce4aca7a04712f02753caf5f7880c31d66a11655d",
+      "requests.vh": "a37ea9fe262b9fa8312361808808a18f9f77c35eb08ce3b210ccd195fb2c134a",
+      "timed.vh": "f821c172e29eab3b2cc25b9205a043768ba2be75b607314a9925755a748adaf9",
+      "timed_saved.py": "c64cd643b38867616bd432919bcc88db0b0c2ea4d5071245b7e152726dd699ab",
+      "timed_saved.sv": "56a9add4ad6b66bf60c3cce56864318056bc4b4f84b55da5063bd1e88cd812fc",
+      "trial.sdf": "6de076beac760963ef738b437b26b8ffe871eae6cff39734595d53078b8c294f"
+    },
+    "latches": 2963,
+    "log_sha256": "aec3b754bbd4a20abd380f2b2c67815e40afbc3d1d2b03f7c4af3bcbb744fb42",
+    "macro": {
+      "clock_to_output_ps": [
+        7220,
+        7100
+      ],
+      "memory_output_bits": 16,
+      "test_clock_tied_low": true,
+      "test_enable_tied_low": true,
+      "warnings": 63971
+    },
+    "models": {
+      "RM_IHPSG13_1P_1024x16_c2_bm_bist.v": "c02a559c25515dc90f7a2266ef4b1eb2dc50d8a779f1853b2ca698fe980acc11",
+      "RM_IHPSG13_1P_core_behavioral_bm_bist.v": "d0a6258f8e9c93d1d5b1f78c0a1d66f30d28b1ad8037e5e07f53d1a4e3670b12",
+      "sg13cmos5l_stdcell.v": "485945f1b167daa68354548f46c95bdbff7d931516fc5b4edd47f2e2cd555735",
+      "sg13cmos5l_udp.v": "5491a3edf7468792b5222e7abe057e0583a407c01b2086d4fd44a55b6cf88055"
+    },
+    "nl_sha256": "6818eae2568d6090db9fd70bdb7905b88b6bcadb8bc5ca0a345f28d9ed57cfcd",
+    "paths_sha256": "6c3e161443ff38482d6afbbac56ba56729f3d865b2659d6277a9a04ed33bd80f",
+    "reference": "773f7fb7de14f41ede6586c1e976e08766734a80",
+    "replies": 104,
+    "reset": {
+      "armed_pins": "00000000 00000000 00000000",
+      "early_bits": [
+        3528,
+        3529,
+        3530,
+        3531,
+        3532,
+        3534,
+        3535,
+        3537,
+        3538,
+        3539,
+        3541,
+        3542
+      ],
+      "initial_pins": "00000000 00000000 00000000",
+      "late": 495,
+      "pins_ps": 8964,
+      "reset_ps": 13564,
+      "state_ps": 13564,
+      "unknown": 495
+    },
+    "rises": 99822,
+    "samples": 8920,
+    "sdf_sha256": "7d6b1c137907a4794940d2862bdfa2cbe3cd26c1db2615cc2c72f4d82a894ce9",
+    "state": 5726,
+    "timing": {
+      "corner": "slow",
+      "extra_paths": 1,
+      "ignored_check_blocks": 5766,
+      "ignored_conditions": 58205,
+      "paths_checked": 98841,
+      "wire_delays": 101852,
+      "zero_wire_delays": 24988
+    },
+    "variant": "d2"
+  },
+  "scope": "indexed simulator only"
+}

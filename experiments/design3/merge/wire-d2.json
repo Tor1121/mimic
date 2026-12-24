@@ -1,0 +1,19 @@
+{
+  "variant": "d2",
+  "source": "3e76f18373550e7f4598937064d26abf276e0f7a",
+  "clocks": 30132,
+  "clean_sha256": "cde7b547a0dd4aaa35cbdd14cf4cd23e0789b194bb28918f909657313070c9fa",
+  "changed_sha256": "84efdabc5ccd38cd38ef6c69f638450353f59946a7e1b13d456170f475e5a3df",
+  "oe_changed": 6788,
+  "miso_changed": 106,
+  "controls": {
+    "early": 23343,
+    "unrelated_level": 23345,
+    "late0": 23750,
+    "tail0": 24010,
+    "status0": 23687,
+    "late1": 26406,
+    "tail1": 26666,
+    "status1": 26343
+  }
+}

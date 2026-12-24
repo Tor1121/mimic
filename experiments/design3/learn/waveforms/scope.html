@@ -1,0 +1,52 @@
+<div id="pairShell" hidden>
+  <div class="topline">
+    <div>
+      <div class="kicker">07 / Two chips · Digital simulation</div>
+      <h1>Teach a serial transaction</h1>
+      <p class="sub">Give the first chip a pattern of clock and data levels. Ask for key 7 three times. Each time, the second chip sees only six wires and sends what it receives on a serial line.</p>
+    </div>
+    <button id="pairReset">Example</button>
+  </div>
+  <form id="pairForm" class="panel benchSetup" autocomplete="off" novalidate>
+    <label>Key 7 <span>1–3 bytes in hex</span><input id="pairHex" value="4F 4B 21" spellcheck="false"></label>
+    <label>Destination<select id="pairLane"><option>UART 0</option><option>UART 1</option><option selected>UART 2</option><option>UART 3</option></select></label>
+    <label>Change one thing<select id="pairChange">
+      <option value="clean">Clean link</option>
+      <option value="lesson">Flip a recorded bit</option>
+      <option value="jumper">Flip a bit on the first trip</option>
+      <option value="missing-clock">Lose the last clock</option>
+    </select></label>
+    <button id="pairRun">Teach and send</button>
+  </form>
+  <p id="pairNote" role="status">Preparing both chips…</p>
+  <div id="pairResult" class="main" hidden>
+    <div class="panel instrument">
+      <div class="meter">
+        <div class="stat"><strong>15</strong><span>Patterns recorded</span></div>
+        <div class="stat"><strong id="pairCmd"></strong><span>SPI command</span></div>
+        <div class="stat"><strong id="pairTotal"></strong><span>Serial bytes sent</span></div>
+      </div>
+      <div class="display">
+        <div class="minihead"><span class="tiny">One transaction</span><span class="teachCaption" id="pairIndex"></span></div>
+        <svg class="chart" id="pairBus" role="img" aria-label="Serial clock, data bit zero at each end of the link and the selected UART output"></svg>
+        <div class="items teachPicks" id="pairTrips" aria-label="Transmission">
+          <button aria-pressed="true">First</button><button aria-pressed="false">Second</button><button aria-pressed="false">Third</button>
+        </div>
+        <div class="minihead teachSub"><span class="tiny" id="pairWire"></span><span class="teachCaption">12 Mbaud</span></div>
+        <svg class="chart" id="pairBytes" role="img" aria-label="Start bit, eight bits in order from least significant to most significant and stop bit"></svg>
+      </div>
+      <div class="insight" id="pairStory"></div>
+    </div>
+    <aside class="panel payload">
+      <div class="sidehead"><h3>Decoded at the pin</h3><span id="pairBadge" class="pill"></span></div>
+      <div class="pairRows" id="pairRows"></div>
+      <p class="note" id="pairDetail"></p>
+      <div class="items benchButtons"><button id="pairA">Sender ↓</button><button id="pairB">Receiver ↓</button><button id="pairCSV">Wires ↓</button></div>
+    </aside>
+  </div>
+  <div class="panel sequence">
+    <div><h3><span>01</span>Record</h3><p>The first chip samples five pins every three clocks. Each sample becomes a SET instruction. It stores 15 pages in SRAM.</p></div>
+    <div><h3><span>02</span>Replay</h3><p>The first chip selects its neighbour and plays back the clock and four data lines. A serial address gives way to four data bits per edge.</p></div>
+    <div><h3><span>03</span>Listen</h3><p>The second chip writes whole bytes into its queue. A machine takes each byte and clocks ten bits onto the output. No host intervenes.</p></div>
+  </div>
+</div>

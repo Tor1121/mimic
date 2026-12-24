@@ -1,0 +1,17 @@
+<form id="labForm" class="panel" autocomplete="off" novalidate>
+<div class="labGrid">
+<div class="labTitle"><strong>Try your own bytes</strong><span>Simulate RTL offline</span></div>
+<label>USB report<input type="text" id="labData" value="10FE20304050607F" autocomplete="off" spellcheck="false" autocapitalize="characters" aria-describedby="labNote" disabled></label>
+<label>UDP reply <span>optional</span><input type="text" id="labBack" placeholder="Reverse &amp; XOR A5" spellcheck="false" autocapitalize="characters" aria-describedby="labNote" disabled></label>
+<label>Test<select id="labFault" disabled><option value="">Clean link</option><option value="usb_crc">Bad USB CRC</option><option value="udp">Bad UDP checksum</option><option value="no_ack">Missing final ACK</option></select></label>
+<button type="submit" id="labRun" disabled>Run circuit</button>
+</div>
+<div class="labInfo">
+<output id="labNote" role="status">Loading the four machines locally…</output>
+<div class="labActions">
+<button type="button" id="labShow" hidden>Your result</button>
+<button type="button" id="labBinary" hidden>Save replay</button>
+<button type="button" id="labPackets" hidden>Save PCAP</button>
+</div>
+</div>
+</form>

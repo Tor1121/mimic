@@ -1,0 +1,79 @@
+<section id="bench" hidden>
+<div class="topline"><div>
+  <div class="kicker">06 / Two chips · Editable PIO</div>
+  <h1>Invent a wire protocol</h1>
+  <p class="sub">Chip A sends short and long pulses. Chip B measures them, inverts the byte and replies with a clock. Edit either program and run both circuits again.</p>
+</div><div class="items benchButtons">
+  <button id="benchExample">Load example</button>
+  <button class="benchRun" id="benchRun" disabled>Run programs</button>
+</div></div>
+<div class="panel benchSetup">
+  <label>TX word A <span>hex</span><input type="text" id="wordA" maxlength="8" value="A6" spellcheck="false" autocomplete="off"></label>
+  <label>TX word B <span>optional</span><input type="text" id="wordB" maxlength="8" placeholder="Empty" spellcheck="false" autocomplete="off"></label>
+  <label>Run clocks<input type="number" id="benchLength" min="32" max="2048" value="256"></label>
+  <label>Force a long pulse on A<select id="benchMode">
+    <option value="off">No intervention</option>
+    <option value="legacy">Run SM1 · controls off</option>
+    <option value="sticky">Run SM1 · controls on</option>
+    <option value="mov-old">MOV · E1 option off</option>
+    <option value="mov-release">MOV · enable bit 0</option>
+    <option value="mov-drive">MOV · enable bit 1</option>
+  </select></label>
+  <label>Bit index<select id="benchBit">
+    <option>0</option><option>1</option><option>2</option><option>3</option>
+    <option>4</option><option>5</option><option>6</option><option>7</option>
+  </select></label>
+</div>
+<p role="status" id="benchMessage">Preparing the circuit…</p>
+<div class="main" id="benchScope" hidden>
+  <div class="panel instrument">
+    <div class="display">
+      <div class="minihead"><span class="tiny">Six wires · GPIO to GPIO</span><span id="benchStamp"></span></div>
+      <svg class="chart" id="benchPlot" role="img" aria-label="Levels sent by the two programs at each clock. Use the range below for individual clocks."></svg>
+      <div class="tools">
+        <div class="items" id="benchZoom"><button>All clocks</button><button>32 clocks</button></div>
+        <span class="tiny" id="benchLevels"></span>
+      </div>
+      <div class="items benchSlider">
+        <button id="benchBack" aria-label="Previous clock">←</button>
+        <input type="range" id="benchClock" min="0" max="255" value="6" aria-label="Protocol clock">
+        <button id="benchNext" aria-label="Next clock">→</button>
+      </div>
+    </div>
+    <div class="insight" id="benchObservation"></div>
+  </div>
+  <aside class="panel payload">
+    <div class="sidehead"><h3>Received words</h3><span class="pill" id="benchDuration"></span></div>
+    <div class="benchWords"><div>At B <strong id="benchAtB"></strong></div><div>Back at A <strong id="benchAtA"></strong></div></div>
+    <p class="note">The first byte shifted in sits at the top of each 32-bit word. A dash means the queue was empty at readback.</p>
+    <div class="benchPcs"><span class="tiny">PC before this edge</span><div id="benchPCa"></div><div id="benchPCb"></div></div>
+    <div class="items benchButtons"><button id="benchA">Replay A ↓</button><button id="benchB">Replay B ↓</button></div>
+  </aside>
+</div>
+<div id="benchEditors">
+  <div class="panel"><div class="sidehead"><label for="codeA">A · Sender</label><span id="countA"></span></div>
+    <textarea id="codeA" spellcheck="false" autocorrect="off" autocapitalize="off" wrap="off"></textarea>
+  </div>
+  <div class="panel"><div class="sidehead"><label for="codeB">B · Listener</label><span id="countB"></span></div>
+    <textarea id="codeB" spellcheck="false" autocorrect="off" autocapitalize="off" wrap="off"></textarea>
+  </div>
+</div>
+<div class="benchBottom">
+  <button class="benchRun" id="benchAgain" disabled>Run programs</button>
+  <button id="benchSources">Save both sources</button>
+</div>
+<div class="panel sequence">
+  <div><h3><span>01</span>Change the reply</h3><p>In B, change <code>mov osr, !x</code> to <code>mov osr, x</code>. The next reply will echo the received byte.</p></div>
+  <div><h3><span>02</span>Change the sampling time</h3><p>Try <code>nop [0]</code> in place of <code>nop [3]</code> in B. It now samples both short and long pulses while they are high.</p></div>
+  <div><h3><span>03</span>Change a bit in flight</h3><p>Load the example, run SM1 with its controls off, then turn them on. One extra program stretches a pulse while the sender keeps running.</p></div>
+</div>
+<details class="panel benchHelp"><summary>How to write your own program</summary>
+<p>Each box accepts one <code>.program</code> of 1–32 words at origin 0. Use labels, integer <code>.define</code> values, <code>.word</code>, optional <code>.wrap_target</code> and <code>.wrap</code>, and up to two <code>.side_set</code> bits. The editor supports the nine base instructions. Use the command-line assembler for full SDK syntax, includes and host configuration.</p>
+<p>Both SM0s run at 48 MHz. OUT and SET write one data pin, GPIO8. Side-set writes GPIO9 and optionally GPIO10. GPIO8, 9 and 10 arrive at the other chip on inputs 0, 1 and 2. IN starts at input 0 and JMP PIN tests it. The wiring uses dedicated outputs, so PINDIRS has no effect. Inputs are synchronized. Both shift registers shift right, with manual PULL and PUSH. Unused instruction slots contain JMP 0. An empty TX field leaves the queue empty.</p>
+<p>SM1 on A can write the same data line at a specified time. The example uses 14 clocks per bit. SM1 raises GPIO10 during the override. Its two OUT instructions consume the four low bits of the word 3. With OUT_STICKY, INLINE_OUT_EN and OUT_EN_SEL set to 1, the first write holds high through a background write. The second releases the line when the sender writes low. Select no intervention to leave SM1 stopped.</p>
+<pre id="benchForce"></pre>
+<p>In the three MOV settings the final OUT becomes <code>mov pins, osr</code>. It still has a zero data bit. With the E1 option off, the write keeps the line low. With it on, a zero in OSR bit 1 suppresses the write immediately. Try bit index 0 with the example programs. B can now finish reading the byte and reply. A one in OSR bit 1 keeps the line low again. The gold marker is independent side-set.</p>
+<p>PC is the address observed before the edge in a separate run with a read every clock. A repeated address can mean delay, stall or loop. Pins are sampled after the edge. The display checks that observation leaves all outputs and final registers identical. Both replay downloads use the bus-idle run. This experiment models a clocked digital connection. It does not simulate pad delay, analog effects or host SPI timing.</p>
+</details>
+<details class="panel benchHelp" id="benchInspect" hidden><summary>Instruction words and register readback</summary><pre id="benchDump"></pre></details>
+</section>

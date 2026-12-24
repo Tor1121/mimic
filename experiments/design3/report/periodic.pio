@@ -1,0 +1,53 @@
+; Install the first instruction at prefix_tx.grant and the second at
+; serve.request to use the timer instead of an external trigger.
+.program periodic_waits
+    wait 1 gpio 19
+    wait 1 irq 1
+
+; SM3, at 48 MHz. Y counts down every four clocks while watching the
+; USB pair, including the fault path. Reload and IRQ take four clocks.
+; ISR holds (1549 << 14) | 11998, supplied once during setup.
+.program periodic_tx
+.side_set 2 opt pindirs
+.wrap_target
+watch:
+    jmp pin fault
+    mov x, status
+    jmp !x tick
+    irq 3                   ; grant SM0 at a known time
+    set x, 31
+    wait 1 irq 1 [1]
+group:
+    out pins, 2 [1]
+    out pins, 2 [2]
+    out pins, 2 [1]
+    out pins, 2 [2]
+    out pins, 2 [1]
+    out pins, 2 [1]
+    out pins, 2 [2]
+    out pins, 2 [1]
+    out pins, 2 [2]
+    out pins, 2
+    jmp x-- group
+    set pins, 1 [3]
+    mov osr, isr [3]
+    out null, 14 [3]
+    out x, 18 [1]
+    set pins, 0
+    irq clear 7             side 0   ; release directions one clock after zero
+    ; From grant through release 3,100 clocks passed without a tick.
+    ; Counting at twice the usual rate for 3,100 clocks catches up.
+catch_up:
+    jmp y-- advance
+advance:
+    jmp x-- catch_up
+tick:
+    jmp y-- watch
+    mov osr, isr
+    out y, 14
+    out null, 18
+    irq 1
+.wrap
+fault:
+    irq 6
+    jmp tick

@@ -1,0 +1,6 @@
+SM0 support=1 262 state bits equivalent
+SM1 support=1 262 state bits equivalent
+SM2 support=1 262 state bits equivalent
+SM3 support=1 262 state bits equivalent
+SM0 support=0 262 state bits equivalent
+SM0 support=1 262 state bits overlapping selects rejected

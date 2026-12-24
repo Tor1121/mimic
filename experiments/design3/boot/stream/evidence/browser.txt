@@ -1,0 +1,6 @@
+Both recorded examples, settings, repeated bytes and PCAP pass
+Verified initial SPI programming
+Group 1 complete ['ecfe96a539a46629', 'ec2375e6a0662f49']
+Group 2 complete ['ecfe96a539a46629', 'ec2375e6a0662f49', 'ec2375e6a0662f49', '0000000000000000']
+Group 3 complete ['ecfe96a539a46629', 'ec2375e6a0662f49', 'ec2375e6a0662f49', '0000000000000000', '0000000000000000', 'ffffffffffffffff']
+Verified both full traces and every packet download offline

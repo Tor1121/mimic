@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; img-src data:">
+<title>mimic · Two-chip bench</title>
+<style>@STYLE@</style>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="logo"><svg width="36" height="28" viewBox="0 0 36 28" fill="none" aria-hidden="true"><path d="M1 21h5V7h8v14h8V7h8v14h5" stroke="currentColor" stroke-width="4"/></svg>mimic</div>
+  <span class="id">Two-chip bench</span><div class="spacer"></div>
+  <span class="micro away">Offline digital simulation</span><span class="rev">E1</span>
+</div></header>
+<main class="wrap">
+  <section class="lead">
+    <div><h1>From USB to Ethernet</h1>
+      <p>Two chips carry eight bytes at a time. Drop a USB acknowledgment and count how many network frames get through.</p></div>
+    <button id="details" class="outline" type="button">How it works <span aria-hidden="true">↓</span></button>
+  </section>
+  <div class="flow" aria-label="Signal path">
+    <div class="source"><strong>Ethernet in</strong><small>10 Mbit/s · sliced</small></div>
+    <b class="arrow" aria-hidden="true">→</b>
+    <div class="chip"><strong>USB device</strong><small id="period"></small></div>
+    <div class="bus"><strong id="cable"></strong><small>USB · 12 Mbit/s</small></div>
+    <div class="chip"><strong>USB host</strong><small>48 MHz</small></div>
+    <b class="arrow" aria-hidden="true">→</b>
+    <div class="source"><strong>Ethernet out</strong><small>10 Mbit/s · pair</small></div>
+  </div>
+  <div class="columns">
+  <div class="controls">
+    <section class="card settings">
+      <div class="row"><h2>Run the chips</h2><button type="button" id="reset" class="link" hidden>Reset</button></div>
+      <div class="labelset">
+        <label>Device period offset
+          <select id="mode"><option value="slower">+93 ppm · slower</option><option value="faster">−77 ppm · faster</option></select>
+        </label>
+        <label>USB delay each way
+          <select id="ps"><option value="5000">5 ns</option><option value="0">0 ns</option></select>
+        </label>
+      </div>
+      <button type="button" id="start" class="primary">Start both chips <span aria-hidden="true">→</span></button>
+      <div class="track" hidden id="track"><progress id="progress" value="0" max="1"></progress>
+        <span id="counts" class="mono"></span></div>
+      <p class="hint" id="status" role="status">Start from reset. Enter your bytes once both SPI controllers have stopped.</p>
+      <form id="send">
+      <fieldset disabled id="payload">
+        <legend class="sr">Send two new network reports</legend>
+        <div class="row"><label for="first" id="firstLabel">Report A</label><button type="button" class="link" id="shuffle">Random bytes</button></div>
+        <input id="first" class="mono" type="text" spellcheck="false" autocomplete="off" value="EC FE 96 A5 39 A4 66 29" maxlength="32">
+        <label for="second" id="secondLabel">Report B</label>
+        <input id="second" class="mono" type="text" spellcheck="false" autocomplete="off" value="EC 23 75 E6 A0 66 2F 49" maxlength="32">
+        <label class="box"><input type="checkbox" id="fault" checked><span id="faultLabel">Hide the first report ACK</span></label>
+        <button type="submit" class="primary">Send both reports <span aria-hidden="true">→</span></button>
+      </fieldset>
+      </form>
+      <button id="next" class="primary" hidden>Choose two more reports <span aria-hidden="true">→</span></button>
+      <p id="error" role="alert" hidden></p>
+    </section>
+    <section class="card downloads">
+      <h2>Keep the evidence</h2>
+      <button type="button" id="packets">Packet log <span>JSON ↓</span></button>
+      <button type="button" id="frames">Ethernet output <span>PCAP ↓</span></button>
+      <button type="button" id="host" hidden>Host pins <span>GZ ↓</span></button>
+      <button type="button" id="device" hidden>Device pins <span>GZ ↓</span></button>
+      <p class="hint" id="downloadNote">Run the chips to save both raw pin traces.</p>
+    </section>
+  </div>
+  <div class="readout">
+    <section class="card exchange">
+      <div class="row"><h2 id="resultTitle">Packet trace</h2><span id="badge"></span></div>
+      <div id="summary"></div>
+      <p class="micro" id="plan"></p>
+      <div id="polls" role="group" aria-label="Select a USB poll"></div>
+      <div id="note" aria-live="polite"></div>
+      <button type="button" class="link" id="example"></button>
+    </section>
+    <section class="scope">
+      <div class="row scopeHead"><h2>Host pin overlap</h2>
+        <div class="toggle" id="scopeButtons" role="group" aria-label="Report for scope"></div>
+      </div>
+      <div class="meters"><div><strong id="oe"></strong> clocks enabled together</div>
+        <div><strong id="active"></strong> clocks carrying symbols together</div></div>
+      <div id="wave"></div>
+      <div class="row cursor"><label for="cursor">Clock</label><input type="range" id="cursor" min="0" max="99" value="24"><output for="cursor" id="reading"></output></div>
+      <p id="explain"></p>
+    </section>
+    <section class="card checks">
+      <h2>What left the host</h2>
+      <table><thead><tr><th>USB</th><th>Ethernet payload</th><th>FCS</th></tr></thead><tbody id="body"></tbody></table>
+      <p id="verify"></p>
+      <details id="list"><summary>See all USB packets</summary>
+        <div class="scroll"><table><thead><tr><th>Host clock</th><th>Source</th><th>Packet</th><th>Value</th></tr></thead><tbody id="log"></tbody></table></div>
+      </details>
+    </section>
+  </div>
+  </div>
+  <section class="about" id="about" tabindex="-1">
+    <h2>How it works</h2>
+    <div class="notes">
+      <div><h3>Two independent clocks</h3>
+      <p>The example is a saved pin recording. A new run starts two fresh instances of the frozen E1 RTL compiled to WebAssembly. Each has a reset synchronizer, SPI port, SRAM model and four state machines.</p>
+      <p>Only the SPI drive bytes come from a recorded setup. The USB bus connects both chips. They enumerate, change programs and stop both controllers. Each prefix must match the reference pin digest before the form opens.</p></div>
+      <div><h3>Seven polls per pair</h3>
+      <p>The device first receives a damaged UDP payload with a good Ethernet checksum. Then it gets your two reports in valid network frames. The host polls while the receiver listens. No controller forwards those bytes.</p>
+      <p>You can hide one ACK. When the device repeats DATA0 the host recognizes the retry and sends another ACK without duplicating the frame. Continue for up to three pairs on the same running chips. A new report can carry the same bytes as the previous one.</p></div>
+      <div><h3>What overlaps</h3>
+      <p>The host gets all eight bytes and checks USB before it sends the Ethernet preamble. That preamble overlaps the USB ACK. The count for symbols excludes the network driver's initial zero and the four idle clocks at the end of USB.</p>
+      <p>This is a two-state digital model with ideal sampling. It assumes constant transit time on USB and a sliced network input. It leaves analogue voltages, metastability and physical timing to separate checks.</p></div>
+    </div>
+    <details><summary>Model and capture hashes</summary><div id="hashes"></div></details>
+  </section>
+</main>
+<footer class="wrap">mimic <span>·</span> 48 MHz <span>·</span> E1</footer>
+<script id="data" type="application/json">@BUNDLE@</script>
+<script>@CLIENT@</script>
+</body>
+</html>

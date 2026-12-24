@@ -1,0 +1,51 @@
+; Exactly 32 instructions. Use on a private link, not as an IP stack.
+; The sender ends the Ethernet body with A, ~A, B, ~B. Ignore A, take
+; ~A and B, then count the last mirror and FCS in 32 pairs. While SM0
+; waits for a bit, the other three machines can answer USB polls.
+.program take_udp
+.side_set 3 opt
+idle:
+    jmp pin idle
+seek:
+    jmp pin header
+    jmp seek
+public header:
+    set y, 11       side 1  ; 12 words including A, or 14 with a stream header
+word:
+    set x, 31
+skip:
+    in pins, 1
+    jmp x-- skip
+    jmp y-- word
+    set x, 31
+lo:
+    in pins, 1
+    jmp x-- lo
+    mov osr, !isr
+    set x, 31
+hi:
+    in pins, 1
+    jmp x-- hi
+    mov y, isr
+    set x, 31
+tail:
+    in pins, 1
+    in pins, 1
+    jmp x-- tail
+    in pins, 1              ; should time out here and nowhere else
+    jmp reject
+public end:
+    mov x, !x
+    jmp !x verdict
+public reject:
+    irq 4           side 0
+halt:
+    jmp halt
+verdict:
+    mov isr, osr
+    mov osr, pins
+    out x, 1        side 0
+    mov osr, isr
+    jmp !x reject
+public pack:
+    set pins, 1

@@ -1,0 +1,82 @@
+[
+  {
+    "corner": "min",
+    "chains": 4,
+    "transitions": 8,
+    "reference": {
+      "run.log": "622fb0f0644653643168601ac15cc043133f52dcd52d73e99c69a63541bdff19",
+      "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "paths.txt": "3af85ce7db87d803c22d3bdfaaed61f96447139b4207e22584599ae673171cc9"
+    },
+    "counts": [
+      8,
+      8,
+      8,
+      8,
+      8,
+      0,
+      0
+    ],
+    "changed_wire": "rejected"
+  },
+  {
+    "corner": "max",
+    "chains": 4,
+    "transitions": 8,
+    "reference": {
+      "run.log": "4d4a88d85623c4ef800cfe47aae48389814aea07f6ab8d0fdc69e2a9e15df5ee",
+      "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "paths.txt": "6305da4d0173eef1e960590b8fa12293280996f2dd4bde6226e3e6fa0ec1df8c"
+    },
+    "counts": [
+      8,
+      8,
+      8,
+      8,
+      8,
+      0,
+      0
+    ],
+    "changed_wire": "rejected"
+  },
+  {
+    "corner": "min",
+    "chains": 521,
+    "transitions": 1042,
+    "reference": {
+      "run.log": "c7a1e43b6fdb29949ea71b466c097181ff327f41ac44c2e6bf4beb207da48ee9",
+      "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "paths.txt": "06795fc437cbc57916e36ecf5d0106af857fba692c49520078f7997fbe71241b"
+    },
+    "counts": [
+      1042,
+      1042,
+      1042,
+      1,
+      1,
+      0,
+      0
+    ],
+    "changed_wire": "rejected"
+  },
+  {
+    "corner": "max",
+    "chains": 521,
+    "transitions": 1042,
+    "reference": {
+      "run.log": "7e84c524325eac5e890b4b8591a357225a15a7ab112e472f273bba8f8a4dd234",
+      "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "paths.txt": "9a7f4639bb1dbb9fb4c4c9f9dd263d744242820341b1ba43c03d3b6428d19f70"
+    },
+    "counts": [
+      1042,
+      1042,
+      1042,
+      1,
+      1,
+      0,
+      0
+    ],
+    "changed_wire": "rejected"
+  }
+]

@@ -1,0 +1,309 @@
+{
+  "format": 1,
+  "clock_hz": 48000000,
+  "columns": [
+    "clock",
+    "mid",
+    "pads",
+    "out",
+    "oe",
+    "peer"
+  ],
+  "cases": [
+    {
+      "request": "7fc3ff018000a601",
+      "reply": "a403a525a45a66da",
+      "fault": null,
+      "clocks": 58444,
+      "usb": [
+        {
+          "driver": "chip",
+          "packet": "IN",
+          "start": 5,
+          "k": 8,
+          "stop": 148,
+          "bytes": "698b90"
+        },
+        {
+          "driver": "peer",
+          "packet": "DATA0",
+          "start": 162,
+          "k": 162,
+          "stop": 566,
+          "bytes": "c37fc3ff018000a601b1f3"
+        },
+        {
+          "driver": "chip",
+          "packet": "ACK",
+          "start": 576,
+          "k": 580,
+          "stop": 656,
+          "bytes": "d2"
+        },
+        {
+          "driver": "chip",
+          "packet": "OUT",
+          "start": 9488,
+          "k": 9491,
+          "stop": 9631,
+          "bytes": "e18b90"
+        },
+        {
+          "driver": "chip",
+          "packet": "DATA0",
+          "start": 9636,
+          "k": 9640,
+          "stop": 10036,
+          "bytes": "c3a403a525a45a66da7b55"
+        },
+        {
+          "driver": "peer",
+          "packet": "ACK",
+          "start": 10050,
+          "k": 10050,
+          "stop": 10126,
+          "bytes": "d2"
+        }
+      ],
+      "tx": {
+        "start": 2196,
+        "stop": 5286,
+        "bytes": "020000000002020000000001080045000036000040004011b6b3c0000201c0000202b798bb800022078501082ea95d9ed156a2617fc3ff01803c00fe8000a6017fff59fe96020dcb"
+      },
+      "rx": {
+        "start": 5796,
+        "stop": 8561,
+        "bytes": "02000000000102000000000208004500002ec07840004011f642c0000202c0000201bb80b798001a07950108a403a5255bfc5adaa45a66da5ba59925997e97ef"
+      },
+      "overlap": [],
+      "completed": true,
+      "irq": 2,
+      "pins_sha256": "340bcb926d1d02e5f6d3ccaafe0c480375b05b978264156675ab3b056a427c17",
+      "name": "turn_1",
+      "origin": 0,
+      "waveform_writes": 64,
+      "lookups": 274,
+      "swaps": 24,
+      "ip_id": 49272,
+      "rx_fifo_peak": 2,
+      "last_write": 2088,
+      "first_read": 2194,
+      "last_swap": 58438,
+      "kernel": {
+        "socket": "7fc3ff018000a601",
+        "answer": "a403a525a45a66da",
+        "response": "02000000000102000000000208004500002ec07840004011f642c0000202c0000201bb80b798001a07950108a403a5255bfc5adaa45a66da5ba59925",
+        "counters": {
+          "InDatagrams": 1,
+          "OutDatagrams": 1,
+          "InCsumErrors": 1
+        },
+        "ip_id": 49272
+      }
+    },
+    {
+      "request": "0000000000000000",
+      "reply": "a5a5a5a5a5a5a5a5",
+      "fault": null,
+      "clocks": 58456,
+      "usb": [
+        {
+          "driver": "chip",
+          "packet": "IN",
+          "start": 0,
+          "k": 3,
+          "stop": 143,
+          "bytes": "698b90"
+        },
+        {
+          "driver": "peer",
+          "packet": "DATA1",
+          "start": 157,
+          "k": 157,
+          "stop": 557,
+          "bytes": "4b0000000000000000bff4"
+        },
+        {
+          "driver": "chip",
+          "packet": "ACK",
+          "start": 567,
+          "k": 571,
+          "stop": 647,
+          "bytes": "d2"
+        },
+        {
+          "driver": "chip",
+          "packet": "OUT",
+          "start": 9499,
+          "k": 9502,
+          "stop": 9642,
+          "bytes": "e18b90"
+        },
+        {
+          "driver": "chip",
+          "packet": "DATA1",
+          "start": 9647,
+          "k": 9651,
+          "stop": 10047,
+          "bytes": "4ba5a5a5a5a5a5a5a55d91"
+        },
+        {
+          "driver": "peer",
+          "packet": "ACK",
+          "start": 10061,
+          "k": 10061,
+          "stop": 10137,
+          "bytes": "d2"
+        }
+      ],
+      "tx": {
+        "start": 2188,
+        "stop": 5278,
+        "bytes": "020000000002020000000001080045000036000040004011b6b3c0000201c0000202b798bb800022078501082ea95d9ed156a26100000000ffffffff00000000ffffffff26522ab6"
+      },
+      "rx": {
+        "start": 5805,
+        "stop": 8571,
+        "bytes": "02000000000102000000000208004500002eed5440004011c966c0000202c0000201bb80b798001a07950108a5a5a5a55a5a5a5aa5a5a5a55a5a5a5af3366f5f"
+      },
+      "overlap": [],
+      "completed": true,
+      "irq": 0,
+      "pins_sha256": "6e5371e5bd54496cd118846452ea0a8d202dbab1279fa63d4330ae21192552c6",
+      "name": "turn_2",
+      "origin": 58444,
+      "waveform_writes": 64,
+      "lookups": 274,
+      "swaps": 24,
+      "ip_id": 60756,
+      "rx_fifo_peak": 2,
+      "last_write": 2080,
+      "first_read": 2186,
+      "last_swap": 58450,
+      "kernel": {
+        "socket": "0000000000000000",
+        "answer": "a5a5a5a5a5a5a5a5",
+        "response": "02000000000102000000000208004500002eed5440004011c966c0000202c0000201bb80b798001a07950108a5a5a5a55a5a5a5aa5a5a5a55a5a5a5a",
+        "counters": {
+          "InDatagrams": 1,
+          "OutDatagrams": 1,
+          "InCsumErrors": 1
+        },
+        "ip_id": 60756
+      }
+    },
+    {
+      "request": "ffffffffffffffff",
+      "reply": "5a5a5a5a5a5a5a5a",
+      "fault": null,
+      "clocks": 48000,
+      "usb": [
+        {
+          "driver": "chip",
+          "packet": "IN",
+          "start": 0,
+          "k": 3,
+          "stop": 143,
+          "bytes": "698b90"
+        },
+        {
+          "driver": "peer",
+          "packet": "DATA0",
+          "start": 157,
+          "k": 157,
+          "stop": 601,
+          "bytes": "c3fffffffffffffffffe70"
+        },
+        {
+          "driver": "chip",
+          "packet": "ACK",
+          "start": 611,
+          "k": 615,
+          "stop": 691,
+          "bytes": "d2"
+        },
+        {
+          "driver": "chip",
+          "packet": "OUT",
+          "start": 9561,
+          "k": 9564,
+          "stop": 9704,
+          "bytes": "e18b90"
+        },
+        {
+          "driver": "chip",
+          "packet": "DATA0",
+          "start": 9709,
+          "k": 9713,
+          "stop": 10109,
+          "bytes": "c35a5a5a5a5a5a5a5a1c15"
+        },
+        {
+          "driver": "peer",
+          "packet": "ACK",
+          "start": 10123,
+          "k": 10123,
+          "stop": 10199,
+          "bytes": "d2"
+        }
+      ],
+      "tx": {
+        "start": 2235,
+        "stop": 5325,
+        "bytes": "020000000002020000000001080045000036000040004011b6b3c0000201c0000202b798bb800022078501082ea95d9ed156a261ffffffff00000000ffffffff0000000069df2265"
+      },
+      "rx": {
+        "start": 5869,
+        "stop": 8635,
+        "bytes": "02000000000102000000000208004500002e098c40004011ad2fc0000202c0000201bb80b798001a079501085a5a5a5aa5a5a5a55a5a5a5aa5a5a5a5d9a83518"
+      },
+      "overlap": [],
+      "completed": true,
+      "irq": 2,
+      "pins_sha256": "413cc152142d4e1f9d4868652a87b71ed6f322d3e0498a9a696729493546c10f",
+      "name": "turn_3",
+      "origin": 116900,
+      "waveform_writes": 64,
+      "lookups": 274,
+      "swaps": 23,
+      "ip_id": 2444,
+      "rx_fifo_peak": 2,
+      "last_write": 2127,
+      "first_read": 2233,
+      "last_swap": 10872,
+      "kernel": {
+        "socket": "ffffffffffffffff",
+        "answer": "5a5a5a5a5a5a5a5a",
+        "response": "02000000000102000000000208004500002e098c40004011ad2fc0000202c0000201bb80b798001a079501085a5a5a5aa5a5a5a55a5a5a5aa5a5a5a5",
+        "counters": {
+          "InDatagrams": 1,
+          "OutDatagrams": 1,
+          "InCsumErrors": 1
+        },
+        "ip_id": 2444
+      }
+    }
+  ],
+  "setup": 3065,
+  "setup_sha256": "04d085d5f5f9d954090e57820d1e1891eea5d319c4baa19da9673c3c06aebdbb",
+  "period": null,
+  "fair": false,
+  "clocks": 164900,
+  "replay_clocks": 167968,
+  "irq": 2,
+  "flevel": 196608,
+  "pending": 0,
+  "replay_sha256": "bdb7618704ab130c21bf0be222e28ad0ecb6eb627d1fffb08f1d6483df52fed7",
+  "holdoff": 48000,
+  "intervals": [
+    58439,
+    58456
+  ],
+  "variable_ip": true,
+  "rtl_matches": 2,
+  "gzip_sha256": "7739fb8a84a2a6c49e711c39653121892ab03c63d80bd9fc861fa3e52d90dc7e",
+  "rtl": [
+    "C2",
+    "D2"
+  ]
+}

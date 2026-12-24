@@ -1,0 +1,29 @@
+{
+  "revision": "d369219d12dfeaa5d33544c8aad8f9f680310ed1",
+  "results": {
+    "fsi": {
+      "tests": 20,
+      "clocks": 42196,
+      "traces": 15,
+      "files": 45,
+      "reference_sha256": "e3011b82a68cbf48e32967e12c61b07dc4d39b592eecbb3168a862f90cdc915c",
+      "replay_sha256": "d30f9e9ba26ffa50107f1408cee683685cb77932475fba5e02d7b52e877418f0"
+    },
+    "mipi_rffe": {
+      "tests": 9,
+      "clocks": 123696,
+      "traces": 6,
+      "files": 24,
+      "reference_sha256": "730dd9ddbc23a2f2f5d25f98606e6a4e04dd5c2c6a41466ea67250e87c3019cb",
+      "replay_sha256": "a9a666bf9e6fc406540cfdb75de60e39bcc662bdbf4c7e361c2a8872911f2117"
+    },
+    "iec": {
+      "tests": 12,
+      "clocks": 2606592,
+      "traces": 12,
+      "files": 36,
+      "reference_sha256": "f614f6a1cda40759d5f50b46d87722970bc575edcbd0e249529886aa14849bea",
+      "replay_sha256": "7e220e80ab412c2446c00ce08558d72d0f93df2f422aee9ae4cb578f449680af"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+[
+  {
+    "folder": "partial",
+    "name": "rc1-e1-49-partial",
+    "run": 51494483092,
+    "head": "cb024e445dc8392b3b4bb55ebbbd7b90567b387e",
+    "id": 17731712845,
+    "bytes": 11431934,
+    "sha256": "21c954903fdded422521dd1b9b2a1dbf115872e033aeabe0433214fec6e47ba0"
+  },
+  {
+    "folder": "reports",
+    "name": "rc1-e1-49-reports",
+    "run": 51494483092,
+    "head": "cb024e445dc8392b3b4bb55ebbbd7b90567b387e",
+    "id": 17731333561,
+    "bytes": 9534829,
+    "sha256": "4cca3a7db91e0ad110e6ef12b9bf154f08b3199003a642d3a2d3babea338acc6"
+  }
+]

@@ -1,0 +1,127 @@
+{
+  "started": 2,
+  "completed": [
+    {
+      "profile": "ndr-none",
+      "config": {
+        "GRT_OVERFLOW_ITERS": 50,
+        "CTS_APPLY_NDR": "none"
+      },
+      "router_seconds": 694.0,
+      "rounds": [
+        50
+      ],
+      "iterations": 50,
+      "relaxed": [],
+      "wire_um": 5274511,
+      "nets": 43889,
+      "layers": {
+        "Metal1": {
+          "resource": 0,
+          "demand": 0,
+          "usage_pct": 0.0,
+          "max_h": 0,
+          "max_v": 0,
+          "overflow": 0
+        },
+        "Metal2": {
+          "resource": 194902,
+          "demand": 170253,
+          "usage_pct": 87.35,
+          "max_h": 2,
+          "max_v": 3,
+          "overflow": 330
+        },
+        "Metal3": {
+          "resource": 242921,
+          "demand": 250836,
+          "usage_pct": 103.26,
+          "max_h": 15,
+          "max_v": 1,
+          "overflow": 33661
+        },
+        "Metal4": {
+          "resource": 190624,
+          "demand": 91300,
+          "usage_pct": 47.9,
+          "max_h": 2,
+          "max_v": 5,
+          "overflow": 679
+        },
+        "Total": {
+          "resource": 628447,
+          "demand": 512389,
+          "usage_pct": 81.53,
+          "max_h": 19,
+          "max_v": 9,
+          "overflow": 34670
+        }
+      }
+    },
+    {
+      "profile": "ndr-none",
+      "config": {
+        "GRT_OVERFLOW_ITERS": 50,
+        "CTS_APPLY_NDR": "none"
+      },
+      "router_seconds": 491.0,
+      "rounds": [
+        50
+      ],
+      "iterations": 50,
+      "relaxed": [],
+      "wire_um": 5223715,
+      "nets": 44189,
+      "layers": {
+        "Metal1": {
+          "resource": 0,
+          "demand": 0,
+          "usage_pct": 0.0,
+          "max_h": 0,
+          "max_v": 0,
+          "overflow": 0
+        },
+        "Metal2": {
+          "resource": 194902,
+          "demand": 169568,
+          "usage_pct": 87.0,
+          "max_h": 1,
+          "max_v": 4,
+          "overflow": 356
+        },
+        "Metal3": {
+          "resource": 242921,
+          "demand": 247692,
+          "usage_pct": 101.96,
+          "max_h": 15,
+          "max_v": 1,
+          "overflow": 32151
+        },
+        "Metal4": {
+          "resource": 190624,
+          "demand": 91062,
+          "usage_pct": 47.77,
+          "max_h": 2,
+          "max_v": 4,
+          "overflow": 577
+        },
+        "Total": {
+          "resource": 628447,
+          "demand": 508322,
+          "usage_pct": 80.89,
+          "max_h": 18,
+          "max_v": 9,
+          "overflow": 33084
+        }
+      }
+    }
+  ],
+  "log_sha256": "6de58221ff1f5a9432f11c2f4e1c28364489999e52dbe8572df2852494e49909",
+  "step_seconds": 1322.287,
+  "cpu_seconds": 1333.439,
+  "output_sha256": {
+    "odb": "c3befed0055c15b661fca651f92c40127ab7ad8c51e1d00a89694c7ff1cdc236",
+    "nl": "c6789b100a513f2c438f0f8723f691e2fadeef8c4a872120d19a7a2ce7ac2e58",
+    "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6"
+  }
+}

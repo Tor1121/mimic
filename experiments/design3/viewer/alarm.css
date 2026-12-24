@@ -1,0 +1,16 @@
+#warnToggles button span{font:600 12px var(--mono);margin-left:3px}
+#warnTime{color:var(--orange);font:600 14px var(--mono)}
+#warnExperiment .display{padding-bottom:16px}
+#warnExperiment .chart{cursor:crosshair;margin:8px 0}
+#warnExperiment .insight{min-height:74px}
+#warnExperiment .payload>div+div,#warnExperiment .payload>.note{margin-top:15px}
+#warnDigits{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center;margin:12px 0}
+#warnDigits div{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:7px;color:var(--muted);font-size:13px}
+#warnDigits strong{display:block;color:var(--blue);font:600 42px/1.2 var(--mono)}
+#warnDigits #warnActual{color:var(--teal)}
+#warnJump{margin-top:8px}
+#warnJump button{font-size:13px;padding:7px 9px}
+@media(max-width:480px){
+  #warnToggles button{padding:8px 9px;font-size:13px}
+  #warnExperiment .display{padding:13px 10px}
+}

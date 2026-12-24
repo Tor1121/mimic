@@ -1,0 +1,6 @@
+2026-12-23T19:15:01.1907190Z                             Error: mimic_repair.tcl, 266
+2026-12-23T19:15:01.1907590Z                     expected a routed internal signal on
+2026-12-23T19:15:01.1907998Z                     clknet_leaf_0_clk_regs
+2026-12-23T19:15:01.1919561Z ##[error]Process completed with exit code 1.
+2026-12-23T19:15:01.6680016Z ValueError: Incomplete project-repairrouting
+2026-12-23T19:15:01.7820540Z ##[error]Process completed with exit code 1.

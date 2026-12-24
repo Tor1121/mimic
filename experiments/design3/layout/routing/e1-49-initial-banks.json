@@ -1,0 +1,239 @@
+{
+  "base": {
+    "before": {
+      "odb": "824f2915001d897badca60dfd501e654ac2f93d5c0cc0b46b011bb8a6e59be7b",
+      "def": "37ab88dadf50cdf7cddbd6a01ef461ff61f937b82f5f75784dc791bdc77e40f7"
+    },
+    "after": {
+      "odb": "927d9269d54f47ad87209d92cd4403404b136d0dba887a7a867d2d91a0dffb40",
+      "def": "623a1c9919a844c33ad5db19b78ee95d76dec8c8325df1d4d906d1253a436754"
+    },
+    "initial": {
+      "nets": 31587,
+      "pins": {
+        "clk": 1541,
+        "rst_ni": 5741,
+        "u_core.g_sm[0].g_word[0].u_word.d[0]": 158,
+        "u_core.g_sm[0].g_word[0].u_word.d[10]": 164,
+        "u_core.g_sm[0].g_word[0].u_word.d[11]": 163,
+        "u_core.g_sm[0].g_word[0].u_word.d[12]": 158,
+        "u_core.g_sm[0].g_word[0].u_word.d[13]": 158,
+        "u_core.g_sm[0].g_word[0].u_word.d[14]": 158,
+        "u_core.g_sm[0].g_word[0].u_word.d[15]": 158,
+        "u_core.g_sm[0].g_word[0].u_word.d[1]": 158,
+        "u_core.g_sm[0].g_word[0].u_word.d[2]": 158,
+        "u_core.g_sm[0].g_word[0].u_word.d[3]": 157,
+        "u_core.g_sm[0].g_word[0].u_word.d[4]": 157,
+        "u_core.g_sm[0].g_word[0].u_word.d[5]": 152,
+        "u_core.g_sm[0].g_word[0].u_word.d[6]": 152,
+        "u_core.g_sm[0].g_word[0].u_word.d[7]": 156,
+        "u_core.g_sm[0].g_word[0].u_word.d[8]": 164,
+        "u_core.g_sm[0].g_word[0].u_word.d[9]": 164,
+        "u_core.g_sm[0].pc[0]": 225,
+        "u_core.g_sm[1].pc[0]": 226,
+        "u_core.g_sm[2].pc[0]": 224,
+        "u_core.g_sm[3].pc[0]": 219
+      },
+      "ignored": {
+        "150": [
+          "clk",
+          "rst_ni",
+          "u_core.g_sm[0].g_word[0].u_word.d[0]",
+          "u_core.g_sm[0].g_word[0].u_word.d[10]",
+          "u_core.g_sm[0].g_word[0].u_word.d[11]",
+          "u_core.g_sm[0].g_word[0].u_word.d[12]",
+          "u_core.g_sm[0].g_word[0].u_word.d[13]",
+          "u_core.g_sm[0].g_word[0].u_word.d[14]",
+          "u_core.g_sm[0].g_word[0].u_word.d[15]",
+          "u_core.g_sm[0].g_word[0].u_word.d[1]",
+          "u_core.g_sm[0].g_word[0].u_word.d[2]",
+          "u_core.g_sm[0].g_word[0].u_word.d[3]",
+          "u_core.g_sm[0].g_word[0].u_word.d[4]",
+          "u_core.g_sm[0].g_word[0].u_word.d[5]",
+          "u_core.g_sm[0].g_word[0].u_word.d[6]",
+          "u_core.g_sm[0].g_word[0].u_word.d[7]",
+          "u_core.g_sm[0].g_word[0].u_word.d[8]",
+          "u_core.g_sm[0].g_word[0].u_word.d[9]",
+          "u_core.g_sm[0].pc[0]",
+          "u_core.g_sm[1].pc[0]",
+          "u_core.g_sm[2].pc[0]",
+          "u_core.g_sm[3].pc[0]"
+        ],
+        "200": [
+          "clk",
+          "rst_ni",
+          "u_core.g_sm[0].pc[0]",
+          "u_core.g_sm[1].pc[0]",
+          "u_core.g_sm[2].pc[0]",
+          "u_core.g_sm[3].pc[0]"
+        ],
+        "257": [
+          "clk",
+          "rst_ni"
+        ]
+      }
+    },
+    "banks": [
+      {
+        "machine": 0,
+        "count": 512,
+        "x_nm": [
+          1495007,
+          1708279
+        ],
+        "y_nm": [
+          540754,
+          699809
+        ]
+      },
+      {
+        "machine": 1,
+        "count": 512,
+        "x_nm": [
+          1572788,
+          1708220
+        ],
+        "y_nm": [
+          287539,
+          535352
+        ]
+      },
+      {
+        "machine": 2,
+        "count": 512,
+        "x_nm": [
+          1499098,
+          1708621
+        ],
+        "y_nm": [
+          6804,
+          281076
+        ]
+      },
+      {
+        "machine": 3,
+        "count": 512,
+        "x_nm": [
+          1459780,
+          1688612
+        ],
+        "y_nm": [
+          92444,
+          293931
+        ]
+      }
+    ]
+  },
+  "150": {
+    "after": {
+      "odb": "365d5ec6c6dbed2cca1fb6fcd201efc2fd91b033bdcf82ef694c5aa20a8f3aa3",
+      "def": "14c1270da85fd8122836caed004280d5dc479dca4070c43319f4ea7a3de272bb"
+    },
+    "banks": [
+      {
+        "machine": 0,
+        "count": 512,
+        "x_nm": [
+          1108144,
+          1537838
+        ],
+        "y_nm": [
+          5869,
+          92678
+        ]
+      },
+      {
+        "machine": 1,
+        "count": 512,
+        "x_nm": [
+          1559953,
+          1709350
+        ],
+        "y_nm": [
+          201439,
+          465114
+        ]
+      },
+      {
+        "machine": 2,
+        "count": 512,
+        "x_nm": [
+          866782,
+          1102957
+        ],
+        "y_nm": [
+          7159,
+          131299
+        ]
+      },
+      {
+        "machine": 3,
+        "count": 512,
+        "x_nm": [
+          1550711,
+          1708271
+        ],
+        "y_nm": [
+          7042,
+          199906
+        ]
+      }
+    ]
+  },
+  "257": {
+    "after": {
+      "odb": "1633ab052fc1dcc633975dce84258b88a8915282c2f283041c0d371014e761ab",
+      "def": "6ce1eca142838fe60c03486265b8658fd3de49b53b183cd2854c1977bbb83083"
+    },
+    "banks": [
+      {
+        "machine": 0,
+        "count": 512,
+        "x_nm": [
+          863212,
+          1200954
+        ],
+        "y_nm": [
+          63546,
+          163153
+        ]
+      },
+      {
+        "machine": 1,
+        "count": 512,
+        "x_nm": [
+          1573428,
+          1709942
+        ],
+        "y_nm": [
+          251378,
+          488814
+        ]
+      },
+      {
+        "machine": 2,
+        "count": 512,
+        "x_nm": [
+          863108,
+          1320901
+        ],
+        "y_nm": [
+          6442,
+          74506
+        ]
+      },
+      {
+        "machine": 3,
+        "count": 512,
+        "x_nm": [
+          1504818,
+          1708696
+        ],
+        "y_nm": [
+          6237,
+          175241
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "corners": {
+    "fast": {
+      "corner": "fast",
+      "models": {
+        "RM_IHPSG13_1P_1024x16_c2_bm_bist.v": "c02a559c25515dc90f7a2266ef4b1eb2dc50d8a779f1853b2ca698fe980acc11",
+        "RM_IHPSG13_1P_core_behavioral_bm_bist.v": "d0a6258f8e9c93d1d5b1f78c0a1d66f30d28b1ad8037e5e07f53d1a4e3670b12"
+      },
+      "notice_count": 120,
+      "outer_ps": 2590,
+      "reads": 32,
+      "rise_fall_input_ps": [
+        2632,
+        2597
+      ],
+      "sdf_sha256": "cd32f97d2b2491414e303f59bb97367fadf6ba00fdb1197aefb986312080455e",
+      "uniform": {
+        "changed_bits": 240,
+        "changes": 23,
+        "delay_by_lsb_ps": {
+          "00": 2590,
+          "01": 2590,
+          "10": 2590,
+          "11": 2590
+        },
+        "max_difference_ps": -7,
+        "min_difference_ps": -67,
+        "other_direction_bits": 120
+      },
+      "vector": {
+        "changed_bits": 240,
+        "changes": 23,
+        "delay_by_lsb_ps": {
+          "00": 2630,
+          "01": 2630,
+          "10": 2600,
+          "11": 2600
+        },
+        "max_difference_ps": 33,
+        "min_difference_ps": -57,
+        "other_direction_bits": 120
+      }
+    },
+    "slow": {
+      "corner": "slow",
+      "models": {
+        "RM_IHPSG13_1P_1024x16_c2_bm_bist.v": "c02a559c25515dc90f7a2266ef4b1eb2dc50d8a779f1853b2ca698fe980acc11",
+        "RM_IHPSG13_1P_core_behavioral_bm_bist.v": "d0a6258f8e9c93d1d5b1f78c0a1d66f30d28b1ad8037e5e07f53d1a4e3670b12"
+      },
+      "notice_count": 120,
+      "outer_ps": 7230,
+      "reads": 32,
+      "rise_fall_input_ps": [
+        7221,
+        7095
+      ],
+      "sdf_sha256": "7d6b1c137907a4794940d2862bdfa2cbe3cd26c1db2615cc2c72f4d82a894ce9",
+      "uniform": {
+        "changed_bits": 240,
+        "changes": 23,
+        "delay_by_lsb_ps": {
+          "00": 7230,
+          "01": 7230,
+          "10": 7230,
+          "11": 7230
+        },
+        "max_difference_ps": 189,
+        "min_difference_ps": 9,
+        "other_direction_bits": 120
+      },
+      "vector": {
+        "changed_bits": 240,
+        "changes": 23,
+        "delay_by_lsb_ps": {
+          "00": 7220,
+          "01": 7220,
+          "10": 7100,
+          "11": 7100
+        },
+        "max_difference_ps": 179,
+        "min_difference_ps": -121,
+        "other_direction_bits": 120
+      }
+    }
+  },
+  "initial": 50,
+  "simulator": "14.0 (devel) (s20260301-174-gc7530dbcc-dirty)",
+  "toolchain": "3.1.0rc1",
+  "variant": "d2"
+}

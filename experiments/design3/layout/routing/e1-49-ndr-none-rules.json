@@ -1,0 +1,8 @@
+{
+  "assigned_before": 0,
+  "softened_in_router": 0,
+  "assigned_after": 0,
+  "softened_still_assigned": 0,
+  "missing_after": [],
+  "def_sha256": "0686d2470126b4f3ab41344c1d6bde8a5433f29a0c7a69ba518ffb47dca6c433"
+}

@@ -1,0 +1,49 @@
+; GPIO15 strobes the observed input key and answer. GPIO14 commits
+; a finished batch. The two roles share the same SRAM page.
+; The host sets WRAP_TOP=0, WRAP_BOTTOM=3, also used after each load.
+.program teach
+.side_set 2 opt
+    jmp !x listen          ; SM2 has X=0. SM3 wraps directly to slot 3.
+    jmp 0
+    jmp 0
+    wait 1 gpio 14         ; SM3 waits for the commit edge
+    nop
+    nop
+    mov pins, null side 0  ; ask for the executable replies
+listen:
+    wait 1 gpio 15
+    jmp pin publish
+    mov osr, pins
+    out y, 4               ; key in Y. Answer now in low OSR nibble.
+    jmp !y ignore          ; key 0 never writes the entry point
+    set x, 1
+    in x, 1                ; addressed write, bit 26
+    in null, 5             ; page 0
+    in y, 4
+    in null, 1             ; even slot = 2 * key
+    set x, 28
+    in x, 5                ; bits 15..11 of SET PINS
+    in null, 7
+    in osr, 4              ; the only data-controlled bits of the opcode
+    push block
+ignore:
+    wait 0 gpio 15
+    jmp listen
+publish:
+    set x, 0               ; preserve our role for the next training session
+    mov pins, null side 0
+
+; The remaining 14 pairs are copies of slots 2 and 3. Only the even
+; instructions at 2..30 can be replaced by the teaching program.
+.program translate
+.side_set 2 opt
+    mov pins, !null        ; raise own ready line. Wrap goes to slot 3.
+    mov pins, null side 2  ; special query 00001 requests teaching again
+    set pins, 0
+    mov pc, pins           ; index from five low input pins
+
+; Keep two lower-numbered slots contending for the same store.
+.program traffic
+    mov pins, !null
+    mov pins, null
+    set pins, 1

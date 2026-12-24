@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>The last clock for a USB report</title>
+<style>
+:root{--ink:#142e35;--muted:#465f63;--teal:#006c61;--warm:#993b15;--line:#c8d6d3;--paper:#fbfaf6;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);font:16px/1.45 system-ui,sans-serif;color:var(--ink)}
+main{max-width:1024px;margin:0 auto;padding:32px clamp(16px,4vw,42px)}
+header,section,aside{margin:0 0 22px}h1,h2,p{margin:0}h1{font-size:clamp(1.76rem,4.4vw,2.8rem);letter-spacing:-.045em;line-height:1.12;margin:.2em 0}
+p{max-width:78ch}h2{font-size:1.08rem;letter-spacing:-.015em}small,.quiet,figcaption,footer{color:var(--muted);font-size:.9rem}
+code,.num,.tag{font-family:var(--mono);font-variant-numeric:tabular-nums}.tag{text-transform:uppercase;color:var(--teal);font-weight:700;font-size:.8rem;letter-spacing:.115em}
+button,select{font:inherit;color:var(--ink);background:white;padding:8px 12px;border:1px solid #819896;border-radius:6px;min-height:42px;cursor:pointer}
+button:hover,select:hover{background:#e1eeea}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #0161b1;outline-offset:3px}select{font:1rem var(--mono)}
+.choice,.rail,.controls,.result,.title{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.choice{justify-content:space-between;padding-bottom:14px}
+label{font-weight:650}.choice label{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
+.box{padding:20px;border:1px solid var(--line);border-radius:12px;background:white}
+.rail{justify-content:space-between;gap:3px}.rail span{font:600 .85rem var(--mono)}
+.rail span:first-child{color:var(--teal)}.rail span:last-child{color:var(--warm)}
+#slide{box-sizing:border-box;appearance:none;display:block;margin:2px 0 6px;width:100%;background:transparent;cursor:ew-resize;height:38px;--track:linear-gradient(to right,var(--teal) 53.846%,#c4612a 53.846%)}
+#slide::-webkit-slider-runnable-track{height:10px;border-radius:4px;background:var(--track)}
+#slide::-webkit-slider-thumb{appearance:none;width:20px;height:28px;border-radius:5px;border:3px solid white;box-shadow:0 0 0 2px var(--ink);background:var(--ink);margin-top:-9px}
+#slide::-moz-range-track{height:10px;border-radius:4px;background:var(--track)}
+#slide::-moz-range-thumb{width:16px;height:22px;border-radius:5px;border:3px solid white;box-shadow:0 0 0 2px var(--ink);background:var(--ink)}
+.controls{justify-content:space-between}.controls div,.step{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.controls button{font-size:.88rem;line-height:1}.step button{font-size:1.3rem;min-width:42px}
+#clock{font-size:1.29rem;letter-spacing:-.04em;min-width:6em;text-align:center;font-weight:700}
+.result{color:var(--teal);border-top:1px solid var(--line);padding-top:16px;margin-top:17px;align-items:baseline}
+.late .result{color:var(--warm)}#reply{font-weight:800;font-size:1.47rem;line-height:1.1}
+#sent{font-weight:650}#why{margin-top:6px}
+figure{margin:0;border-top:1px solid var(--line);padding-top:14px}
+.traces{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+#time1,#time2{font: .85rem var(--mono);color:var(--muted);margin:4px 0 10px}
+.scope{background:var(--ink);border-radius:9px;padding:12px 10px;color:#e2f1f1}
+.row{display:grid;grid-template-columns:40px 1fr;align-items:center;font: .85rem var(--mono);gap:6px;margin:3px 0}
+svg{display:block;width:100%;height:31px}path{fill:none;stroke:#65e2cd;vector-effect:non-scaling-stroke;stroke-width:1.8;stroke-linejoin:round}
+.row:nth-child(n+3) path:not([class]){stroke:#ffce84}.grid{stroke:#31525a;stroke-width:1}
+.marker{stroke:white;stroke-width:1;stroke-dasharray:3 3}.high{fill:#29575b}#decision .high{fill:#ae5927}
+figcaption{margin-top:9px}aside{border-left:4px solid var(--teal);padding-left:16px}.late aside{border-color:var(--warm)}
+#explain{margin:5px 0}#lookup{font: .9rem/1.45 var(--mono)}
+details{border-top:1px solid var(--line);padding-top:14px;margin-bottom:16px}
+summary{font-weight:650;cursor:pointer}#frame{display:flex;gap:4px 10px;flex-wrap:wrap;margin-top:10px;font:.95rem/1.4 var(--mono);max-width:62ch}
+mark{background:#cbeee3;color:#004e44}#frame strong{color:#903309}footer{max-width:85ch}footer p+p{margin-top:5px}
+@media(max-width:735px){main{padding-top:18px}.box{padding:14px}.traces{grid-template-columns:1fr}.step{width:100%;justify-content:space-between}.controls div:last-child{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}.controls div:last-child button{padding:5px;line-height:1.3}.rail span{font-size:.78rem}.choice label{width:100%;justify-content:space-between}#clock{font-size:1.12rem}.choice{font-size:.92rem}.row{grid-template-columns:32px 1fr}.scope{padding:10px}.result{gap:6px}}
+</style>
+<main>
+<header>
+<div class="tag">Mimic &nbsp; / &nbsp; E1 &nbsp; · &nbsp; 48 MHz</div>
+<h1>The last clock for a USB report</h1>
+<p>Move the peripheral’s write one clock later. Will the host still send the report over Ethernet?</p>
+</header>
+<section class="box" aria-label="Choose a recorded trial">
+<div class="choice"><label for="slide">Write IRQ5 at clock</label>
+<label>Report <select id="payload" aria-label="Report bytes"></select></label></div>
+<div class="rail"><span>35 DATA0</span><span>30 NAK</span></div>
+<input id="slide" type="range" min="0" max="64" value="34" step="1">
+<div class="controls">
+<div class="step"><button type="button" id="prev" aria-label="One clock earlier">−</button>
+<output id="clock" class="num" for="slide"></output>
+<button type="button" id="next" aria-label="One clock later">+</button></div>
+<div><button id="before">Last DATA0</button><button id="after">First NAK</button><button id="slow">Slowest NAK</button></div>
+</div>
+<div aria-live="polite">
+<div class="result"><span id="reply"></span><span id="sent"></span></div>
+<p id="why"></p>
+</div>
+</section>
+<section class="traces" aria-label="Pin recordings">
+<figure><h2>End of the IN token</h2><p id="time1"></p>
+<div class="scope" id="decision" aria-hidden="true"></div><figcaption id="first"></figcaption></figure>
+<figure><h2 id="last"></h2><p id="time2"></p>
+<div class="scope" id="handoff" aria-hidden="true"></div><figcaption id="second"></figcaption></figure>
+</section>
+<aside><h2 id="heading"></h2><p id="explain"></p><p id="lookup"></p></aside>
+<details id="bytes"><summary>Read the Ethernet frame</summary>
+<div id="frame"></div><p class="quiet">The highlighted groups are the report. Each group is followed by its complement. The final four bytes are the Ethernet frame check sequence in transmission order.</p></details>
+<footer><p>130 recorded E1 trials. Two simulated chips, one shared clock, direct register writes on the peripheral. The USB host runs alone after setup. All nine writes move together.</p>
+<p>Each plot shows 100 consecutive clocks. Vertical grid lines are ten clocks apart. Disabled network outputs are drawn low. Times refer to the signals just before each rising edge.</p></footer>
+<noscript>Enable JavaScript to step through the recordings.</noscript>
+</main>
+<script>
+'use strict';
+const record={"base":1248434,"sample":1248469,"release":1248474,"samples":{"valid":{"report":"7fc3ff018000a601","frame":"020000000002020000000001080045000036000040004011b6b3c0000201c0000202b798bb8000221ef001084d494d4943010b017fc3ff01803c00fe8000a6017fff59fe6bb4f47f","ethernet":[1248931,1252019],"traces":{"0":{"first":"8444488884444444488884444444400000000888888888888888888888888888444488884444888844448888444444444444","second":"88888888888444488884444888a655599aa66655555aaaaa9995666aa99999a66665555566621111122aaa99999aaaaa9999","reply":1248498,"turn":0},"10":{"first":"8444488884444444488884444444400000000888888888844448888444488884444888844444444888888884444444444448","second":"8888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888","reply":1248481,"turn":10},"11":{"first":"8444488884444444488884444444400000000888888888884444888844448888444488884444444488888888444444444444","second":"8888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888","reply":1248482,"turn":11},"12":{"first":"8444488884444444488884444444400000000888888888888444488884444888844448888444444448888888844444444444","second":"8888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888","reply":1248483,"turn":12}}},"ones":{"report":"ffffffffffffffff","frame":"020000000002020000000001080045000036000040004011b6b3c0000201c0000202b798bb8000221ef001084d494d4943010b01ffffffff00000000ffffffff000000009469dbd1","ethernet":[1248971,1252059],"traces":{"0":{"first":"8444488884444444488884444444400000000888888888888888888888888888444488884444888844448888444444444444","second":"88888888888444488884444888a655599aa66655555aaaaa9995666aa99999a66665555566621111122aaa99999aaaaa9999","reply":1248498,"turn":0},"10":{"first":"8444488884444444488884444444400000000888888888844448888444488884444888844444444888888884444444444448","second":"8888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888","reply":1248481,"turn":10},"11":{"first":"8444488884444444488884444444400000000888888888884444888844448888444488884444444488888888444444444444","second":"8888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888","reply":1248482,"turn":11},"12":{"first":"8444488884444444488884444444400000000888888888888444488884444888844448888444444448888888844444444444","second":"8888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888","reply":1248483,"turn":12}}}},"turns":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,10,10,10,10,10,10,10,11,10,11,12,10,10,11,12,10,10,11,12,10,10,11,12,10,10,11,12,10,10,11],"sm":[[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[1,9,5,6,7,0],[0,24,7,8,9,0],[0,24,7,8,9,0],[0,24,7,8,9,0],[0,24,7,8,9,0],[0,24,7,8,9,0],[0,24,7,8,9,0],[0,24,7,8,9,0],[0,24,8,9,10,1],[0,24,7,8,9,0],[0,24,7,9,10,1],[0,24,7,10,11,2],[0,24,7,8,9,0],[0,24,7,8,9,0],[0,24,7,9,10,1],[0,24,7,10,11,2],[0,24,7,8,9,0],[0,24,7,8,9,0],[0,24,7,9,10,1],[0,24,7,10,11,2],[0,24,7,8,9,0],[0,24,7,8,9,0],[0,24,7,9,10,1],[0,24,7,10,11,2],[0,24,7,8,9,0],[0,24,7,8,9,0],[0,24,7,9,10,1],[0,24,7,10,11,2],[0,24,7,8,9,0],[0,24,7,8,9,0],[0,24,7,9,10,1]]};
+const el=id=>document.getElementById(id);
+const text=(id,s)=>{el(id).textContent=s};
+const num=n=>n.toLocaleString('en-US');
+const span=n=>num(n)+' – '+num(n+99);
+const range=el('slide'), choice=el('payload');
+const gate=record.sample-record.base;
+for(const [key,row] of Object.entries(record.samples))
+    choice.add(new Option(row.report,key));
+
+function plot(where,wave,lines,bands='',marks=''){
+    const levels=Array.from(wave,x=>parseInt(x,16));
+    el(where).innerHTML=lines.map(([mask,label])=>{
+        let path='M0 '+(levels[0]&mask?6:25);
+        levels.forEach((n,k)=>path+='V'+(n&mask?6:25)+'H'+(k+1)*10);
+        return '<div class="row"><span>'+label+'</span>'+
+            '<svg viewBox="0 0 1000 31" preserveAspectRatio="none">'+bands+
+            Array.from({length:9},(_,i)=>'<path class="grid" d="M'+(i+1)*100+' 0v31"/>').join('')+
+            '<path d="'+path+'"/>'+marks+'</svg></div>';
+    }).join('');
+}
+const pair=[[8,'D+'],[4,'D−']];
+const both=[...pair,[1,'TD+'],[2,'TD−']];
+const shade=(left,count)=>'<rect class="high" height="31" x="'+(left*10)+'" width="'+(count*10)+'"/>';
+const marker=t=>'<path class="marker" d="M'+(10*t+5)+' 0v31"/>';
+function words(hex){
+    el('frame').replaceChildren();
+    if(!hex)return;
+    for(let i=0;i<hex.length;i+=8){
+        const part=document.createElement([104,120].includes(i)?'mark':i===hex.length-8?'strong':'span');
+        part.textContent=hex.slice(i,i+8);
+        el('frame').append(part);
+    }
+}
+function present(index){
+    const i=Math.max(0,Math.min(record.turns.length-1,index));
+    range.value=i;
+    const row=record.samples[choice.value],turn=record.turns[i],yes=!turn;
+    const t=record.base+i,wire=row.traces[turn],on=row.ethernet[0],delta=i-gate;
+    const [level,pc,request,fetch,answer,wait]=record.sm[i];
+    document.body.classList.toggle('late',!yes);
+    text('clock',num(t));
+    range.setAttribute('aria-valuetext','Clock '+num(t));
+    el('prev').disabled=i===0;
+    el('next').disabled=i===record.turns.length-1;
+    text('reply',yes?'DATA0 → ACK':'NAK');
+    text('sent',yes?'Ethernet starts at '+num(on):'No Ethernet frame');
+    const dist=Math.abs(delta);
+    const position=delta===0?'on the status read':dist+' clock'+(dist===1?'':'s')+(yes?' before':' after')+' the status read';
+    text('why','The write lands '+position+'. '+(yes?
+        'Machine 3 sees a ready report.':delta===0?'Machine 3 still reads the old value.':'Machine 3 has already chosen the empty response.'));
+    text('time1',span(record.base));
+    plot('decision',wire.first,pair,shade(i,1),marker(gate));
+    text('first','The orange stripe marks the IRQ5 write. The dashed line marks the status read at '+num(record.sample)+
+        '. The host releases IN just after '+num(record.release)+'. The reply begins at '+num(wire.reply)+'.');
+    text('last',yes?'USB ACK and Ethernet':'The missed handoff');
+    text('time2',span(on-25));
+    plot('handoff',wire.second,both,yes?shade(25,62):'');
+    text('second',yes?'Both pairs drive for 62 clocks in the shaded interval. The host has already received the report. Ethernet continues alone for 3,026 clocks.':
+        'The same interval as a successful handoff. D+ stays high, D− stays low. The host sends no ACK and never enables TD+ or TD−.');
+    text('heading',(choice.value==='valid'?'Inside machine 3':'Machine 3 on the first report')+' · IRQ5 = '+level);
+    const start=choice.value==='valid'?'':'Only the pins were recorded for the all-ones report. The first report had the same cutoff and NAK timings. ';
+    const reason=yes?'The code takes the data path at PC '+pc+' and reads store words 1017–1023. The ACK overlaps only the beginning of the Ethernet frame.':
+        'The code takes the NAK path at PC '+pc+' and reads word 0. '+
+        (request===8?'IRQ_FORCE delays the FIFO request. ':fetch>request+1?'The lookup waits for '+(wait===2?'a store write and its read-ahead. ':'read-ahead. '):'The lookup starts on the next clock. ')+
+        (wait?'OUT waits '+wait+' extra clock'+(wait===1?'':'s')+'. ':'OUT does not stall. ')+
+        'Turnaround is '+turn+' clocks from the token’s final J to the reply’s first K.';
+    text('explain',start+reason);
+    text('lookup','From the status read · FIFO request +'+request+' / SRAM +'+fetch+' / FIFO reply +'+answer);
+    el('bytes').hidden=!yes;
+    words(yes?row.frame:'');
+}
+for(const id of ['prev','next','before','after','slow']){
+    el(id).onclick=()=>present({prev:+range.value-1,next:+range.value+1,before:gate-1,after:gate,
+        slow:record.turns.indexOf(Math.max(...record.turns))}[id]);
+}
+range.oninput=choice.onchange=()=>present(+range.value);
+present(gate-1);
+</script>
+</html>

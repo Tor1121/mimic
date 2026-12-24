@@ -1,0 +1,31 @@
+{
+  "c2": "5aa1621c16e379abdc66c1c9c7df9bf86a45f6b4",
+  "e1": "7239f6f45000627f9e97f9d0e987a4254d120329",
+  "first_driven_tick": {
+    "c2": 1,
+    "e1-off": 1,
+    "e1-wait-1-irq": 1,
+    "e1-delay0": 2,
+    "e1-delay1": 3,
+    "e1-delay31": 33,
+    "e1-five-polls": 37,
+    "e1-diagnostic": 33,
+    "c2-release0": 6,
+    "e1-release0": 6,
+    "c2-release31": 37,
+    "e1-release31": 37,
+    "e1-release-diagnostic": 37,
+    "c2-last-tick": 37,
+    "e1-last-tick": 37,
+    "c2-force": 0,
+    "e1-force": 31
+  },
+  "rejected_early_tick": {
+    "e1-delay31": 2,
+    "e1-five-polls": 6,
+    "e1-release0": 5,
+    "e1-release31": 36,
+    "e1-force": 0
+  },
+  "accepted_tapes_sha256": "dcbe798082a33eb7d8d038f4fff9db9c07260a1e9ab3829348d99f1936e0c3b7"
+}

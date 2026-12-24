@@ -1,0 +1,38 @@
+{
+  "src": {
+    "c2": "5aa1621c16e379abdc66c1c9c7df9bf86a45f6b4",
+    "e1": "7239f6f45000627f9e97f9d0e987a4254d120329",
+    "e2": "70c7652aded866a2ab3667f1eb054d1de7b8c089"
+  },
+  "tapes": {
+    "off": {
+      "clocks": 91268,
+      "cases": 1408,
+      "sha256": "fc759dddd19384dea6cbd5094c5a4ff0d002c843a26e7babcfa11345be4e29ba"
+    },
+    "e1": {
+      "clocks": 107844,
+      "cases": 1408,
+      "sha256": "14211e6ded9a9f3cb3dc016ed4272b412c2ce46fc8ae44eee373d177fe501e34"
+    },
+    "e2": {
+      "clocks": 97924,
+      "cases": 1408,
+      "sha256": "8325ac0da2ac39ed3e11e9e622706bf441987514eee05fd3ba26a4e9e29406d1"
+    }
+  },
+  "off_checked_on": [
+    "c2",
+    "e1",
+    "e2"
+  ],
+  "model_sample": {
+    "cases": 160,
+    "clocks": 11004,
+    "sha256": "9cf8aa5b252503ffce78177585b0c179a58439bec41efc9ed1320a1d3cf76792"
+  },
+  "reciprocal_marker_failures": {
+    "irq": 43,
+    "paused": 53
+  }
+}

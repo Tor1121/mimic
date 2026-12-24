@@ -1,0 +1,470 @@
+; SPDX-License-Identifier: Apache-2.0
+; One configured full-speed interrupt IN and OUT. The same four machines
+; also send and receive the Ethernet frames between these transactions.
+
+; SM2. Raw pre-encoded USB token and ACK. Two-bit writes bypass MANCH.
+; OSR receives 16 differential symbols per word. Y = 8 encodes SE0,J,Z.
+.program first_in
+.side_set 2 opt
+    wait 1 gpio 0
+    mov osr, !null
+    out pindirs, 2
+    pull
+    set x, 14
+lower:
+    out pins, 2 [2]
+    jmp x-- lower
+    out pins, 2 [1]
+upper:
+    pull
+    set x, 14
+more:
+    out pins, 2 [2]
+    jmp x-- more
+    out pins, 2 [2]
+    mov osr, y
+    out pins, 2 [3]
+    nop [3]
+    out pins, 2 [3]
+    out pindirs, 2
+    mov x, status            ; TX never empty here. IRQ7 means ACK complete
+    jmp !x answer
+    irq clear 7    side 1   ; switch to generating the Ethernet tail
+answer:
+    irq 4
+    wait 1 irq 3            ; SM1 checked the report
+    jmp pin stop            ; D- must be low
+    irq 7                   ; release SM3
+    mov osr, !null
+    out pindirs, 2
+    jmp upper
+stop:
+    jmp stop
+
+; SM1. Initial X = 14, Y = expected header, OSR = 78. The second
+; comparator sees SE0 one clock after the sample. The stuffed bit is
+; removed by the coder and takes an uncounted trip through the loop.
+.program first_data
+.side_set 2 opt
+token:
+    jmp pin prepare
+    jmp token
+prepare:
+    wait 1 gpio 20
+    wait 1 pin 0 [1]
+head:
+    in pins, 1
+    jmp pin reject
+    jmp x-- head [1]
+    in pins, 1
+    mov x, isr
+    jmp x!=y reject
+    mov isr, null  side 1   ; USB CRC16 bank A
+    in pins, 1
+    jmp pin reject
+    out x, 7 [1]
+body:
+    in pins, 1
+    jmp pin reject
+    jmp x-- body [1]
+    jmp pin crc
+    jmp reject
+crc:
+    wait 1 gpio 24 [3]
+    jmp pin ended  side 0
+    jmp reject
+ended:
+    mov isr, !status        ; TX has one dummy word. IRQ6 vetoes the data
+    in pins, 1
+    jmp pin reject
+    wait 1 gpio 21
+    mov x, !isr
+    jmp !x publish
+public reject:
+    irq 6          side 0
+parked:
+    jmp parked
+publish:
+    irq 3
+    set pins, 9
+
+; SM0. IN_BASE must stay at 28 for Manchester. Use absolute pad waits.
+; A valid sender never leaves the same USB symbol for eight bits.
+.program watch_runs
+idle:
+    mov x, status
+    jmp !x idle
+    jmp pin idle
+run:
+    wait 0 gpio 3
+    wait 0 gpio 2
+    jmp pin run
+    irq 5
+done:
+    mov osr, pins
+    out null, 22
+    out x, 1                ; IRQ2, Ethernet TX finished
+    jmp !x done
+    set pins, 3
+public fault:
+    irq 6
+stop:
+    jmp stop
+
+; SM2 page 1. Like report/relay.pio, but phase changes use side-set and
+; CRC control uses SET. The CRC32 register starts with all bits set.
+.program request_tail
+.side_set 2 opt
+    mov isr, null
+    set pins, 5
+word:
+    pull
+    mov y, !osr
+data_bit:
+    out x, 1
+    jmp !x data_zero
+    set x, 6
+    jmp save_data
+data_zero:
+    set x, 9 [1]
+save_data:
+    in x, 4
+    jmp !osre data_bit
+    mov osr, y
+mirror_bit:
+    out x, 1
+    jmp !x mirror_zero
+    set x, 6
+    jmp save_mirror
+mirror_zero:
+    set x, 9 [1]
+save_mirror:
+    in x, 4
+    jmp !osre mirror_bit
+    mov x, status
+    jmp !x word
+    set pins, 7
+    set y, 31
+fcs_bit:
+    out x, 1
+    jmp !x fcs_zero
+    set x, 6
+    jmp save_fcs
+fcs_zero:
+    set x, 9 [1]
+save_fcs:
+    in x, 4
+    jmp y-- fcs_bit
+    set pins, 0     side 2
+
+; SM2 page 2. One word in Y plus four words per side of the FIFO link
+; hold the entire OUT token and all seven expanded DATA words. A zero
+; pair in the payload stream ends it, including a final stuffed bit.
+.program send_out
+.side_set 2 opt
+    pull
+    mov y, osr
+    wait 1 irq 0
+    mov osr, !null
+    out pindirs, 2
+    mov osr, y
+    set x, 14
+lower:
+    out pins, 2 [2]
+    jmp x-- lower
+    out pins, 2 [1]
+    pull
+    set x, 14
+upper:
+    out pins, 2 [2]
+    jmp x-- upper
+    out pins, 2 [2]
+    set y, 2
+ending:
+    mov pins, null [3]
+    nop [3]
+    mov pins, y [2]
+    mov osr, null
+    out pindirs, 2
+    jmp !x stop             ; X = -1 after token, 0 after DATA
+    mov osr, !null [1]
+    jmp enable
+stop:
+    jmp stop
+    nop
+    nop
+enable:
+    out pindirs, 32         ; OUT_COUNT=2, also empty OSR for the PULL
+.wrap_target
+    pull ifempty
+    out x, 2
+    jmp !x ending
+    mov pins, x
+.wrap
+
+; SM0 page 3. Hold IN_BASE = 28,29 at zero to clear the unused run
+; counter. Manchester bypasses the raw pair even with stuffing enabled.
+; The thirteenth and fourteenth words give us inverse A and B.
+.program take_reply
+.side_set 3 opt
+listen:
+    mov osr, pins
+    out null, 31
+    out x, 1                ; input 27, Manchester frame
+    jmp !x listen
+    set y, 11      side 5   ; 11 header words and the first data word
+word:
+    set x, 31
+skip:
+    in pins, 1
+    jmp x-- skip
+    push
+    jmp y-- word
+    set x, 31
+mirror:
+    in pins, 1
+    jmp x-- mirror
+    mov osr, !isr
+    push
+    set x, 31
+upper:
+    in pins, 1
+    jmp x-- upper
+    mov y, isr
+    push
+    set x, 31
+last:
+    in pins, 1
+    jmp x-- last
+    push
+    set x, 31
+fcs:
+    in pins, 1
+    jmp x-- fcs
+    in pins, 1              ; timeout here only for an exact length
+    mov x, null             ; overlong
+public length:
+    set pins, 4
+
+; SM0 page 4. X == -1 only while waiting for bit 513. CRC_OK reaches
+; us 28 places from the input base. Supply a prebuilt raw OUT token
+; and the header in front of the live bytes only on a valid frame.
+.program check_reply
+.side_set 3 opt
+    mov x, !x
+    jmp !x verdict
+reject:
+    irq 6          side 0
+stop:
+    jmp stop
+verdict:
+    mov isr, osr
+    mov osr, pins
+    out null, 28
+    out x, 1       side 0
+    jmp !x reject
+    mov x, isr
+    pull
+    mov isr, osr
+    push
+    pull
+    mov isr, osr
+    push
+    pull
+    mov isr, osr            ; SYNC and DATA0 in top 16 bits
+    mov osr, x
+    set pins, 5
+
+; SM0 page 5. Two words from the network and a new CRC16. Hand off
+; to SM1 only through the link. All three pushes are raw packet bits.
+.program pack_reply
+.side_set 3 opt
+    in osr, 16
+    push
+    mov isr, osr
+    in y, 16
+    push
+    mov isr, y
+    set x, 31      side 1
+lower:
+    out null, 1
+    jmp x-- lower
+    mov osr, y
+    set x, 31
+upper:
+    out null, 1
+    jmp x-- upper
+    set y, 15      side 3
+crc:
+    out x, 1
+    in x, 1
+    jmp y-- crc
+    push           side 0
+stop:
+    jmp stop
+
+; SM1 page 9. Drop the TX guard word, clear the USB run flag and
+; start comparing the incoming frame. PUSH and PULL do not time out.
+.program arm_filter
+    pull
+    irq clear 5
+    set pins, 10
+
+; SM1 pages 10..20. Each page compares one complete word. Generate
+; the seven SET operands and the page number from the reply header.
+.program compare_header
+    set x, 0
+    mov isr, ::x
+    set x, 0
+    in x, 5
+    set x, 0
+    in x, 5
+    set x, 0
+    in x, 5
+    set x, 0
+    in x, 5
+    set x, 0
+    in x, 5
+    set x, 0
+    in x, 5
+    mov y, isr
+    pull
+    mov x, osr
+    jmp x!=y error
+public advance:
+    set pins, 11
+error:
+    irq 6
+stop:
+    jmp stop
+
+; SM1 page 21. Verify both complements. Only a correct length and
+; FCS release the token and the DATA payload after them.
+.program compare_tail
+    pull
+    mov y, !osr
+    pull
+    mov x, osr
+    jmp x!=y bad
+    pull
+    mov y, !osr
+    pull
+    mov x, osr
+    jmp x!=y bad
+    pull
+    mov isr, osr
+    push
+    pull
+    mov isr, osr
+    push
+    set pins, 22
+bad:
+    irq 6
+stop:
+    jmp stop
+
+; SM1 page 22. Raw USB bitstream to pairs, including all stuff bits.
+; X holds one symbol. Y counts how many more ones fit before stuffing.
+.program encode_data
+    set y, 5
+pull_j:
+    pull
+at_j:
+    out x, 1
+    jmp !x toggle_k
+    set x, 2
+    in x, 2
+    jmp y-- more_j
+toggle_k:
+    set y, 5
+    set x, 1
+    in x, 2
+more_k:
+    jmp !osre at_k
+    mov x, status
+    jmp !x pull_k
+    jmp finish
+pull_k:
+    pull
+at_k:
+    out x, 1
+    jmp !x toggle_j
+    set x, 1
+    in x, 2
+    jmp y-- more_k
+toggle_j:
+    set y, 5
+    set x, 2
+    in x, 2
+more_j:
+    jmp !osre at_j
+    mov x, status
+    jmp !x pull_j
+finish:
+    set x, 15
+pad:
+    in null, 2
+    jmp x-- pad
+    irq 0
+    set pins, 23
+
+; SM1 page 23. Build the exact 30 bits after the ACK's leading K.
+.program arm_handshake
+    mov isr, null
+    set x, 6
+    in x, 5
+    set x, 19
+    in x, 5
+    set x, 5
+    in x, 5
+    set x, 13
+    in x, 5
+    set x, 26
+    in x, 5
+    set x, 10
+    in x, 5
+    mov y, isr
+    mov isr, null
+    set pins, 24
+
+; SM1 page 24. Listen only after DATA. Reject wrong SYNC or PID,
+; either wrong SE0 sample or failure to return to J.
+.program check_handshake
+    jmp wait_data
+    jmp sample [1]
+    jmp bad
+    jmp bad
+wait_data:
+    jmp pin ending          ; the OUT token ended during the two swaps
+    jmp wait_data
+ending:
+    set x, 14
+    wait 0 gpio 30
+    wait 1 pin 0 [1]
+    mov osr, pins
+    out pc, 2
+sample:
+    in pins, 2 [2]
+    jmp x-- sample
+    jmp pin low [3]
+    jmp bad
+low:
+    jmp pin final [2]
+    jmp bad
+final:
+    mov x, isr
+    jmp x!=y bad
+    mov osr, pins
+    out x, 2
+    set y, 2
+    jmp x!=y bad
+    irq 1
+done:
+    jmp done
+    nop
+    nop
+    nop
+public bad:
+    irq 6
+halt:
+    jmp halt

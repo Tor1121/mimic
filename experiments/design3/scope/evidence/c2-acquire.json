@@ -1,0 +1,51 @@
+{
+  "inputs": {
+    "mimic_sm.v": "cc3c37fdea54c4acbc833ebf50b9d2694d2f1127f3852f736d5b47b0839e8170",
+    "mimic_store.v": "b5ab4b8dca1159d5518077cdc4b38d32a78af76e59aad8605df0b05e9f72165c",
+    "mimic_fifo.v": "696a49742557f5592b79926b2f313982a0fc89978f771dad3c963af7ea64eaf0",
+    "mimic_regs.vh": "2bef664475222e405aac46d5487bbb35df1c01d9ebfd02640c70ce0587dd1b09",
+    "acquire.sv": "0e8ac78c45f1705f061f56e14f2ff5c5e31e5f632839774684dc916df90b268e",
+    "record.pio": "f986d1950aa504f59fad0f603e15efe777a4c4874ed68a79d47008aaae7fce34",
+    "capture.py": "421cb9180292e5b618f5a95379e4f2efc867fc8b646816c0baab93e2b31f4c2e",
+    "prove.py": "3a7504afc722514d0707fcdd1806ea721881145d1fbb7d75b4f6f34f025cbdef"
+  },
+  "witnesses": [
+    "start-0",
+    "start-1",
+    "start-2",
+    "start-3",
+    "start-4",
+    "start-5",
+    "start-6",
+    "start-7",
+    "start-8",
+    "start-9",
+    "run-0",
+    "run-1",
+    "run-2",
+    "run-3",
+    "run-4",
+    "run-5",
+    "run-6",
+    "run-7",
+    "run-8",
+    "run-9",
+    "reload",
+    "alias",
+    "refresh",
+    "at-wrap",
+    "freeze",
+    "frozen",
+    "frozen-wrap",
+    "discard",
+    "discard-wrap",
+    "drop",
+    "drop-wrap"
+  ],
+  "detected": [
+    "align",
+    "wrap",
+    "stop",
+    "drain"
+  ]
+}

@@ -1,0 +1,10 @@
+; The TX word is 3. Bit 1 enables the output, bit 0 supplies data.
+; GPIO10 marks the intervention. Only OUT PINS is sticky.
+.program force_high
+.side_set 1
+    pull block side 0
+    nop side 0 [3]
+    out pins, 2 side 1 [6]
+    out pins, 2 side 0
+done:
+    jmp done side 0

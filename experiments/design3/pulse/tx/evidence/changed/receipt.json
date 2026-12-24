@@ -1,0 +1,103 @@
+{
+  "cycles": 1508236,
+  "rate": 48000000,
+  "pins": "bd66288304a5f0297dbd876d2100fc1a51800a9ae06025d4c74188622a11b6ef",
+  "accesses": 648,
+  "disconnected": 211468,
+  "first_input": 212236,
+  "first_enable": 210446,
+  "first_ready": 211460,
+  "table": "20dbcdb413b10b443a98d4c730f5a3e3784d9f6a9b40ac487a8ba47e7750c0ad",
+  "pulse": "a2a242037563212d12b065616a88865ae68ea2208e17cdb17d092015bb814109",
+  "period": 432000,
+  "frames": [
+    {
+      "first": 2258,
+      "end": 159314,
+      "pulses": 162,
+      "inserted": [
+        13,
+        78
+      ],
+      "body": "fedcba9876543210fedcba9876543210",
+      "model": 254,
+      "flags": [
+        220,
+        186,
+        16
+      ],
+      "channels": [
+        1688,
+        1351,
+        50,
+        4065,
+        2780,
+        2443,
+        1142,
+        805
+      ],
+      "check": "bca9",
+      "calculated": "58e5",
+      "valid": false
+    },
+    {
+      "first": 2258,
+      "end": 158546,
+      "pulses": 162,
+      "inserted": [
+        13,
+        78
+      ],
+      "body": "fedcba9876543210fedcba9876543210",
+      "model": 254,
+      "flags": [
+        220,
+        186,
+        16
+      ],
+      "channels": [
+        1688,
+        1351,
+        50,
+        4065,
+        2780,
+        2443,
+        1142,
+        805
+      ],
+      "check": "2578",
+      "calculated": "58e5",
+      "valid": false
+    },
+    {
+      "first": 2258,
+      "end": 161618,
+      "pulses": 163,
+      "inserted": [
+        13,
+        78,
+        154
+      ],
+      "body": "fedcba9876543210fedcba9876543210",
+      "model": 254,
+      "flags": [
+        220,
+        186,
+        16
+      ],
+      "channels": [
+        1688,
+        1351,
+        50,
+        4065,
+        2780,
+        2443,
+        1142,
+        805
+      ],
+      "check": "bddf",
+      "calculated": "58e5",
+      "valid": false
+    }
+  ]
+}

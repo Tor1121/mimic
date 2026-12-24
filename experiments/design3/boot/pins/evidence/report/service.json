@@ -1,0 +1,104 @@
+{
+  "control": [
+    {
+      "packet": 14,
+      "address": 0,
+      "next_address": 0,
+      "bytes": 8,
+      "fifo_words": 5,
+      "first_spi": 1061500,
+      "last_spi_end": 1063268,
+      "token_k": 1073196,
+      "margin": 9928
+    },
+    {
+      "packet": 17,
+      "address": 0,
+      "next_address": 0,
+      "bytes": 8,
+      "fifo_words": 5,
+      "first_spi": 1074692,
+      "last_spi_end": 1076460,
+      "token_k": 1081697,
+      "margin": 5237
+    },
+    {
+      "packet": 20,
+      "address": 0,
+      "next_address": 0,
+      "bytes": 2,
+      "fifo_words": 3,
+      "first_spi": 1082844,
+      "last_spi_end": 1084108,
+      "token_k": 1090198,
+      "margin": 6090
+    },
+    {
+      "packet": 30,
+      "address": 0,
+      "next_address": 11,
+      "bytes": 0,
+      "fifo_words": 3,
+      "first_spi": 1113732,
+      "last_spi_end": 1114996,
+      "token_k": 1121100,
+      "margin": 6104
+    },
+    {
+      "packet": 39,
+      "address": 11,
+      "next_address": 11,
+      "bytes": 8,
+      "fifo_words": 5,
+      "first_spi": 1254430,
+      "last_spi_end": 1256198,
+      "token_k": 1265095,
+      "margin": 8897
+    },
+    {
+      "packet": 42,
+      "address": 11,
+      "next_address": 11,
+      "bytes": 8,
+      "fifo_words": 5,
+      "first_spi": 1266614,
+      "last_spi_end": 1268382,
+      "token_k": 1273596,
+      "margin": 5214
+    },
+    {
+      "packet": 46,
+      "address": 11,
+      "next_address": 11,
+      "bytes": 8,
+      "fifo_words": 5,
+      "first_spi": 1274766,
+      "last_spi_end": 1276534,
+      "token_k": 1296273,
+      "margin": 19739
+    },
+    {
+      "packet": 49,
+      "address": 11,
+      "next_address": 11,
+      "bytes": 1,
+      "fifo_words": 3,
+      "first_spi": 1298038,
+      "last_spi_end": 1299302,
+      "token_k": 1304778,
+      "margin": 5476
+    },
+    {
+      "packet": 59,
+      "address": 11,
+      "next_address": 11,
+      "bytes": 0,
+      "fifo_words": 3,
+      "first_spi": 1350214,
+      "last_spi_end": 1351478,
+      "token_k": 1361096,
+      "margin": 9618
+    }
+  ],
+  "tightest": 5214
+}

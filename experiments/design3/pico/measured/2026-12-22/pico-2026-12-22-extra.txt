@@ -1,0 +1,142 @@
+# Raspberry Pi Pico W, RP2040, CHIP_ID 20002927, 125 MHz, MicroPython v1.29.0 on 2026-08-24. 2026-12-22. No wires, GP2 free.
+
+## verif/silicon/pio_restart_edge.py (main)
+neither restarted, must be 0 0
+deliberate PC offset, must be 1 1
+only SM0 restarted, 0 means both advanced 1
+only SM1 restarted, 0 means both advanced 1
+
+## verif/silicon/pio_inject_delay.py (main)
+delay held, must be 0 0
+delay cleared, must be 1 1
+NOP during delay, 1 means discarded 0
+
+## check_interactions.py --emit (exp/design3 d92ecf66)
+D3P RP2040 1
+D3P 001 dirs-priority 00000001
+D3P 002 dirs-split 00000302
+D3P 003 dirs-separate 00000102
+D3P 004 dirs-transparent 00000301
+D3P 005 dirs-retained 00000201
+D3P 006 dirs-nonpin 00010201
+D3P 007 dirs-blocked 80000101
+D3P 008 dirs-released 00000201
+D3P 009 dirs-suppressed 00000001
+D3P 010 dirs-lower 00000301
+D3P 011 levels-priority 00000100
+D3P 012 levels-split 00000203
+D3P 013 levels-separate 00000201
+D3P 014 levels-transparent 00000103
+D3P 015 levels-retained 00000102
+D3P 016 levels-nonpin 00010102
+D3P 017 levels-blocked 80000101
+D3P 018 levels-released 00000102
+D3P 019 levels-suppressed 00000100
+D3P 020 levels-lower 00000103
+D3P 021 mov-resume-before 81000000
+D3P 022 mov-resume-after 81000000
+D3P 023 mov-resume-finish 02000001
+D3P 024 mov-taken-before 81000000
+D3P 025 mov-taken-after 04000002
+D3P 026 mov-taken-finish 04100002
+D3P 027 mov-untaken-before 81000000
+D3P 028 mov-untaken-after 02000001
+D3P 029 mov-untaken-finish 02100001
+D3P 030 mov-samepc-before 81000000
+D3P 031 mov-samepc-after 02000001
+D3P 032 mov-samepc-finish 02100001
+D3P 033 mov-restart-before 81000000
+D3P 034 mov-restart-after 02000001
+D3P 035 mov-restart-finish 02100001
+D3P 036 out-resume-before 81000000
+D3P 037 out-resume-after 81000000
+D3P 038 out-resume-finish 02000001
+D3P 039 out-taken-before 81000000
+D3P 040 out-taken-after 04000002
+D3P 041 out-taken-finish 04100002
+D3P 042 out-untaken-before 81000000
+D3P 043 out-untaken-after 02000001
+D3P 044 out-untaken-finish 02100001
+D3P 045 out-samepc-before 81000000
+D3P 046 out-samepc-after 02000001
+D3P 047 out-samepc-finish 02100001
+D3P 048 out-restart-before 81000000
+D3P 049 out-restart-after 02000001
+D3P 050 out-restart-finish 02100001
+D3P END 050
+
+## check_feedback.py --emit 2 (exp/design3 d92ecf66)
+D3F2 RP2040 1
+D3F2 001 r0-d1-b0-00 09100000
+D3F2 002 r0-d1-b0-11 0910007f
+D3F2 003 r0-d1-b0-01 09100007
+D3F2 004 r0-d1-b0-10 09100078
+D3F2 005 r0-d1-b1-00 09100000
+D3F2 006 r0-d1-b1-11 0910007f
+D3F2 007 r0-d1-b1-01 0910001f
+D3F2 008 r0-d1-b1-10 09100060
+D3F2 009 r0-d2-b0-00 09100000
+D3F2 010 r0-d2-b0-11 0910007f
+D3F2 011 r0-d2-b0-01 0910001f
+D3F2 012 r0-d2-b0-10 09100060
+D3F2 013 r0-d2-b1-00 09100000
+D3F2 014 r0-d2-b1-11 0910007f
+D3F2 015 r0-d2-b1-01 0910003f
+D3F2 016 r0-d2-b1-10 09100040
+D3F2 017 r0-d4-b0-00 09100000
+D3F2 018 r0-d4-b0-11 0910007f
+D3F2 019 r0-d4-b0-01 0910003f
+D3F2 020 r0-d4-b0-10 09100040
+D3F2 021 r0-d4-b1-00 09100000
+D3F2 022 r0-d4-b1-11 0910007f
+D3F2 023 r0-d4-b1-01 0910003f
+D3F2 024 r0-d4-b1-10 09100040
+D3F2 025 r1-d1-b0-00 09100000
+D3F2 026 r1-d1-b0-11 0910007f
+D3F2 027 r1-d1-b0-01 09100007
+D3F2 028 r1-d1-b0-10 09100078
+D3F2 029 r1-d1-b1-00 09100000
+D3F2 030 r1-d1-b1-11 0910007f
+D3F2 031 r1-d1-b1-01 0910001f
+D3F2 032 r1-d1-b1-10 09100060
+D3F2 033 r1-d2-b0-00 09100000
+D3F2 034 r1-d2-b0-11 0910007f
+D3F2 035 r1-d2-b0-01 0910001f
+D3F2 036 r1-d2-b0-10 09100060
+D3F2 037 r1-d2-b1-00 09100000
+D3F2 038 r1-d2-b1-11 0910007f
+D3F2 039 r1-d2-b1-01 0910003f
+D3F2 040 r1-d2-b1-10 09100040
+D3F2 041 r1-d4-b0-00 09100000
+D3F2 042 r1-d4-b0-11 0910007f
+D3F2 043 r1-d4-b0-01 0910003f
+D3F2 044 r1-d4-b0-10 09100040
+D3F2 045 r1-d4-b1-00 09100000
+D3F2 046 r1-d4-b1-11 0910007f
+D3F2 047 r1-d4-b1-01 0910003f
+D3F2 048 r1-d4-b1-10 09100040
+D3F2 049 r2-d1-b0-00 09100000
+D3F2 050 r2-d1-b0-11 0910007f
+D3F2 051 r2-d1-b0-01 09100007
+D3F2 052 r2-d1-b0-10 09100078
+D3F2 053 r2-d1-b1-00 09100000
+D3F2 054 r2-d1-b1-11 0910007f
+D3F2 055 r2-d1-b1-01 0910001f
+D3F2 056 r2-d1-b1-10 09100060
+D3F2 057 r2-d2-b0-00 09100000
+D3F2 058 r2-d2-b0-11 0910007f
+D3F2 059 r2-d2-b0-01 0910001f
+D3F2 060 r2-d2-b0-10 09100060
+D3F2 061 r2-d2-b1-00 09100000
+D3F2 062 r2-d2-b1-11 0910007f
+D3F2 063 r2-d2-b1-01 0910003f
+D3F2 064 r2-d2-b1-10 09100040
+D3F2 065 r2-d4-b0-00 09100000
+D3F2 066 r2-d4-b0-11 0910007f
+D3F2 067 r2-d4-b0-01 0910003f
+D3F2 068 r2-d4-b0-10 09100040
+D3F2 069 r2-d4-b1-00 09100000
+D3F2 070 r2-d4-b1-11 0910007f
+D3F2 071 r2-d4-b1-01 0910003f
+D3F2 072 r2-d4-b1-10 09100040
+D3F2 END 072

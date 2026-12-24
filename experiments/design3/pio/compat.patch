@@ -1,0 +1,542 @@
+diff --git a/src/mimic_core.v b/src/mimic_core.v
+index a5a0e3d251b9afa002b2a131115c15c6afb4a436..3b5f61e0852c0826fc522a0d45980ec37cd07790 100644
+--- a/src/mimic_core.v
++++ b/src/mimic_core.v
+@@ -141,9 +141,9 @@ module mimic_core #(
+         else match_b_q <= (pin_match_b[31:16] != 16'd0)
+                           && ((phys ^ pin_match_b[15:0]) & pin_match_b[31:16]) == 16'd0;
+     end
+-    wire [31:0] pins = {1'b0, match_b_q, 2'd0, line_on, match_q, crc_send_bit, crc_ok, irq, phys};
+-
+-    // State machines. Each result vector holds the output of machine g in slice g.
++    reg [3:0] pio_compat; wire [7*N_SM-1:0] output_modes;
++    wire [15:0] virtual_pins = {1'b0, match_b_q, 2'd0, line_on, match_q, crc_send_bit, crc_ok, irq};
++    wire [31:0] pins = {pio_compat[PIO_COMPAT_PAD_INPUTS_LSB] ? 16'd0 : virtual_pins, phys};
+     wire [N_SM*16-1:0] f_pins_val, f_pins_mask;
+     wire [N_SM*8-1:0]  f_dirs_val, f_dirs_mask;
+     wire [N_SM*8-1:0]  f_irq_set, f_irq_clr;
+@@ -172,9 +172,9 @@ module mimic_core #(
+     generate
+         for (g = 0; g < N_SM; g = g + 1) begin : g_sm
+             // configuration registers of this machine
+-            wire [31:0] r_clkdiv, r_execctrl, r_shiftctrl, r_pinctrl, r_extctrl;
++            wire [31:0] r_clkdiv, r_exec_base, r_shiftctrl, r_pinctrl, r_extctrl;
+             wire [23:0] r_wdt_limit;
+-
++            wire [31:0] r_execctrl = {r_exec_base[31:24], output_modes[7*g +: 7], r_exec_base[16:0]};
+             wire        mine      = sel_sm && (sm_index == g);
+             wire        sw_mine   = sw_sel_sm && (sw_index == g);
+             wire        force_v   = wr && mine && (sm_off == A_SM_INSTR);
+@@ -210,7 +210,7 @@ module mimic_core #(
+                 .setup(sw_setup & sw_mine & (sw_off == A_SM_CLKDIV)),
+                 .go(sw_go & sw_mine & (sw_off == A_SM_CLKDIV)));
+             mimic_cfg #(.RESET(EXECCTRL_RESET), .MASK(EXECCTRL_WMASK), .LATCH(LATCH)) u_execctrl (
+-                .clk(clk), .rst_n(rst_n), .d(sw_data), .q(r_execctrl),
++                .clk(clk), .rst_n(rst_n), .d(sw_data), .q(r_exec_base),
+                 .setup(sw_setup & sw_mine & (sw_off == A_SM_EXECCTRL)),
+                 .go(sw_go & sw_mine & (sw_off == A_SM_EXECCTRL)));
+             mimic_cfg #(.RESET(SHIFTCTRL_RESET), .MASK(SHIFTCTRL_WMASK), .LATCH(LATCH)) u_shiftctrl (
+@@ -259,7 +259,7 @@ module mimic_core #(
+             // only machine 0, the head of the FIFO chain, is wired to the
+             // Manchester receiver: to all four, the wires alone cost routing
+             // the chip does not have
+-            mimic_sm #(.SM_ID(g), .MRX(g == 0)) u_sm (
++            mimic_sm #(.SM_ID(g), .MRX(g == 0), .SUPPORT_COMPAT(1)) u_sm (
+                 .clk(clk), .rst_n(rst_n),
+                 .en(sm_enable[g] & ~st_hold[g]),
+                 .restart(ctrl_restart[g]),
+@@ -268,7 +268,7 @@ module mimic_core #(
+                 .cod_idle(cod_ctrl[CODER_IDLE_LSB]), .cod_manch(cod_ctrl[CODER_MANCH_LSB]),
+                 .cod_lvl(cod_ctrl[CODER_LEVELS_LSB]),
+                 .mrx_valid(mrx_valid), .mrx_bit(mrx_bit), .mrx_take(mrx_take[g]),
+-                .force_valid(force_v), .force_instr(bus_wdata[15:0]),
++                .pio_options(pio_compat[2:1]), .force_valid(force_v), .force_instr(bus_wdata[15:0]),
+                 .cfg_clkdiv(r_clkdiv), .cfg_execctrl(r_execctrl),
+                 .cfg_shiftctrl(r_shiftctrl), .cfg_pinctrl(r_pinctrl),
+                 .cfg_extctrl(r_extctrl), .cfg_wdt_limit(r_wdt_limit),
+@@ -545,6 +545,7 @@ module mimic_core #(
+                 A_PIN_MATCH:         bus_rdata = pin_match;
+                 A_PIN_MATCH_B:       bus_rdata = pin_match_b;
+                 A_MRX_CLOCK:         bus_rdata = {30'd0, mrx_clock};
++                A_PIO_COMPAT:        bus_rdata = {28'd0, pio_compat};
+                 A_PINS:              bus_rdata = pins;
+                 A_CRC_CTRL:          bus_rdata = crc_ctrl_rd;
+                 A_CRC_REG:           bus_rdata = crc_value;
+@@ -559,6 +560,30 @@ module mimic_core #(
+         end
+     end
+
++    // Reset preserves old images, including writes to formerly unused bits.
++    // Capture only enabled EXECCTRL writes on the same edge as the FF variant
++    // of mimic_cfg. Disabling also discards these fields on every machine.
++    // Only a direct host transaction may enable features. A replay of a
++    // pending sequencer write must never interpret idle inputs as a command.
++    wire wr_compat = h_we && (h_addr == A_PIO_COMPAT);
++    always @(posedge clk or negedge rst_n)
++        if (!rst_n)         pio_compat <= 4'd0;
++        else if (wr_compat) pio_compat <= h_wdata[3:0];
++
++    generate
++        for (g = 0; g < N_SM; g = g + 1) begin : g_output_mode
++            reg [6:0] mode;
++            always @(posedge clk or negedge rst_n)
++                if (!rst_n)
++                    mode <= 7'd0;
++                else if (!pio_compat[PIO_COMPAT_OUTPUTS_LSB] ||
++                         (wr_compat && !h_wdata[PIO_COMPAT_OUTPUTS_LSB]))
++                    mode <= 7'd0;
++                else if (sw_setup && sw_sel_sm && (sw_index == g) && (sw_off == A_SM_EXECCTRL))
++                    mode <= sw_data[23:17];
++            assign output_modes[7*g +: 7] = mode;
++        end
++    endgenerate
+ endmodule
+
+ `default_nettype wire
+diff --git a/src/mimic_regs.vh b/src/mimic_regs.vh
+index a65fafee3da6045cd8d0db80c736972796647552..73971b092954529bbc0af3887951efd0c54dba08 100644
+--- a/src/mimic_regs.vh
++++ b/src/mimic_regs.vh
+@@ -156,3 +156,10 @@ localparam integer CODER_LEVELS_LSB = 11;
+ localparam integer VPIN_LINE = 27;
+ localparam integer VPIN_MATCH_B = 30;
+ localparam integer VPIN_MATCH = 26;
++localparam [6:0]  A_PIO_COMPAT = 7'h6A;
++localparam integer PIO_COMPAT_OUTPUTS_LSB = 0;
++localparam integer PIO_COMPAT_MOV_LSB = 1;
++localparam integer PIO_COMPAT_IGNORE_DELAY_LSB = 2;
++localparam integer PIO_COMPAT_PAD_INPUTS_LSB = 3;
++localparam [31:0] PIO_COMPAT_WMASK = 32'h0000000F;
++localparam [31:0] EXECCTRL_OUT_WMASK = 32'h00FE0000;
+diff --git a/src/mimic_sm.v b/src/mimic_sm.v
+index 636668ea8971852f3c1f5d04df10b2b4a60c4b97..b16e1d52ee96ff9c85cc81156cb2de46ce2bc83c 100644
+--- a/src/mimic_sm.v
++++ b/src/mimic_sm.v
+@@ -13,7 +13,7 @@
+
+ module mimic_sm #(
+     parameter [1:0] SM_ID = 2'd0,
+-    parameter MRX = 0                  // this machine can take bits from the Manchester receiver
++    parameter MRX = 0, parameter SUPPORT_COMPAT = 0
+ ) (
+     input  wire        clk,
+     input  wire        rst_n,
+@@ -35,7 +35,7 @@ module mimic_sm #(
+     output wire        mrx_take,       // a coded IN of this machine takes it
+     input  wire        force_valid,
+     input  wire [15:0] force_instr,
+-
++    input  wire [1:0]  pio_options,     // bit 0: MOV op 3, bit 1: ignore host-injected delay
+     // configuration registers (RP2040 layouts; EXTCTRL is Mimic-specific)
+     input  wire [31:0] cfg_clkdiv,
+     input  wire [31:0] cfg_execctrl,
+@@ -261,10 +261,10 @@ module mimic_sm #(
+             default: src_val = 32'd0;       // NULL and reserved
+         endcase
+     end
+-
+-    wire [31:0] mov_val = (arg[4:3] == 2'd1) ? ~src_val :
+-                          (arg[4:3] == 2'd2) ? bitrev(src_val) : src_val;
+-
++    wire combine_mov = (SUPPORT_COMPAT != 0) & pio_options[0];
++    wire [31:0] mov_val = (arg[4] && (!arg[3] || combine_mov) ? bitrev(src_val) : src_val)
++                          ^ {32{arg[3] && (!arg[4] || combine_mov)}};
++    wire ignore_forced_delay = (SUPPORT_COMPAT != 0) & pio_options[1];
+     // One rotator serves IN and OUT, in both directions. A shift left by n
+     // is a rotation left by n with the bottom n bits replaced; a shift right
+     // is a rotation right by n (left by 32 - n) with the top n bits replaced.
+@@ -383,7 +383,7 @@ module mimic_sm #(
+                                                     {31'd0, crc_send_bit}) :
+                         (op == OP_MOV) ? mov_val : {27'd0, idx};
+     wire [31:0] res = raw_out ? out_data : other;
+-
++    wire allow_write;
+     // ------------------------------------------------ instruction execution
+     reg        load_x, load_y;
+     reg [31:0] isr_n, osr_e;
+@@ -479,7 +479,7 @@ module mimic_sm #(
+                 end else begin
+                     if (cod_out) begin
+                         cod_tx_level_n = tx_lvl;
+-                        cod_tx_flip_n = cod_manch;
++                        cod_tx_flip_n = cod_manch & allow_write;
+                         cod_rearm = cod_manch;      // this bit's first half: no second half in this tick
+                         cod_tx_run_n = tx_bit ? ((cod_tx_run == 3'd7) ? 3'd7 : cod_tx_run + 3'd1) : 3'd0;
+                     end
+@@ -584,15 +584,15 @@ module mimic_sm #(
+             endcase
+         end
+     end
+-
++    reg [31:0] held_data; reg held_valid, held_dir, held_set;
+     assign crc_step     = crc_step_r;
+     assign crc_step_bit = is_in ? in_val[0] : out_data[0];
+     assign crc_sent     = crc_sent_r;
+     assign mrx_take     = evaluate & is_in & ~in_held & cod_in & cod_mrx & mrx_valid;
+-
+-    // -------------------------------------------- pin writes and side-set
+-    wire [4:0]  w_base  = (w_setmap & ~fl_go) ? set_base : out_base;     // (SET X and SET Y also set w_setmap)
+-    wire [5:0]  w_count = fl_go ? 6'd2 : w_setmap ? {3'd0, set_count} : out_count;
++    wire replay = cfg_execctrl[17] & held_valid & ~((wp | wd) & ~stall) & ~fl_go;
++    wire use_set = replay ? held_set : w_setmap;
++    wire [4:0]  w_base  = (use_set & ~fl_go) ? set_base : out_base;
++    wire [5:0]  w_count = fl_go ? 6'd2 : use_set ? {3'd0, set_count} : out_count;
+     wire [31:0] w_mask32 = run32(w_base, w_count);
+     // Bypass the shared shifter for OUT PINS and OUT PINDIRS.
+     // On a left shift the field leaves from the top, so rotate the
+@@ -601,8 +601,8 @@ module mimic_sm #(
+     // Manchester half always uses the original mapping.
+     wire [31:0] w_data = fl_go ? {30'd0, cod_tx_level, ~cod_tx_level} :
+                          raw_out ? (osr & out_mask) : other;
+-    wire [4:0]  align = (raw_out & ~out_shiftdir & ~fl_go) ? out_base + idx : w_base;
+-    wire [31:0] w_val32 = rotate_to_pads(w_data, align);
++    wire [4:0]  align = (raw_out & ~out_shiftdir & ~fl_go & ~replay) ? out_base + idx : w_base;
++    wire [31:0] w_val32 = rotate_to_pads(replay ? held_data : w_data, align);
+     wire        w_ok     = ~stall;
+
+     wire [2:0]  delay_bits = 3'd5 - ss_count;
+@@ -614,8 +614,8 @@ module mimic_sm #(
+     wire [31:0] ss_mask32 = ss_active ? run32(sideset_base, {3'd0, ss_data_bits}) : 32'd0;
+     wire [31:0] ss_val32  = rotl32({27'd0, ss_field}, sideset_base);
+
+-    wire [31:0] ip_mask = ((wp & w_ok) | fl_go) ? w_mask32 : 32'd0;
+-    wire [31:0] id_mask = (wd & w_ok) ? w_mask32 : 32'd0;
++    wire [31:0] ip_mask = ((wp & w_ok & allow_write) | fl_go | (replay & ~held_dir)) ? w_mask32 : 32'd0;
++    wire [31:0] id_mask = ((wd & w_ok & allow_write) | (replay & held_dir)) ? w_mask32 : 32'd0;
+     wire [31:0] ss_pins = side_pindir ? 32'd0 : ss_mask32;
+     wire [31:0] ss_dirs = side_pindir ? ss_mask32 : 32'd0;
+
+@@ -655,6 +655,40 @@ module mimic_sm #(
+     assign page_mask = ps_m | px_m;
+     assign page_val  = (idx & ps_m & ~px_m) | (ss_field & px_m);
+
++    // INLINE_OUT_EN selects a bit of the zero-extended, shifted word, even
++    // outside OUT_COUNT. Index the OSR directly to avoid a second shift in
++    // series. For OUT left the low bit of the field is at (32 - count) % 32.
++    wire [4:0] sel = cfg_execctrl[23:19];
++    wire [4:0] osr_sel = out_shiftdir ? sel : sel - idx;
++    wire raw_enable = osr[osr_sel] & ((idx == 0) || (sel < idx));
++    wire special_enable = (sel == 0) ? (cod_out ? tx_lvl : crc_send_bit)
++                                     : ((sel == 1) & cod_out & ~tx_lvl);
++    assign allow_write = !cfg_execctrl[18] || op != OP_OUT ||
++                         (raw_out ? raw_enable : special_enable);
++
++    // One retained main write per machine, before pin mapping and before
++    // either priority merge. A transparent OUT relinquishes the write on
++    // that same edge. Side-set is a separate, non-sticky write. Automatic
++    // second Manchester halves remain one-shot events.
++    always @(posedge clk or negedge rst_n) begin
++        if (!rst_n) begin
++            held_valid <= 1'b0;
++            held_data <= 32'd0;
++            held_dir <= 1'b0;
++            held_set <= 1'b0;
++        end else begin
++            if (restart || !cfg_execctrl[17] || fl_go)
++                held_valid <= 1'b0;
++            else if ((wp | wd) && !stall)
++                held_valid <= allow_write;
++            if (cfg_execctrl[17] && (wp | wd) && !stall) begin
++                held_data <= res;
++                held_dir <= wd;
++                held_set <= w_setmap;
++            end
++        end
++    end
++
+     // ------------------------------------------------ background autopull
+     wire refill = active & autopull & ~osr_written & (osr_cnt_e >= pull_thresh)
+                   & ~tx_empty & ~pop_instr;
+@@ -803,7 +837,7 @@ module mimic_sm #(
+                     forced <= 1'b0;
+                     // the delay of an instruction that EXECs another is ignored;
+                     // the executed instruction's own delay applies
+-                    delay <= exec_new ? 5'd0 : delay_field;
++                    delay <= (exec_new || (forced && ignore_forced_delay)) ? 5'd0 : delay_field;
+                     if (jump)
+                         pc <= jump_addr;
+                     else if (!exec_valid)
+diff --git a/sw/mimic/host.py b/sw/mimic/host.py
+index aa2d2007116b247a21024d425d2a791cc7fc6801..bd3a179816539751cf8c493b148ddaa909e1c210 100644
+--- a/sw/mimic/host.py
++++ b/sw/mimic/host.py
+@@ -40,6 +40,13 @@ class SMConfig:
+         self._field("pinctrl", R.PINCTRL_OUT_BASE_LSB, 5, base)
+         return self._field("pinctrl", R.PINCTRL_OUT_COUNT_LSB, 6, count)
+
++    def set_out_special(self, sticky, has_enable_pin, enable_pin_index):
++        """As in the SDK, the index selects a data bit, not a pad number.
++        Call host.pio_compat() before installing this configuration."""
++        self._field("execctrl", R.EXECCTRL_OUT_EN_SEL_LSB, 5, enable_pin_index)
++        self._field("execctrl", R.EXECCTRL_INLINE_OUT_EN_LSB, 1, int(has_enable_pin))
++        return self._field("execctrl", R.EXECCTRL_OUT_STICKY_LSB, 1, int(sticky))
++
+     def set_set_pins(self, base, count):
+         self._field("pinctrl", R.PINCTRL_SET_BASE_LSB, 5, base)
+         return self._field("pinctrl", R.PINCTRL_SET_COUNT_LSB, 3, count)
+@@ -166,6 +173,23 @@ class Host:
+         self._enable = 0
+         self._second_match = False
+         self._rx48 = False
++        self._pio_options = 0
++
++    def pio_compat(self, outputs=True, mov=False, ignore_delay=False, pad_inputs=False):
++        """Choose the block-wide options before loading programs.
++
++        outputs enables EXECCTRL[23:17]. Turning it off clears those fields.
++        mov makes reserved MOV operation 3 both invert and reverse.
++        ignore_delay skips delay on an instruction forced by the host.
++        pad_inputs makes unavailable GPIO inputs read zero instead of virtual
++        signals. Leave this off for programs using the CRC or match inputs.
++        """
++        value = (int(bool(outputs)) << R.PIO_COMPAT_OUTPUTS_LSB |
++                 int(bool(mov)) << R.PIO_COMPAT_MOV_LSB |
++                 int(bool(ignore_delay)) << R.PIO_COMPAT_IGNORE_DELAY_LSB |
++                 int(bool(pad_inputs)) << R.PIO_COMPAT_PAD_INPUTS_LSB)
++        self.bus.write(R.PIO_COMPAT, value)
++        self._pio_options = value
+
+     # ---- programs ---------------------------------------------------------
+     def load_program(self, prog, sm=None, offset=0):
+@@ -225,6 +249,8 @@ class Host:
+         uses them until a script has loaded its own."""
+         every = (1 << self.n_sm) - 1
+         self.set_enabled(every, False)
++        if self._pio_options:
++            self.pio_compat(False)
+         if self._second_match:    # keep the old sequence of bus clocks until first use
+             self.pin_match(second=True)
+         for reg in (R.SYSCFG, R.INTE, R.INPUT_SYNC_BYPASS, R.PAD_OUT_INV, R.PAD_OE_INV, R.PAD_IN_INV,
+@@ -273,6 +299,14 @@ class Host:
+         at a time, the way the pico-sdk does it."""
+         addr = R.sm_reg(sm, R.SM_PINCTRL)
+         saved = self.bus.read(addr)
++        # A sticky SET would keep driving after the old pin map is
++        # restored. Match the SDK helper: release the old claim first,
++        # then restore the mode. No extra bus cycles on legacy images.
++        exec_addr = R.sm_reg(sm, R.SM_EXECCTRL)
++        sticky = 1 << R.EXECCTRL_OUT_STICKY_LSB
++        saved_exec = self.bus.read(exec_addr) if self._pio_options & 1 else 0
++        if saved_exec & sticky:
++            self.bus.write(exec_addr, saved_exec & ~sticky)
+         dest = isa.SET_PINDIRS if dirs else isa.SET_PINS
+         pin = 0
+         while mask >> pin:
+@@ -287,6 +321,8 @@ class Host:
+             self.sm_exec(sm, isa.encode_set(dest, (values >> pin) & ((1 << count) - 1)))
+             pin += count
+         self.bus.write(addr, saved)
++        if saved_exec & sticky:
++            self.bus.write(exec_addr, saved_exec)
+
+     def sm_set_pindirs(self, sm, dirs, mask):
+         self.sm_set_pins(sm, dirs, mask, dirs=True)
+diff --git a/sw/mimic/model.py b/sw/mimic/model.py
+index 7dc0673c881bc8529a0e50fe9292c152d7e8227d..f6c3206e906286c1f1a203ee7d909a061de39948 100644
+--- a/sw/mimic/model.py
++++ b/sw/mimic/model.py
+@@ -82,6 +82,9 @@ class SM:
+     cod_tx_level: int = 0       # sending: the same
+     cod_tx_run: int = 0
+     cod_tx_flip: int = 0        # Manchester: the second half of a sent bit is due at the next tick
++    # Last main write, before side-set or competition with another machine.
++    # (direction, SET mapping, logical value), or no claim
++    held: tuple = ()
+     # configuration registers
+     clkdiv: int = R.CLKDIV_RESET
+     execctrl: int = R.EXECCTRL_RESET
+@@ -95,6 +98,9 @@ class SM:
+     status_sel = property(lambda s: _bits(s.execctrl, 4, 1))
+     wrap_bottom = property(lambda s: _bits(s.execctrl, 7, 5))
+     wrap_top = property(lambda s: _bits(s.execctrl, 12, 5))
++    sticky = property(lambda s: _bits(s.execctrl, R.EXECCTRL_OUT_STICKY_LSB, 1))
++    inline_out = property(lambda s: _bits(s.execctrl, R.EXECCTRL_INLINE_OUT_EN_LSB, 1))
++    enable_bit = property(lambda s: _bits(s.execctrl, R.EXECCTRL_OUT_EN_SEL_LSB, 5))
+     jmp_pin = property(lambda s: _bits(s.execctrl, 24, 5))
+     side_pindir = property(lambda s: _bits(s.execctrl, 29, 1))
+     side_en = property(lambda s: _bits(s.execctrl, 30, 1))
+@@ -283,6 +289,7 @@ class Mimic:
+         # Manchester receiver: the line sampled on the falling edge of the
+         # clock too, the decoder's state (mrx_sample), and the bit it holds
+         # for a machine's coded IN
++        self.pio_compat = 0
+         self.mrx_clock = self.mrx_phase_hi = 0
+         self.mrx_n1 = 0
+         self.mrx = (0, MRX_IDLE, 0, 0, 0, 0)
+@@ -320,6 +327,8 @@ class Mimic:
+         """The 32-bit pin vector the state machines see this cycle."""
+         raw = self._pad_inputs(pads_in)
+         phys = (self.sync1 & ~self.sync_bypass | raw & self.sync_bypass) & 0xFFFF
++        if self.pio_compat & (1 << R.PIO_COMPAT_PAD_INPUTS_LSB):
++            return phys
+         v = (phys | ((self.irq & 0xFF) << R.VPIN_IRQ_LSB)
+              | (self.crc_ok << R.VPIN_CRC_OK) | (self.crc_send_bit << R.VPIN_CRC_BIT)
+              | (self.match_q << R.VPIN_MATCH) | (self.match_b_q << R.VPIN_MATCH_B))
+@@ -422,7 +431,21 @@ class Mimic:
+             f = self.fifo[sm.index]
+             tick = sm.div_cnt == 0
+             enabled = bool((self.sm_enable >> sm.index) & 1)
+-            effects.append(self._eval(sm, f, pins, irq_now, tick, enabled))
++            e = self._eval(sm, f, pins, irq_now, tick, enabled)
++            # A retained write is an input to this clock's arbitration, even
++            # on divider gaps, stalls and stopped machines. Side-set still wins.
++            if sm.sticky and sm.held and "held" not in e.nxt:
++                dirs, use_set, data = sm.held
++                base, count = (sm.set_base, sm.set_count) if use_set else (sm.out_base, sm.out_count)
++                mask = rotl32(_mask(count), base)
++                value = rotl32(data, base)
++                if dirs:
++                    e.dirs_val |= value & mask & ~e.dirs_mask
++                    e.dirs_mask |= mask
++                else:
++                    e.pins_val |= value & mask & ~e.pins_mask
++                    e.pins_mask |= mask
++            effects.append(e)
+         self.last = effects
+
+         # 2. host bus access, also against start-of-cycle state
+@@ -587,6 +610,10 @@ class Mimic:
+                 w = host.get((name, i))
+                 if w is not None:
+                     setattr(sm, name, w)
++            if "pio_compat" in host and not host["pio_compat"] & 1:
++                sm.execctrl &= ~R.EXECCTRL_OUT_WMASK
++            if (restart >> i) & 1 or not sm.sticky:
++                sm.held = ()
+             w = host.get(("shiftctrl", i))
+             if w is not None:
+                 f = self.fifo[i]
+@@ -597,6 +624,8 @@ class Mimic:
+                 sm.shiftctrl = w
+
+         # global registers
++        if "pio_compat" in host:
++            self.pio_compat = host["pio_compat"]
+         if "sm_enable" in host:
+             self.sm_enable = host["sm_enable"]
+         if "inte" in host:
+@@ -697,6 +726,8 @@ class Mimic:
+                 e.pins_mask |= m
+                 e.nxt["cod_tx_level"] = level
+                 e.cod_flip = True
++                if sm.sticky:
++                    e.nxt["held"] = ()  # the automatic half is a single strobe
+
+         # background autopull (datasheet 3.5.4.2): whenever the OSR is empty at
+         # the end of an active cycle and the instruction did not load it itself
+@@ -936,7 +967,9 @@ class Mimic:
+         elif op == isa.OP_MOV:
+             mop = (arg >> 3) & 3
+             val = (in_pins, x, y, 0, 0, self._status(sm, fifo, irq, e, arg & 7 == 5), isr, osr)[arg & 7]
+-            if mop == isa.MOV_OP_INVERT:
++            if mop == 3 and self.pio_compat & (1 << R.PIO_COMPAT_MOV_LSB):
++                val = bitrev32(val) ^ MASK32
++            elif mop == isa.MOV_OP_INVERT:
+                 val = ~val & MASK32
+             elif mop == isa.MOV_OP_REVERSE:
+                 val = bitrev32(val)
+@@ -985,14 +1018,20 @@ class Mimic:
+
+         # ---- pin writes of the instruction, then side-set on top -----------
+         e.w_used = w_pins is not None or w_dirs is not None
+-        if w_pins is not None and not stall:
+-            data, base, count = w_pins
+-            e.pins_mask = rotl32(_mask(count), base)
+-            e.pins_val = rotl32(data & _mask(count), base)
+-        if w_dirs is not None and not stall:
+-            data, base, count = w_dirs
+-            e.dirs_mask = rotl32(_mask(count), base)
+-            e.dirs_val = rotl32(data & _mask(count), base)
++        if e.w_used and not stall:
++            data, base, count = w_pins or w_dirs
++            allow = op != isa.OP_OUT or not sm.inline_out or (data >> sm.enable_bit) & 1
++            mask = rotl32(_mask(count), base) if allow else 0
++            value = rotl32(data, base) & mask
++            if w_dirs:
++                e.dirs_mask, e.dirs_val = mask, value
++            else:
++                e.pins_mask, e.pins_val = mask, value
++            if not allow and "cod_tx_flip" in nxt:
++                nxt["cod_tx_flip"] = 0
++            if sm.sticky:
++                # A transparent word releases the *whole* previous write.
++                nxt["held"] = (bool(w_dirs), op == isa.OP_SET, data) if allow else ()
+
+         # The CRC unit's control pins, 24 to 26, are not part of the general
+         # pin write: only SET PINS and side-set reach them, only from a
+@@ -1065,9 +1104,10 @@ class Mimic:
+                 nxt["exec_valid"] = False
+             nxt["forced"] = False
+             # the delay of an instruction that EXECs another is ignored; the
+-            # executed instruction's own delay applies, and so does the delay
+-            # of an instruction written by the host
+-            nxt["delay"] = 0 if exec_new is not None else delay
++            # executed instruction's own delay applies. Host forcing has a
++            # separate opt-in rule (RP2040 datasheet, section 3.5.7).
++            skip = sm.forced and self.pio_compat & (1 << R.PIO_COMPAT_IGNORE_DELAY_LSB)
++            nxt["delay"] = 0 if exec_new is not None or skip else delay
+             if jump is not None:
+                 nxt["pc"] = jump
+             elif not was_exec:
+@@ -1191,6 +1231,8 @@ class Mimic:
+             return self.in_inv
+         if addr == R.PIN_MATCH_B:
+             return self.pin_match_b
++        if addr == R.PIO_COMPAT:
++            return self.pio_compat
+         if addr == R.MRX_CLOCK:
+             return self.mrx_clock
+         if addr == R.PIN_MATCH:
+@@ -1210,7 +1252,8 @@ class Mimic:
+             if off == R.SM_CLKDIV:
+                 host[("clkdiv", i)] = data & R.CLKDIV_WMASK
+             elif off == R.SM_EXECCTRL:
+-                host[("execctrl", i)] = data & R.EXECCTRL_WMASK
++                extra = R.EXECCTRL_OUT_WMASK if self.pio_compat & 1 else 0
++                host[("execctrl", i)] = data & (R.EXECCTRL_WMASK | extra)
+             elif off == R.SM_SHIFTCTRL:
+                 host[("shiftctrl", i)] = data & R.SHIFTCTRL_WMASK
+             elif off == R.SM_INSTR:
+@@ -1263,6 +1306,8 @@ class Mimic:
+             host["in_inv"] = data & 0xFFFF
+         elif addr == R.PIN_MATCH_B:
+             host["pin_match_b"] = data & MASK32
++        elif addr == R.PIO_COMPAT:
++            host["pio_compat"] = data & R.PIO_COMPAT_WMASK
+         elif addr == R.MRX_CLOCK:
+             host["mrx_clock"] = 2 if data == 2 else data & 1
+         elif addr == R.PIN_MATCH:
+diff --git a/sw/mimic/regs.py b/sw/mimic/regs.py
+index 2697f4cbcec5770862e0291b0505371e99fd1204..56c9d564b50bec39e78698903e1e2e1ac65a7d5b 100644
+--- a/sw/mimic/regs.py
++++ b/sw/mimic/regs.py
+@@ -104,9 +104,9 @@ EXECCTRL_STATUS_N_LSB = 0          # [3:0]
+ EXECCTRL_STATUS_SEL_LSB = 4        # 0: TX level < N, 1: RX level < N
+ EXECCTRL_WRAP_BOTTOM_LSB = 7       # [11:7]
+ EXECCTRL_WRAP_TOP_LSB = 12         # [16:12]
+-EXECCTRL_OUT_STICKY_LSB = 17       # not implemented (reads 0, no effect)
+-EXECCTRL_INLINE_OUT_EN_LSB = 18    # not implemented
+-EXECCTRL_OUT_EN_SEL_LSB = 19       # not implemented
++EXECCTRL_OUT_STICKY_LSB = 17       # bits 23..17 require PIO_COMPAT.OUTPUTS
++EXECCTRL_INLINE_OUT_EN_LSB = 18    # qualify an OUT write with one of its bits
++EXECCTRL_OUT_EN_SEL_LSB = 19       # [23:19] index in the shifted field
+ EXECCTRL_JMP_PIN_LSB = 24          # [28:24]
+ EXECCTRL_SIDE_PINDIR_LSB = 29
+ EXECCTRL_SIDE_EN_LSB = 30
+@@ -213,6 +213,16 @@ VPIN_MATCH_B = 30
+ VPIN_MATCH = 26        # in: the pads named in PIN_MATCH all had their levels, a clock ago
+
+
++# Optional RP2040 behaviours. A single write selects the required subset.
++PIO_COMPAT = 0x6A
++PIO_COMPAT_OUTPUTS_LSB = 0
++PIO_COMPAT_MOV_LSB = 1
++PIO_COMPAT_IGNORE_DELAY_LSB = 2
++PIO_COMPAT_PAD_INPUTS_LSB = 3
++PIO_COMPAT_WMASK = 0x0F
++EXECCTRL_OUT_WMASK = 0x00FE0000
++
++
+ def verilog_header():
+     """Text of src/mimic_regs.vh."""
+     lines = ["// Generated by `python -m mimic.regs`; do not edit by hand.",

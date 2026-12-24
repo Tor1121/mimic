@@ -1,0 +1,576 @@
+[
+  {
+    "input": 166,
+    "mode": "off",
+    "bit": 0,
+    "received": 166,
+    "reply": 89,
+    "status": [
+      {
+        "level": 272,
+        "debug": 16777216,
+        "irq": 0,
+        "pc": 0,
+        "x": 4294967295,
+        "y": 4294967295,
+        "rx": [
+          1493172224
+        ]
+      },
+      {
+        "level": 272,
+        "debug": 0,
+        "irq": 0,
+        "pc": 1,
+        "x": 2785017856,
+        "y": 7,
+        "rx": [
+          2785017856
+        ]
+      }
+    ],
+    "clocks": 2176,
+    "load": 280,
+    "quiet": [
+      "8c6dc6a2c63e0fc68f773d12ae9c8f51a853c7ff4c84e1e340f7c8a9a3b91939",
+      "dd3c8c8dd61484eef914c1ab7b1ef9c113f3851dda11bffc57d9eafbcc7b72ae"
+    ],
+    "read": [
+      "5c7227fdc65e884a23a55f19e840bda41c28323e4d32a778e2946c12bebed7a8",
+      "c2e95f1c86e03daaf34856f6d1a4120380154d16110fcc3ed01481f714a092e7"
+    ]
+  },
+  {
+    "input": 166,
+    "mode": "legacy",
+    "bit": 0,
+    "received": 166,
+    "reply": 89,
+    "status": [
+      {
+        "level": 16,
+        "debug": 16777216,
+        "irq": 0,
+        "pc": 0,
+        "x": 4294967295,
+        "y": 4294967295,
+        "rx": [
+          1493172224
+        ]
+      },
+      {
+        "level": 272,
+        "debug": 0,
+        "irq": 0,
+        "pc": 1,
+        "x": 2785017856,
+        "y": 7,
+        "rx": [
+          2785017856
+        ]
+      }
+    ],
+    "clocks": 2176,
+    "load": 280,
+    "quiet": [
+      "95d0da058b4c2ccd9629a5d69871bedb2cc248def98b20a5b7eeca1a6134eafc",
+      "d702fbb98ef1d474ff093639f27d2810451f13a9b1fbd6f02fc33920595284b7"
+    ],
+    "read": [
+      "2b4bb2280e89cec72c116436a4e20d418e7ebee21b475d489b2ffa2c98b94ff5",
+      "87ed035d26a05c5ae9bb7020526c230e01c27c3bfec48d6e9f9dd02b2af58bed"
+    ]
+  },
+  {
+    "input": 166,
+    "mode": "sticky",
+    "bit": 0,
+    "received": 167,
+    "reply": 88,
+    "status": [
+      {
+        "level": 16,
+        "debug": 16777216,
+        "irq": 0,
+        "pc": 0,
+        "x": 4294967295,
+        "y": 4294967295,
+        "rx": [
+          1476395008
+        ]
+      },
+      {
+        "level": 272,
+        "debug": 0,
+        "irq": 0,
+        "pc": 1,
+        "x": 2801795072,
+        "y": 7,
+        "rx": [
+          2801795072
+        ]
+      }
+    ],
+    "clocks": 2176,
+    "load": 280,
+    "quiet": [
+      "628530611f03ce1261579cfd464e05d33d44a87513546277929dcf9f98a88154",
+      "9b7500699336c4be3fd989bb764c514dac64b82817a548298fa4deb9f9d2ca01"
+    ],
+    "read": [
+      "3136a41cc420946c025ffba5b5e0b1381bcce756afc6a66e476b7a908305692d",
+      "725d3a770336ec0dc468cdc0441f98c722fba023fd2ad594eb2448482f13245c"
+    ]
+  },
+  {
+    "input": 0,
+    "mode": "sticky",
+    "bit": 0,
+    "received": 1,
+    "reply": 254,
+    "status": [
+      {
+        "level": 16,
+        "debug": 16777216,
+        "irq": 0,
+        "pc": 0,
+        "x": 4294967295,
+        "y": 4294967295,
+        "rx": [
+          4261412864
+        ]
+      },
+      {
+        "level": 272,
+        "debug": 0,
+        "irq": 0,
+        "pc": 1,
+        "x": 16777216,
+        "y": 7,
+        "rx": [
+          16777216
+        ]
+      }
+    ],
+    "clocks": 2176,
+    "load": 280,
+    "quiet": [
+      "d94ed29ac6965ed7d141f7f2ed3bab687fe85bf10a5ddf3428fb3ec89f321a69",
+      "60c09a1a3eaa723a964db9e298e279c04fb1359c4539eb1cc0f6d6b59fbd8311"
+    ],
+    "read": [
+      "f8e6bc0712f218338a74b87b2ca929768288e31aad926746571a73102e447432",
+      "0f0c9d04e883b561e902232b35ca4deacffd3818044b20076978d3aba617fdf9"
+    ]
+  },
+  {
+    "input": 0,
+    "mode": "sticky",
+    "bit": 1,
+    "received": 2,
+    "reply": 253,
+    "status": [
+      {
+        "level": 16,
+        "debug": 16777216,
+        "irq": 0,
+        "pc": 0,
+        "x": 4294967295,
+        "y": 4294967295,
+        "rx": [
+          4244635648
+        ]
+      },
+      {
+        "level": 272,
+        "debug": 0,
+        "irq": 0,
+        "pc": 1,
+        "x": 33554432,
+        "y": 7,
+        "rx": [
+          33554432
+        ]
+      }
+    ],
+    "clocks": 2176,
+    "load": 280,
+    "quiet": [
+      "d9f37665f9e4c45b6c9d782074210dd80f41b453b3bee22b898acbe188dbd878",
+      "add9c8930e3bd5b2a0f86bd3554d5a939e2f24d94a25a3d1480da512b985d090"
+    ],
+    "read": [
+      "8826f69b991ab62793916dc027d0019f1ca71624e7084a6152d0849008b9e1e7",
+      "a61d24fe4f14a13cdab193e2b0d3509efe302a7682287697662d7320e46b43b8"
+    ]
+  },
+  {
+    "input": 0,
+    "mode": "sticky",
+    "bit": 2,
+    "received": 4,
+    "reply": 251,
+    "status": [
+      {
+        "level": 16,
+        "debug": 16777216,
+        "irq": 0,
+        "pc": 0,
+        "x": 4294967295,
+        "y": 4294967295,
+        "rx": [
+          4211081216
+        ]
+      },
+      {
+        "level": 272,
+        "debug": 0,
+        "irq": 0,
+        "pc": 1,
+        "x": 67108864,
+        "y": 7,
+        "rx": [
+          67108864
+        ]
+      }
+    ],
+    "clocks": 2176,
+    "load": 280,
+    "quiet": [
+      "91cec8f9ca66ab22919a821e6d7e78ea25c9bf38dfd2c9606b3e01723278df46",
+      "7d33be0476faa8c24acf65db4ece1c0a811a8607290a72c63db717c02243e321"
+    ],
+    "read": [
+      "a22213a95e442ba9dbaa75c91619ea92db4c530037b2c86c406ac4743a1b2643",
+      "181030a139cedd8a27ccca9b3fba82ee4e264dc8dc1db3fbcef2a83586abd020"
+    ]
+  },
+  {
+    "input": 0,
+    "mode": "sticky",
+    "bit": 3,
+    "received": 8,
+    "reply": 247,
+    "status": [
+      {
+        "level": 16,
+        "debug": 16777216,
+        "irq": 0,
+        "pc": 0,
+        "x": 4294967295,
+        "y": 4294967295,
+        "rx": [
+          4143972352
+        ]
+      },
+      {
+        "level": 272,
+        "debug": 0,
+        "irq": 0,
+        "pc": 1,
+        "x": 134217728,
+        "y": 7,
+        "rx": [
+          134217728
+        ]
+      }
+    ],
+    "clocks": 2176,
+    "load": 280,
+    "quiet": [
+      "ce7bf4f59a5cd6600935f09b0e458e2fb3add48be19b93c5c050308ae1e1753b",
+      "ec89e4bf67d9e1dcc4f3d4f9d60dad53b8b601cc44fca3eecdf0e74e923f5c50"
+    ],
+    "read": [
+      "5323b86adab82ee25bce937b1b759f743a92f853b4eab938e5312ce84c5e9599",
+      "3ff9d225f7a40be59bac00855be4d83674e0d2791d6afec4bb3fe2a47e42ebd3"
+    ]
+  },
+  {
+    "input": 0,
+    "mode": "sticky",
+    "bit": 4,
+    "received": 16,
+    "reply": 239,
+    "status": [
+      {
+        "level": 16,
+        "debug": 16777216,
+        "irq": 0,
+        "pc": 0,
+        "x": 4294967295,
+        "y": 4294967295,
+        "rx": [
+          4009754624
+        ]
+      },
+      {
+        "level": 272,
+        "debug": 0,
+        "irq": 0,
+        "pc": 1,
+        "x": 268435456,
+        "y": 7,
+        "rx": [
+          268435456
+        ]
+      }
+    ],
+    "clocks": 2176,
+    "load": 280,
+    "quiet": [
+      "2448c703501a8b949afef22785c0a4d5cb891611533eca50a21cac4f5fd9710b",
+      "f3ad0e74ba0de35eac2b8711b7e23068241a44d2d1e1f8665e04a0894d906749"
+    ],
+    "read": [
+      "950d2bdf6eb52a21dff8b2f10d8d43015825ab892160e68daa100993d05e1e6f",
+      "b1dee735eac72efb588f9373eff4e3aef04b652513c64baa90acc63a75b30d85"
+    ]
+  },
+  {
+    "input": 0,
+    "mode": "sticky",
+    "bit": 5,
+    "received": 32,
+    "reply": 223,
+    "status": [
+      {
+        "level": 16,
+        "debug": 16777216,
+        "irq": 0,
+        "pc": 0,
+        "x": 4294967295,
+        "y": 4294967295,
+        "rx": [
+          3741319168
+        ]
+      },
+      {
+        "level": 272,
+        "debug": 0,
+        "irq": 0,
+        "pc": 1,
+        "x": 536870912,
+        "y": 7,
+        "rx": [
+          536870912
+        ]
+      }
+    ],
+    "clocks": 2176,
+    "load": 280,
+    "quiet": [
+      "bd88a42504641f00afc4dab1f764b0898267cda253fe75a577c56baadbdff246",
+      "810c5d11d4ef10cc72bd887a72b12e4dad11ea981a7316f05a333b1c10e6a751"
+    ],
+    "read": [
+      "fae96b31e9989cbb3297f0f9b740f00781ba1300cbb9721d78f221d5e280ac4d",
+      "8026fbe31609d8d18bfe6c8073bb51f4cc16694e554a17ce3980cc4d6b7ceee2"
+    ]
+  },
+  {
+    "input": 0,
+    "mode": "sticky",
+    "bit": 6,
+    "received": 64,
+    "reply": 191,
+    "status": [
+      {
+        "level": 16,
+        "debug": 16777216,
+        "irq": 0,
+        "pc": 0,
+        "x": 4294967295,
+        "y": 4294967295,
+        "rx": [
+          3204448256
+        ]
+      },
+      {
+        "level": 272,
+        "debug": 0,
+        "irq": 0,
+        "pc": 1,
+        "x": 1073741824,
+        "y": 7,
+        "rx": [
+          1073741824
+        ]
+      }
+    ],
+    "clocks": 2176,
+    "load": 280,
+    "quiet": [
+      "f261fea7826d745cad657fe853e1993e64e12bf0aa59c3a42db96347903c3c48",
+      "39e5661782aefe826d82d14e48827ed36b925360eac5cbf44caaf130f7a29f12"
+    ],
+    "read": [
+      "854fe422a720d8e888f8b336acadeb1f3e253311700e21a6961831b7975bca0b",
+      "7083b98c95c2f6f48600daabc2cb7da6cf27c7c8fc54b0262305478d9a7f8488"
+    ]
+  },
+  {
+    "input": 0,
+    "mode": "sticky",
+    "bit": 7,
+    "received": 128,
+    "reply": 127,
+    "status": [
+      {
+        "level": 16,
+        "debug": 16777216,
+        "irq": 0,
+        "pc": 0,
+        "x": 4294967295,
+        "y": 4294967295,
+        "rx": [
+          2130706432
+        ]
+      },
+      {
+        "level": 272,
+        "debug": 0,
+        "irq": 0,
+        "pc": 1,
+        "x": 2147483648,
+        "y": 7,
+        "rx": [
+          2147483648
+        ]
+      }
+    ],
+    "clocks": 2176,
+    "load": 280,
+    "quiet": [
+      "8b717a964f20c2ff56d92f160a8f2a840ddf1dfa7cb4074e3022eaa56671137e",
+      "250099f008eda12ba31cbdd8a170f64ba0498c21dcc299cd92c91f2c9459f202"
+    ],
+    "read": [
+      "ee7eff286a4652be847b3fb52d5224cea52c180dd85eeac17bbd9e5a35390686",
+      "b446f87ca7aec6d0725fcd9fb1e723124a93ff196835cdad016bf05f69c92a65"
+    ]
+  },
+  {
+    "input": 255,
+    "mode": "sticky",
+    "bit": 7,
+    "received": 255,
+    "reply": 0,
+    "status": [
+      {
+        "level": 16,
+        "debug": 16777216,
+        "irq": 0,
+        "pc": 0,
+        "x": 4294967295,
+        "y": 4294967295,
+        "rx": [
+          0
+        ]
+      },
+      {
+        "level": 272,
+        "debug": 0,
+        "irq": 0,
+        "pc": 1,
+        "x": 4278190080,
+        "y": 7,
+        "rx": [
+          4278190080
+        ]
+      }
+    ],
+    "clocks": 2176,
+    "load": 280,
+    "quiet": [
+      "c0a15f06a4d179be9cdfdbde0e592e709d18bc8e90dcb41ccf478917c813ceb5",
+      "e324544ec912b85a0aa90e653596b9106b4ac515cca94d996b6873e68f0c4413"
+    ],
+    "read": [
+      "970d803661c327c43ccf23c3e854aea645af90f994fa0a1998335f4d59c1f654",
+      "89aee12e5e63fba176e542c27c3690281b78c73560e47071c30f941cfe2259f0"
+    ]
+  },
+  {
+    "input": 1,
+    "mode": "legacy",
+    "bit": 3,
+    "received": 1,
+    "reply": 254,
+    "status": [
+      {
+        "level": 16,
+        "debug": 16777216,
+        "irq": 0,
+        "pc": 0,
+        "x": 4294967295,
+        "y": 4294967295,
+        "rx": [
+          4261412864
+        ]
+      },
+      {
+        "level": 272,
+        "debug": 0,
+        "irq": 0,
+        "pc": 1,
+        "x": 16777216,
+        "y": 7,
+        "rx": [
+          16777216
+        ]
+      }
+    ],
+    "clocks": 2176,
+    "load": 280,
+    "quiet": [
+      "f33679fd5d1e3e680ce1d2b20c14a7b1844b643688a69b703743a90b468c6c46",
+      "dc4c736142cbc16f68687ee8c89763bd93922c5a1193e620e98e57a246905434"
+    ],
+    "read": [
+      "f755482c30d5e9ae01b5117c2ff2618ea10723c92dbff8b123d5fcc93dc8d444",
+      "756960ead8d50d95514929ed0952fc5c44632b38d69adfc39c5a2585bb2dcd5e"
+    ]
+  },
+  {
+    "input": 66,
+    "mode": "off",
+    "bit": 4,
+    "received": 66,
+    "reply": 189,
+    "status": [
+      {
+        "level": 272,
+        "debug": 16777216,
+        "irq": 0,
+        "pc": 0,
+        "x": 4294967295,
+        "y": 4294967295,
+        "rx": [
+          3170893824
+        ]
+      },
+      {
+        "level": 272,
+        "debug": 0,
+        "irq": 0,
+        "pc": 1,
+        "x": 1107296256,
+        "y": 7,
+        "rx": [
+          1107296256
+        ]
+      }
+    ],
+    "clocks": 2176,
+    "load": 280,
+    "quiet": [
+      "3fccb4ffd7700f9e57a882b12c8039a49f93dae97b64781cfe107e1126f6e26c",
+      "19303febadcb9ea77981d8cb498c190b8affa22a370053fd5b2aa2ca6932b553"
+    ],
+    "read": [
+      "02a3e1744afe3e8b958ed519989a16ab2062f76ae328ff421fe604e6b2cb7833",
+      "54b754e719b7a5567664072861b4bdab5191e63665631cea25a2b1460b20c5b1"
+    ]
+  }
+]

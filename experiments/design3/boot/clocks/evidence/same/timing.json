@@ -1,0 +1,147 @@
+{
+  "origin": 494564,
+  "period_ppm": 0,
+  "phase": 0,
+  "host": 2181176,
+  "device": 2181176,
+  "packets": 86,
+  "service": {
+    "preloaded": "3e14f0f5e72270f1d2bea9be3002116c7abd8c468c2b925c0c6728195808fb32",
+    "words": 37,
+    "control_slack": [
+      9936,
+      5245,
+      5090,
+      8352,
+      9879,
+      5188,
+      19713,
+      5450,
+      2385
+    ],
+    "phase": 3,
+    "change_clocks": 31683
+  },
+  "first_input_margin": 5351,
+  "turnaround_ticks": [
+    26000000,
+    42000000
+  ],
+  "ack": [
+    {
+      "start": 1536905,
+      "k": 1536906,
+      "end": 1536982,
+      "gap": 38000000,
+      "packet": 74,
+      "report": "ecfe96a539a46629"
+    },
+    {
+      "start": 1584904,
+      "k": 1584905,
+      "end": 1584981,
+      "gap": 36000000,
+      "packet": 78,
+      "report": "ecfe96a539a46629"
+    },
+    {
+      "start": 1632901,
+      "k": 1632902,
+      "end": 1632978,
+      "gap": 38000000,
+      "packet": 82,
+      "report": "ec2375e6a0662f49"
+    }
+  ],
+  "missing": [
+    4062937000000,
+    4063091000000
+  ],
+  "receive": [
+    {
+      "raw": "02000000000102000000000208004500002e6ce74000401149d4c0000202c0000201bb80b798001ab40a4d494d49432d52580108ecff96a539a46629938e2bb6",
+      "id": "6ce7",
+      "udp_valid": false,
+      "transitions": 898,
+      "window": [
+        1886376,
+        1889376
+      ],
+      "first_high": 1886403,
+      "carried": "ecff96a539a46629",
+      "recovered": "ecfe96a539a46629"
+    },
+    {
+      "raw": "02000000000102000000000208004500002e94ba400040112201c0000202c0000201bb80b798001ab40a4d494d49432d52580108ecfe96a539a4662974ca1300",
+      "id": "94ba",
+      "udp_valid": true,
+      "transitions": 906,
+      "window": [
+        1982376,
+        1985376
+      ],
+      "first_high": 1982402,
+      "carried": "ecfe96a539a46629",
+      "recovered": "ecfe96a539a46629"
+    },
+    {
+      "raw": "02000000000102000000000208004500002eb2a3400040110418c0000202c0000201bb80b798001aa5c24d494d49432d52580108ec2375e6a0662f49c2146073",
+      "id": "b2a3",
+      "udp_valid": true,
+      "transitions": 910,
+      "window": [
+        2114576,
+        2117576
+      ],
+      "first_high": 2114603,
+      "carried": "ec2375e6a0662f49",
+      "recovered": "ec2375e6a0662f49"
+    }
+  ],
+  "send": [
+    {
+      "report": "ecfe96a539a46629",
+      "fcs": "06152c9b",
+      "tx": [
+        1536919,
+        1540007
+      ],
+      "overlap": 63,
+      "visible": 58
+    },
+    {
+      "report": "ec2375e6a0662f49",
+      "fcs": "7f93f7cf",
+      "tx": [
+        1632915,
+        1636003
+      ],
+      "overlap": 63,
+      "visible": 58
+    }
+  ],
+  "peer": {
+    "host": {
+      "transitions": 788,
+      "non_idle_samples": 1070950,
+      "nearest": {
+        "ticks": 0,
+        "clock": 1551507,
+        "source": "device",
+        "transition": 3103013000000,
+        "level": 4
+      }
+    },
+    "device": {
+      "transitions": 1663,
+      "non_idle_samples": 1070862,
+      "nearest": {
+        "ticks": 0,
+        "clock": 494568,
+        "source": "host",
+        "transition": 989135000000,
+        "level": 0
+      }
+    }
+  }
+}

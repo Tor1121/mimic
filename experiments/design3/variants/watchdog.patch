@@ -1,0 +1,28 @@
+diff --git a/src/mimic_sm.v b/src/mimic_sm.v
+index 871b22a..9692d29 100644
+--- a/src/mimic_sm.v
++++ b/src/mimic_sm.v
+@@ -842,4 +842,5 @@ module mimic_sm #(
+                     if (wdt_fire) begin
+                         pc <= wdt_vec;
++                        if (measured) delay <= 5'd0; // discard the abandoned wait's delay
+                         phase <= 1'b0;  exec_valid <= 1'b0;  forced <= 1'b0;
+                         wdt_cnt <= 24'd0;
+diff --git a/sw/mimic/model.py b/sw/mimic/model.py
+index 36652ea..4ce47fa 100644
+--- a/sw/mimic/model.py
++++ b/sw/mimic/model.py
+@@ -731,5 +731,5 @@ class Mimic:
+                 e.wdt_fire = True
+                 e.nxt.update(pc=sm.wdt_vec, phase=False, exec_valid=False,
+-                             forced=False, wdt_cnt=0)
++                             forced=False, delay=0, wdt_cnt=0)
+             else:
+                 e.nxt.update(phase=waiting, wdt_cnt=min(sm.wdt_cnt + 1, 0xFFFFFF) if waiting else 0)
+@@ -1127,4 +1127,6 @@ class Mimic:
+                 nxt.update(pc=sm.wdt_vec, phase=False, exec_valid=False,
+                            forced=False, wdt_cnt=0)
++                if self.measured:
++                    nxt["delay"] = 0
+             else:
+                 nxt["phase"] = phase_next

@@ -1,0 +1,634 @@
+[
+  {
+    "accepted": false,
+    "body": "",
+    "channels": [],
+    "clocks": 18918,
+    "complete": false,
+    "debug": 268435456,
+    "irq": 193,
+    "model_id": null,
+    "name": "bad-stuff",
+    "pc": [
+      21,
+      7,
+      4
+    ],
+    "residue": 31,
+    "samples": 18048,
+    "setup": 863,
+    "sha256": "285379fb6bd244b6256e328bbb66b31069a66330bac9a6afeb6dede6806d3a49",
+    "wire_crc": null,
+    "words": []
+  },
+  {
+    "accepted": false,
+    "body": "",
+    "channels": [],
+    "clocks": 10662,
+    "complete": false,
+    "debug": 0,
+    "irq": 128,
+    "model_id": null,
+    "name": "bad-width",
+    "pc": [
+      21,
+      1,
+      4
+    ],
+    "residue": 0,
+    "samples": 9792,
+    "setup": 863,
+    "sha256": "e70748955a0cffad5224a19482d2597a8067939c76d83820c4270ea454e1d46d",
+    "wire_crc": null,
+    "words": []
+  },
+  {
+    "accepted": true,
+    "body": "37000000044000044000044000044000",
+    "channels": [
+      1024,
+      1024,
+      1024,
+      1024,
+      1024,
+      1024,
+      1024,
+      1024
+    ],
+    "clocks": 137963,
+    "complete": true,
+    "debug": 67108864,
+    "irq": 24,
+    "model_id": 55,
+    "name": "centre",
+    "pc": [
+      21,
+      7,
+      27
+    ],
+    "residue": 0,
+    "samples": 137088,
+    "setup": 863,
+    "sha256": "60b42175eef9f6691fb41ca1a487cfb0ffa5cef8eb57d3c8660ce17e3ae4b69c",
+    "wire_crc": 48297,
+    "words": [
+      922746880,
+      71303172,
+      1073742912,
+      278528,
+      48297
+    ]
+  },
+  {
+    "accepted": false,
+    "body": "16000000044000044000044000044000",
+    "channels": [
+      1024,
+      1024,
+      1024,
+      1024,
+      1024,
+      1024,
+      1024,
+      1024
+    ],
+    "clocks": 136833,
+    "complete": true,
+    "debug": 67108864,
+    "irq": 28,
+    "model_id": 22,
+    "name": "crc-high",
+    "pc": [
+      21,
+      7,
+      27
+    ],
+    "residue": 32768,
+    "samples": 135958,
+    "setup": 863,
+    "sha256": "878e4d9082c944639d0ad578c946fa8886d71da9f4430c69c645ac262ea2c5dc",
+    "wire_crc": 42360,
+    "words": [
+      369098752,
+      71303172,
+      1073742912,
+      278528,
+      42360
+    ]
+  },
+  {
+    "accepted": false,
+    "body": "3f000001e07f1f00023f0004fff13f00",
+    "channels": [
+      1,
+      2046,
+      31,
+      32,
+      63,
+      64,
+      511,
+      1023
+    ],
+    "clocks": 156083,
+    "complete": true,
+    "debug": 67108864,
+    "irq": 28,
+    "model_id": 63,
+    "name": "crc-low",
+    "pc": [
+      21,
+      7,
+      27
+    ],
+    "residue": 1,
+    "samples": 155208,
+    "setup": 863,
+    "sha256": "f6fb0070d0bddda48490858f5622f4baf801885165fa22ecde593077b0cd0e37",
+    "wire_crc": 36008,
+    "words": [
+      1056964609,
+      3766427392,
+      37683204,
+      4294000384,
+      36008
+    ]
+  },
+  {
+    "accepted": false,
+    "body": "",
+    "channels": [],
+    "clocks": 10854,
+    "complete": false,
+    "debug": 268435456,
+    "irq": 194,
+    "model_id": null,
+    "name": "first-flag",
+    "pc": [
+      21,
+      7,
+      4
+    ],
+    "residue": 0,
+    "samples": 9984,
+    "setup": 863,
+    "sha256": "f4919df0c857818a1acdfdc96d5f9739a4ccb70af0c9a0a1dfd81de9b4dfe258",
+    "wire_crc": null,
+    "words": []
+  },
+  {
+    "accepted": false,
+    "body": "",
+    "channels": [],
+    "clocks": 10854,
+    "complete": false,
+    "debug": 268435456,
+    "irq": 129,
+    "model_id": null,
+    "name": "gap",
+    "pc": [
+      21,
+      4,
+      4
+    ],
+    "residue": 0,
+    "samples": 9984,
+    "setup": 863,
+    "sha256": "5e8341a785c7415bfaec4e99adf364acd2397d28859a00708d02208264b12f3f",
+    "wire_crc": null,
+    "words": []
+  },
+  {
+    "accepted": false,
+    "body": "",
+    "channels": [],
+    "clocks": 9062,
+    "complete": false,
+    "debug": 0,
+    "irq": 0,
+    "model_id": null,
+    "name": "idle",
+    "pc": [
+      0,
+      1,
+      4
+    ],
+    "residue": 0,
+    "samples": 8192,
+    "setup": 863,
+    "sha256": "6ba042a6672c64272ce75901468fd210026cd674fe9f1e11b46c9302e47e2136",
+    "wire_crc": null,
+    "words": []
+  },
+  {
+    "accepted": false,
+    "body": "",
+    "channels": [],
+    "clocks": 140651,
+    "complete": false,
+    "debug": 335544320,
+    "irq": 202,
+    "model_id": null,
+    "name": "last-flag",
+    "pc": [
+      21,
+      7,
+      27
+    ],
+    "residue": 0,
+    "samples": 139776,
+    "setup": 863,
+    "sha256": "4c019275a5a0807b4a56dc30a1b6e8ad1ea06ba82f2afd492c382dee68ab12c8",
+    "wire_crc": null,
+    "words": [
+      1040187392,
+      71303172,
+      1073742912,
+      278528,
+      48607
+    ]
+  },
+  {
+    "accepted": true,
+    "body": "3e000000044000044000044000044000",
+    "channels": [
+      1024,
+      1024,
+      1024,
+      1024,
+      1024,
+      1024,
+      1024,
+      1024
+    ],
+    "clocks": 160280,
+    "complete": true,
+    "debug": 67108864,
+    "irq": 24,
+    "model_id": 62,
+    "name": "last-stuff",
+    "pc": [
+      21,
+      7,
+      27
+    ],
+    "residue": 0,
+    "samples": 159405,
+    "setup": 863,
+    "sha256": "77767a123dc99fd235cb4e06cf7cc7996015f566d9fb4c6ec9eaeab397a4a590",
+    "wire_crc": 48607,
+    "words": [
+      1040187392,
+      71303172,
+      1073742912,
+      278528,
+      48607
+    ]
+  },
+  {
+    "accepted": true,
+    "body": "010000fff31f40f00320f001fe170000",
+    "channels": [
+      1023,
+      511,
+      64,
+      63,
+      32,
+      31,
+      2046,
+      1
+    ],
+    "clocks": 148000,
+    "complete": true,
+    "debug": 67108864,
+    "irq": 24,
+    "model_id": 1,
+    "name": "limits-fast",
+    "pc": [
+      21,
+      7,
+      27
+    ],
+    "residue": 0,
+    "samples": 147125,
+    "setup": 863,
+    "sha256": "df6ac3390611ba44fb99bf2e3530cc40fe0c42a93a3347a2d6ab77b692f39c14",
+    "wire_crc": 9097,
+    "words": [
+      16777471,
+      4078911728,
+      52490241,
+      4262920192,
+      9097
+    ]
+  },
+  {
+    "accepted": true,
+    "body": "3f000001e07f1f00023f0004fff13f00",
+    "channels": [
+      1,
+      2046,
+      31,
+      32,
+      63,
+      64,
+      511,
+      1023
+    ],
+    "clocks": 162818,
+    "complete": true,
+    "debug": 67108864,
+    "irq": 24,
+    "model_id": 63,
+    "name": "limits-slow",
+    "pc": [
+      21,
+      7,
+      27
+    ],
+    "residue": 0,
+    "samples": 161943,
+    "setup": 863,
+    "sha256": "79f2fc75cf74ff5d0eca9362edecc56f01e85612fbc236e3336a22509f8a202e",
+    "wire_crc": 36009,
+    "words": [
+      1056964609,
+      3766427392,
+      37683204,
+      4294000384,
+      36009
+    ]
+  },
+  {
+    "accepted": false,
+    "body": "",
+    "channels": [],
+    "clocks": 140267,
+    "complete": false,
+    "debug": 335544320,
+    "irq": 202,
+    "model_id": null,
+    "name": "missing-last-stuff",
+    "pc": [
+      21,
+      7,
+      27
+    ],
+    "residue": 0,
+    "samples": 139392,
+    "setup": 863,
+    "sha256": "8afd5ec1726f3457201cef51f9433ea7bceda302952ee7dccbc3c410078ba0de",
+    "wire_crc": null,
+    "words": [
+      1040187392,
+      71303172,
+      1073742912,
+      278528,
+      48607
+    ]
+  },
+  {
+    "accepted": false,
+    "body": "",
+    "channels": [],
+    "clocks": 35430,
+    "complete": false,
+    "debug": 335544320,
+    "irq": 128,
+    "model_id": null,
+    "name": "stuck-high",
+    "pc": [
+      21,
+      16,
+      4
+    ],
+    "residue": 38562,
+    "samples": 34560,
+    "setup": 863,
+    "sha256": "9221ffda3f37341378d6d5069fe7edce8eab258716ecc613977a9b015a2c653b",
+    "wire_crc": null,
+    "words": []
+  },
+  {
+    "accepted": false,
+    "body": "fedcba9876543210fedcba9876543210",
+    "channels": [
+      1688,
+      1351,
+      50,
+      4065,
+      2780,
+      2443,
+      1142,
+      805
+    ],
+    "clocks": 224923,
+    "complete": true,
+    "debug": 67108864,
+    "irq": 28,
+    "model_id": 254,
+    "name": "tx-22-bad",
+    "pc": [
+      21,
+      7,
+      27
+    ],
+    "residue": 32157,
+    "samples": 224048,
+    "setup": 863,
+    "sha256": "cd7e4fcee3d52d30941bb054590d2ba91c08f46566991b5e09d88e7f068f106c",
+    "wire_crc": 9592,
+    "words": [
+      4275878552,
+      1985229328,
+      4275878552,
+      1985229328,
+      9592
+    ]
+  },
+  {
+    "accepted": true,
+    "body": "16000000044000044000044000044000",
+    "channels": [
+      1024,
+      1024,
+      1024,
+      1024,
+      1024,
+      1024,
+      1024,
+      1024
+    ],
+    "clocks": 224923,
+    "complete": true,
+    "debug": 67108864,
+    "irq": 24,
+    "model_id": 22,
+    "name": "tx-22",
+    "pc": [
+      21,
+      7,
+      27
+    ],
+    "residue": 0,
+    "samples": 224048,
+    "setup": 863,
+    "sha256": "e58f67082eb9d3a197639ec988ad998d30b279220bc0a89b54e266d4792696f7",
+    "wire_crc": 9592,
+    "words": [
+      369098752,
+      71303172,
+      1073742912,
+      278528,
+      9592
+    ]
+  },
+  {
+    "accepted": false,
+    "body": "fedcba9876543210fedcba9876543210",
+    "channels": [
+      1688,
+      1351,
+      50,
+      4065,
+      2780,
+      2443,
+      1142,
+      805
+    ],
+    "clocks": 224923,
+    "complete": true,
+    "debug": 67108864,
+    "irq": 28,
+    "model_id": 254,
+    "name": "tx-55-bad",
+    "pc": [
+      21,
+      7,
+      27
+    ],
+    "residue": 58444,
+    "samples": 224048,
+    "setup": 863,
+    "sha256": "c5e85b3375a75bbf33fae9a030ba59085ac5a0cdf19042a095bf018cd0852d23",
+    "wire_crc": 48297,
+    "words": [
+      4275878552,
+      1985229328,
+      4275878552,
+      1985229328,
+      48297
+    ]
+  },
+  {
+    "accepted": true,
+    "body": "37000000044000044000044000044000",
+    "channels": [
+      1024,
+      1024,
+      1024,
+      1024,
+      1024,
+      1024,
+      1024,
+      1024
+    ],
+    "clocks": 224923,
+    "complete": true,
+    "debug": 67108864,
+    "irq": 24,
+    "model_id": 55,
+    "name": "tx-55",
+    "pc": [
+      21,
+      7,
+      27
+    ],
+    "residue": 0,
+    "samples": 224048,
+    "setup": 863,
+    "sha256": "00b21489d076a66994a83ce42890728e08096061820544cc2748368fd8536df8",
+    "wire_crc": 48297,
+    "words": [
+      922746880,
+      71303172,
+      1073742912,
+      278528,
+      48297
+    ]
+  },
+  {
+    "accepted": false,
+    "body": "fedcba9876543210fedcba9876543210",
+    "channels": [
+      1688,
+      1351,
+      50,
+      4065,
+      2780,
+      2443,
+      1142,
+      805
+    ],
+    "clocks": 224923,
+    "complete": true,
+    "debug": 67108864,
+    "irq": 28,
+    "model_id": 254,
+    "name": "tx-62-bad",
+    "pc": [
+      21,
+      7,
+      27
+    ],
+    "residue": 58682,
+    "samples": 224048,
+    "setup": 863,
+    "sha256": "eb0cb707c4fa1f123a5c7293cf3128b03858972ddc4a327f0ca8ed71cdd68255",
+    "wire_crc": 48607,
+    "words": [
+      4275878552,
+      1985229328,
+      4275878552,
+      1985229328,
+      48607
+    ]
+  },
+  {
+    "accepted": true,
+    "body": "3e000000044000044000044000044000",
+    "channels": [
+      1024,
+      1024,
+      1024,
+      1024,
+      1024,
+      1024,
+      1024,
+      1024
+    ],
+    "clocks": 224923,
+    "complete": true,
+    "debug": 67108864,
+    "irq": 24,
+    "model_id": 62,
+    "name": "tx-62",
+    "pc": [
+      21,
+      7,
+      27
+    ],
+    "residue": 0,
+    "samples": 224048,
+    "setup": 863,
+    "sha256": "bba379f4feb1a183cdf7f16c96257612727ee6460d260273baf2c4253dacc6e2",
+    "wire_crc": 48607,
+    "words": [
+      1040187392,
+      71303172,
+      1073742912,
+      278528,
+      48607
+    ]
+  }
+]

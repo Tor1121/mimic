@@ -1,0 +1,118 @@
+{
+  "clock_hz": 48000000,
+  "accelerated": true,
+  "session": 39768,
+  "host": {
+    "clocks": 42806,
+    "setup": 3038,
+    "setup_sha256": "cc3436282ff9b7131cf8f3edb7af7fd8a4cad70c7a02771d9994b6ddf871d5b9",
+    "replay_sha256": "e6c7ef2fdc3b1a8de4bcaa5311b29b642d16ffaef797092858c7769f630888bb",
+    "reads": 0,
+    "writes": 0
+  },
+  "device": {
+    "clocks": 40420,
+    "setup": 652,
+    "setup_sha256": "d8b157b2da6c48ee67a31cac3b0ffd1359d41bc96d608457ebc9664fe6b44c96",
+    "replay_sha256": "ef94133c73cb58fc325c93bb564c37510eaadf23636c3dd26ff3ffd347a22285",
+    "reads": 3585,
+    "writes": 163
+  },
+  "se0": [
+    4,
+    8195
+  ],
+  "reset_recovery": 8564,
+  "address_recovery": 3119,
+  "sof_k": [
+    16396,
+    24588,
+    32780
+  ],
+  "setup_k": [
+    16759,
+    20460,
+    24850,
+    29336
+  ],
+  "packet_count": 51,
+  "device_gaps": [
+    18,
+    13,
+    13,
+    13,
+    18,
+    18,
+    13,
+    28,
+    13,
+    13,
+    13,
+    13,
+    28,
+    27,
+    13,
+    27
+  ],
+  "host_ack_gaps": [
+    21,
+    21,
+    21,
+    21,
+    21,
+    21,
+    21,
+    21,
+    21,
+    19
+  ],
+  "min_gap": 13,
+  "report": "7fc3ff018000a601",
+  "ethernet": [
+    33699,
+    36787
+  ],
+  "frame": "020000000002020000000001080045000036000040004011b6b3c0000201c0000202b798bb8000221ef001084d494d4943010b017fc3ff01803c00fe8000a6017fff59fe6bb4f47f",
+  "ack_end": 33761,
+  "overlap": 62,
+  "configured": 29919,
+  "queued": 29919,
+  "events": [
+    [
+      159,
+      "RESET",
+      ""
+    ],
+    [
+      17378,
+      "SETUP",
+      "8006000100001200"
+    ],
+    [
+      20167,
+      "OUT",
+      ""
+    ],
+    [
+      21121,
+      "SETUP",
+      "00050b0000000000"
+    ],
+    [
+      25436,
+      "SETUP",
+      "8006000200001900"
+    ],
+    [
+      29005,
+      "OUT",
+      ""
+    ],
+    [
+      29919,
+      "SETUP",
+      "0009010000000000"
+    ]
+  ],
+  "status_end": 30612
+}

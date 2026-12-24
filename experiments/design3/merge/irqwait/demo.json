@@ -1,0 +1,202 @@
+{
+  "src": {
+    "main": "63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb",
+    "a": "9ee3be291a15e3c1265f8ba729b41dde86263eca",
+    "c2": "5aa1621c16e379abdc66c1c9c7df9bf86a45f6b4",
+    "d2": "3e76f18373550e7f4598937064d26abf276e0f7a",
+    "e1": "7239f6f45000627f9e97f9d0e987a4254d120329",
+    "e2": "70c7652aded866a2ab3667f1eb054d1de7b8c089"
+  },
+  "after_launch": 32,
+  "launches_per_check_tape": 36,
+  "result": {
+    "hold": {
+      "cores": [
+        "main",
+        "a",
+        "c2",
+        "d2",
+        "e1",
+        "e2"
+      ],
+      "launch": 55,
+      "rejected_clock": 60,
+      "silent_clocks": 87,
+      "check_clocks": 3027,
+      "silent_sha256": "80a94f943ddd16e36986cd13a1d5b817927270df913c649bd5ba2844ae8765dc",
+      "checks_sha256": "f3d1f766d2f120e10a736a587276a7be897804d5d35312c5b5ea95895aa3772c",
+      "snapshots": {
+        "levels-wait-auto": "35000001",
+        "levels-set-auto": "35000000",
+        "levels-irqwait-auto": "35000001",
+        "dirs-wait-auto": "35000100",
+        "dirs-set-auto": "35000000",
+        "dirs-irqwait-auto": "35000100"
+      },
+      "first_twelve": {
+        "pc0": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "pc1": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          5,
+          5,
+          5,
+          5,
+          5
+        ],
+        "irq": [
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "out": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "oe": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    "retire": {
+      "cores": [
+        "e1",
+        "e2"
+      ],
+      "launch": 55,
+      "rejected_clock": 60,
+      "silent_clocks": 87,
+      "check_clocks": 3027,
+      "silent_sha256": "b978c3b2eed9e503790f9c438e9269965a68e72a3717ce868119978f2bf3ca52",
+      "checks_sha256": "1f65032a747f0fc3b23a4428093ebdeace2e2b6d40b687b6b93f80d1ed11bb06",
+      "snapshots": {
+        "levels-wait-auto": "35000001",
+        "levels-set-auto": "35000000",
+        "levels-irqwait-auto": "35000000",
+        "dirs-wait-auto": "35000100",
+        "dirs-set-auto": "35000000",
+        "dirs-irqwait-auto": "35000000"
+      },
+      "first_twelve": {
+        "pc0": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "pc1": [
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5
+        ],
+        "irq": [
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "out": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "oe": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,403 @@
+{
+  "stage": "post-route STA only",
+  "variant": "c2",
+  "version": "3.1.0rc1",
+  "source": "5aa1621c16e379abdc66c1c9c7df9bf86a45f6b4",
+  "initial": 48.0,
+  "request": 40,
+  "guard_ns": 0.355,
+  "reset_guard_ns": 0.4,
+  "selected": 158,
+  "types": {
+    "long": 9,
+    "medium": 22,
+    "short": 127
+  },
+  "cells": {
+    "before": 43753,
+    "cells": {
+      "sg13cmos5l_dlygate4sd1_1": 101,
+      "sg13cmos5l_dlygate4sd2_1": 16,
+      "sg13cmos5l_dlygate4sd3_1": 9
+    },
+    "after_sha256": {
+      "def": "1285ef185ce10091a0911bedccb63fa9982253b574803357dd7fb0b35fdba300",
+      "nl": "769b6cfeb85b552b180d3bef135a42d08c0f53edad819c289503d784bf3626d8"
+    }
+  },
+  "before": {
+    "cells": 43851,
+    "area_um2": 642590,
+    "wire_um": 3206223,
+    "setup_ns": 1.3559305173561726,
+    "hold_ns": 0.18476332098358214
+  },
+  "after": {
+    "cells": 43977,
+    "area_um2": 644435,
+    "wire_um": 3208640,
+    "setup_ns": 1.3541008697598442,
+    "hold_ns": 0.3523438307513801
+  },
+  "delta": {
+    "cells": 126,
+    "area_um2": 1845,
+    "wire_um": 2417,
+    "setup_ns": -0.0018296475963284209,
+    "hold_ns": 0.16758050976779795
+  },
+  "checks": {
+    "route__drc_errors": 0,
+    "antenna__violating__nets": 0,
+    "antenna__violating__pins": 0,
+    "setup/nom_fast_1p32V_m40C": 0,
+    "hold/nom_fast_1p32V_m40C": 0,
+    "slew/nom_fast_1p32V_m40C": 0,
+    "cap/nom_fast_1p32V_m40C": 0,
+    "fanout/nom_fast_1p32V_m40C": 0,
+    "unexplained/nom_fast_1p32V_m40C": 0,
+    "setup/nom_typ_1p20V_25C": 0,
+    "hold/nom_typ_1p20V_25C": 0,
+    "slew/nom_typ_1p20V_25C": 0,
+    "cap/nom_typ_1p20V_25C": 0,
+    "fanout/nom_typ_1p20V_25C": 0,
+    "unexplained/nom_typ_1p20V_25C": 0,
+    "setup/nom_slow_1p08V_125C": 0,
+    "hold/nom_slow_1p08V_125C": 0,
+    "slew/nom_slow_1p08V_125C": 0,
+    "cap/nom_slow_1p08V_125C": 0,
+    "fanout/nom_slow_1p08V_125C": 0,
+    "unexplained/nom_slow_1p08V_125C": 0
+  },
+  "paths": {
+    "nom_fast_1p32V_m40C/min": {
+      "before": {
+        "pin": "_53061_/D",
+        "cell": "sg13cmos5l_dfrbpq_1",
+        "slack_ns": 0.184763,
+        "inserted": "long"
+      },
+      "after": {
+        "pin": "_51560_/D",
+        "cell": "sg13cmos5l_dfrbpq_1",
+        "slack_ns": 0.352344,
+        "inserted": null
+      },
+      "groups": {
+        "long": {
+          "before": 9,
+          "after": 7,
+          "paired": 7,
+          "improved": 7,
+          "decreased": 0,
+          "min_delta_ns": 0.236349,
+          "max_delta_ns": 0.246855
+        },
+        "medium": {
+          "before": 22,
+          "after": 22,
+          "paired": 22,
+          "improved": 22,
+          "decreased": 0,
+          "min_delta_ns": 0.10825,
+          "max_delta_ns": 0.15699
+        },
+        "short": {
+          "before": 127,
+          "after": 127,
+          "paired": 127,
+          "improved": 127,
+          "decreased": 0,
+          "min_delta_ns": 0.071754,
+          "max_delta_ns": 0.141337
+        },
+        "unchanged": {
+          "before": 1842,
+          "after": 1844,
+          "paired": 1836,
+          "improved": 674,
+          "decreased": 991,
+          "min_delta_ns": -0.021577,
+          "max_delta_ns": 0.010887
+        }
+      }
+    },
+    "nom_fast_1p32V_m40C/max": {
+      "before": {
+        "pin": "_52189_/D",
+        "cell": "sg13cmos5l_dfrbpq_1",
+        "slack_ns": 5.807434,
+        "inserted": null
+      },
+      "after": {
+        "pin": "_52189_/D",
+        "cell": "sg13cmos5l_dfrbpq_1",
+        "slack_ns": 5.800465,
+        "inserted": null
+      },
+      "groups": {
+        "long": {
+          "before": 0,
+          "after": 2,
+          "paired": 0,
+          "improved": 0,
+          "decreased": 0,
+          "min_delta_ns": null,
+          "max_delta_ns": null
+        },
+        "medium": {
+          "before": 11,
+          "after": 11,
+          "paired": 11,
+          "improved": 0,
+          "decreased": 11,
+          "min_delta_ns": -0.154012,
+          "max_delta_ns": -0.111901
+        },
+        "short": {
+          "before": 37,
+          "after": 54,
+          "paired": 37,
+          "improved": 0,
+          "decreased": 37,
+          "min_delta_ns": -0.119662,
+          "max_delta_ns": -0.061642
+        },
+        "unchanged": {
+          "before": 1952,
+          "after": 1933,
+          "paired": 1932,
+          "improved": 1514,
+          "decreased": 418,
+          "min_delta_ns": -0.011769,
+          "max_delta_ns": 0.014547
+        }
+      }
+    },
+    "nom_typ_1p20V_25C/min": {
+      "before": {
+        "pin": "_53061_/D",
+        "cell": "sg13cmos5l_dfrbpq_1",
+        "slack_ns": 0.506288,
+        "inserted": "long"
+      },
+      "after": {
+        "pin": "_52153_/D",
+        "cell": "sg13cmos5l_dfrbpq_1",
+        "slack_ns": 0.655249,
+        "inserted": null
+      },
+      "groups": {
+        "long": {
+          "before": 9,
+          "after": 2,
+          "paired": 2,
+          "improved": 2,
+          "decreased": 0,
+          "min_delta_ns": 0.358149,
+          "max_delta_ns": 0.363446
+        },
+        "medium": {
+          "before": 22,
+          "after": 22,
+          "paired": 22,
+          "improved": 22,
+          "decreased": 0,
+          "min_delta_ns": 0.161836,
+          "max_delta_ns": 0.236583
+        },
+        "short": {
+          "before": 127,
+          "after": 114,
+          "paired": 114,
+          "improved": 114,
+          "decreased": 0,
+          "min_delta_ns": 0.108843,
+          "max_delta_ns": 0.173817
+        },
+        "unchanged": {
+          "before": 1842,
+          "after": 1862,
+          "paired": 1842,
+          "improved": 744,
+          "decreased": 875,
+          "min_delta_ns": -0.037116,
+          "max_delta_ns": 0.017334
+        }
+      }
+    },
+    "nom_typ_1p20V_25C/max": {
+      "before": {
+        "pin": "_52189_/D",
+        "cell": "sg13cmos5l_dfrbpq_1",
+        "slack_ns": 5.370154,
+        "inserted": null
+      },
+      "after": {
+        "pin": "_52189_/D",
+        "cell": "sg13cmos5l_dfrbpq_1",
+        "slack_ns": 5.359765,
+        "inserted": null
+      },
+      "groups": {
+        "long": {
+          "before": 0,
+          "after": 2,
+          "paired": 0,
+          "improved": 0,
+          "decreased": 0,
+          "min_delta_ns": null,
+          "max_delta_ns": null
+        },
+        "medium": {
+          "before": 11,
+          "after": 11,
+          "paired": 11,
+          "improved": 0,
+          "decreased": 11,
+          "min_delta_ns": -0.228786,
+          "max_delta_ns": -0.137937
+        },
+        "short": {
+          "before": 41,
+          "after": 55,
+          "paired": 41,
+          "improved": 0,
+          "decreased": 41,
+          "min_delta_ns": -0.183426,
+          "max_delta_ns": -0.087739
+        },
+        "unchanged": {
+          "before": 1948,
+          "after": 1932,
+          "paired": 1931,
+          "improved": 1338,
+          "decreased": 593,
+          "min_delta_ns": -0.024677,
+          "max_delta_ns": 0.022344
+        }
+      }
+    },
+    "nom_slow_1p08V_125C/min": {
+      "before": {
+        "pin": "_53086_/D",
+        "cell": "sg13cmos5l_dfrbpq_1",
+        "slack_ns": 1.070457,
+        "inserted": "long"
+      },
+      "after": {
+        "pin": "_52929_/D",
+        "cell": "sg13cmos5l_dfrbpq_1",
+        "slack_ns": 1.18679,
+        "inserted": null
+      },
+      "groups": {
+        "long": {
+          "before": 9,
+          "after": 0,
+          "paired": 0,
+          "improved": 0,
+          "decreased": 0,
+          "min_delta_ns": null,
+          "max_delta_ns": null
+        },
+        "medium": {
+          "before": 22,
+          "after": 18,
+          "paired": 18,
+          "improved": 18,
+          "decreased": 0,
+          "min_delta_ns": 0.255699,
+          "max_delta_ns": 0.373876
+        },
+        "short": {
+          "before": 127,
+          "after": 88,
+          "paired": 88,
+          "improved": 88,
+          "decreased": 0,
+          "min_delta_ns": 0.169092,
+          "max_delta_ns": 0.347982
+        },
+        "unchanged": {
+          "before": 1842,
+          "after": 1894,
+          "paired": 1842,
+          "improved": 797,
+          "decreased": 818,
+          "min_delta_ns": -0.062587,
+          "max_delta_ns": 0.030696
+        }
+      }
+    },
+    "nom_slow_1p08V_125C/max": {
+      "before": {
+        "pin": "_52100_/D",
+        "cell": "sg13cmos5l_dfrbpq_1",
+        "slack_ns": 1.355931,
+        "inserted": null
+      },
+      "after": {
+        "pin": "_52100_/D",
+        "cell": "sg13cmos5l_dfrbpq_1",
+        "slack_ns": 1.354101,
+        "inserted": null
+      },
+      "groups": {
+        "long": {
+          "before": 0,
+          "after": 2,
+          "paired": 0,
+          "improved": 0,
+          "decreased": 0,
+          "min_delta_ns": null,
+          "max_delta_ns": null
+        },
+        "medium": {
+          "before": 0,
+          "after": 10,
+          "paired": 0,
+          "improved": 0,
+          "decreased": 0,
+          "min_delta_ns": null,
+          "max_delta_ns": null
+        },
+        "short": {
+          "before": 34,
+          "after": 43,
+          "paired": 34,
+          "improved": 0,
+          "decreased": 34,
+          "min_delta_ns": -0.277455,
+          "max_delta_ns": -0.134102
+        },
+        "unchanged": {
+          "before": 1966,
+          "after": 1945,
+          "paired": 1942,
+          "improved": 1105,
+          "decreased": 837,
+          "min_delta_ns": -0.058618,
+          "max_delta_ns": 0.043009
+        }
+      }
+    }
+  },
+  "before_sha256": {
+    "nom_fast_1p32V_m40C/min.rpt": "be0eb1e3925c08912d5f9ac1b55102514644fb60e47cd0925e04d591cf0daf7b",
+    "nom_fast_1p32V_m40C/max.rpt": "df55d2dc10bff10747fc9c675d8f65c206d7d52b1b108ab876050eb1fb1fb254",
+    "nom_typ_1p20V_25C/min.rpt": "3d5bfde3cb0cd6324f45646c30af6ee9490a7edc6d87375abe4a256714d1779b",
+    "nom_typ_1p20V_25C/max.rpt": "384bf148443ab14e388de3747d771cd8b249f9b0e61f660ecf23593331cdd172",
+    "nom_slow_1p08V_125C/min.rpt": "9feb3a8ed389fece6f16178454a3efe74e2a57fe3bc6a409899dd07a1ab2e29c",
+    "nom_slow_1p08V_125C/max.rpt": "8889272d872c94de6a39e4097644e197e45564cadc3de9ab543934cc3ea8a834"
+  },
+  "after_sha256": {
+    "nom_fast_1p32V_m40C/min.rpt": "e4589534b6a9d777c1bcc5c0582e17e2e6cd7322aee2cc4455cfea532799e2c8",
+    "nom_fast_1p32V_m40C/max.rpt": "093124ecdf906d6ce362ee163e2bc3b0a08f148dc5f870f9c72f8096c5dab69f",
+    "nom_typ_1p20V_25C/min.rpt": "a6b9f3da331da2954ae947f6d50b147807965b877e406c37d71c199225d3dc95",
+    "nom_typ_1p20V_25C/max.rpt": "32f3d8d6403ea3205b7bd28944937048de1f4d29c3d377880278dca300c750d4",
+    "nom_slow_1p08V_125C/min.rpt": "a1dabb9c04bc780b86c9b1675e986800b0d828daa6b5efb3a74a2e82019cf7c4",
+    "nom_slow_1p08V_125C/max.rpt": "e1dce8bc7c5130e14839d872241f20706e90608de37b43e0d43267392bbcc40c"
+  },
+  "sta_sha256": "a283f50246f7ac810e2cfb7d5c1f99226bbe6c1ea6fb05554015120b52f10415"
+}

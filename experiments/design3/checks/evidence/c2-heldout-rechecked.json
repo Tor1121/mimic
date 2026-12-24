@@ -1,0 +1,19 @@
+{
+  "mode": "heldout",
+  "tree": "4554bf95e7af444c3c9e2fb0c3a733d116287b75",
+  "passed": 727,
+  "xfailed": 6,
+  "tests": 733,
+  "models": 916,
+  "clocks": 128455369,
+  "excluded_models": 0,
+  "tsv_sha256": "08e6eaf956f6d735176098f43bd325bd07e3c199f1462af87189ded4b47fe4af",
+  "xfail_ids": [
+    "verif/heldout/runs3/caliper/test_caliper.py::test_caliper_measurements[reading0]",
+    "verif/heldout/runs3/caliper/test_caliper.py::test_caliper_measurements[reading1]",
+    "verif/heldout/runs3/caliper/test_caliper.py::test_caliper_measurements[reading2]",
+    "verif/heldout/runs3/cjtag/test_cjtag.py::test_seven_toggle_sigrok[case0]",
+    "verif/heldout/runs3/cjtag/test_cjtag.py::test_seven_toggle_sigrok[case1]",
+    "verif/heldout/runs3/cjtag/test_cjtag.py::test_seven_toggle_sigrok[case2]"
+  ]
+}

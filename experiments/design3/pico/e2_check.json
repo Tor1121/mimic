@@ -1,0 +1,19 @@
+{
+  "sources": {
+    "e1": "7239f6f45000627f9e97f9d0e987a4254d120329",
+    "e2": "70c7652aded866a2ab3667f1eb054d1de7b8c089"
+  },
+  "tests": 318,
+  "chips": 352,
+  "clocks": 156669,
+  "observations": 944,
+  "differences": [
+    "D3/side7",
+    "D3E/small-6",
+    "D3E/small-7",
+    "restart/sm0",
+    "restart/sm1"
+  ],
+  "values_sha256": "70b8746fb05266adc7a97ffa3e74fde40593534cb4635708e7e5f0dd41c56265",
+  "tests_sha256": "bc126323084969641f79c26c6402f72f1851ae9b5b3ee70d2d0c620a8344b4e3"
+}

@@ -1,0 +1,162 @@
+; SPDX-License-Identifier: Apache-2.0
+; Repeated Ethernet to USB. Pages 0 and 5 receive. Pages 1 and 6
+; differ in four constants, the PID and the next page on success.
+; These are SM0 pages with the same CRC controls as take8.
+.program repeat8
+.side_set 3 opt
+    in null, 7                 ; SYNC = 0x80
+public pid_lo:
+    set x, 7                   ; 23 for DATA1
+    in x, 5
+public pid_hi:
+    set x, 12                  ; 4 for DATA1
+    in x, 4
+    in osr, 16
+    push
+    mov isr, osr
+    in y, 16
+    push
+    mov isr, y
+    set x, 31        side 5
+lower:
+    out null, 1
+    jmp x-- lower
+    mov osr, y
+    set x, 31
+upper:
+    out null, 1
+    jmp x-- upper
+    set y, 15        side 7
+crc:
+    out x, 1
+    in x, 1
+    jmp y-- crc
+    push             side 0
+    irq 3                      ; tell SM1 it can start encoding
+answer:
+    mov x, status
+    jmp !x answer              ; only a verified ACK releases the receiver
+    irq clear 5
+public toggle:
+    irq 1                      ; next DATA1. Clear for next DATA0
+public again:
+    set pins, 5                ; page 0 after a DATA1
+
+; SM1 page 2. The three-word encoder has finished. Keep the packed
+; final 15 ACK samples in Y. Construct only 30 bits so no word leaks
+; into the TX link. Use the first sample for a two-bit branch.
+.program arm_ack
+    mov isr, null
+    set x, 6
+    in x, 5
+    set x, 19
+    in x, 5
+    set x, 5
+    in x, 5
+    set x, 13
+    in x, 5
+    set x, 26
+    in x, 5
+    set x, 10
+    in x, 5
+    mov y, isr
+    mov isr, null
+    set x, 1
+    set pins, 4
+
+; SM1 page 4. Its watchdog jumps to PC 0 on any 36-clock wait.
+; At entry or while waiting for DATA, X = 1. During the ACK wait
+; X = 14, so a timeout cannot be mistaken for a new transaction.
+.program consume_ack
+    jmp x-- guard              ; also traps SE0 in the first sample
+    jmp sample [1]             ; K only, from OUT PC, 2
+    jmp failed                 ; J instead of K
+    jmp failed                 ; SE1
+guard:
+    jmp !x watch
+    jmp failed
+watch:
+    set x, 1
+    wait 1 gpio 18             ; SM2 chose DATA
+    nop                    ; SM2 holds IRQ0 through this ACK
+    irq clear 2
+    set x, 14
+    wait 1 pin 0
+    nop
+    mov osr, pins
+    out pc, 2
+sample:
+    in pins, 2 [2]
+    jmp x-- sample
+    jmp pin low [3]
+    jmp failed
+low:
+    jmp pin last
+    jmp failed
+last:
+    mov x, isr
+    jmp x!=y failed
+    mov isr, null
+    mov osr, pins
+    out x, 2
+    set y, 2
+    jmp x!=y failed
+    irq 5                      ; grant SM0 its next receive page
+    set pins, 3                ; back to the encoder
+failed:
+    irq 4
+    jmp failed
+
+; Repeated service, SM2. Keep the token matcher blocked while an ACK
+; is arriving. Signal SM1 at the middle of the DATA end SE0. It
+; checks the actual ACK, including both SE0 samples and the final J.
+; Here only the first rising D- matters. Release IRQ0 just before
+; that handshake ends, or after 18 empty two-clock probes. A malformed
+; first K can no longer make SM3 mistake the ACK for the next token.
+.program gated
+.side_set 2 opt
+    jmp data_end     side 0 [3]
+    set pins, 1 [1]
+    set pins, 2 [1]
+public fetch:
+    pull ifempty
+dispatch:
+    out pc, 2
+nak_end:
+    jmp mark         side 0 [3]
+data_end:
+    irq 2            side 0 [3]
+mark:
+    set pins, 2 [3]
+    set pindirs, 0
+    jmp !x watch               ; NAK leaves X at all ones
+release:
+    irq clear 0
+public quiet:
+    wait 1 gpio 16
+    mov x, status
+    jmp !x empty
+    irq clear 6
+    pull
+    set x, 0
+    set pindirs, 3
+    jmp dispatch
+empty:
+    mov osr, y
+    set x, 15
+    set pindirs, 3 [1]
+nak:
+    out pins, 2 [2]
+    jmp x-- nak
+    jmp nak_end      side 0 [3]
+watch:
+    set x, 17
+poll:
+    jmp pin seen
+    jmp x-- poll
+    jmp release
+seen:
+    set x, 16
+hold:
+    jmp x-- hold [3]
+    jmp release

@@ -1,0 +1,62 @@
+{
+  "version": "3.1.0.dev4",
+  "pdk": "89d42ee6d2fd9b50b86a1aada6fee6673c3e6008",
+  "libraries": {
+    "sg13cmos5l_stdcell_fast_1p32V_m40C.lib": {
+      "sha256": "af12d75a72d19648fa690027d29843fbae550aa91f4e40dd3339c7116d6e425d",
+      "attributes": {
+        "31": "default_fanout_load : 1;",
+        "36": "default_max_fanout : 8;"
+      }
+    },
+    "sg13cmos5l_stdcell_slow_1p08V_125C.lib": {
+      "sha256": "3ee222c580ba33acb2131ac2bf224ff8ee9700751835b73aaec72b670bb31d3c",
+      "attributes": {
+        "31": "default_fanout_load : 1;",
+        "36": "default_max_fanout : 8;"
+      }
+    },
+    "sg13cmos5l_stdcell_typ_1p20V_25C.lib": {
+      "sha256": "34163f3e7de9f854afac57332ba06f1739b78e7ac35660a8a5ddd39c570124ad",
+      "attributes": {
+        "31": "default_fanout_load : 1;",
+        "36": "default_max_fanout : 8;"
+      }
+    }
+  },
+  "trees": {
+    "auto": {
+      "log_sha256": "4a81aed939ca3005b81bfffbde0e4d3a4d01c724b81a9153121ef535b7febba4",
+      "CTS_SINK_CLUSTERING_SIZE": null,
+      "MAX_FANOUT_CONSTRAINT": 10,
+      "messages": {
+        "[INFO CTS-0029]  Macro  sinks will be clustered in groups of up to 4 and with maximum cluster diameter of 672.9 um.": 1,
+        "[INFO CTS-0204] A clustering solution was found from clustering size of 4 and clustering diameter of 673.": 1,
+        "[INFO CTS-0090]  Sinks will be clustered based on buffer max cap.": 41,
+        "[INFO CTS-0206] Best clustering solution was found from clustering size of 8 and clustering diameter of 50.": 1
+      }
+    },
+    "s7": {
+      "log_sha256": "d5cca2b1e9c46caea4ae9b956d5482a83d91258c92300e37c761bba3dd496163",
+      "CTS_SINK_CLUSTERING_SIZE": 7,
+      "MAX_FANOUT_CONSTRAINT": 10,
+      "messages": {
+        "[INFO CTS-0029]  Macro  sinks will be clustered in groups of up to 4 and with maximum cluster diameter of 672.9 um.": 1,
+        "[INFO CTS-0204] A clustering solution was found from clustering size of 4 and clustering diameter of 673.": 1,
+        "[INFO CTS-0029]  Register sinks will be clustered in groups of up to 7 and with maximum cluster diameter of 50.0 um.": 41,
+        "[INFO CTS-0204] A clustering solution was found from clustering size of 7 and clustering diameter of 50.": 1
+      }
+    },
+    "s8": {
+      "log_sha256": "582f73412483905984091ad89d671c4dcc18429a93b7f82c59249caadbacbd5f",
+      "CTS_SINK_CLUSTERING_SIZE": 8,
+      "MAX_FANOUT_CONSTRAINT": 10,
+      "messages": {
+        "[INFO CTS-0029]  Macro  sinks will be clustered in groups of up to 4 and with maximum cluster diameter of 672.9 um.": 1,
+        "[INFO CTS-0204] A clustering solution was found from clustering size of 4 and clustering diameter of 673.": 1,
+        "[INFO CTS-0029]  Register sinks will be clustered in groups of up to 8 and with maximum cluster diameter of 50.0 um.": 41,
+        "[INFO CTS-0204] A clustering solution was found from clustering size of 8 and clustering diameter of 50.": 1
+      }
+    }
+  }
+}

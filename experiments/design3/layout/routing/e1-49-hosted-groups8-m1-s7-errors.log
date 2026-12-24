@@ -1,0 +1,4 @@
+2026-12-23T22:29:27.7192188Z json.decoder.JSONDecodeError: Invalid \escape: line 102369 column 54 (char 2526589)
+2026-12-23T22:29:27.7215328Z ##[error]Process completed with exit code 1.
+2026-12-23T22:29:28.3108016Z ValueError: Incomplete netgen-lvs
+2026-12-23T22:29:28.3862743Z ##[error]Process completed with exit code 1.

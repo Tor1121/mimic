@@ -1,0 +1,24 @@
+{
+  "checked": {
+    "checker_sha256": "6263d2e7339184acb7c69e887998dc829fde099df40fefed62f636009056e26f",
+    "def_sha256": "45d6a13f37856dcb89e7474b828248e9579ee681606c781e707a79b77e058ac5",
+    "entries": 12,
+    "feedback_sha256": "fc612009eb2802a4f015e49a92fd0fb6b5b3e09b9f515b1518345220411d0fc3",
+    "log_sha256": "d2e5001e723d2d78fa2f96f745a88285e89c68351cc1352e276ff4950a40e09b",
+    "map_sha256": "8d644d1cfb7d741ed275dfdbe2d829e9b8fda87b09f1daef857ea626c1bb37b9",
+    "stretches": 9
+  },
+  "extraction": "3.1.0.dev4",
+  "layout": "C2 40% requested, 48% start, 3.1.0rc1",
+  "lef": "a3eb8384eb52222fddc36d042a2fef81deb6f048fd7b825ad91e3cae00179d0a",
+  "magic": "8.3.677",
+  "pdk": "89d42ee6d2fd9b50b86a1aada6fee6673c3e6008",
+  "rejected": {
+    "kind": "FAIL: an entry of another kind: \"Illegal overlap between obsm3 and metal4 (types do not connect)\" at (8.000, 297.500) to (9.000, 298.000)",
+    "metal": "FAIL: u_core.u_store.u_sram: an overlap at (8.000, 200.000) to (9.000, 205.000) on a real shape of the macro",
+    "off": "FAIL: u_core.u_store.u_sram: an overlap at (11.000, 297.500) to (12.000, 298.000) that is not inside one supply stripe",
+    "outside": "FAIL: an overlap outside every macro at (8.000, 345.000) to (9.000, 346.000)"
+  },
+  "scope": "extraction only",
+  "spice_sha256": "5c5f6142839c64b6a6a33a0407f75c731da6760730051d36da12a138ce3608bb"
+}

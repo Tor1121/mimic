@@ -1,0 +1,43 @@
+{
+  "clocks": 226142,
+  "first_input": 2094,
+  "rate": 48000000,
+  "words": [
+    18,
+    23,
+    22
+  ],
+  "model": 22,
+  "changed": true,
+  "source": "16000000044000044000044000044000",
+  "wire": "cd7e4fcee3d52d30941bb054590d2ba91c08f46566991b5e09d88e7f068f106c",
+  "received": {
+    "first": 2240,
+    "end": 158528,
+    "pulses": 162,
+    "inserted": [
+      13,
+      78
+    ],
+    "body": "fedcba9876543210fedcba9876543210",
+    "model": 254,
+    "flags": [
+      220,
+      186,
+      16
+    ],
+    "channels": [
+      1688,
+      1351,
+      50,
+      4065,
+      2780,
+      2443,
+      1142,
+      805
+    ],
+    "check": "2578",
+    "calculated": "58e5",
+    "valid": false
+  }
+}

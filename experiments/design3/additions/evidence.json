@@ -1,0 +1,967 @@
+{
+  "stages": {
+    "c2": {
+      "tree": "4554bf95e7af444c3c9e2fb0c3a733d116287b75",
+      "src": "5aa1621c16e379abdc66c1c9c7df9bf86a45f6b4",
+      "simulator_sha256": "e18195eba7161eb6b005028a5c6fdbb6a1bf985bc16acf2ab4718f2286efb099"
+    },
+    "d2": {
+      "tree": "2e0d8c937ed1583a191317cf74f95d00ef755b2b",
+      "src": "3e76f18373550e7f4598937064d26abf276e0f7a",
+      "simulator_sha256": "3a0576f8d14cd11c85bc80f5b68279ba19968cc5a90535295c3644818ebb7c6c"
+    },
+    "e1": {
+      "tree": "7b1f0c7a9351f63507c05f35999b32d04a915a90",
+      "src": "7239f6f45000627f9e97f9d0e987a4254d120329",
+      "simulator_sha256": "0964638323b3bf09b242e7de2a28d6072a80af7f62dc8e491aa65a5428375a79"
+    }
+  },
+  "upstream": "21c88f7e7f1ed4f8cab09aa5172944507686d4cf",
+  "extra_blobs": {
+    "docs/what-each-addition-buys.md": "80e4e92ce0bf8579d054a12eb5cbaaed2e2e0afe",
+    "sw/tests/test_additions.py": "2cf14f3a3d14760695fd43ba39b812c647229011",
+    "sw/tests/test_fits.py": "ad91e1ecb9ba090893586d55f1212c21524d93c9",
+    "sw/tools/fits.py": "fadb7375b8014350d7c747f752b3f8f6e4e26adc"
+  },
+  "recorder_blob": "0eeb837571d2e61eda3dd06daa483a7b0477bddf",
+  "helpers_sha256": "3ba0ab9853ca03346e4d6faabee7447d31298c6ae26f405f7a5884294782df82",
+  "summary": {
+    "test_additions.py": {
+      "cases": 10,
+      "models": 41,
+      "clocks": 823248
+    },
+    "test_fits.py": {
+      "cases": 69,
+      "models": 0,
+      "clocks": 0
+    },
+    "check48.py": {
+      "cases": 6,
+      "models": 5,
+      "clocks": 171350
+    }
+  },
+  "upstream_sha256": "5ceca3e33c5460c2054bf4e6a29781049ef2e37415c7aa4d4e19d9b8eacc3321",
+  "jobs_sha256": "787cdd7246164f8b93f8c8403aeef58206964b1f7fc081a3ab77a5e7c28fc509",
+  "active_models_and_clocks": {
+    "test_links": [
+      3,
+      12224
+    ],
+    "test_stream": [
+      3,
+      123209
+    ],
+    "test_crc": [
+      6,
+      5746
+    ],
+    "test_line_coder": [
+      6,
+      7192
+    ],
+    "test_pin_comparator": [
+      3,
+      2604
+    ],
+    "test_dali_tie": [
+      2,
+      9070
+    ],
+    "test_watchdog": [
+      4,
+      7022
+    ],
+    "test_pages": [
+      2,
+      52308
+    ],
+    "test_ethernet_receiver[0]": [
+      6,
+      301949
+    ],
+    "test_ethernet_receiver[100]": [
+      6,
+      301924
+    ],
+    "test_independent[independent]": [
+      1,
+      5085
+    ],
+    "test_independent[full]": [
+      1,
+      62501
+    ],
+    "test_independent[late]": [
+      1,
+      86495
+    ],
+    "test_forward": [
+      1,
+      4746
+    ],
+    "test_variable_reply": [
+      1,
+      12523
+    ]
+  },
+  "details": [
+    {
+      "clock": null,
+      "crc": 2,
+      "job": "usb-interrupt ethernet-ping",
+      "machines": 8,
+      "pins": 5,
+      "reasons": [
+        "8 machines exceed 4",
+        "only one CRC unit",
+        "incompatible line coder settings",
+        "store addresses overlap",
+        "shared IRQ 4",
+        "shared IRQ 5",
+        "shared RX stream / lookup",
+        "incompatible profile clocks"
+      ],
+      "store": 832,
+      "verdict": "DOES NOT FIT",
+      "wiring": {},
+      "words": [
+        22,
+        32,
+        32,
+        32,
+        21,
+        2,
+        2,
+        17
+      ]
+    },
+    {
+      "clock": null,
+      "crc": 2,
+      "job": "usb-interrupt ethernet-send",
+      "machines": 5,
+      "pins": 4,
+      "reasons": [
+        "5 machines exceed 4",
+        "only one CRC unit",
+        "incompatible line coder settings",
+        "store addresses overlap",
+        "shared IRQ 4",
+        "incompatible profile clocks"
+      ],
+      "store": 834,
+      "verdict": "DOES NOT FIT",
+      "wiring": {},
+      "words": [
+        22,
+        32,
+        32,
+        32,
+        25
+      ]
+    },
+    {
+      "clock": null,
+      "crc": 2,
+      "job": "usb-paged ethernet-send",
+      "machines": 4,
+      "pins": 4,
+      "reasons": [
+        "only one CRC unit",
+        "incompatible line coder settings",
+        "store addresses overlap",
+        "shared IRQ 4",
+        "shared TX stream",
+        "incompatible profile clocks"
+      ],
+      "store": 849,
+      "verdict": "DOES NOT FIT",
+      "wiring": {},
+      "words": [
+        17,
+        31,
+        13,
+        25
+      ]
+    },
+    {
+      "clock": 20,
+      "crc": 1,
+      "job": "usb-packet-rx usb-packet-tx ethernet-send",
+      "machines": 4,
+      "pins": 6,
+      "reasons": [
+        "no timing bound for this profile at 48 MHz",
+        "concurrent timing not measured"
+      ],
+      "store": 763,
+      "verdict": "UNKNOWN",
+      "wiring": {},
+      "words": [
+        10,
+        17,
+        5,
+        25
+      ]
+    },
+    {
+      "both_pairs_enabled": 476,
+      "coder_ctrl": 1440,
+      "crc_steps": [
+        {
+          "bits": 520,
+          "first": 336,
+          "last": 2827,
+          "mode": "input",
+          "sm": 0,
+          "width": 32
+        }
+      ],
+      "flags_high": [
+        0,
+        1,
+        2,
+        6,
+        7
+      ],
+      "host_rx_reads": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "host_store_reads": 33,
+      "host_store_writes": 55,
+      "host_tx_writes": [
+        0,
+        2,
+        8,
+        1
+      ],
+      "job": "independent",
+      "largest": [
+        21,
+        29,
+        32,
+        31
+      ],
+      "loaded": [
+        21,
+        29,
+        32,
+        31
+      ],
+      "mrx_clock": 2,
+      "order": {
+        "maximum": null,
+        "minimum": null,
+        "required_first": "fetch",
+        "shared": 0,
+        "timeline_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "violations": []
+      },
+      "overwritten_before_fetch": 0,
+      "pads": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "pages": 0,
+      "readout_accesses": {
+        "r": 47,
+        "w": 2
+      },
+      "replay_clocks": 5085,
+      "replay_sha256": "a7fd0308f9ead97da9619d47e2255e4a5db77eb31053751ea028ac9b5c0728ea",
+      "reserved": [
+        [
+          0,
+          761
+        ],
+        [
+          969,
+          1024
+        ]
+      ],
+      "rx_bytes": 65,
+      "rx_stream": [
+        [
+          0,
+          761
+        ]
+      ],
+      "service_rx_pushes": [
+        34,
+        0,
+        0,
+        0
+      ],
+      "service_tx_pops": [
+        0,
+        0,
+        7,
+        55
+      ],
+      "setup": 657,
+      "setup_accesses": {
+        "r": 3,
+        "w": 254
+      },
+      "silent": 4344,
+      "sparse_slots": {},
+      "store": 816,
+      "tx_body_bytes": 98,
+      "tx_stream": [
+        [
+          969,
+          1024
+        ]
+      ],
+      "tx_window": [
+        24,
+        4272
+      ],
+      "usb_first_1500_sha256": "55915eb130817a32dc5bf67e16a6b3f2a10284755874f9ca032b5c945baa0c53",
+      "usb_windows": [
+        [
+          553,
+          951
+        ],
+        [
+          1210,
+          1288
+        ]
+      ],
+      "wire": {
+        "bytes_changed": 0,
+        "fcs_computed": "19626039",
+        "fcs_sent": "19626039"
+      }
+    },
+    {
+      "both_pairs_enabled": 476,
+      "coder_ctrl": 1440,
+      "crc_steps": [
+        {
+          "bits": 12144,
+          "first": 336,
+          "last": 58615,
+          "mode": "input",
+          "sm": 0,
+          "width": 32
+        }
+      ],
+      "flags_high": [
+        0,
+        1,
+        2,
+        5,
+        6,
+        7
+      ],
+      "host_rx_reads": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "host_store_reads": 759,
+      "host_store_writes": 763,
+      "host_tx_writes": [
+        0,
+        2,
+        8,
+        1
+      ],
+      "job": "full",
+      "largest": [
+        24,
+        29,
+        32,
+        31
+      ],
+      "loaded": [
+        24,
+        29,
+        32,
+        31
+      ],
+      "mrx_clock": 2,
+      "order": {
+        "maximum": [
+          21124,
+          270,
+          20,
+          21144
+        ],
+        "minimum": [
+          20503,
+          261,
+          -51,
+          20452
+        ],
+        "required_first": "fetch",
+        "shared": 500,
+        "timeline_sha256": "c6f6866b84cbc6cf869c759350f2dce56c7f9b71e8602b0f60bd9558fb3a2154",
+        "violations": []
+      },
+      "overwritten_before_fetch": 0,
+      "pads": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "pages": 0,
+      "readout_accesses": {
+        "r": 773,
+        "w": 2
+      },
+      "replay_clocks": 62501,
+      "replay_sha256": "df7fc5b448d62a9727f1831daed8fff57b648dc25da203cd720036c6ac15eb15",
+      "reserved": [
+        [
+          0,
+          1024
+        ]
+      ],
+      "rx_bytes": 1518,
+      "rx_stream": [
+        [
+          0,
+          761
+        ]
+      ],
+      "service_rx_pushes": [
+        761,
+        0,
+        0,
+        0
+      ],
+      "service_tx_pops": [
+        0,
+        0,
+        7,
+        763
+      ],
+      "setup": 2084,
+      "setup_accesses": {
+        "r": 3,
+        "w": 967
+      },
+      "silent": 58881,
+      "sparse_slots": {
+        "0": [
+          [
+            0,
+            21
+          ],
+          [
+            29,
+            32
+          ]
+        ]
+      },
+      "store": 1024,
+      "tx_body_bytes": 1514,
+      "tx_stream": [
+        [
+          261,
+          1024
+        ]
+      ],
+      "tx_window": [
+        24,
+        58646
+      ],
+      "usb_first_1500_sha256": "55915eb130817a32dc5bf67e16a6b3f2a10284755874f9ca032b5c945baa0c53",
+      "usb_windows": [
+        [
+          553,
+          951
+        ],
+        [
+          1210,
+          1288
+        ]
+      ],
+      "wire": {
+        "bytes_changed": 0,
+        "fcs_computed": "ba52150f",
+        "fcs_sent": "ba52150f"
+      }
+    },
+    {
+      "both_pairs_enabled": 0,
+      "coder_ctrl": 1440,
+      "crc_steps": [
+        {
+          "bits": 12144,
+          "first": 336,
+          "last": 58615,
+          "mode": "input",
+          "sm": 0,
+          "width": 32
+        }
+      ],
+      "flags_high": [
+        0,
+        1,
+        2,
+        6,
+        7
+      ],
+      "host_rx_reads": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "host_store_reads": 759,
+      "host_store_writes": 763,
+      "host_tx_writes": [
+        0,
+        2,
+        8,
+        1
+      ],
+      "job": "late",
+      "largest": [
+        24,
+        29,
+        32,
+        31
+      ],
+      "loaded": [
+        24,
+        29,
+        32,
+        31
+      ],
+      "mrx_clock": 2,
+      "order": {
+        "maximum": [
+          21103,
+          269,
+          -36,
+          21067
+        ],
+        "minimum": [
+          -3026,
+          760,
+          61658,
+          58632
+        ],
+        "required_first": "fetch",
+        "shared": 500,
+        "timeline_sha256": "608eb1f7a17a7261e79b39cd620adebe90cdc891ef3250f5ba4f145f534e50fb",
+        "violations": [
+          [
+            270,
+            761
+          ]
+        ]
+      },
+      "overwritten_before_fetch": 491,
+      "pads": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "pages": 0,
+      "readout_accesses": {
+        "r": 766,
+        "w": 2
+      },
+      "replay_clocks": 86495,
+      "replay_sha256": "e2de88722c9fa21b5720ad03ca1a1c033fe2bbf9bb74283bbe89cccbaf40b1b0",
+      "reserved": [
+        [
+          0,
+          1024
+        ]
+      ],
+      "rx_bytes": 1518,
+      "rx_stream": [
+        [
+          0,
+          761
+        ]
+      ],
+      "service_rx_pushes": [
+        761,
+        0,
+        0,
+        0
+      ],
+      "service_tx_pops": [
+        0,
+        0,
+        7,
+        763
+      ],
+      "setup": 2085,
+      "setup_accesses": {
+        "r": 3,
+        "w": 968
+      },
+      "silent": 82881,
+      "sparse_slots": {
+        "0": [
+          [
+            0,
+            21
+          ],
+          [
+            29,
+            32
+          ]
+        ]
+      },
+      "store": 1024,
+      "tx_body_bytes": 1514,
+      "tx_stream": [
+        [
+          261,
+          1024
+        ]
+      ],
+      "tx_window": [
+        24023,
+        82645
+      ],
+      "usb_first_1500_sha256": "55915eb130817a32dc5bf67e16a6b3f2a10284755874f9ca032b5c945baa0c53",
+      "usb_windows": [
+        [
+          553,
+          951
+        ],
+        [
+          1210,
+          1288
+        ]
+      ],
+      "wire": {
+        "bytes_changed": 981,
+        "fcs_computed": "10cf88d7",
+        "fcs_sent": "ba52150f"
+      }
+    },
+    {
+      "both_pairs_enabled": 70,
+      "coder_ctrl": 173,
+      "crc_steps": [
+        {
+          "bits": 80,
+          "first": 225,
+          "last": 549,
+          "mode": "input",
+          "sm": 0,
+          "width": 16
+        },
+        {
+          "bits": 128,
+          "first": 674,
+          "last": 1442,
+          "mode": "input",
+          "sm": 1,
+          "width": 32
+        },
+        {
+          "bits": 32,
+          "first": 1451,
+          "last": 1637,
+          "mode": "send",
+          "sm": 1,
+          "width": 32
+        }
+      ],
+      "flags_high": [
+        0,
+        2,
+        3,
+        4,
+        5,
+        7
+      ],
+      "host_rx_reads": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "host_store_reads": 0,
+      "host_store_writes": 137,
+      "host_tx_writes": [
+        2,
+        0,
+        1,
+        2
+      ],
+      "job": "forward",
+      "largest": [
+        32,
+        28,
+        22,
+        22
+      ],
+      "loaded": [
+        32,
+        14,
+        22,
+        22
+      ],
+      "mrx_clock": null,
+      "order": {
+        "maximum": [
+          1704,
+          104,
+          2402,
+          698
+        ],
+        "minimum": [
+          1507,
+          143,
+          3150,
+          1643
+        ],
+        "required_first": "write",
+        "shared": 40,
+        "timeline_sha256": "90c722bed0c3d6d79afbabd5a7003d08c0c1eb035d90e3d6971ed4a6e858cb64",
+        "violations": []
+      },
+      "pads": [
+        0,
+        2,
+        3,
+        4,
+        5
+      ],
+      "pages": 1,
+      "readout_accesses": {},
+      "replay_clocks": 4746,
+      "replay_sha256": "f66b83a10400ef5fadfb01a46f33b80443d65672b00a6afeb579b9ee9faeb215",
+      "reserved": [
+        [
+          0,
+          145
+        ],
+        [
+          160,
+          192
+        ]
+      ],
+      "rx_stream": [
+        [
+          104,
+          144
+        ]
+      ],
+      "service_rx_pushes": [
+        2,
+        40,
+        0,
+        0
+      ],
+      "service_tx_pops": [
+        0,
+        2,
+        146,
+        2
+      ],
+      "setup": 714,
+      "setup_accesses": {
+        "r": 1,
+        "w": 309
+      },
+      "silent": 4032,
+      "sparse_slots": {},
+      "store": 177,
+      "tx_stream": [
+        [
+          0,
+          145
+        ]
+      ]
+    },
+    {
+      "both_pairs_enabled": 78,
+      "coder_ctrl": 1453,
+      "crc_steps": [
+        {
+          "bits": 80,
+          "first": 230,
+          "last": 554,
+          "mode": "input",
+          "sm": 1,
+          "width": 16
+        },
+        {
+          "bits": 128,
+          "first": 774,
+          "last": 1542,
+          "mode": "input",
+          "sm": 2,
+          "width": 32
+        },
+        {
+          "bits": 32,
+          "first": 1552,
+          "last": 1738,
+          "mode": "send",
+          "sm": 2,
+          "width": 32
+        },
+        {
+          "bits": 513,
+          "first": 4573,
+          "last": 7159,
+          "mode": "input",
+          "sm": 0,
+          "width": 32
+        },
+        {
+          "bits": 64,
+          "first": 7278,
+          "last": 7406,
+          "mode": "input",
+          "sm": 0,
+          "width": 16
+        },
+        {
+          "bits": 16,
+          "first": 7409,
+          "last": 7454,
+          "mode": "send",
+          "sm": 0,
+          "width": 16
+        }
+      ],
+      "flags_high": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        7
+      ],
+      "host_rx_reads": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "host_store_reads": 0,
+      "host_store_writes": 861,
+      "host_tx_writes": [
+        3,
+        3,
+        3,
+        1
+      ],
+      "job": "variable_reply",
+      "largest": [
+        30,
+        32,
+        32,
+        22
+      ],
+      "loaded": [
+        30,
+        32,
+        29,
+        22
+      ],
+      "mrx_clock": 2,
+      "order": {
+        "maximum": [
+          1988,
+          956,
+          2786,
+          798
+        ],
+        "minimum": [
+          1790,
+          995,
+          3534,
+          1744
+        ],
+        "required_first": "write",
+        "shared": 40,
+        "timeline_sha256": "1825187d16a435ae62ca8c82cefdeea20a043d5831bfe0cda0e5f2beeb0e598d",
+        "violations": []
+      },
+      "pads": [
+        0,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "pages": 23,
+      "readout_accesses": {
+        "r": 3
+      },
+      "replay_clocks": 12523,
+      "replay_sha256": "b2a68ca0b1717e27e4f5976ba4689c582e5bb844c570f4480ab40a3d147198a3",
+      "reserved": [
+        [
+          32,
+          256
+        ],
+        [
+          288,
+          800
+        ],
+        [
+          832,
+          997
+        ]
+      ],
+      "rx_stream": [
+        [
+          956,
+          996
+        ]
+      ],
+      "service_rx_pushes": [
+        20,
+        11,
+        40,
+        0
+      ],
+      "service_tx_pops": [
+        3,
+        21,
+        14,
+        166
+      ],
+      "setup": 2280,
+      "setup_accesses": {
+        "r": 2,
+        "w": 1084
+      },
+      "silent": 10240,
+      "sparse_slots": {},
+      "store": 901,
+      "tx_stream": [
+        [
+          832,
+          997
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1781 @@
+{
+  "cycles": 27428236,
+  "rate": 48000000,
+  "pins": "c8fe76e8890dd0da80e51a143dc3dc50fc221cf30817f708082c5b8a39d27f60",
+  "accesses": 648,
+  "disconnected": 211468,
+  "first_input": 212236,
+  "first_enable": 210446,
+  "first_ready": 211460,
+  "table": "20dbcdb413b10b443a98d4c730f5a3e3784d9f6a9b40ac487a8ba47e7750c0ad",
+  "pulse": "a86e39380817436fdc2b284069c55ac0cd162fdaccec7bade7297fb4f9f4ec1b",
+  "period": 432000,
+  "frames": [
+    {
+      "first": 2258,
+      "end": 152786,
+      "pulses": 164,
+      "inserted": [
+        61,
+        86,
+        111,
+        129
+      ],
+      "body": "010000012000ff0120ff0340fde77f00",
+      "model": 1,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1,
+        2,
+        511,
+        512,
+        1023,
+        1024,
+        2045,
+        2046
+      ],
+      "check": "21d7",
+      "calculated": "21d7",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 169682,
+      "pulses": 168,
+      "inserted": [
+        37,
+        55,
+        61,
+        81,
+        87,
+        107,
+        113,
+        133
+      ],
+      "body": "020000fee77ffee77ffee77ffee77f00",
+      "model": 2,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        2046,
+        2046,
+        2046,
+        2046,
+        2046,
+        2046,
+        2046,
+        2046
+      ],
+      "check": "50d5",
+      "calculated": "50d5",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 152018,
+      "pulses": 161,
+      "inserted": [
+        146
+      ],
+      "body": "03000090e1227a43571e403778c74200",
+      "model": 3,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        400,
+        558,
+        890,
+        1396,
+        30,
+        884,
+        1912,
+        1068
+      ],
+      "check": "f7e5",
+      "calculated": "f7e5",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 151250,
+      "pulses": 162,
+      "inserted": [
+        67,
+        92
+      ],
+      "body": "04000015022d73e46f73e26c13042400",
+      "model": 4,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        533,
+        720,
+        1139,
+        1790,
+        627,
+        1742,
+        1043,
+        576
+      ],
+      "check": "a3cb",
+      "calculated": "a3cb",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 148178,
+      "pulses": 160,
+      "inserted": [],
+      "body": "0500009a22376ca508c8a422ae400500",
+      "model": 5,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        666,
+        882,
+        1388,
+        138,
+        1224,
+        554,
+        174,
+        84
+      ],
+      "check": "34ef",
+      "calculated": "34ef",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 152018,
+      "pulses": 162,
+      "inserted": [
+        40,
+        145
+      ],
+      "body": "0600001f43416546211d475847656600",
+      "model": 6,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        799,
+        1044,
+        1637,
+        532,
+        1821,
+        1412,
+        1351,
+        1638
+      ],
+      "check": "df34",
+      "calculated": "df34",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 150482,
+      "pulses": 160,
+      "inserted": [],
+      "body": "070000a4634b5ee73974010ee2a14700",
+      "model": 7,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        932,
+        1206,
+        1886,
+        926,
+        372,
+        224,
+        482,
+        1146
+      ],
+      "check": "7a40",
+      "calculated": "7a40",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 151250,
+      "pulses": 162,
+      "inserted": [
+        115,
+        149
+      ],
+      "body": "080000298455598052c9a3437be62800",
+      "model": 8,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1065,
+        1368,
+        89,
+        1320,
+        969,
+        1082,
+        1659,
+        654
+      ],
+      "check": "a5f5",
+      "calculated": "a5f5",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 152018,
+      "pulses": 162,
+      "inserted": [
+        56,
+        143
+      ],
+      "body": "090000aea45f52216b1e467916230a00",
+      "model": 9,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1198,
+        1530,
+        338,
+        1714,
+        1566,
+        1940,
+        790,
+        162
+      ],
+      "check": "7d06",
+      "calculated": "7d06",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 154322,
+      "pulses": 163,
+      "inserted": [
+        67,
+        106,
+        152
+      ],
+      "body": "0a000033c5694be20375002faf476b00",
+      "model": 10,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1331,
+        1692,
+        587,
+        62,
+        117,
+        752,
+        1967,
+        1716
+      ],
+      "check": "837e",
+      "calculated": "837e",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 150482,
+      "pulses": 161,
+      "inserted": [
+        146
+      ],
+      "body": "0b0000b8e57344831ccaa2644a844c00",
+      "model": 11,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1464,
+        1854,
+        836,
+        456,
+        714,
+        1610,
+        1098,
+        1224
+      ],
+      "check": "17c7",
+      "calculated": "17c7",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 153554,
+      "pulses": 162,
+      "inserted": [
+        54,
+        89
+      ],
+      "body": "0c00003d067e3d24351f651ae5c02d00",
+      "model": 12,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1597,
+        2016,
+        1085,
+        850,
+        1311,
+        422,
+        229,
+        732
+      ],
+      "check": "ea36",
+      "calculated": "ea36",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 148946,
+      "pulses": 161,
+      "inserted": [
+        110
+      ],
+      "body": "0d0000c2460836c54d7407507e050f00",
+      "model": 13,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1730,
+        132,
+        1334,
+        1244,
+        1908,
+        1280,
+        1406,
+        240
+      ],
+      "check": "0562",
+      "calculated": "0562",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 149714,
+      "pulses": 160,
+      "inserted": [],
+      "body": "0e00004767122f6666cbc10519227000",
+      "model": 14,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1863,
+        294,
+        1583,
+        1638,
+        459,
+        92,
+        537,
+        1794
+      ],
+      "check": "89c5",
+      "calculated": "89c5",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 152786,
+      "pulses": 162,
+      "inserted": [
+        78,
+        151
+      ],
+      "body": "0f0000cc871c28077f20643bb2665100",
+      "model": 15,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1996,
+        456,
+        1832,
+        2032,
+        1056,
+        950,
+        1714,
+        1302
+      ],
+      "check": "177c",
+      "calculated": "177c",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 148946,
+      "pulses": 160,
+      "inserted": [],
+      "body": "10000053a02623c0177506714da33200",
+      "model": 16,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        83,
+        618,
+        35,
+        380,
+        1653,
+        1808,
+        845,
+        810
+      ],
+      "check": "4ed5",
+      "calculated": "4ed5",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 149714,
+      "pulses": 161,
+      "inserted": [
+        150
+      ],
+      "body": "110000d8c0301c6130ccc026e6e71300",
+      "model": 17,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        216,
+        780,
+        284,
+        774,
+        204,
+        620,
+        2022,
+        318
+      ],
+      "check": "e27c",
+      "calculated": "e27c",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 148946,
+      "pulses": 160,
+      "inserted": [],
+      "body": "1200005de13a15024921635c81047500",
+      "model": 18,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        349,
+        942,
+        533,
+        1168,
+        801,
+        1478,
+        1153,
+        1872
+      ],
+      "check": "5e7a",
+      "calculated": "5e7a",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 147410,
+      "pulses": 160,
+      "inserted": [],
+      "body": "130000e201450ea3617625121c415600",
+      "model": 19,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        482,
+        1104,
+        782,
+        1562,
+        1398,
+        290,
+        284,
+        1380
+      ],
+      "check": "6885",
+      "calculated": "6885",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 152018,
+      "pulses": 160,
+      "inserted": [],
+      "body": "14000067224f07447acbc747b5853700",
+      "model": 20,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        615,
+        1266,
+        1031,
+        1956,
+        1995,
+        1148,
+        1461,
+        888
+      ],
+      "check": "2746",
+      "calculated": "2746",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 147410,
+      "pulses": 161,
+      "inserted": [
+        102
+      ],
+      "body": "150000ec425900051322627d50c21800",
+      "model": 21,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        748,
+        1428,
+        1280,
+        304,
+        546,
+        2006,
+        592,
+        396
+      ],
+      "check": "125e",
+      "calculated": "125e",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 158162,
+      "pulses": 163,
+      "inserted": [
+        59,
+        108,
+        153
+      ],
+      "body": "160000716363f9a52b772433e9e67900",
+      "model": 22,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        881,
+        1590,
+        1529,
+        698,
+        1143,
+        818,
+        1769,
+        1950
+      ],
+      "check": "b9bf",
+      "calculated": "b9bf",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 151250,
+      "pulses": 161,
+      "inserted": [
+        60
+      ],
+      "body": "170000f6836df24644ccc66884235b00",
+      "model": 23,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1014,
+        1752,
+        1778,
+        1092,
+        1740,
+        1676,
+        900,
+        1458
+      ],
+      "check": "8330",
+      "calculated": "8330",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 155090,
+      "pulses": 163,
+      "inserted": [
+        58,
+        68,
+        114
+      ],
+      "body": "1800007ba477ebe75c23811e1f603c00",
+      "model": 24,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1147,
+        1914,
+        2027,
+        1486,
+        291,
+        488,
+        31,
+        966
+      ],
+      "check": "c293",
+      "calculated": "c293",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 148946,
+      "pulses": 160,
+      "inserted": [],
+      "body": "19000000e501e68075782354b8a41d00",
+      "model": 25,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1280,
+        30,
+        230,
+        1880,
+        888,
+        1346,
+        1208,
+        474
+      ],
+      "check": "b2c7",
+      "calculated": "b2c7",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 151250,
+      "pulses": 162,
+      "inserted": [
+        64,
+        127
+      ],
+      "body": "1a000085050cdf410ecde50953c17e00",
+      "model": 26,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1413,
+        192,
+        479,
+        228,
+        1485,
+        158,
+        339,
+        2028
+      ],
+      "check": "8944",
+      "calculated": "8944",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 148946,
+      "pulses": 161,
+      "inserted": [
+        103
+      ],
+      "body": "1b00000a2616d8e22624803fec056000",
+      "model": 27,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1546,
+        354,
+        728,
+        622,
+        36,
+        1016,
+        1516,
+        1536
+      ],
+      "check": "ab81",
+      "calculated": "ab81",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 152018,
+      "pulses": 162,
+      "inserted": [
+        79,
+        153
+      ],
+      "body": "1c00008f4620d1833f79227587424100",
+      "model": 28,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1679,
+        516,
+        977,
+        1016,
+        633,
+        1874,
+        647,
+        1044
+      ],
+      "check": "269f",
+      "calculated": "269f",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 148946,
+      "pulses": 160,
+      "inserted": [],
+      "body": "1d000014672aca2458cee42a20872200",
+      "model": 29,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1812,
+        678,
+        1226,
+        1410,
+        1230,
+        686,
+        1824,
+        552
+      ],
+      "check": "5ec1",
+      "calculated": "5ec1",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 148946,
+      "pulses": 160,
+      "inserted": [],
+      "body": "1e0000998734c3c570238760bbc30300",
+      "model": 30,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1945,
+        840,
+        1475,
+        1804,
+        1827,
+        1544,
+        955,
+        60
+      ],
+      "check": "5040",
+      "calculated": "5040",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 150482,
+      "pulses": 162,
+      "inserted": [
+        16,
+        56
+      ],
+      "body": "1f000020a03ebc86097a411656e06400",
+      "model": 31,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        32,
+        1002,
+        1724,
+        152,
+        378,
+        356,
+        86,
+        1614
+      ],
+      "check": "d416",
+      "calculated": "d416",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 152018,
+      "pulses": 162,
+      "inserted": [
+        89,
+        108
+      ],
+      "body": "200000a5c048b52722cfe34bef244600",
+      "model": 32,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        165,
+        1164,
+        1973,
+        546,
+        975,
+        1214,
+        1263,
+        1122
+      ],
+      "check": "24b5",
+      "calculated": "24b5",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 148946,
+      "pulses": 161,
+      "inserted": [
+        144
+      ],
+      "body": "2100002ae152b0c03a24a6018a612700",
+      "model": 33,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        298,
+        1326,
+        176,
+        940,
+        1572,
+        26,
+        394,
+        630
+      ],
+      "check": "1f76",
+      "calculated": "1f76",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 149714,
+      "pulses": 160,
+      "inserted": [],
+      "body": "220000af015da961537b403723a60800",
+      "model": 34,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        431,
+        1488,
+        425,
+        1334,
+        123,
+        884,
+        1571,
+        138
+      ],
+      "check": "950e",
+      "calculated": "950e",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 151250,
+      "pulses": 161,
+      "inserted": [
+        111
+      ],
+      "body": "230000342267a2026cd0e26cbec26900",
+      "model": 35,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        564,
+        1650,
+        674,
+        1728,
+        720,
+        1742,
+        702,
+        1692
+      ],
+      "check": "3ccb",
+      "calculated": "3ccb",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 148946,
+      "pulses": 160,
+      "inserted": [],
+      "body": "240000b942719bc30425a52257074b00",
+      "model": 36,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        697,
+        1812,
+        923,
+        76,
+        1317,
+        554,
+        1879,
+        1200
+      ],
+      "check": "9324",
+      "calculated": "9324",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 154322,
+      "pulses": 161,
+      "inserted": [
+        39
+      ],
+      "body": "2500003e637b94641d7a4758f2432c00",
+      "model": 37,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        830,
+        1974,
+        1172,
+        470,
+        1914,
+        1412,
+        1010,
+        708
+      ],
+      "check": "37bd",
+      "calculated": "37bd",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 146642,
+      "pulses": 160,
+      "inserted": [],
+      "body": "260000c3a3058d0536d1010e8d800d00",
+      "model": 38,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        963,
+        90,
+        1421,
+        864,
+        465,
+        224,
+        141,
+        216
+      ],
+      "check": "007a",
+      "calculated": "007a",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 152786,
+      "pulses": 162,
+      "inserted": [
+        57,
+        143
+      ],
+      "body": "27000048c40f86a64e26a44326a56e00",
+      "model": 39,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1096,
+        252,
+        1670,
+        1258,
+        1062,
+        1082,
+        1318,
+        1770
+      ],
+      "check": "7fa3",
+      "calculated": "7fa3",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 155090,
+      "pulses": 161,
+      "inserted": [
+        62
+      ],
+      "body": "280000cde4197f47677b4679c1e14f00",
+      "model": 40,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1229,
+        414,
+        1919,
+        1652,
+        1659,
+        1940,
+        449,
+        1278
+      ],
+      "check": "b94a",
+      "calculated": "b94a",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 152018,
+      "pulses": 162,
+      "inserted": [
+        78,
+        146
+      ],
+      "body": "2900005205247ae07fd2002f5a263100",
+      "model": 41,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1362,
+        576,
+        122,
+        2046,
+        210,
+        752,
+        1626,
+        786
+      ],
+      "check": "4fcd",
+      "calculated": "4fcd",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 151250,
+      "pulses": 160,
+      "inserted": [],
+      "body": "2a0000d7252e73a11827a364f5621200",
+      "model": 42,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1495,
+        738,
+        371,
+        394,
+        807,
+        1610,
+        757,
+        294
+      ],
+      "check": "3768",
+      "calculated": "3768",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 153554,
+      "pulses": 162,
+      "inserted": [
+        86,
+        149
+      ],
+      "body": "2b00005c46386c42317c651a8e877300",
+      "model": 43,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1628,
+        900,
+        620,
+        788,
+        1404,
+        422,
+        1934,
+        1848
+      ],
+      "check": "9df1",
+      "calculated": "9df1",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 148178,
+      "pulses": 160,
+      "inserted": [],
+      "body": "2c0000e1664265e349d1075029c45400",
+      "model": 44,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1761,
+        1062,
+        869,
+        1182,
+        2001,
+        1280,
+        1065,
+        1356
+      ],
+      "check": "5481",
+      "calculated": "5481",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 147410,
+      "pulses": 160,
+      "inserted": [],
+      "body": "2d000066874c5e846228c205c4003600",
+      "model": 45,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1894,
+        1224,
+        1118,
+        1576,
+        552,
+        92,
+        196,
+        864
+      ],
+      "check": "1d52",
+      "calculated": "1d52",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 157394,
+      "pulses": 162,
+      "inserted": [
+        86,
+        150
+      ],
+      "body": "2e0000eba75657257b7d643b5d451700",
+      "model": 46,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        2027,
+        1386,
+        1367,
+        1970,
+        1149,
+        950,
+        1373,
+        372
+      ],
+      "check": "8af9",
+      "calculated": "8af9",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 150482,
+      "pulses": 161,
+      "inserted": [
+        108
+      ],
+      "body": "2f000072c06050e613d20671f8617800",
+      "model": 47,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        114,
+        1548,
+        1616,
+        318,
+        1746,
+        1808,
+        504,
+        1926
+      ],
+      "check": "2b4c",
+      "calculated": "2b4c",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 152786,
+      "pulses": 162,
+      "inserted": [
+        42,
+        147
+      ],
+      "body": "300000f7e06a49872c29c12691a65900",
+      "model": 48,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        247,
+        1710,
+        1865,
+        712,
+        297,
+        620,
+        1681,
+        1434
+      ],
+      "check": "57e9",
+      "calculated": "57e9",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 151250,
+      "pulses": 162,
+      "inserted": [
+        38,
+        87
+      ],
+      "body": "3100007c01754420457e635c2ce33a00",
+      "model": 49,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        380,
+        1872,
+        68,
+        1106,
+        894,
+        1478,
+        812,
+        942
+      ],
+      "check": "3285",
+      "calculated": "3285",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 150482,
+      "pulses": 161,
+      "inserted": [
+        54
+      ],
+      "body": "32000001227f3dc15dd32512c5271c00",
+      "model": 50,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        513,
+        2034,
+        317,
+        1500,
+        1491,
+        290,
+        1989,
+        450
+      ],
+      "check": "a04c",
+      "calculated": "a04c",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 150482,
+      "pulses": 161,
+      "inserted": [
+        126
+      ],
+      "body": "3300008662093662762ac04760447d00",
+      "model": 51,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        646,
+        150,
+        566,
+        1894,
+        42,
+        1148,
+        1120,
+        2004
+      ],
+      "check": "e4d9",
+      "calculated": "e4d9",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 155858,
+      "pulses": 163,
+      "inserted": [
+        86,
+        103,
+        110
+      ],
+      "body": "3400000b83132f230f7f627dfb805e00",
+      "model": 52,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        779,
+        312,
+        815,
+        242,
+        639,
+        2006,
+        251,
+        1512
+      ],
+      "check": "e3d1",
+      "calculated": "e3d1",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 151250,
+      "pulses": 162,
+      "inserted": [
+        82,
+        128
+      ],
+      "body": "35000090a31d28c427d4243394c53f00",
+      "model": 53,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        912,
+        474,
+        1064,
+        636,
+        1236,
+        818,
+        1428,
+        1020
+      ],
+      "check": "9078",
+      "calculated": "9078",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 147410,
+      "pulses": 160,
+      "inserted": [],
+      "body": "36000015c42721654029c7682f022100",
+      "model": 54,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1045,
+        636,
+        1313,
+        1030,
+        1833,
+        1676,
+        559,
+        528
+      ],
+      "check": "7308",
+      "calculated": "7308",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 148178,
+      "pulses": 160,
+      "inserted": [],
+      "body": "3700009ae4311a065980811ec8460200",
+      "model": 55,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1178,
+        798,
+        1562,
+        1424,
+        384,
+        488,
+        1736,
+        36
+      ],
+      "check": "8dab",
+      "calculated": "8dab",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 152786,
+      "pulses": 161,
+      "inserted": [
+        40
+      ],
+      "body": "3800001f053c13a771d5235463636300",
+      "model": 56,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1311,
+        960,
+        1811,
+        1818,
+        981,
+        1346,
+        867,
+        1590
+      ],
+      "check": "23bd",
+      "calculated": "23bd",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 149714,
+      "pulses": 161,
+      "inserted": [
+        108
+      ],
+      "body": "390000a425460e600a2ae609fca74400",
+      "model": 57,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1444,
+        1122,
+        14,
+        166,
+        1578,
+        158,
+        2044,
+        1098
+      ],
+      "check": "542e",
+      "calculated": "542e",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 149714,
+      "pulses": 162,
+      "inserted": [
+        103,
+        115
+      ],
+      "body": "3a000029465007012381803f97e42500",
+      "model": 58,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1577,
+        1284,
+        263,
+        560,
+        129,
+        1016,
+        1175,
+        606
+      ],
+      "check": "18eb",
+      "calculated": "18eb",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 149714,
+      "pulses": 160,
+      "inserted": [],
+      "body": "3b0000ae665a00a23bd6227532210700",
+      "model": 59,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1710,
+        1446,
+        512,
+        954,
+        726,
+        1874,
+        306,
+        114
+      ],
+      "check": "9252",
+      "calculated": "9252",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 153554,
+      "pulses": 162,
+      "inserted": [
+        61,
+        92
+      ],
+      "body": "3c0000338764f942542be52acb456800",
+      "model": 60,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1843,
+        1608,
+        761,
+        1348,
+        1323,
+        686,
+        1483,
+        1668
+      ],
+      "check": "ec87",
+      "calculated": "ec87",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 151250,
+      "pulses": 160,
+      "inserted": [],
+      "body": "3d0000b8a76ef2e36c80876066824900",
+      "model": 61,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        1976,
+        1770,
+        1010,
+        1742,
+        1920,
+        1544,
+        614,
+        1176
+      ],
+      "check": "9c52",
+      "calculated": "9c52",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 158162,
+      "pulses": 164,
+      "inserted": [
+        15,
+        40,
+        111,
+        117
+      ],
+      "body": "3e00003fc078eba405d74116ffc62a00",
+      "model": 62,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        63,
+        1932,
+        1259,
+        90,
+        471,
+        356,
+        1791,
+        684
+      ],
+      "check": "f6bd",
+      "calculated": "f6bd",
+      "valid": true
+    },
+    {
+      "first": 2258,
+      "end": 152786,
+      "pulses": 163,
+      "inserted": [
+        15,
+        60,
+        154
+      ],
+      "body": "3f0000c40003e4451e2ce44b9a630100",
+      "model": 63,
+      "flags": [
+        0,
+        0,
+        0
+      ],
+      "channels": [
+        196,
+        48,
+        1508,
+        484,
+        1068,
+        1214,
+        922,
+        22
+      ],
+      "check": "e79f",
+      "calculated": "e79f",
+      "valid": true
+    }
+  ]
+}

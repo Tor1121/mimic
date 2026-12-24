@@ -1,0 +1,88 @@
+; SPDX-License-Identifier: Apache-2.0
+; Repeated version on SM1. Forward the first four fixed words to
+; SM3, then check IPv4 length, ID and header checksum here. Only
+; the other nine header words pass the lookup comparator on SM3.
+.program route_prefix
+    pull
+    irq clear 4
+    irq clear 5
+    set x, 3
+word:
+    pull
+    mov isr, osr
+    push
+    jmp x-- word
+
+; Page 30. Enter with the ID in the bottom half of OSR. Add one
+; terminating bit at bit 16 to avoid dedicating X or Y to the loop.
+; Y holds the checksum for ID zero. Each nibble is subtracted with
+; end-around borrow. Rotate the result right four places each time.
+.program roll_id
+    set x, 1
+    in osr, 16
+    mov isr, isr
+    in x, 16
+    mov osr, isr
+nibble:
+    out x, 4
+    jmp test
+decrement:
+    jmp y-- test
+    jmp y-- test
+test:
+    jmp x-- decrement
+    mov isr, y
+    in y, 16
+    mov isr, isr
+    in y, 16
+    in null, 4
+    mov x, osr
+    set y, 1
+    jmp x!=y more
+    mov osr, isr
+    out y, 16
+    set pins, 31
+more:
+    mov osr, isr
+    out y, 16
+    mov osr, x
+    jmp nibble
+
+; Page 31. Forward the flags, TTL and protocol word and then check
+; the IP checksum plus the first two source address bytes on SM1.
+; Forward the remaining four words. Check both application pairs.
+.program route_suffix
+    pull
+    mov isr, osr
+    push
+    pull
+    out x, 16
+    jmp x!=y bad
+    out x, 6
+    jmp !x high
+    jmp bad
+high:
+    out x, 10
+    set y, 3
+    jmp x!=y bad
+    set x, 3
+word:
+    pull
+    mov isr, osr
+    push
+    jmp x-- word
+    pull
+    mov y, !osr
+    pull
+    mov x, osr
+    jmp x!=y bad
+    pull
+    mov y, !osr
+    pull
+    mov x, osr
+    jmp x!=y bad
+    set pins, 18
+bad:
+    irq 6
+stop:
+    jmp stop

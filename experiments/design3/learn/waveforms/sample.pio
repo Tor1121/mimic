@@ -1,0 +1,95 @@
+; SM3 receives 15 traces in order at one four-bit sample per three clocks.
+; The receive stream puts the words at 32..511. Its starting address
+; and length cannot be selected by any of the sampled bits.
+.program record
+.side_set 1 opt
+    pull block
+    mov x, osr             ; 0xE01, upper 12 bits of SET PINS, 16+n
+    pull block             ; 0xF000, final SET PINS, 0 SIDE 0
+again:
+    wait 0 gpio 6
+    wait 1 gpio 6
+    set y, 30
+sample:
+    mov isr, x side 1
+    in pins, 4 side 0      ; left shift, autopush at four
+    jmp y-- sample
+    mov isr, osr
+    push block
+    jmp again
+
+; SM2 selects one learned trace. During dispatch the external source
+; keeps GPIO15 high and drives the key on GPIO11..14.
+.program select_trace
+.side_set 4 opt
+    mov pins, !null        ; ready
+    wait 0 gpio 7
+    wait 1 gpio 7
+    mov pc, pins           ; 16 + key
+    jmp 0                  ; 4
+    jmp 0
+    jmp 0
+    jmp 0
+    jmp 0                  ; 8
+    jmp 0
+    jmp 0
+    jmp 0
+    jmp 0                  ; 12
+    jmp 0
+    jmp 0
+    jmp 0
+    jmp 0                  ; 16. Key zero is a no-op
+    mov pins, null side 1
+    mov pins, null side 2
+    mov pins, null side 3
+    mov pins, null side 4
+    mov pins, null side 5
+    mov pins, null side 6
+    mov pins, null side 7
+    mov pins, null side 8
+    mov pins, null side 9
+    mov pins, null side 10
+    mov pins, null side 11
+    mov pins, null side 12
+    mov pins, null side 13
+    mov pins, null side 14
+    mov pins, null side 15
+
+; SM0 and SM1 request page 16 without a break.
+.program worker
+    mov pins, !null
+    mov pins, null
+    set pins, 16
+
+; Same recorder, in five-wire mode. All 5 data bits vary. SM2's
+; ready line becomes a separate chip select, low during playback.
+.program record_five
+.side_set 1 opt
+    pull block
+    mov x, osr             ; 0x700, upper 11 bits of SET PINS
+    pull block
+again:
+    wait 0 gpio 6
+    wait 1 gpio 6
+    set y, 30
+sample:
+    mov isr, x side 1
+    in pins, 5 side 0
+    jmp y-- sample
+    mov isr, osr
+    push block
+    jmp again
+
+; A complete receiver has four of these. FIFO writes select an
+; output channel. One byte takes ten bits, four clocks per bit.
+.program serial
+    set pins, 1
+.wrap_target
+    pull block
+    set x, 7
+    set pins, 0 [3]
+bit:
+    out pins, 1 [2]
+    jmp x-- bit
+    set pins, 1 [1]
+.wrap

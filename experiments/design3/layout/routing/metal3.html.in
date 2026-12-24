@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Mimic · Metal3 congestion</title>
+<style>
+:root{--fg:#162834;--mid:#486068;--line:#b7c9c7;--bg:#f8f9f4;--ink:#095a54}
+*{box-sizing:border-box}
+body{margin:auto;padding:1.9rem 4vw;max-width:1440px;background:var(--bg);color:var(--fg);font:1rem/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,.row,legend,.key,.tools{display:flex;gap:.65rem;align-items:center;flex-wrap:wrap;justify-content:space-between}
+header{padding-bottom:.6rem;border-bottom:1px solid var(--line);font-weight:600;font-size:.85rem}
+header b{font:700 .85rem ui-monospace,monospace;letter-spacing:.04em;color:var(--ink)}
+h1{margin:.65rem 0 .2rem;font-size:clamp(2rem,4vw,3.65rem);letter-spacing:-.045em;line-height:1.1}
+h2{font-size:1.12rem;margin:1.2rem 0 .4rem}
+p{max-width:82ch;margin:.45rem 0 .8rem}
+figure{margin:0;min-width:0}
+label{display:inline-flex;gap:.55rem;align-items:center}
+button,select{font:600 .92rem system-ui;padding:.35rem .6rem;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:.32rem;cursor:pointer}
+button:hover,select:hover{background:#e1eee7}
+:focus-visible{outline:3px solid #007aad;outline-offset:2px}
+.tools,.key,.under,details{font-size:.86rem;color:var(--mid)}
+.key{gap:.45rem;justify-content:flex-start}
+.key i{display:inline-block;width:1.5rem;height:.82rem;border-radius:.14rem;vertical-align:-.06rem;margin-right:.24rem;border:1px solid #0002}
+input{width:8rem;accent-color:var(--ink)}
+output{width:1rem;color:var(--ink);font-weight:bold}
+.letter{background:var(--fg);color:white;font-weight:700;padding:.25rem .55rem;border-radius:.22rem}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.3rem}
+#maps{margin:.9rem 0 .4rem}
+#maps label{min-width:0;max-width:100%}
+#maps select{min-width:0;text-overflow:ellipsis}
+.view{position:relative;margin-top:.5rem;background:#0b172a}
+canvas{display:block;width:100%;image-rendering:pixelated;cursor:crosshair;touch-action:pan-y}
+.ram{position:absolute;pointer-events:none;left:.195%;bottom:.532%;width:13.734%;height:47.346%;color:#edf5fc;border:1px dashed #c0d0d0;display:grid;place-items:center;font:600 .7rem ui-monospace,monospace}
+.cursor{position:absolute;pointer-events:none;width:12px;height:12px;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 1px #081324,0 0 0 3px white,0 0 0 4px #081324}
+figcaption{padding:.5rem 0;border-bottom:1px solid var(--line);font-size:.9rem}
+.scroll{overflow:auto;margin-bottom:.62rem}
+table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:.9rem;text-align:right}
+td,th{border-bottom:1px solid var(--line);padding:.57rem .55rem}
+thead th{font-size:.78rem;color:var(--mid);line-height:1.3;vertical-align:bottom;border-top:1px solid var(--line)}
+th:first-child{text-align:left;padding-left:0;position:sticky;left:0;background:var(--bg)}
+td:nth-child(7){background:#e0ede7;color:var(--ink);font-weight:700}
+summary{cursor:pointer;font-weight:650}
+code{word-break:break-all}
+#projection{border-top:1px solid var(--line);margin:1.3rem 0}
+#projection h2{font-size:1.45rem;letter-spacing:-.02em;line-height:1.2}
+#projection button{font-size:.82rem;padding:.34rem .46rem}
+#projection button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:white}
+#projection .row{gap:.46rem}
+.budget{display:flex;gap:.26rem;flex-wrap:wrap;align-items:center}
+.section{position:relative;margin:.8rem 0 0;background:#eff3ee;touch-action:pan-y;cursor:crosshair}
+#profile{display:block;width:100%;height:clamp(125px,14vw,195px)}
+#profile *{vector-effect:non-scaling-stroke}
+#section-dot{width:11px;height:11px;border:2px solid white;box-shadow:0 0 0 1px #102a31;border-radius:50%;background:#102a31;position:absolute;transform:translate(-50%,-50%);pointer-events:none}
+#projection .reading{color:var(--ink);font-weight:650}
+#projection .axis{font-size:.75rem;color:var(--mid);padding:.22rem 0 .7rem}
+#why dl{display:grid;grid-template-columns:minmax(0,1fr) auto;margin:.5rem 0}
+#why dt,#why dd{padding:.4rem 0;border-bottom:1px solid var(--line)}
+#why dd{text-align:right;font-weight:700;margin:0 0 0 .4rem;font-variant-numeric:tabular-nums}
+#cut-stats{font-size:.93rem}
+#starts{border-top:1px solid var(--line);padding-top:.35rem}
+#starts h2{font-size:1.45rem;letter-spacing:-.02em;line-height:1.2}
+#starts button{font-size:.82rem;padding:.34rem .46rem}
+#starts button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white}
+#starts button:disabled{opacity:.52;cursor:default}
+#starts .budget{margin-top:.5rem}
+#starts .budget b{width:5.1rem;font-size:.85rem}
+#start-profile{display:block;width:100%;height:clamp(125px,14vw,195px)}
+#start-profile *{vector-effect:non-scaling-stroke}
+#starts .axis{font-size:.78rem;color:var(--mid);padding:.22rem 0 .7rem}
+#start-reading{color:var(--ink);font-weight:650}
+#starts .legend{display:flex;gap:.6rem 1rem;font-size:.87rem;flex-wrap:wrap;margin:.9rem 0 .15rem}
+#starts .legend span:before{content:"";display:inline-block;width:22px;margin-right:6px;vertical-align:middle;border-top:3px solid var(--ink)}
+#starts .legend span:first-child:before{border-top:2px dashed #486068}
+#starts .legend span:last-child:before{border-top:2px solid #954000}
+@media(max-width:850px){.pair{grid-template-columns:1fr;gap:.75rem}body{padding-top:1rem}.tools{margin-top:.2rem}.under p{margin:0}details{margin-top:.7rem}main>h2:after{content:"Scroll for more columns";font-size:.75rem;color:var(--mid);font-weight:450;float:right;line-height:2}}
+@media(max-width:540px){
+ .key{width:100%;display:grid;grid-template-columns:repeat(7,1fr);gap:.3rem;text-align:center}
+ .key b{grid-column:1/-1;text-align:left}.key i{display:block;width:100%;margin:0 0 .22rem}
+ .tools{width:100%;gap:.35rem}.tools input{width:1rem;flex:1;min-width:3rem}
+ button,select{padding:.4rem .46rem;font-size:.85rem}
+ figure>.row{gap:.3rem;font-size:.82rem}header{letter-spacing:0}.letter{padding:.3rem .45rem}
+}
+@media print{body{padding:0;font-size:10pt}h1{font-size:26pt}th,td,table{font-size:8pt;padding:.28rem}.tools,details{display:none}.scroll{overflow:visible}.pair{grid-template-columns:1fr 1fr;gap:1rem}*{print-color-adjust:exact}}
+</style>
+<header><b>MIMIC &nbsp; / &nbsp; E1 &nbsp; / &nbsp; 49% PLACEMENT</b><span>48 MHz &nbsp; · &nbsp; LibreLane 3.1.0.dev4</span></header>
+<main>
+<h1>Where Metal3 gets crowded</h1>
+<p>Compare extra tracks needed at the same location on two routes. The four clock trials share one placement. Select a different start below the maps to compare placements with ordinary clock spacing.</p>
+<div class="row">
+<div class="key" id="key"><b>Extra tracks</b></div>
+<div class="tools"><label for="cut">Show at least</label><input id="cut" type="range" min="1" max="17" value="1"><output id="val" for="cut">1</output><button id="eight">8+</button><button id="reset">Reset</button></div>
+</div>
+<div class="pair" id="maps"></div>
+<div class="row under"><div id="location"></div><span>Move the pointer, tap, or use the arrow keys on either map.</span></div>
+<div class="row under"><div class="tools" id="repairs"></div><strong id="common"></strong></div>
+<div class="tools under" id="alternatives"><b>Compare a new placement with ordinary spacing</b></div>
+<div class="tools under" id="fixed"><b>Add Metal1 after placement and clock synthesis</b></div>
+<div class="tools under" id="grouped"><b>Eight groups at 49%</b></div>
+<p class="under" id="placement-note" hidden></p>
+<p class="under" id="repair-note" hidden>Resized shows the last global route after timing repair, before the SRAM detour and detailed routing. The table below always shows the first global route.</p>
+<h2>First global route on the original placement</h2>
+<p class="under" id="limited-note" hidden>≥ gives a lower bound. OpenROAD stopped printing iteration starts at 1,000. Later clock warnings show that the router kept working. Times and overflow use the final router reports.</p>
+<div class="scroll" role="region" aria-label="Global routing results" tabindex="0">
+<table><thead><tr><th>Clock rule<br>and cap</th><th>Router<br>min / s</th><th>Step<br>s</th><th>CPU<br>s</th><th>Sequences</th><th>Total<br>iterations</th><th>Metal3<br>overflow</th><th>All layers<br>overflow</th><th>Cells<br>above 0</th><th>Cells<br>at least 8</th><th>Cost<br>reductions</th></tr></thead><tbody id="rows"></tbody></table>
+</div>
+<div class="pair under">
+<p><strong>Clock spacing.</strong> Ordinary uses regular spacing. Half and Default start with extra spacing on 91 clock nets. The number limits iterations in each sequence. The router can start a fresh sequence after reducing costs on clock nets. The experiments shared four CPUs.</p>
+<p><strong>Counting congestion.</strong> The table gives the router’s overflow for each layer, counting each direction separately. The maps use the combined cell values stored in the database. The two totals can differ. Detailed routing, timing and connectivity require separate checks.</p>
+</div>
+<details><summary>Database identities and map totals</summary>
+<p>The dotted outline is the SRAM. The origin is at the lower left. Grid cells are 7.2 µm square except at the top and right edges. The map sums only positive differences between stored usage and capacity.</p><div id="hashes"></div></details>
+<section id="projection">
+<h2>How many nets must cross the chip?</h2>
+<p>At each vertical cut, count every net with pins fully on opposite sides. The curve shows this minimum for ordinary clock spacing. The dashed line shows an ideal Metal3 budget, ignoring blockages. The amber area shows where the minimum exceeds that budget.</p>
+<div class="row">
+  <div class="budget" role="group" aria-label="Placement stage"><button id="before" aria-pressed="true">Before timing repair</button><button id="after" aria-pressed="false">After repair</button></div>
+  <div class="budget under" id="budget" role="group" aria-label="Metal3 reserve"><b>Reserve</b></div>
+</div>
+<div class="section">
+<svg xmlns="http://www.w3.org/2000/svg" id="profile" viewBox="0 0 1724160 1800" preserveAspectRatio="none" tabindex="0" role="slider" aria-label="Vertical cut across the chip" aria-valuemin="1" aria-valuemax="238">
+<defs><clipPath id="over"><rect id="above" width="1724160" height="700"/></clipPath></defs>
+<path id="area" fill="#a0d2c3"/><path id="extra" fill="#f7be57" clip-path="url(#over)"/>
+<path id="line" fill="none" stroke="#095a54" stroke-width="1.8"/>
+<path id="ceiling" stroke="#954000" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path id="section-mark" stroke="#142b36" stroke-width="1.2"/>
+</svg>
+<span id="section-dot"></span></div>
+<div class="row axis"><span>0 µm</span><span>Vertical cut position</span><span>1,724 µm</span></div>
+<div class="row"><span class="reading" id="section-reading"></span><button id="peak">Go to peak</button></div>
+<p id="cut-stats"></p>
+<details id="why"><summary>Which connections cross this line?</summary>
+<p>Follow signals through buffers and delay cells until the next logic cell or chip pin. A single connection can split into several nets. All counts below follow the cursor on the plot.</p>
+<div class="pair">
+<dl aria-label="Connections and branches">
+<dt>Connections spanning the cut</dt><dd id="endpoints"></dd>
+<dt>Extra branches</dt><dd id="repeat"></dd>
+<dt>Branches of other connections</dt><dd id="local"></dd>
+<dt>No individual net spans the cut</dt><dd id="inside"></dd>
+<dt>Total nets</dt><dd id="physical"></dd>
+</dl>
+<div><dl aria-label="Selected net sources">
+<dt>Instruction latches</dt><dd id="instruction_q"></dd>
+<dt>Program counters</dt><dd id="pc_q"></dd>
+<dt>X, Y and both shift registers</dt><dd id="register_q"></dd>
+</dl>
+<p>These three groups count direct outputs through buffers and delays. A gate starts a new connection. Other sources also contribute to the total.</p></div>
+</div>
+<p>Subtract a spanning connection when no individual net needs to cross. For example, the line can pass through a buffer. This grouping leaves the circuit unchanged.</p>
+</details>
+<p class="under">Both measurements used a 30% reserve. Other percentages change only the estimate on this plot. Wires may jog on another layer, and some tracks are obstructed. The plot cannot predict the number of detailed routing errors.</p>
+</section>
+<section id="starts">
+<h2>Where does a different placement save wires?</h2>
+<p>Compare the original placement with a different start at 49%. The lines show how many nets must cross each vertical cut. Choose a later stage to see what happens as the tools add buffers and clocks.</p>
+<div id="start-buttons" class="budget"><b>Start</b></div>
+<div id="milestones" class="budget"><b>Stage</b></div>
+<div class="legend"><span>Original</span><span id="alt-name"></span><span>1,100 tracks</span></div>
+<div class="section">
+<svg xmlns="http://www.w3.org/2000/svg" id="start-profile" viewBox="0 0 1724160 1800" preserveAspectRatio="none" tabindex="0" role="slider" aria-label="Compare placements at this cut" aria-valuemin="1" aria-valuemax="238">
+<defs><clipPath id="limit"><rect width="1724160" height="700"/></clipPath></defs>
+<path id="initial-fill" fill="#a0d2c3"/><path id="initial-extra" fill="#f7be57" clip-path="url(#limit)"/>
+<path id="old-path" fill="none" stroke="#486068" stroke-width="2" stroke-dasharray="5 3"/>
+<path id="new-path" fill="none" stroke="#095a54" stroke-width="2"/>
+<path d="M0 700H1724160" stroke="#954000" stroke-width="1.4"/>
+<path id="selected-cut" stroke="#142b36" stroke-width="1.2"/>
+</svg>
+</div>
+<div class="row axis"><span>0 µm</span><span>Vertical cut position</span><span>1,724 µm</span></div>
+<div class="row"><span id="start-reading"></span><div><button id="old-peak">Original peak</button> <button id="new-peak">Trial peak</button></div></div>
+<p id="start-stats"></p>
+<p class="under">The 1,100-track line applies the same 30% reserve to Metal3 everywhere. It excludes any space on Metal1. Excess is the sum over all 238 cuts of the number of nets above that line. A net can cross more than one cut. Global routing measures overflow separately.</p>
+</section>
+</main>
+<script>
+"use strict";
+const data=%%DATA%%;
+const resized=%%RESIZED%%;
+const by=id=>document.getElementById(id);
+by("limited-note").hidden=!data.some(r=>r.limited);
+const fmt=x=>x.toLocaleString("en-US");
+const labels=["0","1","2–3","4–5","6–7","8–11","12+"];
+const palette=["#0c192c","#143e62","#256c90","#369f9c","#98cc7b","#fac452","#fff1bf"];
+const scale=x=>x<1?0:x<2?1:x<4?2:x<6?3:x<8?4:x<12?5:6;
+const W=239,H=98,DX=1724160,DY=710640;
+const edge=(i,n,length)=>i>=n?length:i*7200;
+const range=(i,n,length)=>[edge(i,n,length),edge(i+1,n,length)];
+let x=119,y=49;
+const sides=[],initialB=data.at(-1).id==="original"?data.length-1:1,choice=[0,initialB];
+for(let j=0;j<labels.length;j++)by("key").insertAdjacentHTML("beforeend",'<span><i style="background:'+palette[j]+'"></i>'+labels[j]+'</span>');
+for(const r of data){
+ r.grid=Uint8Array.from(atob(r.excess),ch=>ch.charCodeAt(0));
+ const time=Math.floor(r.seconds/60)+"m "+String(r.seconds%60).padStart(2,"0")+"s";
+ const mark=r.limited?"≥":"";
+ const cols=[time,r.step.toFixed(3),r.cpu.toFixed(3),mark+r.rounds,mark+fmt(r.iterations),fmt(r.m3),fmt(r.total),fmt(r.positive),fmt(r.eight),r.reduced];
+ by("rows").insertAdjacentHTML("beforeend","<tr><th>"+r.name+"</th><td>"+cols.join("</td><td>")+"</td></tr>");
+ by("hashes").insertAdjacentHTML("beforeend","<p><b>"+r.name+"</b> · cell sum "+fmt(r.sum)+" · reported "+fmt(r.m3)+" · rules kept "+r.assigned+"<br><code>"+r.database+"</code></p>");
+}
+for(const r of resized){
+ const base=data.findIndex(q=>q.id+"-resized"===r.id);
+ const button=document.createElement("button");
+ button.textContent=data[base].name+" before and after repair";
+ const index=data.length;
+ button.onclick=()=>{choice[0]=base;choice[1]=index;draw()};
+ by("repairs").append(button);
+ r.grid=Uint8Array.from(atob(r.excess),ch=>ch.charCodeAt(0));
+ data.push(r);
+ by("hashes").insertAdjacentHTML("beforeend","<p><b>"+r.name+"</b> · cell sum "+fmt(r.sum)+" · reported "+fmt(r.m3)+" · all layers "+fmt(r.total)+"<br><code>"+r.database+"</code></p>");
+}
+for(const r of [...%%PLACED%%,...%%FIXED%%,...%%GROUPED%%]){
+ const button=document.createElement("button"),index=data.length;
+ button.textContent=r.label||r.name;
+ const previous=r.pair||r.base;
+ button.onclick=()=>{choice[0]=previous?data.findIndex(item=>item.id===previous):0;choice[1]=index;draw()};
+ by(r.pair?"grouped":r.base?"fixed":"alternatives").append(button);
+ r.grid=Uint8Array.from(atob(r.excess),ch=>ch.charCodeAt(0));
+ data.push(r);
+ by("hashes").insertAdjacentHTML("beforeend","<p><b>"+r.name+"</b> · cell sum "+fmt(r.sum)+" · reported "+fmt(r.m3)+" · all layers "+fmt(r.total)+"<br><code>"+r.database+"</code></p>");
+}
+by("cut").max=Math.max(...data.map(r=>r.peak));
+function show(){
+ const [x0,x1]=range(x,W,DX),[y0,y1]=range(y,H,DY);
+ const dim=v=>(v/1000).toFixed(2);
+ by("location").textContent="x "+dim(x0)+"–"+dim(x1)+" µm  ·  y "+dim(y0)+"–"+dim(y1)+" µm";
+ for(const s of sides){
+  const v=data[choice[s.id]].grid[y*W+x];
+  s.cursor.style.left=100*(x0+x1)/(2*DX)+"%";
+  s.cursor.style.top=100*(1-(y0+y1)/(2*DY))+"%";
+  s.value.textContent=v+" extra "+(v===1?"track":"tracks");
+ }
+}
+function draw(){
+ const cut=Number(by("cut").value);
+ by("val").textContent=String(cut);
+ for(const s of sides){
+  s.select.selectedIndex=choice[s.id];
+  const r=data[choice[s.id]];
+  const ctx=s.canvas.getContext("2d");
+  const cx=i=>Math.round(edge(i,W,DX)*s.canvas.width/DX);
+  const cy=i=>s.canvas.height-Math.round(edge(i,H,DY)*s.canvas.height/DY);
+  ctx.fillStyle=palette[0];ctx.fillRect(0,0,s.canvas.width,s.canvas.height);
+  let count=0;
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+   const v=r.grid[j*W+i];if(v<cut)continue;
+   count++;ctx.fillStyle=palette[scale(v)];
+   ctx.fillRect(cx(i),cy(j+1),cx(i+1)-cx(i),cy(j)-cy(j+1));
+  }
+  s.count.textContent=fmt(count)+" cells at "+cut+"+";
+  s.total.textContent=fmt(r.m3)+" Metal3 overflow";
+  s.canvas.setAttribute("aria-label",r.name+". "+s.count.textContent+". Use arrow keys to inspect.");
+ }
+ const [a,b]=choice.map(i=>data[i]);
+ let shared=0;
+ for(let i=0;i<W*H;i++)if(a.grid[i]>=cut&&b.grid[i]>=cut)shared++;
+ by("common").textContent=fmt(shared)+(shared===1?" cell":" cells")+" at "+cut+"+ in both maps";
+ by("repair-note").hidden=![a,b].some(r=>r.id.endsWith("-resized"));
+ const changed=[a,b].filter(r=>r.changed);
+ by("placement-note").hidden=!changed.length;
+ by("placement-note").textContent=changed.map(r=>{
+  if(r.id.endsWith("-resized"))return r.name+" shows the last global route, "+fmt(r.seconds)+" s and "+fmt(r.total)+" overflow across all layers, including "+fmt(r.m1)+" on Metal1.";
+  const start=r.base?r.name+" reuses the entire "+r.label.toLowerCase()+" placement.":r.name+" uses ordinary spacing on a different placement.";
+  const clocks=r.clock_nets?" Metal1 spans occur on "+r.affected+" of "+r.clock_nets+" clock nets.":"";
+  return start+" First global route "+fmt(r.seconds)+" s, overflow "+fmt(r.total)+" across all layers, including "+fmt(r.m1)+" on Metal1. "+fmt(r.eight)+" Metal3 cells need eight or more extra tracks."+clocks;
+ }).join(" ");
+ if(changed.some(r=>r.id==="signal-m1")) by("placement-note").textContent+=" The clock minimum applies to non-leaf branches. Of 558 clock nets, 81 have Metal1 guides spanning multiple grid cells.";
+ show();
+}
+for(let id=0;id<2;id++){
+ const f=document.createElement("figure");
+ f.innerHTML='<div class="row"><label><span class="letter">'+(id?"B":"A")+'</span><select aria-label="Clock profile '+(id?"B":"A")+'"></select></label><strong></strong></div><div class="view"><canvas width="1916" height="790" tabindex="0"></canvas><span class="ram">SRAM</span><span class="cursor"></span></div><figcaption class="row"><span></span><strong aria-live="polite"></strong></figcaption>';
+ by("maps").append(f);
+ const get=s=>f.querySelector(s);
+ const s={id,select:get("select"),canvas:get("canvas"),total:get("strong"),cursor:get(".cursor"),value:get("figcaption strong"),count:get("figcaption span")};
+ for(const r of data)s.select.add(new Option(r.name,r.id));
+ s.select.onchange=()=>{
+  if(s.select.selectedIndex===choice[1-id])choice[1-id]=choice[id];
+  choice[id]=s.select.selectedIndex;draw();
+ };
+ const locate=e=>{
+  const b=s.canvas.getBoundingClientRect();
+  x=Math.min(W-1,Math.max(0,Math.floor((e.clientX-b.left)/b.width*DX/7200)));
+  y=Math.min(H-1,Math.max(0,Math.floor((b.bottom-e.clientY)/b.height*DY/7200)));
+  show();
+ };
+ s.canvas.onpointermove=locate;s.canvas.onpointerdown=locate;
+ s.canvas.onkeydown=e=>{
+  const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];
+  if(!d)return;e.preventDefault();
+  x=Math.max(0,Math.min(W-1,x+d[0]));y=Math.max(0,Math.min(H-1,y+d[1]));show();
+ };
+ sides.push(s);
+}
+by("cut").oninput=draw;
+by("eight").onclick=()=>{by("cut").value=8;draw()};
+by("reset").onclick=()=>{by("cut").value=1;x=119;y=49;choice[0]=0;choice[1]=initialB;draw()};
+draw();
+const cuts=%%CUTS%%;
+let stage=0, reserve=0, position=0;
+const graph=by("profile");
+function inspectCut(i){
+ const s=cuts[stage];
+ position=Math.max(0,Math.min(s.x.length-1,i));
+ const pos=s.x[position],needed=s.total[position];
+ by("section-mark").setAttribute("d","M"+pos+" 0V1800");
+ by("section-dot").style.left=(pos/DX*100)+"%";
+ by("section-dot").style.top=(100-needed/18)+"%";
+ const desc=(pos/1000).toFixed(1)+" µm · "+fmt(needed)+" nets · "+fmt(s.signals[position])+" signals and "+fmt(s.clocks[position])+" clocks";
+ by("section-reading").textContent=desc;
+ for(const [key,values] of Object.entries(s.branches)){
+   const sign=key==="inside"?"−":key==="repeat"||key==="local"?"+":"";
+   by(key).textContent=sign+fmt(values[position]);
+ }
+ graph.setAttribute("aria-valuenow",position+1);
+ graph.setAttribute("aria-valuetext",desc);
+}
+function drawCuts(peak){
+ const s=cuts[stage], b=s.ideal[reserve], h=1800-b.tracks;
+ const pts=s.x.map((u,i)=>u+" "+(1800-s.total[i])).join("L");
+ const area="M"+s.x[0]+" 1800L"+pts+"V1800Z";
+ by("area").setAttribute("d",area);
+ by("extra").setAttribute("d",area);
+ by("above").setAttribute("height",h);
+ by("line").setAttribute("d","M"+pts);
+ by("ceiling").setAttribute("d","M0 "+h+"H"+DX);
+ by("before").setAttribute("aria-pressed",stage===0);
+ by("after").setAttribute("aria-pressed",stage===1);
+ [...by("budget").querySelectorAll("button")].forEach((v,i)=>v.setAttribute("aria-pressed",i===reserve));
+ by("cut-stats").textContent="Peak demand is "+fmt(s.peak)+" nets. At "+b.adjustment_pct+"% reserve the ideal budget is "+fmt(b.tracks)+" tracks. Demand exceeds it at "+b.cuts_over+" of "+s.x.length+" cuts.";
+ inspectCut(peak?s.x.indexOf(s.at[0]):position);
+}
+for(const [i,b] of cuts[0].ideal.entries()){
+ const button=document.createElement("button");button.textContent=b.adjustment_pct+"%";
+ button.onclick=()=>{reserve=i;drawCuts(false)};by("budget").append(button);
+}
+by("before").onclick=()=>{stage=0;drawCuts(true)};
+by("after").onclick=()=>{stage=1;drawCuts(true)};
+by("peak").onclick=()=>drawCuts(true);
+graph.onpointermove=graph.onpointerdown=e=>{
+ const b=graph.getBoundingClientRect();
+ inspectCut(Math.round((e.clientX-b.left)*DX/b.width/7200)-1);
+};
+graph.onkeydown=e=>{
+ const to={ArrowLeft:position-1,ArrowRight:position+1,ArrowUp:position+1,ArrowDown:position-1,Home:0,End:237}[e.key];
+ if(to!==undefined){e.preventDefault();inspectCut(to)}
+};
+drawCuts(true);
+const starts=%%STARTS%%;
+const variants={groups8:"Connected groups","groups8-m1":"Groups with Metal1",init257:"257-pin cutoff","signal-m1":"Metal1 available",strips8:"Strips by area"};
+const phases={globalplacement:"Placement",detailedplacement:"Legal positions",cts:"Clock tree",resizertimingpostcts:"Timing repair"};
+let variant="groups8",phase="globalplacement",probe=0;
+const screen=by("start-profile"),peers=()=>[starts["place-base"][phase],starts[variant][phase]];
+function focusCut(i){
+ const [a,b]=peers();
+ probe=Math.max(0,Math.min(237,i));
+ const at=cuts[0].x[probe],delta=b.nets[probe]-a.nets[probe];
+ const label=(at/1000).toFixed(1)+" µm · "+fmt(a.nets[probe])+" → "+fmt(b.nets[probe])+" nets · "+(delta>0?"+":"")+fmt(delta);
+ by("selected-cut").setAttribute("d","M"+at+" 0V1800");
+ by("start-reading").textContent=label;
+ screen.setAttribute("aria-valuenow",probe+1);
+ screen.setAttribute("aria-valuetext",label);
+}
+function plotStarts(){
+ const [a,b]=peers();
+ const trace=r=>"M"+r.nets.map((n,i)=>cuts[0].x[i]+" "+(1800-n)).join("L");
+ const filled=trace(b)+"V1800H7200Z";
+ for(const id of ["initial-fill","initial-extra"])by(id).setAttribute("d",filled);
+ by("old-path").setAttribute("d",trace(a));
+ by("new-path").setAttribute("d",trace(b));
+ by("alt-name").textContent=variants[variant];
+ for(const e of by("start-buttons").querySelectorAll("button"))e.setAttribute("aria-pressed",e.value===variant);
+ for(const e of by("milestones").querySelectorAll("button")){
+   e.disabled=!starts[variant][e.value];
+   e.setAttribute("aria-pressed",e.value===phase);
+ }
+ const pair=k=>fmt(a[k])+" → "+fmt(b[k]);
+ by("start-stats").textContent="Peak nets "+pair("peak")+"  ·  Cuts above 1,100 tracks "+pair("over")+"  ·  Total excess "+pair("excess");
+ focusCut(probe);
+}
+for(const [parent,fields] of [["start-buttons",variants],["milestones",phases]]){
+ for(const [value,label] of Object.entries(fields)){
+   const b=document.createElement("button");
+   b.value=value;b.textContent=label;by(parent).append(b);
+   b.onclick=()=>{
+     if(parent==="start-buttons"){variant=value;if(!starts[variant][phase])phase="globalplacement"}
+     else phase=value;
+     plotStarts();
+   };
+ }
+}
+for(const [i,id] of ["old-peak","new-peak"].entries())by(id).onclick=()=>{
+ const r=peers()[i];focusCut(r.nets.indexOf(r.peak));
+};
+screen.onpointermove=screen.onpointerdown=e=>{
+ const r=screen.getBoundingClientRect();focusCut(Math.round((e.clientX-r.left)*DX/r.width/7200)-1);
+};
+screen.onkeydown=e=>{
+ const target={ArrowLeft:probe-1,ArrowRight:probe+1,ArrowUp:probe+1,ArrowDown:probe-1,Home:0,End:237}[e.key];
+ if(target!==undefined){e.preventDefault();focusCut(target)}
+};
+plotStarts();by("old-peak").click();
+</script>
+</html>

@@ -1,0 +1,92 @@
+#outcome{display:grid;gap:1px;border-left:3px solid #18836a;padding:4px 0 4px 13px;min-width:170px}
+#outcome b{font-size:17px;color:var(--teal);letter-spacing:-.025em}
+#outcome span{font-size:13px;color:var(--muted)}
+#outcome.fault{border-color:#db8629}
+#outcome.fault b{color:#92430b}
+.turnCases{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.turnCases button{font-size:13px;padding:8px 14px}
+.turnCases button:nth-child(5){margin-left:auto}
+.turnCases button:nth-child(n+5)[aria-pressed=true]{background:#8f460e;border-color:#8f460e}
+#turn .meter .stat strong{white-space:nowrap}
+#turn .display{padding-bottom:13px}
+#turn .payload{display:flex;flex-direction:column;padding:20px}
+.turnLabel{display:flex;gap:7px;justify-content:space-between;align-items:center;font-weight:610;font-size:13px}
+.turnLabel span+span{font:12px var(--mono);color:var(--muted)}
+#turn .hex{margin:6px 0 12px}
+#turn .hex b{padding:8px 0;color:#095c50;background:#d8f1e6}
+#turn .turnSecond .hex b{background:#e5efff;color:#154a93}
+#turn .hex b.absent{color:#96a5a2;background:#f2f5f3}
+#turn .hex b.damaged,#turn .pill.damaged{color:#863c08;background:#ffebd4}
+.turnSecond{border-top:1px solid var(--line);padding-top:18px;margin:18px 0}
+.turnChecks{margin-top:auto;padding:11px 12px;font-size:13px;line-height:1.5;background:#edf5ef;border-radius:8px;color:#165749}
+.turnChecks.damaged{background:#fff1e0;color:#85451c}
+#turnStamp{font:600 13px var(--mono);color:#ffcf7a}
+#turn .tools{margin:5px 0 0;border-top:1px solid #385658;padding-top:13px}
+#turnZoom{flex-wrap:wrap}
+#turnTrace{cursor:crosshair;margin-top:4px;touch-action:pan-y}
+#routeMap{margin-top:3px;cursor:default}
+.turnTransport{display:flex;align-items:center;gap:8px}
+.turnTransport input{display:block;min-width:40px;flex:1;accent-color:var(--lg)}
+.turnTransport button{font-size:14px;min-height:31px}
+#turnPlay{min-width:74px;background:#194640;border-color:#407267}
+#turnReading{font-size:13px;color:#c0d6d2;margin-top:10px;min-height:21px}
+#turnMoment{color:var(--lg);margin-right:5px}
+#turn .insight{min-height:70px}
+@media(max-width:1000px){
+  header .outer{gap:22px}
+  nav{gap:14px}
+  nav button{white-space:nowrap}
+  .cadence{display:none}
+  .turnCases button{padding:8px 10px}
+}
+@media(max-width:1010px){
+  .turnCases{display:grid;grid-template-columns:repeat(12, minmax(0,1fr))}
+  .turnCases button{grid-column:span 3}
+  .turnCases button:nth-child(n+5){grid-column:span 4}
+  .turnCases button:nth-child(5){margin-left:0}
+  #turn .topline{padding-bottom:15px}
+  #outcome{display:flex;align-items:center;gap:10px;padding-block:0}
+  #turn .main{grid-template-columns:1fr}
+  #turn .payload{display:grid;gap:0 24px;grid-template-columns:1fr 1fr}
+  .turnSecond{grid-column:2;grid-row:1/span 6;margin:0;border:0;padding:0}
+  .turnChecks{grid-column:1/span 2;margin-top:18px}
+}
+@media(max-width:759px){
+  header .outer{flex-wrap:wrap;gap:4px;padding-top:9px}
+  nav{order:3;flex-basis:100%;height:41px;gap:6px;justify-content:space-between}
+  nav button{font-size:clamp(11px,2.75vw,14px);padding:4px 0}
+  .cadence{display:flex;margin-left:auto}
+  .turnCases button{padding:7px 5px}
+}
+@media(max-width:610px){
+  #turn .payload{display:flex;padding:16px}
+  .turnSecond{margin:16px 0 0;border-top:1px solid var(--line);padding-top:16px}
+  #turn .hex b{font-size:14px}
+  #turn .display{padding:15px 12px}
+  .turnCases button{font-size:12px}
+  #turn .meter .stat{padding:0 9px}
+  #turn .meter .stat strong{font-size:18px}
+  #turn .meter .stat span,#turn .meter .stat em{font-size:11px}
+  #turn .meter{padding:12px 0}
+  #outcome b{font-size:15px}
+  #turnZoom button{font-size:11px;padding:6px 8px}
+  #turn .legend{gap:8px}
+  #turn .legend span{gap:4px}
+}
+@media(max-width:475px){
+  nav .long{display:none}
+  nav button{font-size:clamp(10px,3vw,13px)}
+  #turnReading{min-height:40px}
+  #turn .meter .stat{padding:0 7px}
+  #turn .meter .stat strong{font-size:16px}
+  #turn .meter .stat em{font-size:10px}
+  #turn .meter .stat span{display:block;line-height:1.3;margin-top:4px}
+}
+@media(max-width:364px){
+  .turnCases button{font-size:11px}
+  #turnZoom button{font-size:10px;padding:5px 6px}
+  #turn .meter .stat em{display:block}
+  #turn .meter .stat strong{font-size:17px}
+  #outcome{flex-wrap:wrap}
+  #turn .minihead .tiny{display:none}
+}

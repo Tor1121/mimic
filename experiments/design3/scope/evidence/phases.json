@@ -1,0 +1,21 @@
+{
+  "independent_bits": 576,
+  "clocks_through_pulse": 2779,
+  "three": {
+    "maximum_low_polls": 3,
+    "samples_after_pulse": [
+      23,
+      34
+    ],
+    "history_before_preamble": 2307
+  },
+  "four": {
+    "maximum_low_polls": 11,
+    "samples_after_pulse": [
+      60,
+      67
+    ],
+    "history_before_preamble": 1250
+  },
+  "slower_control": 553
+}

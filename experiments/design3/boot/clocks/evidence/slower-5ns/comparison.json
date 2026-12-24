@@ -1,0 +1,121 @@
+{
+  "period_ppm": 93,
+  "phase": 514937,
+  "ack_lost": true,
+  "delay_ps": 5000,
+  "packets": 86,
+  "spi_changes": [
+    {
+      "index": 2724,
+      "start": 1310503,
+      "register": "PINS",
+      "before": 135267848,
+      "after": 202376712
+    },
+    {
+      "index": 3545,
+      "start": 1584691,
+      "register": "PINS",
+      "before": 135792136,
+      "after": 202900996
+    },
+    {
+      "index": 3587,
+      "start": 1598719,
+      "register": "SM2_ADDR",
+      "before": 26,
+      "after": 23
+    },
+    {
+      "index": 4169,
+      "start": 1791263,
+      "register": "PINS",
+      "before": 68683264,
+      "after": 1574400
+    },
+    {
+      "index": 4219,
+      "start": 1807563,
+      "register": "PINS",
+      "before": 135792136,
+      "after": 144180744
+    },
+    {
+      "index": 4313,
+      "start": 1839063,
+      "register": "SM2_ADDR",
+      "before": 23,
+      "after": 24
+    },
+    {
+      "index": 4339,
+      "start": 1847299,
+      "register": "PINS",
+      "before": 135792136,
+      "after": 202901000
+    }
+  ],
+  "between_runs": {
+    "host": {
+      "falling": 2117,
+      "rising": 2160,
+      "drive": 1183,
+      "enable": 90
+    },
+    "device": {
+      "falling": 2403,
+      "rising": 2401,
+      "drive": 908,
+      "enable": 50
+    }
+  },
+  "fixed_drives": {
+    "host": {
+      "falling": 52,
+      "rising": 239
+    },
+    "device": {
+      "falling": 483,
+      "rising": 323
+    }
+  },
+  "frames": [
+    {
+      "report": "ecfe96a539a46629",
+      "interval": [
+        1536919,
+        1540007
+      ],
+      "fcs": "06152c9b",
+      "concurrent": [
+        62,
+        63
+      ]
+    },
+    {
+      "report": "ec2375e6a0662f49",
+      "interval": [
+        1632915,
+        1636003
+      ],
+      "fcs": "7f93f7cf",
+      "concurrent": [
+        62,
+        63
+      ]
+    }
+  ],
+  "gap_host_clocks": [
+    12.276034,
+    21.397444
+  ],
+  "control_remaining": [
+    1667,
+    1670
+  ],
+  "input_remaining": 4296,
+  "receipts": [
+    "39e431b563e6b6b4d3734d293c6e8043fa7624186c140b4c03cf72d06c785171",
+    "f9e10d1ec3fcd5cad78bd779cc2dea4d97059445523c7544498ff9265aff7777"
+  ]
+}

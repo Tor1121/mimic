@@ -1,0 +1,216 @@
+; SM1 page 8. Preserve the frame number even on an early rejection.
+; OSR has 78 in the bottom seven bits until the data loop consumes it.
+; Bit 31 is one until that shift. Keep the next DATA toggle in IRQ 4
+; only while computing SOF, well after the previous frame has drained.
+.program frame_start
+.side_set 2 opt
+    mov isr, osr
+    mov osr, pins
+    out null, 14
+    out x, 1
+    jmp !x same_pid
+    mov y, !y
+same_pid:
+    mov osr, y
+    out null, 27
+    out y, 1
+park:
+    mov osr, pins
+    out null, 14
+public pending_flags:
+    out x, 6
+    jmp x-- park [3]
+    mov osr, ::isr
+    out x, 1
+    jmp !x consumed
+    mov osr, isr
+    out null, 7
+    jmp get_frame
+consumed:
+    mov osr, isr
+get_frame:
+    out x, 11
+    jmp !y data0
+    irq 4
+data0:
+    jmp x-- incremented     ; decrement inverted number, including at zero
+incremented:
+    mov x, !x
+    in x, 11
+    in x, 11
+    set y, 1
+    in y, 1                 ; marker above both copies
+    mov osr, isr
+    out null, 9
+    set pins, 10
+
+; SM1 page 10. Y starts as (1 << 22) | frame << 11 | frame.
+; The low five bits of OSR hold a reflected USB CRC5, starting at 31.
+; Each turn takes one bit from Y, shifts the CRC right, then toggles
+; bits 2 and 4 if the low bit of Y and the old low CRC bit differed.
+; This leaves one copy of the frame number after eleven turns.
+.program frame_crc
+.side_set 2 opt
+    mov y, osr
+    set x, 31
+    mov osr, x
+step:
+    out x, 1
+    mov isr, osr
+    mov osr, y
+    jmp !x feedback
+    mov osr, !y
+feedback:
+    out x, 1
+    mov osr, y
+    out null, 1
+    mov y, osr
+    jmp !x count
+    mov osr, isr
+    mov isr, null
+    in osr, 2
+    out null, 2
+    mov x, !osr
+    in x, 1
+    out null, 1
+    in osr, 1
+    set x, 1
+    in x, 1
+    mov osr, isr
+    out null, 27
+    mov isr, osr
+count:
+    mov osr, y
+    out null, 12
+    out x, 20
+    mov osr, isr
+    jmp x-- step
+    set pins, 11
+
+; SM1 page 11. Push SYNC, SOF PID, frame and checked bits to SM2
+; through the same queue that later carries the USB report.
+.program frame_pack
+.side_set 2 opt
+    mov osr, !osr
+    mov isr, null
+    in null, 7
+    set x, 1
+    in x, 1
+    set x, 5
+    in x, 4
+    set x, 10
+    in x, 4
+    in y, 11
+    in osr, 5
+    mov x, !y
+    set y, 14
+    mov isr, ::y
+    in y, 2
+    in x, 11
+    in null, 13
+    set y, 1
+    in y, 1                 ; tag above the saved counter and 78
+    mov osr, pins
+    out null, 18
+    out x, 1
+public keep:
+    irq clear 4
+    mov osr, isr
+    set pins, 12
+
+; SM1 page 12. X holds the expected toggle and OSR the tagged preload.
+.program arm_data
+.side_set 2 opt
+    mov isr, null
+    set y, 1
+    in y, 1
+    jmp !x data0
+    set x, 11
+    in x, 4
+    set x, 4
+    jmp pack_pid
+data0:
+    set x, 3
+    in x, 4
+    set x, 12
+pack_pid:
+    in x, 4
+    mov y, isr
+    ; Poll while idle without running the watchdog. Save the tagged
+    ; count while using OSR to inspect IRQ 1, at (17 - D-) = 15.
+    mov isr, osr
+timer:
+    mov osr, pins
+    out null, 15
+    out x, 1
+    jmp !x timer
+    ; The falling edge gives the same phase regardless of the number
+    ; of software CRC iterations taken on either branch.
+    wait 0 gpio 17
+    mov osr, isr
+    out x, 7
+pause:
+    jmp x-- pause [3]       ; 79 x 4 clocks, longer than SOF + swap
+    irq 5                   ; grant IN, then page in RX during IN
+    mov osr, isr
+    mov isr, null
+    set pins, 9
+
+; SM2 page 5. Take periodic IRQ 1 here, then go on to the IN token.
+; Preserve both Y and ISR from arm_poll. NRZI takes care of stuffing.
+.program send_frame
+.side_set 3 opt
+    wait 1 gpio 17 [1]
+    mov osr, y [1]
+    set x, 31 [1]
+    nop [1]
+    irq clear 1             ; long enough for two turns of SM1's loop
+    out pindirs, 2
+    pull
+token:
+    out pins, 1
+    jmp x-- more
+    mov osr, y
+    out null, 2
+    out pins, 2 [1]
+    nop [1]
+    nop [1]
+    nop [1]
+    out pins, 2 [1]
+    nop [1]
+    out pindirs, 2
+    nop                     side 2
+more:
+    jmp token [1]
+
+; Replace arm_poll.exchange and serve.request. Wait for the fixed
+; IN slot and consume this grant. SM2 raises flag 5 again after IN.
+.program frame_patches
+.side_set 3 opt
+    nop                     side 5
+    wait 1 irq 5
+    irq 5                   ; serve.response, IN has finished
+    wait 1 gpio 21          ; check_rx.prepare, after IN
+    wait 1 gpio 18          ; check_rx.checked, after the run guard
+
+; Replace the start of SM0 up to (but excluding) prefix_tx.grant.
+; Until IN finishes IRQ 5 stays low. Sample D+ at least once per
+; full bit while waiting for the reply. SM1 applies the longer
+; response deadline. The 29-tick guard here checks runs in a packet.
+.program frame_guard
+idle:
+    mov x, status           ; IRQ 5
+    jmp !x idle
+    jmp pin idle            ; D+ still high
+run:
+    wait 0 pin 1
+    wait 0 pin 0
+    jmp pin run             ; J after K, or SE0 if both lines are low
+    irq 2
+public decided:
+    wait 1 gpio 16          ; a checked packet, about to send ACK
+    ; The next WAIT is for the Ethernet grant, after the ACK and two
+    ; page loads. Get within 29 clocks of it before starting that WAIT.
+    set x, 8
+delay:
+    jmp x-- delay [19]

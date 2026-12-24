@@ -1,0 +1,124 @@
+{
+  "tree": "7b1f0c7a9351f63507c05f35999b32d04a915a90",
+  "clock": 48000000,
+  "stop": 1255000,
+  "choice": 1206569,
+  "commands": "04d83eca54a74e56e92fb79bd004f532e3ea198aff54ba758a62a3be530aeb85",
+  "start": {
+    "host": "4f1536a67c0c1fe6077760127c2f696e4e662becd73376ebb82677cf3c9c651b",
+    "device": "c42138933ce6071758e9bbe13bebfc7021e2e6d66e92441fc624ec5af118107e"
+  },
+  "trials": {
+    "ones": {
+      "report": "ffffffffffffffff",
+      "publish": 1206599,
+      "peripheral_writes": 9,
+      "host_tail": "810b7a7b7fcc3603e27ef08f8e3adc878ecad2cced8a16720df3cb1fa21aac3f",
+      "device_tail": "e36dc6651871b41cd99db1aaecd2a0174e919931773eb79e1600625a9b04838b",
+      "response": "DATA0",
+      "usb_start": 1248498,
+      "usb_end": 1248942,
+      "ack": true,
+      "ack_end": 1249033,
+      "ethernet": [
+        1248971,
+        1252059
+      ],
+      "frame": "020000000002020000000001080045000036000040004011b6b3c0000201c0000202b798bb8000221ef001084d494d4943010b01ffffffff00000000ffffffff000000009469dbd1",
+      "overlap": 62
+    },
+    "zero": {
+      "report": "0000000000000000",
+      "publish": 1206599,
+      "peripheral_writes": 9,
+      "host_tail": "d77923b1a316b337f6c33d52057e7b036e2f7afa388765e7d67998208ed0e0fd",
+      "device_tail": "9bc467a60e4029e286602a2e337473cacfd0a0da466b02dbd4cd0c6140b1a7cd",
+      "response": "DATA0",
+      "usb_start": 1248498,
+      "usb_end": 1248898,
+      "ack": true,
+      "ack_end": 1248989,
+      "ethernet": [
+        1248927,
+        1252015
+      ],
+      "frame": "020000000002020000000001080045000036000040004011b6b3c0000201c0000202b798bb8000221ef001084d494d4943010b0100000000ffffffff00000000ffffffffdbe4d302",
+      "overlap": 62
+    },
+    "mixed": {
+      "report": "0001027effffffaa",
+      "publish": 1206599,
+      "peripheral_writes": 9,
+      "host_tail": "591c91ced41388e8f53ad8bf35405ab61db1995d7d0e351dfa2a413a146d60b9",
+      "device_tail": "dd3d8e76b756e038370b33a4135e653f5fa8ed868ff7d2599aa7536333e1e004",
+      "response": "DATA0",
+      "usb_start": 1248498,
+      "usb_end": 1248914,
+      "ack": true,
+      "ack_end": 1249005,
+      "ethernet": [
+        1248943,
+        1252031
+      ],
+      "frame": "020000000002020000000001080045000036000040004011b6b3c0000201c0000202b798bb8000221ef001084d494d4943010b010001027efffefd81ffffffaa00000055a579da48",
+      "overlap": 62
+    },
+    "valid": {
+      "report": "7fc3ff018000a601",
+      "publish": 1225600,
+      "peripheral_writes": 9,
+      "host_tail": "17d6a65fb269840dc0637cd5935ba13e0cedca0c046c7901ac1172418586664c",
+      "device_tail": "e2f30abe0f962642e0a5422e85d69d6750f79786c8b3499990434663eb907c55",
+      "response": "DATA0",
+      "usb_start": 1248498,
+      "usb_end": 1248902,
+      "ack": true,
+      "ack_end": 1248993,
+      "ethernet": [
+        1248931,
+        1252019
+      ],
+      "frame": "020000000002020000000001080045000036000040004011b6b3c0000201c0000202b798bb8000221ef001084d494d4943010b017fc3ff01803c00fe8000a6017fff59fe6bb4f47f",
+      "overlap": 62
+    },
+    "bad": {
+      "report": "7fc3ff018000a601",
+      "publish": 1225600,
+      "peripheral_writes": 9,
+      "host_tail": "a3f291db46c6eb28272ac5ef20169b46aa4059e086abac9377a09061791810f2",
+      "device_tail": "657f1248655d1e195dc7e01f158fa8e13cfb1ac5f31dc6a95cfe2b3adc0d9987",
+      "response": "bad CRC",
+      "usb_start": 1248498,
+      "usb_end": 1248902,
+      "ack": false,
+      "ethernet": null,
+      "overlap": 0
+    },
+    "empty": {
+      "report": null,
+      "publish": null,
+      "peripheral_writes": 0,
+      "host_tail": "08bb8014a66ab72cfaf046a1512bd67d215a29f42e28dc6cb512653ddf29cb6e",
+      "device_tail": "83a58d7bc0cc18684fb7ef8b72074815c837cffa2d01006b13335a2a1245b50e",
+      "response": "NAK",
+      "usb_start": 1248481,
+      "usb_end": 1248557,
+      "ack": false,
+      "ethernet": null,
+      "overlap": 0
+    },
+    "missed": {
+      "report": "7fc3ff018000a601",
+      "publish": 1252599,
+      "peripheral_writes": 9,
+      "host_tail": "08bb8014a66ab72cfaf046a1512bd67d215a29f42e28dc6cb512653ddf29cb6e",
+      "device_tail": "cb4bfbad7276f8773e76bff4624c1de6e237efcc2d9e00c2d644b9c26a0663b1",
+      "response": "NAK",
+      "usb_start": 1248481,
+      "usb_end": 1248557,
+      "ack": false,
+      "ethernet": null,
+      "overlap": 0
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "clearance_nm": null,
+  "controls": {
+    "clear_stripes_nm": [
+      9025,
+      31505,
+      53985,
+      76465,
+      155815,
+      178295,
+      189535,
+      200775,
+      234495
+    ],
+    "clearance_nm": 260,
+    "historic_entries": 14,
+    "metal_stripes_nm": [
+      14645,
+      37125,
+      59605,
+      82085,
+      103735,
+      108885,
+      134635,
+      139785,
+      150195,
+      183915,
+      195155,
+      206395,
+      228875
+    ],
+    "synthetic_rejections": {
+      "boundary": "Different SRAM boundary",
+      "contact": "Marker touches SRAM Metal4",
+      "hole": "Different top-level stripes",
+      "mirror": "Different SRAM transform",
+      "missing": "Missing stripe at marker",
+      "shift": "Different SRAM Metal4"
+    }
+  },
+  "extraction": {
+    "checker_sha256": "6263d2e7339184acb7c69e887998dc829fde099df40fefed62f636009056e26f",
+    "def_sha256": "45d6a13f37856dcb89e7474b828248e9579ee681606c781e707a79b77e058ac5",
+    "entries": 0,
+    "feedback_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "log_sha256": "a3b156b5da0cf16d91b74ea4a84bb52e8a9694067296a33d88d9348e177b3525",
+    "map_sha256": "8d644d1cfb7d741ed275dfdbe2d829e9b8fda87b09f1daef857ea626c1bb37b9",
+    "stretches": 0
+  },
+  "gds": "710fa29a1ec6f70e1398a1ee4a556d51c926109891278c8c53cfc2156c222bcc",
+  "klayout": "0.29.12",
+  "metal4_area_nm2": 37519569600,
+  "metal4_shapes": 56,
+  "outline_nm": [
+    3360,
+    3780,
+    240160,
+    340240
+  ],
+  "sram": "1ed0af3f9cc3a3455f4c0beb08394502a875dda3c54bc03123357e397b26e929",
+  "stripe_area_nm2": 20799957200,
+  "stripes": 22
+}

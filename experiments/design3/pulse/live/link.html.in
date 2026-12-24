@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'">
+<title>Mimic · Eight channels on one wire</title>
+<style>
+@CSS@
+</style>
+</head>
+<body>
+<header><div class="page bar"><a href="#top" class="brand" aria-label="Mimic, top of page"><svg width="34" height="18" viewBox="0 0 34 18" aria-hidden="true"><path d="M0 16H5V2H12V16H19V2H26V16H33" stroke="currentColor" stroke-width="3" fill="none"/></svg>mimic</a><span class="topic">Pulse link</span><span class="chip spec">E1 · 48 MHz</span></div></header>
+<main class="page" id="top">
+<div class="hero"><div><h1>Eight channels on one wire</h1>
+<p>One chip turns numbers into pulses. A second chip reads the wire and checks the message. Change one instruction and see which bytes arrive.</p></div>
+<div class="route" aria-label="Sender pin 5 feeds receiver pin 0">
+<span class="ic"><strong>Sender</strong>GPIO 5</span>
+<svg viewBox="0 0 130 40" width="130" height="40" aria-hidden="true"><path d="M0 9H23V31H34V9H45V31H67V9H78V31H89V9H126M118 3L126 9L118 15" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>
+<span class="ic"><strong>Receiver</strong>GPIO 0</span></div></div>
+<noscript>Enable JavaScript to inspect the recorded pulses and run the chips offline.</noscript>
+<div class="workspace">
+<section id="left" class="card">
+  <div class="heading"><h2>Sender</h2><button id="reset" class="quiet" hidden>Reset</button></div>
+  <div class="modes"><button id="correct" aria-pressed="true">Original</button><button id="change" aria-pressed="false">One bit changed</button></div>
+  <p class="instruction"><code id="insn"></code> <span id="explain"></span></p>
+  <div id="presets"><label>Recorded model</label><div class="modes" id="cases">
+    <button data-model="55" aria-pressed="false">55</button><button data-model="22" aria-pressed="false">22</button><button data-model="62" aria-pressed="true">62</button></div></div>
+  <form id="send">
+    <div class="heading" id="idinput" hidden><label for="model">Model ID <small>1–63</small></label><input value="62" min="1" max="63" step="1" type="number" required id="model" inputmode="numeric"></div>
+    <div class="heading channels"><label>Channel values</label><button class="quiet" id="center" type="button" hidden>Set all to 1024</button></div>
+    <fieldset id="channels" disabled aria-label="Eight channels, 1 through 2046"></fieldset>
+    <div class="heading helper"><small>1</small><small>1024</small><small>2046</small></div>
+    <button type="button" id="boot" class="go">Load both chips <span aria-hidden="true">→</span></button>
+    <button type="submit" id="run" class="go" hidden>Send frame <span aria-hidden="true">→</span></button>
+    <progress id="busy" hidden aria-label="Running both circuits"></progress>
+    <p class="hint" id="state" aria-live="polite">Explore a recording now. Load the chips to send your own values.</p>
+    <p id="error" role="alert" hidden></p>
+  </form>
+</section>
+<div class="readout">
+<section class="card" aria-labelledby="rxtitle">
+  <div class="heading"><h2 id="rxtitle">Receiver</h2><span class="chip" id="origin"></span></div>
+  <div id="verdict"><strong id="decision"></strong><span id="why"></span></div>
+  <div class="metrics">
+    <div>Model<strong id="modelOut"></strong></div>
+    <div>Check on wire<strong id="crc"></strong></div>
+    <div>Computed<strong id="computed"></strong></div>
+    <div>Residue<strong id="residue"></strong></div>
+  </div>
+  <div id="received" aria-label="Decoded channel fields"></div>
+  <div class="footnote" id="interrupt"></div>
+</section>
+<section class="scope" aria-labelledby="wiretitle">
+  <div class="heading"><h2 id="wiretitle">The last pulses</h2><small id="clock"></small></div>
+  <div class="heading nav"><div class="tools"><button id="first">Opening</button><button id="payload">Channels</button><button id="end">Closing</button></div><span id="pulsePos"></span></div>
+  <div id="graph"></div>
+  <div class="scrub"><button aria-label="Previous pulse" id="previous">‹</button>
+    <input type="range" min="0" id="index" step="1" aria-label="Pulse index, starting at zero">
+    <button aria-label="Next pulse" id="next">›</button></div>
+  <div class="heading read"><strong id="kind"></strong><span id="tick"></span></div>
+  <div class="why" id="alignment"></div>
+</section>
+</div>
+</div>
+<section class="card data">
+  <div class="heading"><h2>What crossed the wire</h2><span class="chip spec">PXX1</span></div>
+  <div class="bytes"><span>Five input pins</span><code id="bodyIn"></code><span>Receiving FIFO</span><code id="bodyOut"></code></div>
+  <div class="downloads"><button id="saveWave">Wire samples ↓</button><button id="saveJson">Frame and readback ↓</button></div>
+  <small>One byte per clock on the wire, 0 or 1. The JSON file includes pulse positions and the receiver’s serial replies.</small>
+  <details><summary>Timing and verification</summary>
+  <div class="notes">
+  <section><h3>When the controllers run</h3><p>Each chip gets its own SPI setup. An external source sends 32 nibbles on pins 0–3, with a strobe on pin 4. The transmitter’s controller stays idle. The receiver’s controller waits 240,000 clocks, reads the result and rearms the receiver in 5,796 clocks. Each slot lasts 432,000 clocks, or 9 ms.</p></section>
+  <section><h3>How to read the line</h3><p>Each zero holds the line low for 8 µs, each one for 16 µs. High lasts 8 µs, then the next bit begins. The wire stays high after the last pulse. Opening and closing flags bypass stuffing. Only zeros inserted after five ones in the message and check are removed.</p></section>
+  <section><h3>What runs here</h3><p>Recorded examples come from package simulations. Live mode runs two compiled copies of the same E1 circuit from reset. Only the serial requests and your data enter them. The receiver computes the residue. The page checks the result independently from the pulse widths. Neither mode tests electrical behaviour or an actual radio.</p></section>
+  </div>
+  <dl id="hashes"></dl>
+  </details>
+</section>
+</main>
+<footer class="page"><span>mimic</span><span>Digital simulation · offline</span></footer>
+<script type="application/json" id="bundle">@BUNDLE@</script>
+<script>
+@CLIENT@
+</script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+; SPDX-License-Identifier: Apache-2.0
+; SM2. Keep the differential timing of gated. Sample the ACK start
+; on odd input clocks 7 through 69 from the first outgoing J. The
+; last missed probe falls through to release on the following clock.
+.program timed_gate
+.side_set 2 opt
+    jmp data_end     side 0 [3]
+    set pins, 1 [1]
+    set pins, 2 [1]
+public fetch:
+    pull ifempty
+dispatch:
+    out pc, 2
+watch:
+    set x, 31 [2]
+poll:
+    jmp pin seen
+    jmp x-- poll
+release:
+    irq clear 0
+public quiet:
+    wait 1 gpio 16
+    mov x, status
+    jmp !x empty
+    irq clear 6
+    pull
+    set x, 0
+    set pindirs, 3
+    jmp dispatch
+empty:
+    mov osr, y
+    set x, 15
+    set pindirs, 3 [1]
+nak:
+    out pins, 2 [2]
+    jmp x-- nak
+    jmp nak_end      side 0 [3]
+nak_end:
+    jmp mark         side 0 [3]
+data_end:
+    irq 2            side 0 [3]
+mark:
+    set pins, 2 [3]
+    set pindirs, 0
+    jmp !x watch
+    jmp release
+seen:
+    set x, 16
+hold:
+    jmp x-- hold [3]
+    jmp release

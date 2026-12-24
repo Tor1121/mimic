@@ -1,0 +1,63 @@
+<section id="capturePanel" hidden>
+  <div class="topline">
+    <div>
+      <div class="kicker">Two chips · Live simulation at 48 MHz</div>
+      <h1>Catch the same report twice</h1>
+      <p class="sub">One chip sends a USB report over Ethernet. A second chip records both links, one sample per clock. Change a wire and see what the recorder can catch.</p>
+    </div>
+    <button type="button" id="scopeReset">Reset example</button>
+  </div>
+  <form id="scopeForm" class="panel" autocomplete="off">
+    <label>Report · 8 bytes<input id="scopeMessage" spellcheck="false" autocapitalize="characters" value="7FC3FF018000A601" maxlength="24"></label>
+    <label>Wait in clocks<input id="scopeWait" type="number" inputmode="numeric" min="5160" max="65535" required value="17123"></label>
+    <label>Probes<select id="scopeWidth"><option value="4">4 · Both pairs</option><option value="3">3 · Skip TD−</option></select></label>
+    <label>Cable to recorder<select id="scopeFault"><option value="clean">Intact</option><option value="negative">Flip TD− for one clock</option><option value="coherent">Flip one bit on both wires</option></select></label>
+    <button id="scopeRun" type="submit">Run capture</button>
+  </form>
+  <p id="scopeNote" role="status" aria-live="polite">Preparing the two chips…</p>
+  <div id="scopeResult" hidden>
+    <div class="main">
+      <div class="panel instrument">
+        <div class="meter">
+          <div class="stat"><strong id="scopeSamples"></strong><span>Samples kept</span></div>
+          <div class="stat"><strong id="scopeOverlap"></strong><span>Clocks together</span></div>
+          <div class="stat"><strong id="scopeCursor"></strong><span>Word cursor</span></div>
+        </div>
+        <div class="display">
+          <div class="minihead"><span class="tiny">Recording in chip 2</span><span id="scopeDuration"></span></div>
+          <svg class="chart" id="scopeOverview" role="img" aria-label="Locations of the USB packets and Ethernet frame in the circular recording"></svg>
+          <div class="tools">
+            <span class="tiny">Inspect</span>
+            <div class="items" id="scopePicks" aria-label="Jump to">
+              <button>USB data</button><button>Overlap</button><button>Report bit</button><button>End pulse</button>
+            </div>
+          </div>
+          <svg class="chart" id="scopeWaves" role="img" aria-label="Individual digital samples on the observed wires"></svg>
+          <input type="range" id="scopePosition" min="0" value="0" aria-label="Selected sample in the recording">
+          <div class="readout"><span id="scopeWhen"></span><span id="scopeLevels"></span></div>
+        </div>
+        <p id="scopeInsight" class="insight"></p>
+      </div>
+      <aside class="panel payload">
+        <div>
+          <div class="sidehead"><h3>Read from memory</h3><span class="pill" id="scopeStatus"></span></div>
+          <div class="tiny">USB · DATA0</div><div class="hex" id="scopeUsb"></div>
+          <div class="tiny">Ethernet · UDP payload</div><div class="hex" id="scopeNet"></div>
+          <p class="note" id="scopeDetail"></p>
+        </div>
+        <div>
+          <dl id="scopeChecks"></dl>
+          <div class="items" id="scopeSave">
+            <button id="scopeRaw">Samples ↓</button><button id="scopeA">Chip 1 ↓</button><button id="scopeB">Chip 2 ↓</button>
+          </div>
+          <p class="note">Save raw samples or replay either chip in the native simulator.</p>
+        </div>
+      </aside>
+    </div>
+    <div class="panel" id="scopeGuide">
+      <div><h3>Arm both chips</h3><p>Fixed uploads finish before the first report bit. The wait is long enough to overwrite the entire ring at least once.</p></div>
+      <div><h3>Find the end on the wire</h3><p id="scopeStop"></p></div>
+      <div><h3>Check both copies</h3><p>Only after capture stops does the host read the cursor and all 1,024 words. It decodes USB and UDP independently from those samples.</p></div>
+    </div>
+  </div>
+</section>

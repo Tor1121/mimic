@@ -1,0 +1,15 @@
+; SPDX-License-Identifier: Apache-2.0
+; One common image. SM0 starts at 0, SM1 at 4. Divider one.
+; SM0 uses SET on bit 0. Only SM1 needs optional side-set on bit 0.
+.program shared
+.side_set 1 opt
+lower:
+    nop [4]
+    set pins, 0
+    irq clear 4
+lower_done:
+    jmp lower_done
+upper:
+    irq wait 4 side 1
+upper_done:
+    jmp upper_done

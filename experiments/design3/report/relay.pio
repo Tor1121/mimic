@@ -1,0 +1,179 @@
+; Full speed, one IN transaction at four clocks per bit.
+; SM3 uses the NRZI coder. The FIFO contains a whole token then sync/ACK.
+.program poll_device
+    wait 1 gpio 0
+    pull
+    set x, 31
+    set pindirs, 3
+token:
+    out pins, 1 [1]
+    jmp x-- token [1]
+    set pins, 0 [7]
+    set pins, 2 [3]
+    set pindirs, 0
+    irq 2
+    pull
+    wait 1 gpio 19          ; SM0 validated the packet
+    jmp pin parked          ; D- must be low in the final J
+    irq 0                   ; publish to SM1 or the host
+    set x, 15
+    set pindirs, 3
+ack:
+    out pins, 1 [1]
+    jmp x-- ack [1]
+    set pins, 0 [7]
+    set pins, 2 [3]
+    set pindirs, 0
+parked:
+    jmp parked
+
+; SM0. PIN_MATCH_B at input 30 reads SE0 one clock ago. Each JMP PIN
+; after a sample therefore tests both wires at the exact sample clock.
+; Y holds SYNC and the expected DATA PID. OSR starts at 78.
+; The two payload words are provisional until SM3 raises flag 0.
+.program report_rx
+.side_set 3
+token:
+    jmp pin prepare         side 0
+    jmp token               side 0
+prepare:
+    wait 1 gpio 18          side 0
+    set x, 14               side 0
+    wait 1 pin 0            side 0 [1]
+head:
+    in pins, 1              side 0
+    jmp pin reject          side 0
+    jmp x-- head            side 0 [1]
+    in pins, 1              side 0
+    mov x, isr              side 0
+    jmp x!=y reject         side 0
+    mov isr, null           side 5   ; CRC16, profile B
+    in pins, 1              side 5   ; first of 80 bits including CRC
+    jmp pin reject          side 5
+    out x, 7                side 5 [1]
+body:
+    in pins, 1              side 5
+    jmp pin reject          side 5
+    jmp x-- body            side 5 [1]
+    jmp pin crc             side 5   ; SE0 at bit 97
+    jmp reject              side 0
+crc:
+    wait 1 gpio 24          side 5 [3]
+    jmp pin ended           side 0
+    jmp reject              side 0
+ended:
+    mov isr, !status        side 0   ; all ones if guard raised no error
+    in pins, 1              side 0   ; after SE0 the coder gives one for J
+    jmp pin reject          side 0   ; still SE0 would suppress that shift
+    wait 1 gpio 21          side 0
+    mov x, !isr             side 0
+    jmp !x good             side 0
+public reject:
+    irq 1                   side 0
+.wrap_target
+parked:
+    jmp parked              side 0
+good:
+    irq 3                   side 0
+.wrap
+
+; SM1. A USB transmitter must change level at least every seven bits.
+; Each wait starts within two clocks of a transition and times out after
+; 29 stalled clocks. At SE0 both waits pass and JMP PIN sees input 27 low.
+.program check_runs
+.side_set 3 opt
+token:
+    jmp pin token
+    wait 1 gpio 18
+    wait 1 pin 0
+run:
+    wait 0 pin 0
+    wait 0 pin 1
+    jmp pin run
+    irq 5
+    wait 1 gpio 16          ; published by SM3
+    jmp !y parked           ; SPI reference
+    irq 4                   ; launch Ethernet immediately
+    set pins, 5             ; page 5 fills the tail while the prefix leaves
+parked:
+    jmp parked
+public fault:
+    irq 6
+    jmp parked
+
+; SM2. While waiting for permission to send, sample PIN_MATCH for SE1.
+; Then use raw pin levels, two bits per half symbol. Five bits occupy
+; 24 clocks. The first word counts five-bit groups, minus one.
+.program frame_tx
+watch:
+    jmp pin fault
+    mov x, status
+    jmp !x watch
+    out x, 16
+    set pindirs, 3
+group:
+    out pins, 2 [1]
+    out pins, 2 [2]
+    out pins, 2 [1]
+    out pins, 2 [2]
+    out pins, 2 [1]
+    out pins, 2 [1]
+    out pins, 2 [2]
+    out pins, 2 [1]
+    out pins, 2 [2]
+    out pins, 2
+    jmp x-- group
+    set pins, 0
+    set pindirs, 0
+    irq 7
+parked:
+    jmp parked
+fault:
+    irq 6
+    jmp parked
+
+; Page 5 replaces check_runs on SM1. Two words from SM0 arrive over TXLINK.
+; Their complements hold the UDP checksum constant. SET 6 makes the two
+; halves of a one, SET 9 makes a zero. Four bits fill a halfword in SRAM.
+; In CRC send mode OUT X, 1 takes a bit of the FCS instead of the OSR.
+.program encode_tail
+.side_set 3 opt
+word:
+    pull                    side 1   ; CRC32, profile A
+    mov y, !osr
+data_bit:
+    out x, 1
+    jmp !x data_zero
+    set x, 6
+    jmp save_data
+data_zero:
+    set x, 9 [1]
+save_data:
+    in x, 4
+    jmp !osre data_bit
+    mov osr, y
+mirror_bit:
+    out x, 1
+    jmp !x mirror_zero
+    set x, 6
+    jmp save_mirror
+mirror_zero:
+    set x, 9 [1]
+save_mirror:
+    in x, 4
+    jmp !osre mirror_bit
+    mov x, status           ; another word in TX?
+    jmp !x word
+    set y, 31               side 3
+fcs_bit:
+    out x, 1
+    jmp !x fcs_zero
+    set x, 6
+    jmp save_fcs
+fcs_zero:
+    set x, 9 [1]
+save_fcs:
+    in x, 4
+    jmp y-- fcs_bit
+parked:
+    jmp parked              side 0

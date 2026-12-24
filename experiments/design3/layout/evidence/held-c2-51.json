@@ -1,0 +1,28 @@
+{
+  "archive": {
+    "run": 51099195898,
+    "head": "08a804d5b34817c1b25af1eeca683fb539bdf1f9",
+    "artifact": 17601423537,
+    "name": "held-d3-c2-51-reports",
+    "archive_sha256": "c4ed1972c5b2d495ab7e1d2bb5e0e0c1389fe96805ec1abd8bb931c962355bff"
+  },
+  "variant": "c2",
+  "source": "5aa1621c16e379abdc66c1c9c7df9bf86a45f6b4",
+  "staged_tree": "4554bf95e7af444c3c9e2fb0c3a733d116287b75",
+  "requested": 51,
+  "clock_ns": 20.833333,
+  "stage_seconds": null,
+  "tool_exit": null,
+  "reported_checks": {
+    "measure": 1,
+    "corners": 1,
+    "completion": 1,
+    "latches": 1,
+    "supply": 1,
+    "macro_drc": 1,
+    "overlaps": 1
+  },
+  "last_step": "03-openroad-detailedrouting",
+  "phase": "incomplete",
+  "interrupted": true
+}

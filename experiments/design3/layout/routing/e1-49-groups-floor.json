@@ -1,0 +1,96 @@
+{
+  "scope": "Signal guides only. Same input as the grouped route. No extracted timing.",
+  "version": "3.1.0.dev4",
+  "requested": 49,
+  "overrides": {
+    "RT_MIN_LAYER": "Metal1",
+    "RT_CLOCK_MIN_LAYER": "Metal2"
+  },
+  "input_sha256": {
+    "odb": "fa911dd53e1303d0617ef5d9f15d306f2783c1c46db86857ef8e7ce4990bc618",
+    "nl": "4ad32ee991bdff73f97b7cf877ff3bf1c7ab7f6e1869d57843acf26552232895",
+    "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6"
+  },
+  "output_sha256": {
+    "odb": "39d085018a3962baea7cfb34866d209052da50c44f31654207ed50c4588c9d7d",
+    "nl": "4ad32ee991bdff73f97b7cf877ff3bf1c7ab7f6e1869d57843acf26552232895",
+    "sdc": "781bcc6bba3dfb6f4fc1051bdbfe08c7b087d30885a89bd06229ff56e3ae5af6"
+  },
+  "global_route": {
+    "profile": "signal-m1",
+    "config": {
+      "GRT_OVERFLOW_ITERS": 50,
+      "CTS_APPLY_NDR": "none",
+      "RT_MIN_LAYER": "Metal1",
+      "RT_CLOCK_MIN_LAYER": "Metal2"
+    },
+    "router_seconds": 1498.0,
+    "rounds": [
+      50
+    ],
+    "iterations": 50,
+    "relaxed": [],
+    "wire_um": 4620412,
+    "nets": 43692,
+    "layers": {
+      "Metal1": {
+        "resource": 36185,
+        "demand": 25618,
+        "usage_pct": 70.8,
+        "max_h": 3,
+        "max_v": 0,
+        "overflow": 163
+      },
+      "Metal2": {
+        "resource": 194902,
+        "demand": 159902,
+        "usage_pct": 82.04,
+        "max_h": 1,
+        "max_v": 1,
+        "overflow": 8
+      },
+      "Metal3": {
+        "resource": 242921,
+        "demand": 205345,
+        "usage_pct": 84.53,
+        "max_h": 3,
+        "max_v": 0,
+        "overflow": 878
+      },
+      "Metal4": {
+        "resource": 190624,
+        "demand": 72289,
+        "usage_pct": 37.92,
+        "max_h": 1,
+        "max_v": 2,
+        "overflow": 15
+      },
+      "Total": {
+        "resource": 664632,
+        "demand": 463154,
+        "usage_pct": 69.69,
+        "max_h": 8,
+        "max_v": 3,
+        "overflow": 1064
+      }
+    },
+    "step_seconds": 1533.262,
+    "process_seconds": 1533.041,
+    "cpu_seconds": 465.779,
+    "peak": {
+      "cpu_percent": 170.2,
+      "memory_rss": "929MiB",
+      "memory_vms": "1GiB",
+      "threads": 6
+    },
+    "evidence": {
+      "openroad-globalrouting.log": "58647c3cf53e295ad2892d0e8b7b6169b07d07e06bae3c791811625365b8c8ac",
+      "openroad-globalrouting.process_stats.json": "aac8bd4155ba3dfaeba40af4bd01822b6ed975bdfa77a314e6ac4c81eeffff16",
+      "runtime.txt": "aea82a8a11aa890837cb97acb3ccc3d0d546523fdc3fe6ee3477d374c1239665",
+      "state_in.json": "1852e531251a1aae733cc5d67db34044b8246294022a50459a01bce45148c347",
+      "state_out.json": "dd9fe7a9a27b2fbfd05ec37b31025e5c51332f32f583310d108dd2f7c725f376",
+      "config.json": "7a3c248f926b95ca09515cd1020d59bc05383359eac51f1c40d0f0287f1e0de4",
+      "after_grt.guide": "01b15b1ccfbf2cda80794b5aa3937967d4cf82b83d5cfbaaf767aa0a73e93bf9"
+    }
+  }
+}

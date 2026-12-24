@@ -1,0 +1,81 @@
+{
+  "scope": "isolated store, ideal clock, 20.833333 ns, before layout",
+  "parent": {
+    "stdcell_area_um2": 25610.5962,
+    "cells": 1565,
+    "ram": 1,
+    "ff": 237,
+    "yosys": "0.65+71 (git sha1 e56c6a954, clang++ 18.1.8 -fPIC -O3)",
+    "slack_ns": {
+      "slow": {
+        "store_setup": 13.057344,
+        "grant_setup": 17.977688,
+        "page_pins_setup": 17.756647,
+        "store_hold": -0.384731,
+        "grant_hold": 0.443121,
+        "page_pins_hold": 0.530168
+      },
+      "typ": {
+        "store_setup": 16.182114,
+        "grant_setup": 18.989931,
+        "page_pins_setup": 18.813736,
+        "store_hold": -0.255963,
+        "grant_hold": 0.291071,
+        "page_pins_hold": 0.33831
+      },
+      "fast": {
+        "store_setup": 17.950529,
+        "grant_setup": 19.58975,
+        "page_pins_setup": 19.47381,
+        "store_hold": -0.19511,
+        "grant_hold": 0.200261,
+        "page_pins_hold": 0.222452
+      }
+    },
+    "sha256": {
+      "slow.log": "26a1a2c1f1f3794a9f48292757ad4dce2ac205a6153486560fa061045d3f1d9e",
+      "typ.log": "5523ac0f20c7c85a05be546f83b3b1c2910b0a57f5a0fc8c8617973900ac84ea",
+      "fast.log": "ba137eb82d0b21f2f8f16ed71062615fd2463684a4f7018fe5a3bd257b4c2864"
+    },
+    "src": "9ee3be291a15e3c1265f8ba729b41dde86263eca"
+  },
+  "fair": {
+    "stdcell_area_um2": 25746.4494,
+    "cells": 1521,
+    "ram": 1,
+    "ff": 238,
+    "yosys": "0.65+71 (git sha1 e56c6a954, clang++ 18.1.8 -fPIC -O3)",
+    "slack_ns": {
+      "slow": {
+        "store_setup": 13.034371,
+        "grant_setup": 17.25176,
+        "page_pins_setup": 17.455616,
+        "store_hold": -0.416595,
+        "grant_hold": 0.443874,
+        "page_pins_hold": 0.601689
+      },
+      "typ": {
+        "store_setup": 16.166145,
+        "grant_setup": 18.542051,
+        "page_pins_setup": 18.669302,
+        "store_hold": -0.27661,
+        "grant_hold": 0.291447,
+        "page_pins_hold": 0.384754
+      },
+      "fast": {
+        "store_setup": 17.940014,
+        "grant_setup": 19.270826,
+        "page_pins_setup": 19.355974,
+        "store_hold": -0.2084,
+        "grant_hold": 0.200445,
+        "page_pins_hold": 0.257289
+      }
+    },
+    "sha256": {
+      "slow.log": "2e2d982143fd13048cfcdcedb3c1127af365c7015cc9f804cadaf038b1c96f8e",
+      "typ.log": "1bec3fce083c591e50d1c219ac7a6d1a58ab86feada7f96f9caff6a9ffd4babe",
+      "fast.log": "f7e7525bcd3c5356a048faaa97311c47f52e99f0155ed9b96d9682cbe2f51c30"
+    },
+    "src": "8f4045305475e86e3326e3e3705bb514ae6936b6"
+  }
+}

@@ -1,0 +1,22 @@
+Magic's report: 349229 boxes under 9 rules, 115237 inside a macro's outline, 233992 outside
+  233706  Metal1 spacing < 36 (M1.b)
+   61440  Metal2 minimum area < 5760 (M2.d)
+   51662  Can't overlap those layers
+    1122  Extension of tie diffusion beyond tie contact < 6.0um (LU.d, LU.d1)
+     454  N-Diffusion spacing to N-well in SRAM < 54 (NW.d exception)
+     448  This layer can't abut or partially overlap between subcells
+     286  Metal1 width < 32 (M1.a)
+      84  N-diffusion overlap of contact in SRAM < 4 (Cnt.c SRAM exception)
+      27  N-diffusion overlap of N-diffusion contact < 14 (Cnt.c)
+FAIL: outside every macro: "Metal1 width < 32 (M1.a)" at (235.965, 704.655) to (236.015, 704.680)
+FAIL: outside every macro: "Metal1 width < 32 (M1.a)" at (538.845, 704.655) to (538.895, 704.815)
+FAIL: outside every macro: "Metal1 width < 32 (M1.a)" at (593.565, 704.655) to (593.615, 704.780)
+FAIL: outside every macro: "Metal1 width < 32 (M1.a)" at (746.205, 704.655) to (746.255, 704.815)
+FAIL: outside every macro: "Metal1 width < 32 (M1.a)" at (746.205, 697.095) to (746.255, 697.120)
+FAIL: ... and 281 more of "Metal1 width < 32 (M1.a)" outside every macro
+FAIL: outside every macro: "Metal1 spacing < 36 (M1.b)" at (94.715, 704.585) to (94.885, 704.625)
+FAIL: outside every macro: "Metal1 spacing < 36 (M1.b)" at (94.715, 704.445) to (94.835, 704.585)
+FAIL: outside every macro: "Metal1 spacing < 36 (M1.b)" at (94.835, 704.445) to (94.885, 704.585)
+FAIL: outside every macro: "Metal1 spacing < 36 (M1.b)" at (95.225, 704.585) to (95.365, 704.625)
+FAIL: outside every macro: "Metal1 spacing < 36 (M1.b)" at (95.225, 704.445) to (95.275, 704.585)
+FAIL: ... and 233701 more of "Metal1 spacing < 36 (M1.b)" outside every macro

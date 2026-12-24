@@ -1,0 +1,1112 @@
+name: design3
+on:
+  push:
+    branches: [exp/design3]
+permissions:
+  contents: read
+
+# Only a deliberately labelled trial starts additional jobs.
+# The existing workflows and their tests always run independently.
+jobs:
+  guide-paths:
+    if: github.ref == 'refs/heads/exp/design3' && contains(github.event.head_commit.message, '[guide paths]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 38
+    permissions:
+      contents: read
+      actions: read
+    env:
+      LAB: ${{ github.workspace }}/experiments/design3/layout
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Check the exact rc1 planner, previous database and negative control
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install --retries 3 pyyaml pytest
+          git show 33cdce2e3d9819edf98f3d61df03607b8c1d1d65:verif/layout/obstacle.py >obstacle.py
+          (cd "$LAB" && python3 -B -m pytest -q --tb=short check_rc1_*.py)
+          python3 -B "$LAB/rc1/inspect_stop.py" saved --fetch --planner obstacle.py
+          python3 -B "$LAB/guides/stage.py" obstacle.py preserved
+          python3 -B "$LAB/guides/stage.py" obstacle.py preserved --check
+          mkdir receipt
+          cp preserved/manifest.json receipt/
+      - name: Prove continuity through the same physical pin on every exported group
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B "$LAB/rc1/pin_paths.py" receipt/saved --fetch
+      - name: Reproduce every preferred-direction path on the saved rc1 input
+        run: |
+          set -euo pipefail
+          bash "$LAB/rc1/paths.sh" rc1
+          cmp receipt/{saved,rc1}/pins.json
+          cmp receipt/{saved,rc1}/witness.json.gz
+      - name: Check the release planner twice on disposable copies and compare every path
+        run: |
+          set -euo pipefail
+          bash "$LAB/rc1/paths.sh" release
+          cmp receipt/{rc1,release}/pins.json
+          cmp receipt/{rc1,release}/witness.json.gz
+      - name: Verify all three original guide archives including the stopped passes
+        if: always() && hashFiles('receipt/manifest.json') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B "$LAB/rc1/review_guides.py" --fetch
+      - uses: actions/upload-artifact@v7
+        if: always() && hashFiles('receipt/manifest.json') != ''
+        with:
+          name: native-guide-paths
+          path: receipt/
+          if-no-files-found: error
+  rc1-diagnose:
+    if: github.ref == 'refs/heads/exp/design3' && contains(github.event.head_commit.message, '[rc1 audit]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    permissions:
+      contents: read
+      actions: read
+    env:
+      LAB: ${{ github.workspace }}/experiments/design3/layout
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Check the exact rc1 planner, previous database and negative control
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install --retries 3 pyyaml pytest
+          git show 33cdce2e3d9819edf98f3d61df03607b8c1d1d65:verif/layout/obstacle.py >obstacle.py
+          (cd "$LAB" && python3 -B -m pytest -q --tb=short check_rc1_*.py)
+          python3 -B "$LAB/rc1/inspect_stop.py" saved --fetch --planner obstacle.py
+      - name: Inventory the stop and read the preserved guides without routing
+        run: |
+          set -euo pipefail
+          image=ghcr.io/librelane/librelane@sha256:95c84e53d1859d0c2a1a766038679845b0cfd215d317785880c909d949818e07
+          id=sha256:262e41929dc9146ea00a05c6131d33195e2e52416b29c0867fd1114bbc926190
+          test "$(cat saved/reports/evidence/image.txt)" = "$id"
+          docker pull "$image"
+          test "$(docker image inspect --format '{{.Id}}' "$image")" = "$id"
+          mkdir receipt
+          docker run --rm --network none "$id" openroad -version | tee receipt/version.txt
+          python3 -B "$LAB/guides/stage.py" obstacle.py preserved
+          python3 -B "$LAB/guides/stage.py" obstacle.py preserved --check
+          mkdir receipt/scan receipt/reader
+          cp preserved/manifest.json receipt/
+          inspect_guides() {
+            docker run --rm --network none --read-only --tmpfs /tmp -e PYTHONDONTWRITEBYTECODE=1 \
+                -v "$LAB:/lab:ro" -v "$PWD/saved:/input:ro" -v "$PWD/receipt/$1:/out" \
+                -v "$PWD/obstacle.py:/obstacle.py:ro" -v "$PWD/preserved:/preserved:ro" -w /out "$id" \
+                openroad -exit -no_splash -threads 5 -python /lab/rc1/diagnose.py \
+                /input /obstacle.py /preserved "$1" /out
+          }
+          screen=0
+          inspect_guides scan 2>&1 | tee receipt/scan/log || screen=$?
+          echo "Scan exit $screen"
+          reader=0
+          inspect_guides reader 2>&1 | tee receipt/reader/log || reader=$?
+          echo "Reader exit $reader"
+          cmp receipt/{scan,reader}/guide-audit.json
+          cmp receipt/{scan,reader}/blocked.json
+          test "$reader" -eq 0
+          test -s receipt/reader/native.json
+          for code in DRT-0157 DRT-0178 DRT-0179 DRT-0245; do grep -F "$code" receipt/reader/log; done
+          python3 - <<'PY'
+          import json, re
+          from pathlib import Path
+          data = json.load(open("receipt/reader/native.json"))
+          log = Path("receipt/reader/log").read_text()
+          assert not re.search(r"\[ERROR |DRT-0218|Traceback",log)
+          assert re.findall(r"DRT-0157.*?Number of guides:\s*(\d+)",log)==[str(data["counts"]["guides"])]
+          screen = json.load(open("receipt/scan/guide-result.json"))
+          for k in ("guides","nets","guided","guided_pins"):
+              assert data["counts"][k]==screen["counts"][k]
+          assert screen["failed"]==0
+          PY
+          test "$screen" -eq 0
+      - uses: actions/upload-artifact@v7
+        if: always() && hashFiles('receipt/version.txt') != ''
+        with:
+          name: rc1-protected-guide-inventory
+          path: receipt/
+          if-no-files-found: error
+  rc1-native:
+    if: github.ref == 'refs/heads/exp/design3' && contains(github.event.head_commit.message, '[rc1 native]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    permissions:
+      contents: read
+      actions: read
+    env:
+      LAB: ${{ github.workspace }}/experiments/design3/layout
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Check the exact rc1 planner, previous database and negative control
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install --retries 3 pyyaml pytest
+          git show 33cdce2e3d9819edf98f3d61df03607b8c1d1d65:verif/layout/obstacle.py >obstacle.py
+          (cd "$LAB" && python3 -B -m pytest -q --tb=short check_rc1_*.py)
+          python3 -B "$LAB/rc1/inspect_stop.py" saved --fetch --planner obstacle.py
+      - name: Load every guide in the original router without track assignment or routing
+        run: |
+          set -euo pipefail
+          image=ghcr.io/librelane/librelane@sha256:95c84e53d1859d0c2a1a766038679845b0cfd215d317785880c909d949818e07
+          id=sha256:262e41929dc9146ea00a05c6131d33195e2e52416b29c0867fd1114bbc926190
+          test "$(cat saved/reports/evidence/image.txt)" = "$id"
+          docker pull "$image"
+          test "$(docker image inspect --format '{{.Id}}' "$image")" = "$id"
+          mkdir receipt
+          docker run --rm --network none "$id" openroad -version | tee receipt/version.txt
+          run_check() {
+            docker run --rm --network none --read-only --tmpfs /tmp -e PYTHONDONTWRITEBYTECODE=1 \
+                -v "$LAB:/lab:ro" -v "$PWD/saved:/input:ro" -v "$PWD/receipt:/out" \
+                -v "$PWD/obstacle.py:/obstacle.py:ro" -w /out "$id" \
+                openroad -exit -no_splash -threads 5 -python /lab/rc1/native.py /input /obstacle.py "$1" /out
+          }
+          ulimit -c 0
+          control=0
+          run_check control 2>&1 | tee receipt/control.log || control=$?
+          echo "Control exit $control"
+          planned=0
+          run_check planned 2>&1 | tee receipt/planned.log || planned=$?
+          echo "Planned exit $planned"
+          grep -Fx 'NATIVE GUIDE START control' receipt/control.log
+          grep -E 'DRT-0218.*Guide is not connected to design for net _16068_' receipt/control.log
+          test "$control" -ne 0
+          test "$planned" -eq 0
+          test -s receipt/native.json
+          grep -Fx 'NATIVE GUIDE START planned' receipt/planned.log
+          for code in DRT-0157 DRT-0178 DRT-0179 DRT-0245; do grep -F "$code" receipt/planned.log; done
+          python3 - <<'PY'
+          import json, re
+          from pathlib import Path
+          data = json.load(open("receipt/native.json"))
+          log = Path("receipt/planned.log").read_text()
+          assert not re.search(r"\[ERROR |DRT-0218|Traceback",log)
+          assert re.findall(r"DRT-0157.*?Number of guides:\s*(\d+)",log)==[str(data["counts"]["guides"])]
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always() && hashFiles('receipt/version.txt') != ''
+        with:
+          name: rc1-native-guide-reader
+          path: receipt/
+          if-no-files-found: error
+  rc1-connectivity:
+    if: github.ref == 'refs/heads/exp/design3' && contains(github.event.head_commit.message, '[rc1 guides]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    permissions:
+      contents: read
+      actions: read
+    env:
+      LAB: ${{ github.workspace }}/experiments/design3/layout
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Check the exact rc1 planner, previous database and negative control
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install --retries 3 pyyaml pytest
+          git show 33cdce2e3d9819edf98f3d61df03607b8c1d1d65:verif/layout/obstacle.py >obstacle.py
+          (cd "$LAB" && python3 -B -m pytest -q --tb=short check_rc1_*.py)
+          python3 -B "$LAB/rc1/inspect_stop.py" saved --fetch --planner obstacle.py
+      - name: Apply the original planner in memory and check all nets before routing
+        run: |
+          set -euo pipefail
+          image=ghcr.io/librelane/librelane@sha256:95c84e53d1859d0c2a1a766038679845b0cfd215d317785880c909d949818e07
+          id=sha256:262e41929dc9146ea00a05c6131d33195e2e52416b29c0867fd1114bbc926190
+          test "$(cat saved/reports/evidence/image.txt)" = "$id"
+          docker pull "$image"
+          test "$(docker image inspect --format '{{.Id}}' "$image")" = "$id"
+          mkdir receipt
+          docker run --rm --network none "$id" openroad -version | tee receipt/version.txt
+          docker run --rm --network none --read-only --tmpfs /tmp -e PYTHONDONTWRITEBYTECODE=1 \
+              -v "$LAB:/lab:ro" -v "$PWD/saved/partial:/input:ro" -v "$PWD/receipt:/out" \
+              -v "$PWD/obstacle.py:/obstacle.py:ro" -w /out "$id" \
+              openroad -exit -no_splash -threads 1 -python /lab/rc1/all_guides.py /input /obstacle.py /out \
+              | tee receipt/scan.log
+          test -s receipt/guide-result.json
+          python3 -B -c 'import json; assert json.load(open("receipt/guide-result.json"))["failed"]==0'
+      - uses: actions/upload-artifact@v7
+        if: always() && hashFiles('receipt/version.txt') != ''
+        with:
+          name: rc1-full-guide-scan
+          path: receipt/
+          if-no-files-found: error
+
+  rc1-saved:
+    if: github.ref == 'refs/heads/exp/design3' && startsWith(github.event.head_commit.message, '[rc1 saved]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    permissions:
+      contents: read
+      actions: read
+    env:
+      LAB: ${{ github.workspace }}/experiments/design3/layout
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Reopen the one failed run and match both original ZIPs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -m pip install --retries 3 pyyaml
+          python3 -B "$LAB/rc1/inspect_stop.py" saved --fetch
+      - name: Read the offending net in its own database with no layout command
+        if: always() && hashFiles('saved/partial/views.json') != ''
+        run: |
+          set -euo pipefail
+          image=ghcr.io/librelane/librelane@sha256:95c84e53d1859d0c2a1a766038679845b0cfd215d317785880c909d949818e07
+          id=sha256:262e41929dc9146ea00a05c6131d33195e2e52416b29c0867fd1114bbc926190
+          test "$(cat saved/reports/evidence/image.txt)" = "$id"
+          docker pull "$image"
+          test "$(docker image inspect --format '{{.Id}}' "$image")" = "$id"
+          mkdir receipt
+          docker run --rm --network none --read-only --tmpfs /tmp -e PYTHONDONTWRITEBYTECODE=1 \
+              -v "$LAB:/lab:ro" -v "$PWD/saved/partial:/input:ro" -v "$PWD/receipt:/out" -w /out \
+              "$id" openroad -exit -no_splash -threads 1 -python /lab/rc1/net.py /input /out/net.json \
+              | tee receipt/openroad.log
+          test -s receipt/net.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: rc1-e1-49-inspection
+          path: receipt/
+          if-no-files-found: error
+
+
+  rc1-e1-49:
+    if: github.ref == 'refs/heads/exp/design3' && github.run_attempt == 1 && github.event.before == '0fb723614236a93bbf1d81fe08b4cba3a213c0ab' && startsWith(github.event.head_commit.message, '[one rc1 E1]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 359
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: TinyTapeout/tt-support-tools
+          ref: a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd
+          persist-credentials: false
+          path: tools3
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Verify frozen E1 with main's layout scripts, checks, rc1 image and PDK
+        run: |
+          set -euo pipefail
+          python3 -m pip install --retries 3 -r tools3/requirements.txt pytest klayout
+          lab=experiments/design3/layout
+          python3 -B -m pytest -q verif/layout
+          bash "$lab/rc1/pilot.sh" prepare trial tools3
+          (cd trial/index && python3 -B -m pytest -q verif/layout)
+          (cd "$lab" && python3 -B -m pytest -q --tb=short check_*.py)
+          (cd trial/chip && sha256sum -c ../evidence/source.sha256 --quiet)
+      - name: Run the single rc1 comparison at 49% with 60 routing iterations
+        timeout-minutes: 341
+        run: bash experiments/design3/layout/rc1/pilot.sh build trial
+      - name: Retain every final view under its original name
+        uses: actions/upload-artifact@v7
+        if: always() && hashFiles('trial/chip/runs/wokwi/final/metrics.json') != ''
+        with:
+          name: rc1-e1-49-layout
+          path: |
+            trial/chip/runs/wokwi/resolved.json
+            trial/chip/runs/wokwi/final/
+          retention-days: 30
+          if-no-files-found: error
+      - name: Save the unmodified reports and read both extractions
+        if: always() && hashFiles('trial/chip/flow.log') != ''
+        run: python3 -B experiments/design3/layout/rc1/record.py capture trial
+      - uses: actions/upload-artifact@v7
+        if: always() && hashFiles('trial/partial/views.json') != ''
+        with:
+          name: rc1-e1-49-partial
+          path: trial/partial/
+          retention-days: 30
+          if-no-files-found: error
+      - name: Check all corners, latches, DRC, supplies, overlaps and final views
+        if: always() && hashFiles('trial/chip/runs/wokwi/final/metrics.json') != ''
+        run: python3 -B experiments/design3/layout/rc1/record.py checks trial
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: rc1-e1-49-reports
+          path: |
+            trial/evidence/
+            trial/chip/flow.log
+          retention-days: 30
+          if-no-files-found: error
+
+  rc1-review:
+    needs: rc1-e1-49
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [dev4, logic, precheck, gate]
+    name: 'Review the single rc1 E1 route · ${{ matrix.suite }}'
+    env:
+      LAB: ${{ github.workspace }}/experiments/design3/layout
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: TinyTapeout/tt-support-tools
+          ref: a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd
+          persist-credentials: false
+          path: tools3
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v8
+        with:
+          name: rc1-e1-49-layout
+          path: saved
+      - uses: actions/download-artifact@v8
+        with:
+          name: rc1-e1-49-reports
+          path: reports
+      - name: Confirm every view and both original timing records
+        run: |
+          python3 -m pip install --retries 3 -r tools3/requirements.txt klayout
+          python3 -B "$LAB/rc1/verify_bundle.py" saved reports/evidence
+      - name: Check the finished layout in dev4 with the original LEF
+        if: matrix.suite == 'dev4'
+        run: bash "$LAB/rc1/recheck.sh" saved reports/evidence tools3
+      - name: Restore the same hardware, main checks and rc1 PDK without a layout
+        if: matrix.suite != 'dev4'
+        run: |
+          set -euo pipefail
+          bash "$LAB/rc1/pilot.sh" restore trial tools3
+          for name in source.sha256 frozen.sha256 stage.txt config_merged.json; do
+              cmp "trial/evidence/$name" "reports/evidence/$name"
+          done
+          cp reports/evidence/verified.json trial/evidence/
+          mkdir -p trial/chip/runs
+          mv saved trial/chip/runs/wokwi
+          echo "PDK_ROOT=$PWD/trial/pdks/e73adb4045731ddec21634146d536380057f6a26" >>"$GITHUB_ENV"
+      - uses: YosysHQ/setup-oss-cad-suite@v3
+        if: matrix.suite == 'logic'
+        with:
+          version: '2026-06-01'
+          github-token: ${{ github.token }}
+      - name: Install precheck
+        if: matrix.suite == 'precheck'
+        run: python3 -m pip install --retries 3 -r trial/chip/tt/precheck/requirements.txt
+      - uses: rikhuijzer/cache-install@c46c673b14b0780c6749d7a45f26ebc07c8c7388
+        if: matrix.suite == 'precheck'
+        with:
+          key: nix-${{ hashFiles('trial/chip/tt/precheck/default.nix') }}
+          nix_file: trial/chip/tt/precheck/default.nix
+      - name: Install the original pin simulation tools
+        if: matrix.suite == 'gate'
+        run: |
+          wget -q https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y
+          sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
+          python3 -m pip install --retries 3 -r trial/chip/test/requirements.txt
+      - name: Run the selected check on this netlist
+        if: matrix.suite != 'dev4'
+        run: |
+          set -euo pipefail
+          if [[ '${{ matrix.suite }}' == gate ]]; then
+              # The E1 pin suites import the candidate's own drivers.
+              python3 -B "$LAB/../checks/pins.py" trial/index review chip features \
+                  --gates trial/chip/runs/wokwi/final/nl/*.nl.v
+          else
+              bash "$LAB/post.sh" trial '${{ matrix.suite }}' review
+          fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: rc1-e1-49-review-${{ matrix.suite }}
+          path: |
+            review/
+            engine/runs/wokwi/*/config.json
+            engine/runs/wokwi/*/state_*.json
+            engine/runs/wokwi/*/*.log
+            engine/runs/wokwi/*/*.rpt
+            engine/runs/wokwi/*/feedback.txt
+            engine/runs/wokwi/*/reports/lvs.*
+            engine/runs/wokwi/resolved.json
+            engine/runs/wokwi/error.log
+          retention-days: 30
+          if-no-files-found: error
+
+  design3-reference:
+    if: github.ref == 'refs/heads/exp/design3' && startsWith(github.event.head_commit.message, '[reference design3]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Copy the archived control reports from the original 46% start
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/${{ github.repository }}/git/trees/33cdce2e3d9819edf98f3d61df03607b8c1d1d65 --jq '.tree[] | select(.path=="src") | .sha')" = 9ee3be291a15e3c1265f8ba729b41dde86263eca
+          gh api repos/${{ github.repository }}/actions/artifacts/17411790100/zip > "$RUNNER_TEMP/control.zip"
+          python3 -B experiments/design3/fair/control.py "$RUNNER_TEMP/control.zip" control46
+      - uses: actions/upload-artifact@v7
+        with:
+          name: d3-control-46
+          path: control46/
+          if-no-files-found: error
+      - uses: actions/setup-python@v6
+        if: contains(github.event.head_commit.message, '[trial inputs]')
+        with:
+          python-version: '3.11'
+      - uses: actions/checkout@v6
+        if: contains(github.event.head_commit.message, '[trial inputs]')
+        with:
+          repository: TinyTapeout/tt-support-tools
+          ref: a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd
+          persist-credentials: false
+          path: tools3
+      - name: Exercise the unchanged layout checks and compare the two E1 inputs without a build
+        if: contains(github.event.head_commit.message, '[trial inputs]')
+        env:
+          PREPARE_ONLY: '1'
+        run: |
+          set -euo pipefail
+          python3 -m pip install pytest -r tools3/requirements.txt
+          lab=experiments/design3/layout
+          python3 -B -m pytest -q verif/layout
+          for choice in groups8-s7 groups8-s7-t32; do
+              bash "$lab/build.sh" "$choice" tools3 49 e1 original "$choice"
+              (cd "$choice/chip" && sha256sum -c ../evidence/source.sha256 --quiet && python3 -B -m pytest -q verif/layout)
+          done
+          cmp groups8-s7/evidence/stage.txt groups8-s7-t32/evidence/stage.txt
+          cmp groups8-s7/evidence/flow-inputs.json groups8-s7-t32/evidence/flow-inputs.json
+          python3 -B - <<'PY'
+          import json
+          from pathlib import Path
+          def config(tag):
+              return json.loads((Path(tag)/"evidence/config_merged.json").read_bytes())
+          a,b = map(config, ("groups8-s7","groups8-s7-t32"))
+          assert a["GRT_RESIZER_SETUP_SLACK_MARGIN"] == 1.2
+          assert b == dict(a, GRT_RESIZER_SETUP_SLACK_MARGIN=3.2)
+          print("Only the setup target changed from 1.20 to 3.20 ns")
+          PY
+          (cd "$lab" && python3 -B -m pytest -q --tb=short check_*.py)
+      - name: Compare temporary and final router objects on dev4 without running either
+        if: contains(github.event.head_commit.message, '[probe config]') && contains(github.event.head_commit.message, '[trial inputs]')
+        run: |
+          set -euo pipefail
+          lab=experiments/design3/layout
+          PREPARE_ONLY=1 bash "$lab/build.sh" scratch9 tools3 49 e1 original groups8-s7-t32-p9
+          cmp groups8-s7/evidence/stage.txt scratch9/evidence/stage.txt
+          cmp groups8-s7/evidence/flow-inputs.json scratch9/evidence/flow-inputs-before-probe.json
+          python3 -B - <<'PY'
+          import json
+          from pathlib import Path
+          def config(tag):
+              return json.loads((Path(tag)/"evidence/config_merged.json").read_bytes())
+          a = config("groups8-s7-t32")
+          b = config("scratch9")
+          assert b==dict(a,MIMIC_PROBE_END_ITERATION=9)
+          assert b["DRT_OPT_ITERS"]==60 and b["DRT_ANTENNA_REPAIR_ITERS"]==6
+          PY
+          bash "$lab/probe_dry.sh" scratch9
+      - name: Verify the recorded route from both archived logs
+        if: contains(github.event.head_commit.message, '[trial inputs]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd experiments/design3/layout
+          python3 -B review_saved.py routing/e1-49-hosted-groups8-m1-s7.json --fetch
+          python3 -B review_saved.py routing/e1-49-hosted-groups8-s7-index.json --fetch
+          python3 -B read_margin.py routing/e1-49-hosted-groups8-m1-s7-hold.json routing/e1-49-hosted-groups8-m1-s7-guides.json --fetch
+      - name: Compare two hold margins on the same saved input
+        if: contains(github.event.head_commit.message, '[guide timing]') && contains(github.event.head_commit.message, '[trial inputs]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash experiments/design3/layout/guide_margin.sh experiments/design3/layout/routing/e1-49-hosted-groups8-s7-guides.json
+      - name: Compare Metal3 pressure to markers from the first router call
+        if: always() && contains(github.event.head_commit.message, '[marker map]') && hashFiles('guide-estimate/inputs.json') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          lab=$(realpath experiments/design3/layout)
+          source "$lab/toolchain.sh"
+          dest="$PWD/guide-estimate"
+          odb="$PWD/guide-data/d3-e1-49-capture/before.odb"
+          test -s "$odb"
+          docker run --rm --network none --read-only --tmpfs /tmp -e PYTHONDONTWRITEBYTECODE=1 \
+              -v "$lab:/reader:ro" -v "$odb:/before.odb:ro" -v "$dest:/out" -w /out \
+              -e ROUTE_TILES=/out/metal3.json -e ROUTE_ODB=/before.odb \
+              "$image_id" openroad -exit -no_splash -threads 1 -python /reader/routing/metal3_odb.py
+          python3 -B "$lab/marker_bands.py" "$lab/routing/e1-49-hosted-groups8-s7-index.json" \
+              "$dest/inputs.json" guide-data "$dest"
+      - uses: actions/upload-artifact@v7
+        if: always() && hashFiles('guide-estimate/inputs.json') != ''
+        with:
+          name: d3-guide-estimate
+          path: |
+            guide-estimate/inputs.json
+            guide-estimate/*.log.gz
+            guide-estimate/*.json
+            guide-estimate/query.tcl
+            guide-estimate/log
+            guide-estimate/*.tsv.gz
+            guide-estimate/*.json.gz
+            guide-estimate/clock.log
+            guide-estimate/audit.tcl
+          if-no-files-found: error
+
+
+      - name: Check the archived rc1 reports, pin shapes and guide graph without a build
+        if: always() && contains(github.event.head_commit.message, '[saved net]') && contains(github.event.head_commit.message, '[trial inputs]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git show 33cdce2e3d9819edf98f3d61df03607b8c1d1d65:verif/layout/obstacle.py >"$RUNNER_TEMP/obstacle.py"
+          python3 -B experiments/design3/layout/rc1/inspect_stop.py saved --fetch --planner "$RUNNER_TEMP/obstacle.py"
+
+  design3-routes:
+    # Only 49% E1 with normal spacing, eight groups, Metal2–4 and a seven-sink limit.
+    if: github.ref == 'refs/heads/exp/design3' && startsWith(github.event.head_commit.message, '[dev4 standard7]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 359
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {variant: e1, density: 49, plan: original, router: groups8-s7}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: TinyTapeout/tt-support-tools
+          ref: a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd
+          persist-credentials: false
+          path: tools3
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install the support tool dependencies
+        run: python -m pip install -r tools3/requirements.txt
+      - name: Build the frozen E1 circuit at 48 MHz with LibreLane 3.1.0.dev4
+        timeout-minutes: 337
+        run: bash experiments/design3/layout/build.sh trial tools3 ${{ matrix.density }} ${{ matrix.variant }} ${{ matrix.plan }} ${{ matrix.router }}
+      - name: Repeat supply checks using the final database and no inherited counts
+        timeout-minutes: 9
+        run: bash experiments/design3/layout/grid.sh trial
+      - name: Check timing, latches and all extraction markers against this route
+        if: always() && hashFiles('trial/chip/flow.log') != ''
+        run: python3 -B experiments/design3/layout/collect.py trial
+      - name: Verify both grids, both rail reports, overlaps, LVS, antenna and custom steps
+        run: python3 -B experiments/design3/layout/dev4.py verify trial
+      - name: Copy diagnostics and periodic reports without walking private folders on the runner
+        if: failure() || cancelled()
+        timeout-minutes: 2
+        run: bash experiments/design3/layout/routing/diagnostics.sh trial
+      - uses: actions/upload-artifact@v7
+        if: failure() || cancelled()
+        with:
+          name: d3-${{ matrix.variant }}-${{ matrix.density }}-diagnostics
+          path: trial/diagnostics/
+      - name: Keep extracted views and check their own feedback if a later step failed
+        if: (failure() || cancelled()) && hashFiles('trial/evidence/timed-hashes.json') != ''
+        run: python3 -B experiments/design3/layout/stopped_views.py trial
+      - uses: actions/upload-artifact@v7
+        if: (failure() || cancelled()) && hashFiles('trial/stopped/*.def') != ''
+        with:
+          name: d3-${{ matrix.variant }}-${{ matrix.density }}-stopped
+          path: trial/stopped/
+          if-no-files-found: error
+      - name: Recompute guide classifications from the read-only repair input
+        if: always() && matrix.plan == 'preserve' && hashFiles('trial/capture/before.odb') != ''
+        run: bash experiments/design3/layout/reinspect.sh trial
+      - uses: actions/upload-artifact@v7
+        if: always() && hashFiles('trial/capture/before.odb') != ''
+        with:
+          name: d3-${{ matrix.variant }}-${{ matrix.density }}-capture
+          path: trial/capture/
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: d3-${{ matrix.variant }}-${{ matrix.density }}-reports
+          path: |
+            trial/evidence/
+            trial/chip/flow.log
+            trial/chip/runs/wokwi/*-project-repairrouting/trial-metrics.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: d3-${{ matrix.variant }}-${{ matrix.density }}-paths
+          path: |
+            trial/chip/runs/wokwi/*-openroad-stapostpnr/**/max.rpt
+            trial/chip/runs/wokwi/*-openroad-stapostpnr/**/min.rpt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: d3-${{ matrix.variant }}-${{ matrix.density }}-physical
+          path: |
+            trial/chip/runs/wokwi/final/def/
+            trial/chip/runs/wokwi/final/nl/
+            trial/chip/runs/wokwi/final/lef/
+            trial/chip/runs/wokwi/final/gds/
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: d3-${{ matrix.variant }}-${{ matrix.density }}-parasitics
+          path: trial/chip/runs/wokwi/final/spef/
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: d3-${{ matrix.variant }}-${{ matrix.density }}-delays
+          path: trial/chip/runs/wokwi/final/sdf/
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: d3-${{ matrix.variant }}-${{ matrix.density }}-database
+          path: |
+            trial/chip/runs/wokwi/final/odb/
+            trial/chip/runs/wokwi/final/sdc/
+            trial/chip/runs/wokwi/final/pnl/
+            trial/chip/runs/wokwi/final/vh/
+            trial/chip/runs/wokwi/final/json_h/
+      - name: Keep the original placement for a direct clock comparison
+        if: always() && hashFiles('trial/evidence/router-inputs.json') != '' && hashFiles('trial/evidence/*-openroad-cts/state_in.json') != ''
+        run: python3 -B experiments/design3/layout/placement.py trial placement
+      - uses: actions/upload-artifact@v7
+        if: always() && hashFiles('placement/manifest.json') != ''
+        with:
+          name: d3-placement-e1-49
+          path: placement/
+          if-no-files-found: error
+
+  design3-rtl:
+    if: startsWith(github.event.head_commit.message, '[checks design3]') || startsWith(github.event.head_commit.message, '[parallel design3]') || (startsWith(github.event.head_commit.message, '[probe design3]') || startsWith(github.event.head_commit.message, '[fair design3]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 345
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJSON(startsWith(github.event.head_commit.message, '[checks design3]') && '["e1"]' || (startsWith(github.event.head_commit.message, '[probe design3]') || startsWith(github.event.head_commit.message, '[fair design3]')) && '["c2","d2"]' || '["d2"]') }}
+        test: ${{ fromJSON((startsWith(github.event.head_commit.message, '[probe design3]') || startsWith(github.event.head_commit.message, '[fair design3]')) && '["links"]' || '["ff","latch","package","links"]') }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Reconstruct the chip with its unmodified tests
+        run: python3 -B experiments/design3/stage.py --variant ${{ matrix.variant }} trial
+      - name: Install the same tools as the pin tests
+        run: |
+          wget -q https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y
+          sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
+          pip install -r trial/test/requirements.txt
+      - name: Compare all expected cases with simulator reports
+        env:
+          SUITE: ${{ matrix.test }}
+        run: |
+          lab=experiments/design3
+          export PDK_ROOT="$PWD/process"
+          if [[ "$SUITE" == latch ]]; then
+            bash "$lab/layout/install_pdk.sh" "$PDK_ROOT"
+            export PDK_CELLS="$PDK_ROOT/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog"
+          fi
+          case "$SUITE" in
+            package) python3 -B "$lab/checks/pins.py" trial evidence pages chip additional features ;;
+            links) python3 -B "$lab/checks/pins.py" trial evidence overlap reports retry recover timer return image ;;
+            ff|latch)
+              focus=issue
+              if [[ "${{ matrix.variant }}" == e1 ]]; then focus=measured; fi
+              python3 -B "$lab/checks/pins.py" trial evidence "$focus" order lockstep edges two outputs --storage "$SUITE"
+              ;;
+            *) exit 1 ;;
+          esac
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.variant }}-${{ matrix.test }}-checks
+          path: |
+            evidence/*.xml
+            evidence/*.log
+            evidence/receipt.json
+
+  design3-digital:
+    if: startsWith(github.event.head_commit.message, '[checks design3]') || startsWith(github.event.head_commit.message, '[verify design3]') || startsWith(github.event.head_commit.message, '[common design3]') || startsWith(github.event.head_commit.message, '[probe design3]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 345
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJSON(startsWith(github.event.head_commit.message, '[checks design3]') && '["e1"]' || (startsWith(github.event.head_commit.message, '[common design3]') || startsWith(github.event.head_commit.message, '[probe design3]')) && '["c2","d2"]' || '["d2"]') }}
+        suite: ${{ fromJSON(startsWith(github.event.head_commit.message, '[probe design3]') && '["heldout"]' || startsWith(github.event.head_commit.message, '[common design3]') && '["common"]' || '["formal","common","device","heldout","examples"]') }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: YosysHQ/setup-oss-cad-suite@v3
+        with:
+          version: '2026-06-01'
+          github-token: ${{ github.token }}
+      - uses: actions/setup-python@v6
+        if: matrix.suite != 'formal'
+        id: pypy
+        with:
+          python-version: 'pypy3.11'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v6
+        if: matrix.suite == 'examples'
+        with:
+          node-version: '22'
+      - name: Reconstruct the exact trial with its unmodified tests
+        run: |
+          python3 -B experiments/design3/stage.py --variant "${{ matrix.variant }}" trial
+          python3 -m pip install --retries 3 pytest==8.4.2
+      - name: Tcl for the original layout tests
+        if: matrix.suite == 'formal'
+        run: command -v tclsh || (sudo apt-get update && sudo apt-get install -y tcl)
+      - name: Pinned assemblers and original test dependencies
+        if: matrix.suite != 'formal'
+        working-directory: trial
+        run: |
+          "${{ steps.pypy.outputs.python-path }}" -m pip install --retries 3 pytest==8.4.2
+          sudo apt-get update -y
+          sudo apt-get install -y micropython sigrok-cli tcl
+          bash ../experiments/design3/checks/pico_tools.sh
+      - name: Build the two pinned decoder tools for device and held-out runs
+        if: matrix.suite == 'device' || matrix.suite == 'heldout'
+        run: |
+          sudo apt-get install -y autoconf automake libtool pkg-config libglib2.0-dev libsigrok-dev python3-dev
+          trial/tools/setup_device_decoders.sh "$RUNNER_TEMP/device-judge"
+      - name: Run checks on the staged design
+        env:
+          # The original file-generating tools use CPython file finalization.
+          TEST_PY: ${{ matrix.suite == 'common' && 'python3' || steps.pypy.outputs.python-path }}
+        run: |
+          bash experiments/design3/checks/digital.sh trial evidence "${{ matrix.suite }}" "$RUNNER_TEMP/device-judge"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.variant }}-${{ matrix.suite }}-checks
+          path: |
+            evidence/
+            !evidence/dmx.vcd
+
+  design3-interfaces:
+    if: startsWith(github.event.head_commit.message, '[checks design3]') || startsWith(github.event.head_commit.message, '[verify design3]') || contains(github.event.head_commit.message, '[board design3]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 345
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJSON(startsWith(github.event.head_commit.message, '[checks design3]') && '["e1"]' || '["c2","d2"]') }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Reconstruct and record the interface under test
+        run: |
+          set -o pipefail
+          mkdir evidence
+          python3 -B experiments/design3/stage.py --variant "${{ matrix.variant }}" trial | tee evidence/stage.txt
+          wget -q https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y
+          sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
+          python3 -m pip install -r trial/test/requirements.txt
+      - name: Host faults and store edge cases
+        working-directory: trial
+        shell: bash
+        run: |
+          exec > >(tee ../evidence/edges.log) 2>&1
+          PYTHONPATH=sw python3 verif/store_edges.py model
+          python3 verif/store_edges.py rtl
+          python3 verif/mutation/unnoticed/host.py
+          python3 verif/mutation/window/host.py
+          python3 verif/mutation/unnoticed/more.py
+      - name: Kernel ICMP, unsolicited IPv6, SPI and UDP
+        working-directory: trial
+        shell: bash
+        run: |
+          exec > >(tee ../evidence/host.log) 2>&1
+          sudo env "PATH=$PATH" python3 verif/linux/tap_ping.py --count 5
+          sudo env "PATH=$PATH" python3 verif/linux/tap_ping.py --count 5 --ipv6
+          sudo env "PATH=$PATH" python3 verif/linux/tap_ping.py --count 4 --spi 8
+          sudo env "PATH=$PATH" python3 verif/linux/tap_ping.py --count 5 --udp
+      - name: Original board wrapper at 24 and 48 MHz
+        shell: bash
+        run: |
+          dir=trial/flow/fpga/de10_standard/sim
+          make -C "$dir" 2>&1 | tee evidence/board.log
+          cp "$dir/results.xml" evidence/24.xml
+          cp "$dir/sim_build/48/results.xml" evidence/48.xml
+          python3 -m cocotb_tools.check_results evidence/24.xml
+          python3 -m cocotb_tools.check_results evidence/48.xml
+      - name: Store programs with the fabrication kit RAM model
+        shell: bash
+        run: |
+          export PDK_ROOT="$PWD/process"
+          bash experiments/design3/layout/install_pdk.sh "$PDK_ROOT"
+          s="$PDK_ROOT/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/verilog"
+          make -C trial/test COCOTB_TEST_MODULES=test_store_chip \
+            MACRO_ARGS="-DMIMIC_SRAM_MACRO $s/RM_IHPSG13_1P_core_behavioral_bm_bist.v $s/RM_IHPSG13_1P_1024x16_c2_bm_bist.v" \
+            COCOTB_RESULTS_FILE="$PWD/evidence/ram.xml" 2>&1 | tee evidence/ram.log
+          python3 -m cocotb_tools.check_results evidence/ram.xml
+          python3 -B - <<'PY'
+          import xml.etree.ElementTree as ET
+          for name, count in (("24", 6), ("48", 3), ("ram", 15)):
+              cases = ET.parse(f"evidence/{name}.xml").findall(".//testcase")
+              assert len({case.get("name") for case in cases}) == len(cases) == count
+              assert not any(len(case) for case in cases)
+          PY
+          git -C trial diff --exit-code
+          git -C trial write-tree >evidence/tree
+      - name: Corrected overlaid ACK and literal board image at the package
+        run: python3 -B experiments/design3/checks/pins.py trial evidence/repair recover image
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.variant }}-interface-checks
+          path: |
+            evidence/
+            !evidence/repair/package
+
+  design3-faults:
+    if: startsWith(github.event.head_commit.message, '[probe design3]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: YosysHQ/setup-oss-cad-suite@v3
+        with:
+          version: '2026-06-01'
+          github-token: ${{ github.token }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Stage D2 and check all 226 edits individually
+        timeout-minutes: 325
+        shell: bash
+        run: |
+          d="$PWD/experiments/design3/faults"
+          python3 -B "$d/../stage.py" --variant d2 trial
+          python3 -B "$d/inventory.py" > inventory.txt
+          python3 -B "$d/test_campaign.py"
+          python3 -B "$d/campaign.py" "$PWD/edits" | tee run.log
+      - name: Verify every row against the generator, test stimulus and raw log
+        shell: bash
+        run: |
+          python3 -B experiments/design3/faults/audit.py "$PWD/edits" | tee audit.log
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: d2-edit-checks
+          path: |
+            inventory.txt
+            run.log
+            audit.log
+            edits/*.json
+            edits/*.log
+            edits/stimulus.hex
+
+  design3-post:
+    # The pilot review reads the original dev4 views. It starts no layout.
+    if: github.ref == 'refs/heads/exp/design3' && (startsWith(github.event.head_commit.message, '[pilot review]') || startsWith(github.event.head_commit.message, '[post design3]') || startsWith(github.event.head_commit.message, '[reserve design3]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 359
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        route:
+          - {variant: e1, density: 49, run: '51189364602', archive: d3-e1-49}
+        suite: ${{ fromJSON(startsWith(github.event.head_commit.message, '[pilot review]') && '["physical","precheck"]' || startsWith(github.event.head_commit.message, '[reserve design3]') && '["reserve"]' || '["physical","logic","gate","inherited","precheck","links","additional","return","pair","overlay","timed-slow","timed-fast"]') }}
+    name: '${{ matrix.route.variant }} at ${{ matrix.route.density }} · ${{ matrix.suite }}'
+    env:
+      PDK_ROOT: ${{ github.workspace }}/process
+      LAB: ${{ github.workspace }}/experiments/design3
+      PREFIX: ${{ github.workspace }}/downloads/${{ matrix.route.archive }}
+      SUITE: ${{ matrix.suite }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: TinyTapeout/tt-support-tools
+          ref: a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd
+          persist-credentials: false
+          path: tools3
+      - uses: YosysHQ/setup-oss-cad-suite@v3
+        if: matrix.suite == 'logic' || startsWith(matrix.suite, 'timed-')
+        with:
+          version: '2026-06-01'
+          github-token: ${{ github.token }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: '${{ matrix.route.archive }}-*'
+          path: downloads
+          run-id: ${{ matrix.route.run }}
+          github-token: ${{ github.token }}
+      - name: Rebuild the original inputs and verify the archived views
+        run: |
+          python3 -m pip install --retries 3 -r tools3/requirements.txt
+          bash "$LAB/layout/install_pdk.sh" "$PDK_ROOT"
+          bash "$LAB/layout/unpack.sh" '${{ matrix.route.variant }}' '${{ matrix.route.density }}' "$SUITE" tools3 "$PREFIX"
+      - name: Install the precheck dependencies
+        if: matrix.suite == 'precheck'
+        run: python3 -m pip install --retries 3 -r trial/chip/tt/precheck/requirements.txt
+      - uses: rikhuijzer/cache-install@c46c673b14b0780c6749d7a45f26ebc07c8c7388
+        if: matrix.suite == 'precheck'
+        with:
+          key: nix-${{ hashFiles('trial/chip/tt/precheck/default.nix') }}
+          nix_file: trial/chip/tt/precheck/default.nix
+      - name: Install the pin simulation tools
+        if: contains(fromJSON('["gate","overlay","links","return","pair","additional","inherited"]'), matrix.suite)
+        run: |
+          wget -q https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y
+          sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
+          python3 -m pip install --retries 3 -r trial/chip/test/requirements.txt
+      - name: Install the pinned SDK assembler for the three-layer image
+        if: matrix.suite == 'overlay'
+        working-directory: trial/chip
+        run: bash "$LAB/checks/pico_tools.sh"
+      - name: Install the timed workload dependencies
+        if: startsWith(matrix.suite, 'timed-')
+        run: |
+          python3 -m pip install --retries 3 pytest
+          command -v iverilog iverilog-vpi vvp x86_64-linux-gnu-gcc
+      - name: Run the selected check
+        if: matrix.suite != 'reserve'
+        run: bash "$LAB/layout/verify_route.sh" "$SUITE"
+      - name: Use only this layout's own paths for the hold pass
+        if: matrix.suite == 'reserve'
+        timeout-minutes: 310
+        run: |
+          bash "$LAB/layout/delay.sh" trial second tools3 --threshold .330 --reset-threshold .400
+          bash "$LAB/layout/grid.sh" second
+      - name: Record the second route even on failure
+        if: always() && matrix.suite == 'reserve' && hashFiles('second/chip/flow.log') != ''
+        run: python3 -B "$LAB/layout/collect.py" second
+      - name: Verify both grids and all native checks on the second route
+        if: matrix.suite == 'reserve'
+        run: python3 -B "$LAB/layout/dev4.py" verify second
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: result-${{ matrix.route.archive }}-${{ matrix.suite }}
+          path: |
+            results/
+            !results/**/package/
+            trial/evidence/
+      - uses: actions/upload-artifact@v7
+        if: always() && matrix.suite == 'reserve'
+        with:
+          name: held-${{ matrix.route.archive }}-reports
+          path: |
+            second/evidence/
+            second/chip/flow.log
+            second/chip/runs/wokwi/*-project-repairrouting/trial-metrics.json
+      - uses: actions/upload-artifact@v7
+        if: always() && matrix.suite == 'reserve'
+        with:
+          name: held-${{ matrix.route.archive }}-paths
+          path: |
+            second/chip/runs/wokwi/*-openroad-stapostpnr/**/max.rpt
+            second/chip/runs/wokwi/*-openroad-stapostpnr/**/min.rpt
+      - uses: actions/upload-artifact@v7
+        if: always() && matrix.suite == 'reserve'
+        with:
+          name: held-${{ matrix.route.archive }}-physical
+          path: |
+            second/chip/runs/wokwi/final/def/
+            second/chip/runs/wokwi/final/nl/
+            second/chip/runs/wokwi/final/lef/
+            second/chip/runs/wokwi/final/gds/
+      - uses: actions/upload-artifact@v7
+        if: always() && matrix.suite == 'reserve'
+        with:
+          name: held-${{ matrix.route.archive }}-parasitics
+          path: second/chip/runs/wokwi/final/spef/
+      - uses: actions/upload-artifact@v7
+        if: always() && matrix.suite == 'reserve'
+        with:
+          name: held-${{ matrix.route.archive }}-delays
+          path: second/chip/runs/wokwi/final/sdf/
+      - uses: actions/upload-artifact@v7
+        if: always() && matrix.suite == 'reserve'
+        with:
+          name: held-${{ matrix.route.archive }}-database
+          path: |
+            second/chip/runs/wokwi/final/odb/
+            second/chip/runs/wokwi/final/sdc/
+            second/chip/runs/wokwi/final/pnl/
+            second/chip/runs/wokwi/final/vh/
+            second/chip/runs/wokwi/final/json_h/

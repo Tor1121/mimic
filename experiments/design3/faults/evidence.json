@@ -1,0 +1,3883 @@
+{
+  "schema": 1,
+  "suites": {
+    "run": {
+      "recipe": {
+        "source": "3e76f18373550e7f4598937064d26abf276e0f7a",
+        "base": "9ee3be291a15e3c1265f8ba729b41dde86263eca",
+        "tree": "2e0d8c937ed1583a191317cf74f95d00ef755b2b",
+        "generator": "dcc36ec4db3327ddc4aa3e063b11ca82911005dc26df5bb1d155db4522e6e0f3",
+        "vectors": "14d75e083742654398cd0244f4e3cb16889e6e59afe77400a51ba421196ca647",
+        "cycles": 2191,
+        "harness": {
+          "inventory.py": "bee9b7abcb61b70772760f50d7e60da2e0ed16b3eacd233d402dd7a5cf16eae7",
+          "vectors.py": "e5017b33f0145984060a50fbe81cabde219ea4664b3d45919b36df37982761a0",
+          "compare.sv": "4a4162039a713c8ac0a70e250e83145400222467f9e855e99e2d551276ba179d",
+          "campaign.py": "c13cf49fad5e08eb673cf5dafd4012163c856f1fb00da30f62f46d7832facccc"
+        }
+      },
+      "records": [
+        {
+          "index": 0,
+          "edit": "none (the design as it is: must survive)",
+          "mutant_sha256": "98e5b937e77313224cc2a5c77ec60ae63a5f4f4839a854c7ee6339e52bcbc46b",
+          "passed": [
+            "loops",
+            "process-top",
+            "process-sm",
+            "process-store",
+            "compile"
+          ],
+          "verdict": "clean",
+          "reason": "no difference"
+        },
+        {
+          "index": 1,
+          "edit": "mimic_core.v:114:34 & -> |",
+          "mutant_sha256": "1d2e3a0811e8d562d36139ec7cfe89df10921d58511a7110d8506376c17b9064",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 9,
+          "channel": "read",
+          "want": "00000000",
+          "got": "0000ffff",
+          "case": "reset-options",
+          "row": "051a00000000000000000000000001e0"
+        },
+        {
+          "index": 2,
+          "edit": "mimic_core.v:114:36 ~ removed",
+          "mutant_sha256": "f93c9a9c9940eee95195c4984175692729d463d49aacfc87e104a5fd44113be9",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 13,
+          "channel": "read",
+          "want": "00811379",
+          "got": "00810000",
+          "case": "reset-options",
+          "row": "051a000001020000010226f2000001e0"
+        },
+        {
+          "index": 3,
+          "edit": "mimic_core.v:114:50 | -> &",
+          "mutant_sha256": "1ffd8e05e2f4f8ff41de67c241c573e9f936b9c12182785653b973a756b2e6d5",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 13,
+          "channel": "read",
+          "want": "00811379",
+          "got": "00810000",
+          "case": "reset-options",
+          "row": "051a000001020000010226f2000001e0"
+        },
+        {
+          "index": 4,
+          "edit": "mimic_core.v:114:60 & -> |",
+          "mutant_sha256": "442ad9c68bc22173e3afa52b3cde920fc677d2656df88edfbfddaa3ac363bb64",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 11,
+          "channel": "read",
+          "want": "00810000",
+          "got": "00811379",
+          "case": "reset-options",
+          "row": "051a0000010226f201020000000001e0"
+        },
+        {
+          "index": 5,
+          "edit": "mimic_core.v:145:33 1'b0 -> 1'b1",
+          "mutant_sha256": "25249566a8c379a6a619f58f9556b7e2800e6e372fed7b4de7a0481d90df2720",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 9,
+          "channel": "read",
+          "want": "00000000",
+          "got": "80000000",
+          "case": "reset-options",
+          "row": "051a00000000000000000000000001e0"
+        },
+        {
+          "index": 6,
+          "edit": "mimic_core.v:145:50 2'd0 -> 2'd1",
+          "mutant_sha256": "cbc071eed9c66ffe3b2a14b057ffafee5ff8c3eef69629af07ea198c254887ca",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 9,
+          "channel": "read",
+          "want": "00000000",
+          "got": "10000000",
+          "case": "reset-options",
+          "row": "051a00000000000000000000000001e0"
+        },
+        {
+          "index": 7,
+          "edit": "mimic_core.v:146:65 16'd0 -> 16'd1",
+          "mutant_sha256": "41ca78aed5969b848ee3285cad5a6c23e9f0358de264fe518632fe6ca32d7d10",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 15,
+          "channel": "read",
+          "want": "00000000",
+          "got": "00010000",
+          "case": "reset-options",
+          "row": "051a00000010000000000000000001e0"
+        },
+        {
+          "index": 8,
+          "edit": "mimic_core.v:174:52 + -> -",
+          "mutant_sha256": "e2b2ce94db2c91fd47b4c2997740120bd49425d6d736e2ea26679d944d6b05be",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 146,
+          "channel": "read",
+          "want": "00000002",
+          "got": "00000000",
+          "case": "direct",
+          "row": "05720001ce44000000000004000001e0"
+        },
+        {
+          "index": 9,
+          "edit": "mimic_core.v:174:68 + -> -",
+          "mutant_sha256": "6ac18ddc82fa3f4cc446021ff32e1912284ba40fc9f40e44f6219efc11cc5ff0",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 141,
+          "channel": "read",
+          "want": "00000001",
+          "got": "00000000",
+          "case": "direct",
+          "row": "05520001ce42000000000002000001e0"
+        },
+        {
+          "index": 10,
+          "edit": "mimic_core.v:174:71 3'd0 -> 3'd1",
+          "mutant_sha256": "0217746b0095143c4cb60e8d9287288bd52c2bdbfebf46f76c838e9d7ebb1090",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 141,
+          "channel": "read",
+          "want": "00000001",
+          "got": "00000000",
+          "case": "direct",
+          "row": "05520001ce42000000000002000001e0"
+        },
+        {
+          "index": 11,
+          "edit": "mimic_core.v:261:64 && -> ||",
+          "mutant_sha256": "3ba54132fc2341fed26b85a824e5071b2867222a469fafbddb2f697a2430237f",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 79,
+          "channel": "read",
+          "want": "00000000",
+          "got": "00000001",
+          "case": "old-force",
+          "row": "05520001c642000000000000000001e0"
+        },
+        {
+          "index": 12,
+          "edit": "mimic_core.v:261:72 && -> ||",
+          "mutant_sha256": "fe1cf70d4b491dabc1ae6e726b2e0d24986419c7f493883f2332f738c2e0aa90",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 79,
+          "channel": "read",
+          "want": "00000000",
+          "got": "00000001",
+          "case": "old-force",
+          "row": "05520001c642000000000000000001e0"
+        },
+        {
+          "index": 13,
+          "edit": "mimic_core.v:261:82 == -> !=",
+          "mutant_sha256": "d94a8b8836a29bf288ffa20158520f922a849040ff84caad26bdef0083c1a217",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 141,
+          "channel": "read",
+          "want": "00000001",
+          "got": "00000000",
+          "case": "direct",
+          "row": "05520001ce42000000000002000001e0"
+        },
+        {
+          "index": 14,
+          "edit": "mimic_core.v:261:95 && -> ||",
+          "mutant_sha256": "6c304b0c77e9ec1185b48208fb7fbf8aeafa361f2c6ccaa9e0a7481302a17d19",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 79,
+          "channel": "read",
+          "want": "00000000",
+          "got": "00000001",
+          "case": "old-force",
+          "row": "05520001c642000000000000000001e0"
+        },
+        {
+          "index": 15,
+          "edit": "mimic_core.v:261:98 ! removed",
+          "mutant_sha256": "00906af53ada58d26e3d1be3934ea8055e4691bf29fe0782206cab9ec5347fae",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 141,
+          "channel": "read",
+          "want": "00000001",
+          "got": "00000000",
+          "case": "direct",
+          "row": "05520001ce42000000000002000001e0"
+        },
+        {
+          "index": 16,
+          "edit": "mimic_core.v:262:42 == -> !=",
+          "mutant_sha256": "649b54a36a99abf1a3668529e7c5064091deb7a55f1afba24911eddd5b4fdb17",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 556,
+          "channel": "read",
+          "want": "8001f000",
+          "got": "0001f000",
+          "case": "rx-attached",
+          "row": "05420000800200010003e000000001e0"
+        },
+        {
+          "index": 17,
+          "edit": "mimic_core.v:271:53 | -> &",
+          "mutant_sha256": "d19f5acb66e961c64df3d0a871287c1019a58ad0cc7891bf8865bb6cfc909c54",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 89,
+          "channel": "read",
+          "want": "00002000",
+          "got": "00032000",
+          "case": "old-force",
+          "row": "055a000146b2000000004000000001e0"
+        },
+        {
+          "index": 18,
+          "edit": "mimic_core.v:310:43 16'd0 -> 16'd1",
+          "mutant_sha256": "a728e3c8e080d9752d48a78927070a340afe0c2e12bdaa382a435f04473dc4e0",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 143,
+          "channel": "read",
+          "want": "0000e431",
+          "got": "0001e431",
+          "case": "direct",
+          "row": "05480001ce4200000001c862000001e0"
+        },
+        {
+          "index": 19,
+          "edit": "mimic_core.v:548:51 26'd0 -> 26'd1",
+          "mutant_sha256": "0c86471eb3709ac8967db0d013f1e209055f235814d696c0e0db4576fd885e2e",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 8,
+          "channel": "read",
+          "want": "00000000",
+          "got": "00000040",
+          "case": "reset-options",
+          "row": "05d400000000000000000000000001e0"
+        },
+        {
+          "index": 20,
+          "edit": "mimic_core.v:568:27 && -> ||",
+          "mutant_sha256": "1748b6835849615d34619b425813f5aaf628363e08f614ee553e8264d4b36cbf",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 19,
+          "channel": "read",
+          "want": "00005555",
+          "got": "00810000",
+          "case": "reset-options",
+          "row": "051a0000aaabfffe0000aaaa000001e0"
+        },
+        {
+          "index": 21,
+          "edit": "mimic_core.v:568:38 == -> !=",
+          "mutant_sha256": "108a9ec2ca407aa47d893012fd6d95d9c444819f9573920f6fcee0fbfdb73205",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 15,
+          "channel": "read",
+          "want": "00000000",
+          "got": "00810000",
+          "case": "reset-options",
+          "row": "051a00000010000000000000000001e0"
+        },
+        {
+          "index": 22,
+          "edit": "mimic_core.v:570:13 ! removed",
+          "mutant_sha256": "5d9d291c167e60d28fe5c14d613dd501a97cfb2c355433cd8fa5334005c456e1",
+          "passed": [],
+          "verdict": "build",
+          "stage": "process-top",
+          "reason": "ERROR: Async reset \\rst_n yields non-constant value 6'mmmmmm for signal \\pio_compat."
+        },
+        {
+          "index": 23,
+          "edit": "mimic_core.v:570:43 6'd0 -> 6'd1",
+          "mutant_sha256": "8b0b5323d8997542b7ede03509d55f844a8df5b3012e237acf193e287f004ed4",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 8,
+          "channel": "read",
+          "want": "00000000",
+          "got": "00000001",
+          "case": "reset-options",
+          "row": "05d400000000000000000000000001e0"
+        },
+        {
+          "index": 24,
+          "edit": "mimic_core.v:571:14 if (wr_compat) -> if (1'b0)",
+          "mutant_sha256": "6524994bc7939ed10465bb6805d4894611eb90419a01aeb2b0fa0b66a46b1d69",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 15,
+          "channel": "read",
+          "want": "00000000",
+          "got": "00810000",
+          "case": "reset-options",
+          "row": "051a00000010000000000000000001e0"
+        },
+        {
+          "index": 25,
+          "edit": "mimic_core.v:571:14 if (wr_compat) -> if (1'b1)",
+          "mutant_sha256": "a54170bd857dfb146f34446087cb40e5842cdd9ee4350d86b12e45aa9d264d83",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 19,
+          "channel": "read",
+          "want": "00005555",
+          "got": "00810000",
+          "case": "reset-options",
+          "row": "051a0000aaabfffe0000aaaa000001e0"
+        },
+        {
+          "index": 26,
+          "edit": "mimic_core.v:578:13 ! removed",
+          "mutant_sha256": "72d82f987276aa50fee2465f60351f86825fd51f7d756e62525ed7be26715e0b",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 24,
+          "channel": "read",
+          "want": "00005555",
+          "got": "00000000",
+          "case": "reset-options",
+          "row": "051a0000003000000000aaaa000001e0"
+        },
+        {
+          "index": 27,
+          "edit": "mimic_core.v:578:36 16'd0 -> 16'd1",
+          "mutant_sha256": "4b23ceebefb88a322fec88b192fc0a20307fbdc67026f3410c087d5a9000f2bd",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "open",
+          "reason": "no difference"
+        },
+        {
+          "index": 28,
+          "edit": "mimic_core.v:582:23 < -> >=",
+          "mutant_sha256": "7109655470de788079e87334e578452706aeb87d6d82f1a28f818c9b1e603843",
+          "passed": [
+            "loops"
+          ],
+          "verdict": "build",
+          "stage": "process-top",
+          "reason": "Warning: Wire $paramod$1cd9d906d9e4cd5cd86772b4d424a1507d954620\\mimic_core.\\output_modes [27] is used but has no driver."
+        },
+        {
+          "index": 29,
+          "edit": "mimic_core.v:582:37 + -> -",
+          "mutant_sha256": "7c4fdabc834d0978380a200fc4a5c678f941e316e673833a4beecddbf784b501",
+          "passed": [],
+          "verdict": "build",
+          "stage": "loops",
+          "reason": "mimic_core.v:582:9: error: generate loop hit maximum step limit; possible infinite loop?"
+        },
+        {
+          "index": 30,
+          "edit": "mimic_core.v:585:21 ! removed",
+          "mutant_sha256": "92342fa1ecdd0dac0e7a852ea2910b55c6ba49b6578d6366b83c62ca68701162",
+          "passed": [],
+          "verdict": "build",
+          "stage": "process-top",
+          "reason": "ERROR: Async reset \\rst_n yields non-constant value 7'mmmmmmm for signal \\g_output_mode[3].mode."
+        },
+        {
+          "index": 31,
+          "edit": "mimic_core.v:586:29 7'd0 -> 7'd1",
+          "mutant_sha256": "56ad18900ca5afc37f9f47bacf5e3b681e9811eea106acb6e8677d55c1895d00",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 2,
+          "channel": "read",
+          "want": "0001f000",
+          "got": "0003f000",
+          "case": "first-read",
+          "row": "05420000000000000003e000000001e0"
+        },
+        {
+          "index": 32,
+          "edit": "mimic_core.v:587:22 if (!pio_compat[PIO_COMPAT_OUTPUTS_LSB] || () -> if (1'b0)",
+          "mutant_sha256": "83807538443ff39f40d90eb84d1e644ce3c9d9de2f820409c25dcbdb0bec1ea7",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 31,
+          "channel": "read",
+          "want": "00000000",
+          "got": "00fe0000",
+          "case": "decode",
+          "row": "054201fc0000000000000000000001e0"
+        },
+        {
+          "index": 33,
+          "edit": "mimic_core.v:587:22 if (!pio_compat[PIO_COMPAT_OUTPUTS_LSB] || () -> if (1'b1)",
+          "mutant_sha256": "89e268b625699d628f24c7f0f12d55662c9eb8d7965fdc99de8f554d6d9b1221",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 38,
+          "channel": "read",
+          "want": "00220002",
+          "got": "00000002",
+          "case": "decode",
+          "row": "054200440004000000440004000001e0"
+        },
+        {
+          "index": 34,
+          "edit": "mimic_core.v:587:26 ! removed",
+          "mutant_sha256": "37134cf888b0b71fbf121c1084ac930a6f19e4e88de7e16e2edb4ebc35cd3024",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 31,
+          "channel": "read",
+          "want": "00000000",
+          "got": "00fe0000",
+          "case": "decode",
+          "row": "054201fc0000000000000000000001e0"
+        },
+        {
+          "index": 35,
+          "edit": "mimic_core.v:587:62 || -> &&",
+          "mutant_sha256": "6f711eeb8e4f45f66b890b43a76055e5f5ca54d9f83212a69468d35735a5378a",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 31,
+          "channel": "read",
+          "want": "00000000",
+          "got": "00fe0000",
+          "case": "decode",
+          "row": "054201fc0000000000000000000001e0"
+        },
+        {
+          "index": 36,
+          "edit": "mimic_core.v:588:37 && -> ||",
+          "mutant_sha256": "dd9188f6b17b58aea962b1c37304cbae7397e635ec9aec315fed2e9e2f1a0677",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 38,
+          "channel": "read",
+          "want": "00220002",
+          "got": "00000002",
+          "case": "decode",
+          "row": "054200440004000000440004000001e0"
+        },
+        {
+          "index": 37,
+          "edit": "mimic_core.v:588:40 ! removed",
+          "mutant_sha256": "63124e00a3c5176d1440adb6ae8e5b48b5be86deaa9df3890139fbf58e3abe07",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 56,
+          "channel": "read",
+          "want": "00220002",
+          "got": "00000002",
+          "case": "decode",
+          "row": "054200000042000000440004000001e0"
+        },
+        {
+          "index": 38,
+          "edit": "mimic_core.v:589:29 7'd0 -> 7'd1",
+          "mutant_sha256": "b70476d1a15e42369ba7ca84f68bb1e29953d2b23115078eb9158d8af0d00708",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 31,
+          "channel": "read",
+          "want": "00000000",
+          "got": "00020000",
+          "case": "decode",
+          "row": "054201fc0000000000000000000001e0"
+        },
+        {
+          "index": 39,
+          "edit": "mimic_core.v:590:22 if (sw_setup && sw_sel_sm && (sw_index == g)) -> if (1'b0)",
+          "mutant_sha256": "13fe912ff1d84c67d6de2bd39fa956f4362ea4df3c8640cf92fd156553456f32",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 38,
+          "channel": "read",
+          "want": "00220002",
+          "got": "00000002",
+          "case": "decode",
+          "row": "054200440004000000440004000001e0"
+        },
+        {
+          "index": 40,
+          "edit": "mimic_core.v:590:22 if (sw_setup && sw_sel_sm && (sw_index == g)) -> if (1'b1)",
+          "mutant_sha256": "de83db0b00498ce1547a0a7efce3f8f0becb310a74ba69b5b721164c378b6aef",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 51,
+          "channel": "read",
+          "want": "00220002",
+          "got": "004c0002",
+          "case": "decode",
+          "row": "054200980004000000440004000001e0"
+        },
+        {
+          "index": 41,
+          "edit": "mimic_core.v:590:35 && -> ||",
+          "mutant_sha256": "8a49b9b84db44ef72e96312650da6b7b2835ab0958ca3538ff7d47b4fda5e161",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 51,
+          "channel": "read",
+          "want": "00220002",
+          "got": "004c0002",
+          "case": "decode",
+          "row": "054200980004000000440004000001e0"
+        },
+        {
+          "index": 42,
+          "edit": "mimic_core.v:590:48 && -> ||",
+          "mutant_sha256": "721368d59ecb8e5d1b4e00348bef6e5fc1a5785c5bdd7c8bca6fc134d7be8ae2",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 51,
+          "channel": "read",
+          "want": "00220002",
+          "got": "004c0002",
+          "case": "decode",
+          "row": "054200980004000000440004000001e0"
+        },
+        {
+          "index": 43,
+          "edit": "mimic_core.v:590:61 == -> !=",
+          "mutant_sha256": "b7e9fc5f072389ec6110852bec8a09b6e906710e9f86843117421ea424367a25",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 38,
+          "channel": "read",
+          "want": "00220002",
+          "got": "00000002",
+          "case": "decode",
+          "row": "054200440004000000440004000001e0"
+        },
+        {
+          "index": 44,
+          "edit": "mimic_core.v:590:67 && -> ||",
+          "mutant_sha256": "2fbe1be3442e2d4fa067224948c0c4d1f830d6c9bfe685d1996216ba42a9617a",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 51,
+          "channel": "read",
+          "want": "00220002",
+          "got": "004c0002",
+          "case": "decode",
+          "row": "054200980004000000440004000001e0"
+        },
+        {
+          "index": 45,
+          "edit": "mimic_core.v:590:78 == -> !=",
+          "mutant_sha256": "70b59ea0f74dd6c404441cb0f6049bbdb38539e742a7a5feeb4f31ab92b30ec0",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 38,
+          "channel": "read",
+          "want": "00220002",
+          "got": "00000002",
+          "case": "decode",
+          "row": "054200440004000000440004000001e0"
+        },
+        {
+          "index": 46,
+          "edit": "mimic_core.v:592:13 assign output_modes = ~(...)",
+          "mutant_sha256": "45e5d6da1f4ee8102865441fa5ed34b1bd576a762b5204d84cee600b7452d943",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 2,
+          "channel": "read",
+          "want": "0001f000",
+          "got": "00fff000",
+          "case": "first-read",
+          "row": "05420000000000000003e000000001e0"
+        },
+        {
+          "index": 47,
+          "edit": "mimic_regs.vh:46:34 7'h6B -> 7'h6a",
+          "mutant_sha256": "ce6212d6e8c8b129815b083d98600b50135d648afccaeb142736915c8e7b62af",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 33,
+          "channel": "read",
+          "want": "0000003f",
+          "got": "00000001",
+          "case": "decode",
+          "row": "05d5fffffffe00000000007e000001e0"
+        },
+        {
+          "index": 48,
+          "edit": "mimic_regs.vh:160:34 7'h6A -> 7'h6b",
+          "mutant_sha256": "6b5494649a76a0eb1d397267bceeb17939bfb81c2096e977c847928b019a4961",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 15,
+          "channel": "read",
+          "want": "00000000",
+          "got": "00810000",
+          "case": "reset-options",
+          "row": "051a00000010000000000000000001e0"
+        },
+        {
+          "index": 49,
+          "edit": "mimic_regs.vh:167:38 32'h0000003F -> 32'h3e",
+          "mutant_sha256": "aaaef48d8b4706b274f314395a8f5635f0c3bfe3aa6ad1ac3eba87c302a63698",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "open",
+          "reason": "no difference"
+        },
+        {
+          "index": 50,
+          "edit": "mimic_regs.vh:168:40 32'h00FE0000 -> 32'hfe0001",
+          "mutant_sha256": "1bc607cdbf7d017707d61888ddb3a931c5df954ee0a69f128595876b8f01fdbe",
+          "passed": [
+            "process-top",
+            "compile"
+          ],
+          "verdict": "open",
+          "reason": "no difference"
+        },
+        {
+          "index": 51,
+          "edit": "mimic_sm.v:219:37 != -> ==",
+          "mutant_sha256": "81e6c918813ff1757803dd65d3ada1db922734628b585e2614088f29bfafd8bd",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 141,
+          "channel": "read",
+          "want": "00000001",
+          "got": "00000000",
+          "case": "direct",
+          "row": "05520001ce42000000000002000001e0"
+        },
+        {
+          "index": 52,
+          "edit": "mimic_sm.v:219:43 && -> ||",
+          "mutant_sha256": "050d5b8b3ea6ea3cff1341b696eeedb8da991022d58c48636b39b6b76e309e38",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 79,
+          "channel": "read",
+          "want": "00000000",
+          "got": "00000001",
+          "case": "old-force",
+          "row": "05520001c642000000000000000001e0"
+        },
+        {
+          "index": 53,
+          "edit": "mimic_sm.v:221:28 | -> &",
+          "mutant_sha256": "4618f7f00b71ad8e11a4a5b451dcb6b93279bbbb66c2d640822997f7f834800f",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 80,
+          "channel": "read",
+          "want": "00000001",
+          "got": "00000000",
+          "case": "old-force",
+          "row": "05520001c642000000000002000001e0"
+        },
+        {
+          "index": 54,
+          "edit": "mimic_sm.v:221:37 | -> &",
+          "mutant_sha256": "44aa43e77f8873ae50037a6d5878074b434d7a8fdde034e86162c1e4b72ec55e",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 80,
+          "channel": "read",
+          "want": "00000001",
+          "got": "00000000",
+          "case": "old-force",
+          "row": "05520001c642000000000002000001e0"
+        },
+        {
+          "index": 55,
+          "edit": "mimic_sm.v:221:43 & -> |",
+          "mutant_sha256": "85743bae0ac9ba8b78048a8e8fa76aeafc3e37614de596d9d8d7342dad489264",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 81,
+          "channel": "read",
+          "want": "00032000",
+          "got": "00022000",
+          "case": "old-force",
+          "row": "055a0001c642000000064000000001e0"
+        },
+        {
+          "index": 56,
+          "edit": "mimic_sm.v:222:28 & -> |",
+          "mutant_sha256": "4049d30373f1a64bac27962091fb26f8742ad9962f37e22de203028f1dc6bb2d",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 80,
+          "channel": "read",
+          "want": "00000001",
+          "got": "00000000",
+          "case": "old-force",
+          "row": "05520001c642000000000002000001e0"
+        },
+        {
+          "index": 57,
+          "edit": "mimic_sm.v:222:30 ~ removed",
+          "mutant_sha256": "89a9ddcd1ad522050e3531734e129ffa87edb16eb69ddcac16bbadc3ed48792e",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 117,
+          "channel": "read",
+          "want": "00002000",
+          "got": "00022000",
+          "case": "delayed-fetch",
+          "row": "055a00000202000000004000000001e0"
+        },
+        {
+          "index": 58,
+          "edit": "mimic_sm.v:222:38 & -> |",
+          "mutant_sha256": "976008d9dfe377189f71df0fbaedb2ab84d5c624b0c250e1d6e5e17c388e9339",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 80,
+          "channel": "read",
+          "want": "00000001",
+          "got": "00000000",
+          "case": "old-force",
+          "row": "05520001c642000000000002000001e0"
+        },
+        {
+          "index": 59,
+          "edit": "mimic_sm.v:222:40 ~ removed",
+          "mutant_sha256": "fa6c22b5b53524ce02826197c3e8607a6e359b7cb5d46bb0b1852a861ec345b5",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 117,
+          "channel": "read",
+          "want": "00002000",
+          "got": "00022000",
+          "case": "delayed-fetch",
+          "row": "055a00000202000000004000000001e0"
+        },
+        {
+          "index": 60,
+          "edit": "mimic_sm.v:222:48 & -> |",
+          "mutant_sha256": "6d53a2f4b684596520e60759890f5a1970d5586820eaa1ab37fcce749e5a69d6",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 81,
+          "channel": "read",
+          "want": "00032000",
+          "got": "00022000",
+          "case": "old-force",
+          "row": "055a0001c642000000064000000001e0"
+        },
+        {
+          "index": 61,
+          "edit": "mimic_sm.v:222:57 != -> ==",
+          "mutant_sha256": "680bf29fcf9359eedde4d795849d57695cf4dd3a81eb1ff5b3c02e1ee4533bc1",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 116,
+          "channel": "read",
+          "want": "00012000",
+          "got": "001f2000",
+          "case": "delayed-fetch",
+          "row": "055a00000202000000024000000001e0"
+        },
+        {
+          "index": 62,
+          "edit": "mimic_sm.v:222:60 5'd0 -> 5'd1",
+          "mutant_sha256": "6288aa1c71cadbe246ea31517d58a490328291cb8221ea7a4d878788d6db1f00",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 116,
+          "channel": "read",
+          "want": "00012000",
+          "got": "001f2000",
+          "case": "delayed-fetch",
+          "row": "055a00000202000000024000000001e0"
+        },
+        {
+          "index": 63,
+          "edit": "mimic_sm.v:225:39 & -> |",
+          "mutant_sha256": "b610a4c39860cd85caf40973e073346e634fd247e1d3f0720a186c5efffd7a57",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 118,
+          "channel": "read",
+          "want": "00022000",
+          "got": "00032000",
+          "case": "delayed-fetch",
+          "row": "055a00000202000000044000000001e0"
+        },
+        {
+          "index": 64,
+          "edit": "mimic_sm.v:225:55 | -> &",
+          "mutant_sha256": "9666254f9806338b162f90f2604936c5ae122ed55920d3778639a130652bdd63",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 80,
+          "channel": "read",
+          "want": "00000001",
+          "got": "00000000",
+          "case": "old-force",
+          "row": "05520001c642000000000002000001e0"
+        },
+        {
+          "index": 65,
+          "edit": "mimic_sm.v:225:62 ! removed",
+          "mutant_sha256": "7764fb4ff5f97d594b17369cd6e716f32951d919088c03ba5c9327ae2e098cd3",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 80,
+          "channel": "read",
+          "want": "00000001",
+          "got": "00000000",
+          "case": "old-force",
+          "row": "05520001c642000000000002000001e0"
+        },
+        {
+          "index": 66,
+          "edit": "mimic_sm.v:225:70 && -> ||",
+          "mutant_sha256": "334e454f69f263d55242b9a0e5d4d1e6ed0d397f76624446d663bd4a09d1dd2d",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 183,
+          "channel": "read",
+          "want": "00000013",
+          "got": "00000000",
+          "case": "blocked",
+          "row": "05520001c066000000000026000001e0"
+        },
+        {
+          "index": 67,
+          "edit": "mimic_sm.v:225:86 & -> |",
+          "mutant_sha256": "e31560cc066fb0351a44a2a19c6f309aa885977dd31ebe0b1650573b6110ca5c",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 80,
+          "channel": "read",
+          "want": "00000001",
+          "got": "00000000",
+          "case": "old-force",
+          "row": "05520001c642000000000002000001e0"
+        },
+        {
+          "index": 68,
+          "edit": "mimic_sm.v:225:100 | -> &",
+          "mutant_sha256": "eba278c85cc42a70397c877daf9a8acaf004b77736090ffa7ef6bf98fb9a45d2",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 80,
+          "channel": "read",
+          "want": "00000001",
+          "got": "00000000",
+          "case": "old-force",
+          "row": "05520001c642000000000002000001e0"
+        },
+        {
+          "index": 69,
+          "edit": "mimic_sm.v:225:107 ! removed",
+          "mutant_sha256": "c4c8a8afb7df5e1c22dc8436a80f154f096a23f107b62de47a9d52f8bb3f812b",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 116,
+          "channel": "read",
+          "want": "00012000",
+          "got": "00002000",
+          "case": "delayed-fetch",
+          "row": "055a00000202000000024000000001e0"
+        },
+        {
+          "index": 70,
+          "edit": "mimic_sm.v:225:115 && -> ||",
+          "mutant_sha256": "f51d05c3f129ab9fa1cff02aa78d944e36c3c435ba227515e11f86a3fd85c533",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 141,
+          "channel": "read",
+          "want": "00000001",
+          "got": "00000011",
+          "case": "direct",
+          "row": "05520001ce42000000000002000001e0"
+        },
+        {
+          "index": 71,
+          "edit": "mimic_sm.v:225:118 ! removed",
+          "mutant_sha256": "e39140a0f6a4cc339be8a27987e7951d516dfd0a9a6063295b3909a550bd071b",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 116,
+          "channel": "read",
+          "want": "00012000",
+          "got": "00002000",
+          "case": "delayed-fetch",
+          "row": "055a00000202000000024000000001e0"
+        },
+        {
+          "index": 72,
+          "edit": "mimic_sm.v:225:132 & -> |",
+          "mutant_sha256": "4b6d95c458ee7401c71660f86096e799988386ce08236f8131243f6a15cd5e32",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 116,
+          "channel": "read",
+          "want": "00012000",
+          "got": "001f2000",
+          "case": "delayed-fetch",
+          "row": "055a00000202000000024000000001e0"
+        },
+        {
+          "index": 73,
+          "edit": "mimic_sm.v:264:40 != -> ==",
+          "mutant_sha256": "5f9e8485fa4c1908c9d114c28531d826e99bb59530d1937a8e86b16953f72fdd",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 88,
+          "channel": "read",
+          "want": "7fffffff",
+          "got": "00000001",
+          "case": "old-force",
+          "row": "0554000146b20000fffffffe000001e0"
+        },
+        {
+          "index": 74,
+          "edit": "mimic_sm.v:264:46 & -> |",
+          "mutant_sha256": "e37582d816b73619cb97bff7a6865bdeacd4591fde6334c1e5c2ddfafb774452",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 84,
+          "channel": "read",
+          "want": "00000001",
+          "got": "7fffffff",
+          "case": "old-force",
+          "row": "0554000140b2000000000002000001e0"
+        },
+        {
+          "index": 75,
+          "edit": "mimic_sm.v:265:35 && -> ||",
+          "mutant_sha256": "3e117ef8f768a8889942676143e69b0002b63aa4d8d384460b4c0c154b652423",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 84,
+          "channel": "read",
+          "want": "00000001",
+          "got": "80000000",
+          "case": "old-force",
+          "row": "0554000140b2000000000002000001e0"
+        },
+        {
+          "index": 76,
+          "edit": "mimic_sm.v:265:39 ! removed",
+          "mutant_sha256": "f6c85302e9b3e1a1b39d90c15101f31c6dbba4005df271b6856c49282ed6a137",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 84,
+          "channel": "read",
+          "want": "00000001",
+          "got": "80000000",
+          "case": "old-force",
+          "row": "0554000140b2000000000002000001e0"
+        },
+        {
+          "index": 77,
+          "edit": "mimic_sm.v:265:47 || -> &&",
+          "mutant_sha256": "1d0570b8d7a963c44d52ee87e8aed9dd576873b5b9ec2d1e2e5d2b5915853fcb",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 88,
+          "channel": "read",
+          "want": "7fffffff",
+          "got": "fffffffe",
+          "case": "old-force",
+          "row": "0554000146b20000fffffffe000001e0"
+        },
+        {
+          "index": 78,
+          "edit": "mimic_sm.v:266:27 ^ -> &",
+          "mutant_sha256": "76c611db48c66a84b5e8790d505f04c6a03a457a0c50d21656bdf1ba563da0ea",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 84,
+          "channel": "read",
+          "want": "00000001",
+          "got": "00000000",
+          "case": "old-force",
+          "row": "0554000140b2000000000002000001e0"
+        },
+        {
+          "index": 79,
+          "edit": "mimic_sm.v:266:40 && -> ||",
+          "mutant_sha256": "881bc5f325ed537d4e97a6d3e1b3f7152bcb3ed38d5b61b4aeff4517f98d80df",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 84,
+          "channel": "read",
+          "want": "00000001",
+          "got": "fffffffe",
+          "case": "old-force",
+          "row": "0554000140b2000000000002000001e0"
+        },
+        {
+          "index": 80,
+          "edit": "mimic_sm.v:266:44 ! removed",
+          "mutant_sha256": "f267f3a2167b07b310c4f0e8385d4d98f7fe99d51796d0138dc95d1bb56671ba",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 84,
+          "channel": "read",
+          "want": "00000001",
+          "got": "fffffffe",
+          "case": "old-force",
+          "row": "0554000140b2000000000002000001e0"
+        },
+        {
+          "index": 81,
+          "edit": "mimic_sm.v:266:52 || -> &&",
+          "mutant_sha256": "e4c34b5cea6fb24dcbcebc0b5d2521e030eb499497711039f80cefff11cf3290",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 88,
+          "channel": "read",
+          "want": "7fffffff",
+          "got": "80000000",
+          "case": "old-force",
+          "row": "0554000146b20000fffffffe000001e0"
+        },
+        {
+          "index": 82,
+          "edit": "mimic_sm.v:267:48 != -> ==",
+          "mutant_sha256": "be1918abb7420fb2605bfe2743b73b682cdc80cbf40484e5c75cc00f86e87998",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 89,
+          "channel": "read",
+          "want": "00002000",
+          "got": "00032000",
+          "case": "old-force",
+          "row": "055a000146b2000000004000000001e0"
+        },
+        {
+          "index": 83,
+          "edit": "mimic_sm.v:267:54 & -> |",
+          "mutant_sha256": "fe0aa40d7578007307ae8f8a70be205cf47c8d8568b0db99ea090ad2a8622973",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 81,
+          "channel": "read",
+          "want": "00032000",
+          "got": "00002000",
+          "case": "old-force",
+          "row": "055a0001c642000000064000000001e0"
+        },
+        {
+          "index": 84,
+          "edit": "mimic_sm.v:482:51 & -> |",
+          "mutant_sha256": "3626fdf0c5338bb5c47b3ed192e9ca492206d0db326ad26442f76399be1dfa6c",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 592,
+          "channel": "levels",
+          "want": "00000007",
+          "got": "00000005",
+          "case": "coded-0",
+          "row": "050e0000020200000000000e000effe0"
+        },
+        {
+          "index": 85,
+          "edit": "mimic_sm.v:561:26 if (phase && !inject) -> if (1'b0)",
+          "mutant_sha256": "9d0d6a3f81972198baf933793448e7ad5e491079f007dbd62cd83df1a60cf4f4",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 251,
+          "channel": "read",
+          "want": "00000001",
+          "got": "00000000",
+          "case": "irq",
+          "row": "054600000002000000000002000001e0"
+        },
+        {
+          "index": 86,
+          "edit": "mimic_sm.v:561:26 if (phase && !inject) -> if (1'b1)",
+          "mutant_sha256": "478feffad33778212acf37ccb5b46cabd858b8a1d3c4a2b835c3661fa1e27e4a",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 245,
+          "channel": "read",
+          "want": "00000001",
+          "got": "00000000",
+          "case": "irq",
+          "row": "050800000202000000000002000001e0"
+        },
+        {
+          "index": 87,
+          "edit": "mimic_sm.v:561:36 && -> ||",
+          "mutant_sha256": "61532ad06b5b8b29ae9c93d47a13ab2958d821742547ae3bfc74c210d48e4241",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 245,
+          "channel": "read",
+          "want": "00000001",
+          "got": "00000000",
+          "case": "irq",
+          "row": "050800000202000000000002000001e0"
+        },
+        {
+          "index": 88,
+          "edit": "mimic_sm.v:561:39 ! removed",
+          "mutant_sha256": "78d75a34eea2c34fe00821a0689586d735c5ccc732ddd334a7bdeb3f2ac8338c",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 247,
+          "channel": "read",
+          "want": "00000003",
+          "got": "00000001",
+          "case": "irq",
+          "row": "050800018002000000000006000001e0"
+        },
+        {
+          "index": 89,
+          "edit": "mimic_sm.v:592:36 & -> |",
+          "mutant_sha256": "dc35be58a22abba61f50413bcfb4444d19119235daa5741d36686b0be36f6a12",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 443,
+          "channel": "levels",
+          "want": "00000005",
+          "got": "00000000",
+          "case": "overlay",
+          "row": "06680001c00a000000000000000a01e0"
+        },
+        {
+          "index": 90,
+          "edit": "mimic_sm.v:592:49 & -> |",
+          "mutant_sha256": "1a6da815c7498c6815dd1196225ba4fc32c8b31bd6c84f4b9169dd9978290b39",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 446,
+          "channel": "directions",
+          "want": "0000000b",
+          "got": "00000005",
+          "case": "overlay",
+          "row": "06680001c116000000000000000a17e0"
+        },
+        {
+          "index": 91,
+          "edit": "mimic_sm.v:592:51 ~ removed",
+          "mutant_sha256": "77a9084db9f3b43c24ca35c8215fa13d54f89a0b875c247a088d65602045e718",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 444,
+          "channel": "levels",
+          "want": "00000005",
+          "got": "0000000e",
+          "case": "overlay",
+          "row": "06480001c01c000000000000000a01e0"
+        },
+        {
+          "index": 92,
+          "edit": "mimic_sm.v:592:57 | -> &",
+          "mutant_sha256": "61191b3b7cae3f21ddb15c499c116301c04f81a8f12723b32103a7544d9885be",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 446,
+          "channel": "directions",
+          "want": "0000000b",
+          "got": "00000005",
+          "case": "overlay",
+          "row": "06680001c116000000000000000a17e0"
+        },
+        {
+          "index": 93,
+          "edit": "mimic_sm.v:592:63 & -> |",
+          "mutant_sha256": "fab609c82a0309e53dedfed4aad2a19aa4f62c016b6d6ce1a35a134f18bbad61",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 444,
+          "channel": "levels",
+          "want": "00000005",
+          "got": "0000000e",
+          "case": "overlay",
+          "row": "06480001c01c000000000000000a01e0"
+        },
+        {
+          "index": 94,
+          "edit": "mimic_sm.v:592:65 ~ removed",
+          "mutant_sha256": "0df49cff77000be6cd6f975faea8bc54bedc6a8f12aa9911359f00b38d992664",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 446,
+          "channel": "directions",
+          "want": "0000000b",
+          "got": "00000005",
+          "case": "overlay",
+          "row": "06680001c116000000000000000a17e0"
+        },
+        {
+          "index": 95,
+          "edit": "mimic_sm.v:592:73 & -> |",
+          "mutant_sha256": "5c4211abe0a1d825569237b1f1ba319adccb38d571b057b3ce9155c7b9e7f169",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 443,
+          "channel": "levels",
+          "want": "00000005",
+          "got": "00000000",
+          "case": "overlay",
+          "row": "06680001c00a000000000000000a01e0"
+        },
+        {
+          "index": 96,
+          "edit": "mimic_sm.v:592:75 ~ removed",
+          "mutant_sha256": "3f87d02729878d9a1774767a482447f97506969c5445c5d7e3012d188d2e1ff9",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 444,
+          "channel": "levels",
+          "want": "00000005",
+          "got": "0000000e",
+          "case": "overlay",
+          "row": "06480001c01c000000000000000a01e0"
+        },
+        {
+          "index": 97,
+          "edit": "mimic_sm.v:594:36 & -> |",
+          "mutant_sha256": "7b4830a68174994641a97fcbba8ffc4f1f3f897e8ba5cc4338a5d42976c9ec02",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 519,
+          "channel": "levels",
+          "want": "00000014",
+          "got": "00000028",
+          "case": "left-out",
+          "row": "050e0000c00a000000000028002801e0"
+        },
+        {
+          "index": 98,
+          "edit": "mimic_sm.v:594:38 ~ removed",
+          "mutant_sha256": "7aeb40380ebd34b936832d28b833640047d92675bcc58ba2b4b59c15b2403dda",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 515,
+          "channel": "levels",
+          "want": "00000024",
+          "got": "00000012",
+          "case": "left-out",
+          "row": "06680001c012000000000000004801e0"
+        },
+        {
+          "index": 99,
+          "edit": "mimic_sm.v:595:35 6'd2 -> 6'd3",
+          "mutant_sha256": "705f1bf0075f7644ac80a768f56686a76bcf46d7a09103836bf4198e5993beab",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 630,
+          "channel": "levels",
+          "want": "00000005",
+          "got": "00000001",
+          "case": "coded-1",
+          "row": "050e0000020200000000000c000affe0"
+        },
+        {
+          "index": 100,
+          "edit": "mimic_sm.v:595:53 3'd0 -> 3'd1",
+          "mutant_sha256": "c765667dff838ec4a7a3ae24f7440ae6d7147aae6c67635ae6d47b676bb76bdd",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 461,
+          "channel": "levels",
+          "want": "0000008f",
+          "got": "0000000f",
+          "case": "overlay",
+          "row": "06480001c01e000000000000011e1fe0"
+        },
+        {
+          "index": 101,
+          "edit": "mimic_sm.v:604:34 & -> |",
+          "mutant_sha256": "dd110c1af025d8547efdfbf7fd9bc80019ce1e0044c8f7190ba739e103be025e",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 453,
+          "channel": "levels",
+          "want": "0000008c",
+          "got": "00000000",
+          "case": "overlay",
+          "row": "06680000c010000000000000011817e0"
+        },
+        {
+          "index": 102,
+          "edit": "mimic_sm.v:604:36 ~ removed",
+          "mutant_sha256": "5e0e0135b3de737c1a6c17c5bbddfc8c6d33ec4f6908bc29629815e92449fd51",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 453,
+          "channel": "levels",
+          "want": "0000008c",
+          "got": "00000000",
+          "case": "overlay",
+          "row": "06680000c010000000000000011817e0"
+        },
+        {
+          "index": 103,
+          "edit": "mimic_sm.v:604:50 & -> |",
+          "mutant_sha256": "9d30ffa63a6b5b9f71e41c9e9f22f8783a0ba0f7d3138aff3a3359b62aee25f5",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 443,
+          "channel": "levels",
+          "want": "00000005",
+          "got": "00000000",
+          "case": "overlay",
+          "row": "06680001c00a000000000000000a01e0"
+        },
+        {
+          "index": 104,
+          "edit": "mimic_sm.v:604:52 ~ removed",
+          "mutant_sha256": "84d756c9603f44b534194804c0a10899590f036af37f6a65b5934c914a1e94bc",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 518,
+          "channel": "levels",
+          "want": "00000014",
+          "got": "00000000",
+          "case": "left-out",
+          "row": "06680000c00a000000000000002801e0"
+        },
+        {
+          "index": 105,
+          "edit": "mimic_sm.v:604:59 & -> |",
+          "mutant_sha256": "46156cdb099b44af65cf64a53e29949ce39a930358fc967dee3961097dcca559",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 443,
+          "channel": "levels",
+          "want": "00000005",
+          "got": "00000000",
+          "case": "overlay",
+          "row": "06680001c00a000000000000000a01e0"
+        },
+        {
+          "index": 106,
+          "edit": "mimic_sm.v:604:61 ~ removed",
+          "mutant_sha256": "b743590f103f6038eec64e4e33976aabe438be28b765d5f09e3eab4da48c4090",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 518,
+          "channel": "levels",
+          "want": "00000014",
+          "got": "00000000",
+          "case": "left-out",
+          "row": "06680000c00a000000000000002801e0"
+        },
+        {
+          "index": 107,
+          "edit": "mimic_sm.v:604:81 + -> -",
+          "mutant_sha256": "bc36814f1836258169e3d2d71c79b0314778aaf2d192fa5b61f5724b4163fbb7",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 518,
+          "channel": "levels",
+          "want": "00000014",
+          "got": "00000000",
+          "case": "left-out",
+          "row": "06680000c00a000000000000002801e0"
+        },
+        {
+          "index": 108,
+          "edit": "mimic_sm.v:617:32 & -> |",
+          "mutant_sha256": "d596a6f13e5c04b6b464ec0a346aeddd449c2b7e9935c060898765a194116b10",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 79,
+          "channel": "levels",
+          "want": "00000000",
+          "got": "00000001",
+          "case": "old-force",
+          "row": "05520001c642000000000000000001e0"
+        },
+        {
+          "index": 109,
+          "edit": "mimic_sm.v:617:39 & -> |",
+          "mutant_sha256": "fb55128813dc25ee88adcd15fa194038f2615bb0213fdb6b456b33f92dd06468",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 79,
+          "channel": "levels",
+          "want": "00000000",
+          "got": "00000001",
+          "case": "old-force",
+          "row": "05520001c642000000000000000001e0"
+        },
+        {
+          "index": 110,
+          "edit": "mimic_sm.v:617:54 | -> &",
+          "mutant_sha256": "d170de9440ba24c8e8f0465b56b2c7869ef92ce25988b3e0234ea7936e38cb13",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 443,
+          "channel": "levels",
+          "want": "00000005",
+          "got": "00000000",
+          "case": "overlay",
+          "row": "06680001c00a000000000000000a01e0"
+        },
+        {
+          "index": 111,
+          "edit": "mimic_sm.v:617:62 | -> &",
+          "mutant_sha256": "71a9bc6c7c44f676e02b45f6ba8e93020e6bb134d1cff574cf08ae5dbd284f78",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 444,
+          "channel": "levels",
+          "want": "00000005",
+          "got": "0000000e",
+          "case": "overlay",
+          "row": "06480001c01c000000000000000a01e0"
+        },
+        {
+          "index": 112,
+          "edit": "mimic_sm.v:617:72 & -> |",
+          "mutant_sha256": "c8186d64d5178a1294949c11f8fb0100c3c4bb1effa4fcda96c4d3932548ec4b",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 79,
+          "channel": "levels",
+          "want": "00000000",
+          "got": "00000001",
+          "case": "old-force",
+          "row": "05520001c642000000000000000001e0"
+        },
+        {
+          "index": 113,
+          "edit": "mimic_sm.v:617:74 ~ removed",
+          "mutant_sha256": "b3860aa9e9de4fcd33269c3ac1f01144d3f78176376f14689faafca7aeb7bbd9",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 444,
+          "channel": "levels",
+          "want": "00000005",
+          "got": "0000000e",
+          "case": "overlay",
+          "row": "06480001c01c000000000000000a01e0"
+        },
+        {
+          "index": 114,
+          "edit": "mimic_sm.v:617:99 32'd0 -> 32'd1",
+          "mutant_sha256": "d0618b94f900a1b548d50c82ae951145ef891621c6aa2f0290df7cb008b448f4",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 107,
+          "channel": "levels",
+          "want": "00000000",
+          "got": "00000001",
+          "case": "delayed-fetch",
+          "row": "04200001c242000000000000000001e0"
+        },
+        {
+          "index": 115,
+          "edit": "mimic_sm.v:618:32 & -> |",
+          "mutant_sha256": "11d7133218fbd990f027682514c1048b7ec9e5417e3bd90c72253b93e01a96e0",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 79,
+          "channel": "directions",
+          "want": "00000000",
+          "got": "00000001",
+          "case": "old-force",
+          "row": "05520001c642000000000000000001e0"
+        },
+        {
+          "index": 116,
+          "edit": "mimic_sm.v:618:39 & -> |",
+          "mutant_sha256": "2413e4929a62178621d32c21be8c7e32074471c4b6759af2711fdbebc2f9e83b",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 79,
+          "channel": "directions",
+          "want": "00000000",
+          "got": "00000001",
+          "case": "old-force",
+          "row": "05520001c642000000000000000001e0"
+        },
+        {
+          "index": 117,
+          "edit": "mimic_sm.v:618:54 | -> &",
+          "mutant_sha256": "daa3d7903117d31fafc0ce03b5323f72ad39593c1ce8469a983eea0f37b7f569",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 446,
+          "channel": "directions",
+          "want": "0000000b",
+          "got": "00000000",
+          "case": "overlay",
+          "row": "06680001c116000000000000000a17e0"
+        },
+        {
+          "index": 118,
+          "edit": "mimic_sm.v:618:64 & -> |",
+          "mutant_sha256": "88998ced52c9293d0c097018ff17378cbb8b3f717ab949bc2be37f0ceb5be618",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 444,
+          "channel": "directions",
+          "want": "00000000",
+          "got": "00000005",
+          "case": "overlay",
+          "row": "06480001c01c000000000000000a01e0"
+        },
+        {
+          "index": 119,
+          "edit": "mimic_sm.v:618:90 32'd0 -> 32'd1",
+          "mutant_sha256": "27a413e4d75c782421932b603cbc10690fc3245e841c213c3225c58b967f74e0",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 107,
+          "channel": "directions",
+          "want": "00000000",
+          "got": "00000001",
+          "case": "delayed-fetch",
+          "row": "04200001c242000000000000000001e0"
+        },
+        {
+          "index": 120,
+          "edit": "mimic_sm.v:662:51 - -> +",
+          "mutant_sha256": "8b711a3b71b68d56af0b764257d6bee7886200378b6d5e6ede11a56926ac39e1",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 518,
+          "channel": "levels",
+          "want": "00000014",
+          "got": "00000024",
+          "case": "left-out",
+          "row": "06680000c00a000000000000002801e0"
+        },
+        {
+          "index": 121,
+          "edit": "mimic_sm.v:663:36 & -> |",
+          "mutant_sha256": "d13b4a5eaf3550ce98b253a407c34249a0738ace162791234fb43068dafe86cf",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 460,
+          "channel": "levels",
+          "want": "0000008c",
+          "got": "00000004",
+          "case": "overlay",
+          "row": "06680000c01000000000000001181fe0"
+        },
+        {
+          "index": 122,
+          "edit": "mimic_sm.v:663:44 == -> !=",
+          "mutant_sha256": "dd2caf8781ee168029f24167a2aa34345c8f9ddba7386cbfcf03eea8b6105594",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 467,
+          "channel": "directions",
+          "want": "0000000f",
+          "got": "00000008",
+          "case": "overlay",
+          "row": "06680000c10e000000000000011e1fe0"
+        },
+        {
+          "index": 123,
+          "edit": "mimic_sm.v:663:50 || -> &&",
+          "mutant_sha256": "fcebb0348a6bca3c58ed2ec2bcf34a2df13edc9e92fc4c18e3ea18a030222203",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 453,
+          "channel": "levels",
+          "want": "0000008c",
+          "got": "00000000",
+          "case": "overlay",
+          "row": "06680000c010000000000000011817e0"
+        },
+        {
+          "index": 124,
+          "edit": "mimic_sm.v:663:58 < -> >=",
+          "mutant_sha256": "088c1e980afd8ba4a306feffeb73ae74a01ea837e02ba099a1f816a70f314b68",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 453,
+          "channel": "levels",
+          "want": "0000008c",
+          "got": "00000000",
+          "case": "overlay",
+          "row": "06680000c010000000000000011817e0"
+        },
+        {
+          "index": 125,
+          "edit": "mimic_sm.v:664:32 == -> !=",
+          "mutant_sha256": "972e7266a62e496708af090409e756a8745d926e205a3b3507900d0cb84f3ad2",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 629,
+          "channel": "levels",
+          "want": "00000006",
+          "got": "00000007",
+          "case": "coded-1",
+          "row": "050e0000020200000000000e000cffe0"
+        },
+        {
+          "index": 126,
+          "edit": "mimic_sm.v:665:46 == -> !=",
+          "mutant_sha256": "2013f0f564df38a35ed097a29cd7f88f8962b323d618e7dbaf689cceeab97fd5",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 629,
+          "channel": "levels",
+          "want": "00000006",
+          "got": "00000007",
+          "case": "coded-1",
+          "row": "050e0000020200000000000e000cffe0"
+        },
+        {
+          "index": 127,
+          "edit": "mimic_sm.v:665:52 & -> |",
+          "mutant_sha256": "92a37919988aa42e28e2439312ae6bedc8f0037049a7366b3d3c9d77bd3d67f8",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 667,
+          "channel": "levels",
+          "want": "00000007",
+          "got": "00000006",
+          "case": "coded-2",
+          "row": "050e0000020200000000000e000effe0"
+        },
+        {
+          "index": 128,
+          "edit": "mimic_sm.v:665:62 & -> |",
+          "mutant_sha256": "e72453f5b27f87a25d2d2f30a0fdf2aa511e86dbb51844b2d43f5b0360392c39",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 667,
+          "channel": "levels",
+          "want": "00000007",
+          "got": "00000006",
+          "case": "coded-2",
+          "row": "050e0000020200000000000e000effe0"
+        },
+        {
+          "index": 129,
+          "edit": "mimic_sm.v:665:64 ~ removed",
+          "mutant_sha256": "584b1f7e7600acbc88add32db0d191b38454afa78a9590da2d26934f4e946ae7",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 629,
+          "channel": "levels",
+          "want": "00000006",
+          "got": "00000007",
+          "case": "coded-1",
+          "row": "050e0000020200000000000e000cffe0"
+        },
+        {
+          "index": 130,
+          "edit": "mimic_sm.v:666:5 assign allow_write = ~(...)",
+          "mutant_sha256": "5baf053ecbfe12fd0be7edd6f28ed0946fdb31e42844d897dfbcb8a44b4b4145",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 443,
+          "channel": "levels",
+          "want": "00000005",
+          "got": "00000000",
+          "case": "overlay",
+          "row": "06680001c00a000000000000000a01e0"
+        },
+        {
+          "index": 131,
+          "edit": "mimic_sm.v:666:26 ! removed",
+          "mutant_sha256": "a455af3b5880ae3fd1447f4e7e43660e6cc34af7e7b8ff63e33e262775e2da0a",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 460,
+          "channel": "levels",
+          "want": "0000008c",
+          "got": "00000004",
+          "case": "overlay",
+          "row": "06680000c01000000000000001181fe0"
+        },
+        {
+          "index": 132,
+          "edit": "mimic_sm.v:666:44 || -> &&",
+          "mutant_sha256": "717bd84ab988150335332daac16ad6652db1f820b797f250598268e3c8cf463f",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 443,
+          "channel": "levels",
+          "want": "00000005",
+          "got": "00000000",
+          "case": "overlay",
+          "row": "06680001c00a000000000000000a01e0"
+        },
+        {
+          "index": 133,
+          "edit": "mimic_sm.v:666:50 != -> ==",
+          "mutant_sha256": "248d9ff24a53d0fe6265f948db4b2c8e935a882e566519cc86d8368443d6f707",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 443,
+          "channel": "levels",
+          "want": "00000005",
+          "got": "00000000",
+          "case": "overlay",
+          "row": "06680001c00a000000000000000a01e0"
+        },
+        {
+          "index": 134,
+          "edit": "mimic_sm.v:666:60 || -> &&",
+          "mutant_sha256": "ed9cb116e9e7c8e8d7d0d5e7dc54473ef4cd5f4ad8a40fc0e222f351c2a6d53f",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 443,
+          "channel": "levels",
+          "want": "00000005",
+          "got": "00000000",
+          "case": "overlay",
+          "row": "06680001c00a000000000000000a01e0"
+        },
+        {
+          "index": 135,
+          "edit": "mimic_sm.v:674:13 ! removed",
+          "mutant_sha256": "4c8099736e33c6b950054d1ce97b231f43daeb247ea629d69fccc719cf645fed",
+          "passed": [],
+          "verdict": "build",
+          "stage": "process-sm",
+          "reason": "ERROR: Async reset \\rst_n yields non-constant value 32'mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm for signal \\held_data."
+        },
+        {
+          "index": 136,
+          "edit": "mimic_sm.v:675:27 1'b0 -> 1'b1",
+          "mutant_sha256": "9a61b78acd7cd14dc889494ec52174d1eae1d8b747432f8f9fa84f44b582e33a",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "open",
+          "reason": "no difference"
+        },
+        {
+          "index": 137,
+          "edit": "mimic_sm.v:676:26 32'd0 -> 32'd1",
+          "mutant_sha256": "ffc84e78848d57c625aa5db1793a4f47ae18d86b0e129f4051adbccd5fa64a5e",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "open",
+          "reason": "no difference"
+        },
+        {
+          "index": 138,
+          "edit": "mimic_sm.v:677:25 1'b0 -> 1'b1",
+          "mutant_sha256": "df2e48df5859a4779ab1ffec9d9d560902f37a19a3b44ea035bd8631294d176a",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "open",
+          "reason": "no difference"
+        },
+        {
+          "index": 139,
+          "edit": "mimic_sm.v:678:25 1'b0 -> 1'b1",
+          "mutant_sha256": "7775e17662b7c366723df0aec44b6259d1f228b84975c44f98247090bc497e8a",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "open",
+          "reason": "no difference"
+        },
+        {
+          "index": 140,
+          "edit": "mimic_sm.v:680:13 if (restart || !cfg_execctrl[17] || fl_go) -> if (1'b0)",
+          "mutant_sha256": "0e1babfb1c792dff5c76c4d4425c94844915d445e6ba928cb64aa7d136266b70",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 498,
+          "channel": "levels",
+          "want": "00000083",
+          "got": "0000008c",
+          "case": "overlay",
+          "row": "06480001c00600000000000001077fe0"
+        },
+        {
+          "index": 141,
+          "edit": "mimic_sm.v:680:13 if (restart || !cfg_execctrl[17] || fl_go) -> if (1'b1)",
+          "mutant_sha256": "7c7a0f74ce047ccfeef0062ee332d7e61990753750ff681d431d24d93475ff24",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 444,
+          "channel": "levels",
+          "want": "00000005",
+          "got": "0000000e",
+          "case": "overlay",
+          "row": "06480001c01c000000000000000a01e0"
+        },
+        {
+          "index": 142,
+          "edit": "mimic_sm.v:680:25 || -> &&",
+          "mutant_sha256": "fadc5082df229a65652ba55929a3ea5b85dcbe505fdf781a837cb42f7c10b832",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 498,
+          "channel": "levels",
+          "want": "00000083",
+          "got": "0000008c",
+          "case": "overlay",
+          "row": "06480001c00600000000000001077fe0"
+        },
+        {
+          "index": 143,
+          "edit": "mimic_sm.v:680:28 ! removed",
+          "mutant_sha256": "1d6d2a2f7203b72bea29f9f216b3164a4b7975fb00645ce0754d3239555be42b",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 444,
+          "channel": "levels",
+          "want": "00000005",
+          "got": "0000000e",
+          "case": "overlay",
+          "row": "06480001c01c000000000000000a01e0"
+        },
+        {
+          "index": 144,
+          "edit": "mimic_sm.v:680:46 || -> &&",
+          "mutant_sha256": "8b67e50d5228bbbfd39e29a95dc08105e8b155ff183042bb7792a2aa61466b2a",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 631,
+          "channel": "levels",
+          "want": "00000005",
+          "got": "00000006",
+          "case": "coded-1",
+          "row": "050e0000020200000000000a000affe0"
+        },
+        {
+          "index": 145,
+          "edit": "mimic_sm.v:681:31 1'b0 -> 1'b1",
+          "mutant_sha256": "005c79ccc292ab452599fa4d2183faf218dc763bbe0d5c97e225c2a98d5f537d",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 498,
+          "channel": "levels",
+          "want": "00000083",
+          "got": "0000008c",
+          "case": "overlay",
+          "row": "06480001c00600000000000001077fe0"
+        },
+        {
+          "index": 146,
+          "edit": "mimic_sm.v:682:18 if ((wp | wd) && !stall) -> if (1'b0)",
+          "mutant_sha256": "eb195d0be82290504a23666ced312d56b16cb820a7f224753da736bf0d3d38d2",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 444,
+          "channel": "levels",
+          "want": "00000005",
+          "got": "0000000e",
+          "case": "overlay",
+          "row": "06480001c01c000000000000000a01e0"
+        },
+        {
+          "index": 147,
+          "edit": "mimic_sm.v:682:18 if ((wp | wd) && !stall) -> if (1'b1)",
+          "mutant_sha256": "d84fe3d79a9d6fe0dab0a69b83e6172fbfb60f94037420aada52f5cf73ead288",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 462,
+          "channel": "levels",
+          "want": "0000008f",
+          "got": "00000004",
+          "case": "overlay",
+          "row": "06480001c11e000000000000011e1fe0"
+        },
+        {
+          "index": 148,
+          "edit": "mimic_sm.v:682:26 | -> &",
+          "mutant_sha256": "c60a022a56379bc6451b405acdab1d5020770478df0bd0dda7890f56b441377b",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 444,
+          "channel": "levels",
+          "want": "00000005",
+          "got": "0000000e",
+          "case": "overlay",
+          "row": "06480001c01c000000000000000a01e0"
+        },
+        {
+          "index": 149,
+          "edit": "mimic_sm.v:682:32 && -> ||",
+          "mutant_sha256": "c709d56edbaff10eac2ce2f26357180552d991462454ae258e7e6bafa3a1c523",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 462,
+          "channel": "levels",
+          "want": "0000008f",
+          "got": "00000004",
+          "case": "overlay",
+          "row": "06480001c11e000000000000011e1fe0"
+        },
+        {
+          "index": 150,
+          "edit": "mimic_sm.v:682:35 ! removed",
+          "mutant_sha256": "6926befab8d1f7fa4c3d1d47fc9816757aed0f9c0203830fbedfbd540bc4a36a",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 444,
+          "channel": "levels",
+          "want": "00000005",
+          "got": "0000000e",
+          "case": "overlay",
+          "row": "06480001c01c000000000000000a01e0"
+        },
+        {
+          "index": 151,
+          "edit": "mimic_sm.v:684:13 if (cfg_execctrl[17] && (wp | wd) && !stall) -> if (1'b0)",
+          "mutant_sha256": "32bb188eb89cd01ea8fa04ecaa6ffc1cc91888cbdf4982c11227eae0876023a1",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 444,
+          "channel": "levels",
+          "want": "00000005",
+          "got": "00000000",
+          "case": "overlay",
+          "row": "06480001c01c000000000000000a01e0"
+        },
+        {
+          "index": 152,
+          "edit": "mimic_sm.v:684:13 if (cfg_execctrl[17] && (wp | wd) && !stall) -> if (1'b1)",
+          "mutant_sha256": "4f9f7bbfb9c1860c8e6c4b46fd8fa75cd0f847e072c8071bb03577303a562c1e",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 445,
+          "channel": "levels",
+          "want": "00000005",
+          "got": "00000000",
+          "case": "overlay",
+          "row": "050e0001c01c00000000000a000a01e0"
+        },
+        {
+          "index": 153,
+          "edit": "mimic_sm.v:684:34 && -> ||",
+          "mutant_sha256": "05391195a30fe64cd33169f7c9c85e7cfd58bfb898a58f73b5cef8802f0a26b8",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 445,
+          "channel": "levels",
+          "want": "00000005",
+          "got": "00000000",
+          "case": "overlay",
+          "row": "050e0001c01c00000000000a000a01e0"
+        },
+        {
+          "index": 154,
+          "edit": "mimic_sm.v:684:41 | -> &",
+          "mutant_sha256": "23a06490ff058ebfb95a771a891a7ea57779f7c65b8b19f902baaacf1d7b44cc",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 444,
+          "channel": "levels",
+          "want": "00000005",
+          "got": "00000000",
+          "case": "overlay",
+          "row": "06480001c01c000000000000000a01e0"
+        },
+        {
+          "index": 155,
+          "edit": "mimic_sm.v:684:47 && -> ||",
+          "mutant_sha256": "0abeb742be3dab46347bf5b100b3969d616bd2cffbd310e46819cb97d450d9b0",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 445,
+          "channel": "levels",
+          "want": "00000005",
+          "got": "00000000",
+          "case": "overlay",
+          "row": "050e0001c01c00000000000a000a01e0"
+        },
+        {
+          "index": 156,
+          "edit": "mimic_sm.v:684:50 ! removed",
+          "mutant_sha256": "a044c64d2c36c7b70643c139bf806fa45935d427f0e245fa2ae27f9bc77dd6b7",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 444,
+          "channel": "levels",
+          "want": "00000005",
+          "got": "00000000",
+          "case": "overlay",
+          "row": "06480001c01c000000000000000a01e0"
+        },
+        {
+          "index": 157,
+          "edit": "mimic_sm.v:763:5 assign wdt_fire = ~(...)",
+          "mutant_sha256": "81183920ddc9c19cd30d43ec12a4ab38f1be4d47fcb8f95c35373be0468c62b6",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 179,
+          "channel": "read",
+          "want": "8001f000",
+          "got": "0001f000",
+          "case": "blocked",
+          "row": "05420000418400010003e000000001e0"
+        },
+        {
+          "index": 158,
+          "edit": "mimic_sm.v:763:32 & -> |",
+          "mutant_sha256": "a409f99879e32caff86881eb32e48c0d48362d687322c456d4ac89d37b642c1e",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 179,
+          "channel": "read",
+          "want": "8001f000",
+          "got": "0001f000",
+          "case": "blocked",
+          "row": "05420000418400010003e000000001e0"
+        },
+        {
+          "index": 159,
+          "edit": "mimic_sm.v:763:40 & -> |",
+          "mutant_sha256": "c978b25db86bfa877a959bec9f032afc6ce11aad50494d0fdd875ce2f77d7c8d",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 179,
+          "channel": "read",
+          "want": "8001f000",
+          "got": "0001f000",
+          "case": "blocked",
+          "row": "05420000418400010003e000000001e0"
+        },
+        {
+          "index": 160,
+          "edit": "mimic_sm.v:763:53 & -> |",
+          "mutant_sha256": "34291bc16504e78df16269a1c9e89d1af446f04689c79636561957fed74533ee",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 179,
+          "channel": "read",
+          "want": "8001f000",
+          "got": "0001f000",
+          "case": "blocked",
+          "row": "05420000418400010003e000000001e0"
+        },
+        {
+          "index": 161,
+          "edit": "mimic_sm.v:763:62 & -> |",
+          "mutant_sha256": "4e14c6c71aadbf78c131dfa7dfc9bab3ca9d1edb510363604cad1e0dab413539",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 181,
+          "channel": "read",
+          "want": "8a002000",
+          "got": "80002000",
+          "case": "blocked",
+          "row": "055a00004184000114004000000001e0"
+        },
+        {
+          "index": 162,
+          "edit": "mimic_sm.v:763:91 && -> ||",
+          "mutant_sha256": "d33c04845e378d418809f497ebc6f35b3f843f524151900424b0bc735135b7bc",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 281,
+          "channel": "read",
+          "want": "00000000",
+          "got": "00000006",
+          "case": "budget-2",
+          "row": "054600004180000000000000000001e0"
+        },
+        {
+          "index": 163,
+          "edit": "mimic_sm.v:763:108 == -> !=",
+          "mutant_sha256": "b50f890283436ba4d706588638869ffd3ed1f2e00dc137c9de060e1379e01dba",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 264,
+          "channel": "read",
+          "want": "00000006",
+          "got": "00000000",
+          "case": "budget-1",
+          "row": "05460000418000000000000c000001e0"
+        },
+        {
+          "index": 164,
+          "edit": "mimic_sm.v:840:40 || -> &&",
+          "mutant_sha256": "f9be5fa0adacb4645d71237b34b57891aa169ac437a761279bebf5b73b69e110",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 89,
+          "channel": "read",
+          "want": "00002000",
+          "got": "00032000",
+          "case": "old-force",
+          "row": "055a000146b2000000004000000001e0"
+        },
+        {
+          "index": 165,
+          "edit": "mimic_sm.v:840:51 && -> ||",
+          "mutant_sha256": "aaf5be4e4eda89a1577ea1d2acdc40a63d34bc83e7618050dafc6728eeaa250f",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 81,
+          "channel": "read",
+          "want": "00032000",
+          "got": "00002000",
+          "case": "old-force",
+          "row": "055a0001c642000000064000000001e0"
+        },
+        {
+          "index": 166,
+          "edit": "mimic_sm.v:840:78 5'd0 -> 5'd1",
+          "mutant_sha256": "86d11f5326b88f1e1cc8a2900c3a7f0a611ef5d8d37cd3a9ae2b099337716400",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 89,
+          "channel": "read",
+          "want": "00002000",
+          "got": "00012000",
+          "case": "old-force",
+          "row": "055a000146b2000000004000000001e0"
+        },
+        {
+          "index": 167,
+          "edit": "mimic_sm.v:843:26 if (!exec_valid && !inject) -> if (1'b0)",
+          "mutant_sha256": "7e56645fa8ea7fe3b0698ee30b398334115754b75f3ec8054923bfeb57719a07",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 118,
+          "channel": "read",
+          "want": "00022000",
+          "got": "00012000",
+          "case": "delayed-fetch",
+          "row": "055a00000202000000044000000001e0"
+        },
+        {
+          "index": 168,
+          "edit": "mimic_sm.v:843:26 if (!exec_valid && !inject) -> if (1'b1)",
+          "mutant_sha256": "928cc15db2f19f31e932afd1832154531204c44d547c081efe55830ea64ce70c",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 142,
+          "channel": "read",
+          "want": "00000000",
+          "got": "00000001",
+          "case": "direct",
+          "row": "05460001ce42000000000000000001e0"
+        },
+        {
+          "index": 169,
+          "edit": "mimic_sm.v:843:30 ! removed",
+          "mutant_sha256": "dd0c8939f14210b0cd07a73de20ccc34db35e5fe00d3583fe4fefc702955ed92",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 118,
+          "channel": "read",
+          "want": "00022000",
+          "got": "00012000",
+          "case": "delayed-fetch",
+          "row": "055a00000202000000044000000001e0"
+        },
+        {
+          "index": 170,
+          "edit": "mimic_sm.v:843:42 && -> ||",
+          "mutant_sha256": "413797d8c4822c0790f5db7220d5df1e79b7e58cb809d6f0fd69414ae7abadc5",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 142,
+          "channel": "read",
+          "want": "00000000",
+          "got": "00000001",
+          "case": "direct",
+          "row": "05460001ce42000000000000000001e0"
+        },
+        {
+          "index": 171,
+          "edit": "mimic_sm.v:843:45 ! removed",
+          "mutant_sha256": "ab921e2d20d05d5dc2b434db89562fc722e9b11e3f7a823377b3773e01ce1f9d",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 118,
+          "channel": "read",
+          "want": "00022000",
+          "got": "00012000",
+          "case": "delayed-fetch",
+          "row": "055a00000202000000044000000001e0"
+        },
+        {
+          "index": 172,
+          "edit": "mimic_sm.v:875:13 if (inject) -> if (1'b0)",
+          "mutant_sha256": "5f5ac2a62bf54c9330bcd0df0403752cae1f05f5e728a5bceb2b20ac00f3620f",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 163,
+          "channel": "read",
+          "want": "80042000",
+          "got": "8a002000",
+          "case": "direct",
+          "row": "055a00014084000100084000000001e0"
+        },
+        {
+          "index": 173,
+          "edit": "mimic_sm.v:875:13 if (inject) -> if (1'b1)",
+          "mutant_sha256": "b48c6b6fe7f62e79d569fe13b5af73e10d1ea4f9aaa4b697c8637a2b94e2dce6",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 80,
+          "channel": "read",
+          "want": "00000001",
+          "got": "00000000",
+          "case": "old-force",
+          "row": "05520001c642000000000002000001e0"
+        },
+        {
+          "index": 174,
+          "edit": "mimic_sm.v:878:37 23'd0 -> 23'd1",
+          "mutant_sha256": "f2d9c49c3b4488af22183fa1955a4621e54edcd7b08d6f69f5a703b931128747",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 299,
+          "channel": "read",
+          "want": "00000000",
+          "got": "00000006",
+          "case": "budget-3",
+          "row": "054600004180000000000000000001e0"
+        },
+        {
+          "index": 175,
+          "edit": "mimic_sm.v:878:55 && -> ||",
+          "mutant_sha256": "c583689d782055d0e614ec17209dbc47a0ecc5b72a187c0320072b1bba355953",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "open",
+          "reason": "no difference"
+        },
+        {
+          "index": 176,
+          "edit": "mimic_sm.v:878:58 ! removed",
+          "mutant_sha256": "8220f2a465d162890268facaf334f54aaf42da95a74f7bbf0bc05a4c9c906409",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 282,
+          "channel": "read",
+          "want": "00000006",
+          "got": "00000000",
+          "case": "budget-2",
+          "row": "05460000418000000000000c000001e0"
+        },
+        {
+          "index": 177,
+          "edit": "mimic_sm.v:879:29 || -> &&",
+          "mutant_sha256": "9f4eb48de9c144ca57685bc38d54e9a47866335a038f48a69728645b2a8c3634",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 371,
+          "channel": "read",
+          "want": "00000000",
+          "got": "10000000",
+          "case": "budget-replace-a042",
+          "row": "050400000202000000000000000001e0"
+        },
+        {
+          "index": 178,
+          "edit": "mimic_sm.v:879:41 || -> &&",
+          "mutant_sha256": "bf74802f350616911082b1a4c4452430e7c3efc4737dc36c9499749c421762e1",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "open",
+          "reason": "no difference"
+        },
+        {
+          "index": 179,
+          "edit": "mimic_sm.v:879:52 24'd0 -> 24'd1",
+          "mutant_sha256": "7980963454d7391eed46bbb09b0a9ab13b2ac0a53ce3056b7704440f6a2b0bd0",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 345,
+          "channel": "read",
+          "want": "00000000",
+          "got": "10000000",
+          "case": "budget-replace-0000",
+          "row": "050400000202000000000000000001e0"
+        },
+        {
+          "index": 180,
+          "edit": "mimic_sm.v:880:26 5'd0 -> 5'd1",
+          "mutant_sha256": "d0f26fe7bd8c3eaa7742dc329423da47b7818e96db690b4dfad01a48f2c2b9fe",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 181,
+          "channel": "read",
+          "want": "8a002000",
+          "got": "8a012000",
+          "case": "blocked",
+          "row": "055a00004184000114004000000001e0"
+        },
+        {
+          "index": 181,
+          "edit": "mimic_sm.v:881:17 if (stall && !wdt_fire) -> if (1'b0)",
+          "mutant_sha256": "e3488906f8d4d9346860afb9e6f817be25347e9083fc1d99602ce561972089ee",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 179,
+          "channel": "read",
+          "want": "8001f000",
+          "got": "0001f000",
+          "case": "blocked",
+          "row": "05420000418400010003e000000001e0"
+        },
+        {
+          "index": 182,
+          "edit": "mimic_sm.v:881:17 if (stall && !wdt_fire) -> if (1'b1)",
+          "mutant_sha256": "9304a9bbf509d73c95ad1da31a11270c3e5087f0ed376dd2324f089bd725fc6f",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 163,
+          "channel": "read",
+          "want": "80042000",
+          "got": "8a002000",
+          "case": "direct",
+          "row": "055a00014084000100084000000001e0"
+        },
+        {
+          "index": 183,
+          "edit": "mimic_sm.v:881:27 && -> ||",
+          "mutant_sha256": "53e4ff508967c91da07003e807b1cd60d5b0aab1c7150d83a7b0f3b8e27c7d28",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 163,
+          "channel": "read",
+          "want": "80042000",
+          "got": "8a002000",
+          "case": "direct",
+          "row": "055a00014084000100084000000001e0"
+        },
+        {
+          "index": 184,
+          "edit": "mimic_sm.v:881:30 ! removed",
+          "mutant_sha256": "97b3399badcb14c863091486686b1593c2adc9ff8ad9b387b1763ef14f8b439a",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 179,
+          "channel": "read",
+          "want": "8001f000",
+          "got": "0001f000",
+          "case": "blocked",
+          "row": "05420000418400010003e000000001e0"
+        },
+        {
+          "index": 185,
+          "edit": "mimic_sm.v:883:35 1'b1 -> 1'b0",
+          "mutant_sha256": "485ca96bc92b38b81f243e490d9995da85f3369f1b7ef93f16a9ad14f861a6b2",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 180,
+          "channel": "read",
+          "want": "0000e12d",
+          "got": "00000000",
+          "case": "blocked",
+          "row": "05480000418400000001c25a000001e0"
+        },
+        {
+          "index": 186,
+          "edit": "mimic_sm.v:883:52 1'b1 -> 1'b0",
+          "mutant_sha256": "444786ef92f0a0940d4e91a0a4a48e9f210f426da2b67af40c3c7f219087e253",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 179,
+          "channel": "read",
+          "want": "8001f000",
+          "got": "0001f000",
+          "case": "blocked",
+          "row": "05420000418400010003e000000001e0"
+        },
+        {
+          "index": 187,
+          "edit": "mimic_sm.v:884:26 if (!stall && !forced && !exec_new && !jump) -> if (1'b0)",
+          "mutant_sha256": "c24dcb5113fe74d738246e5efc8a4d28f1ab8a0f0866df4934a016f31e436b27",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 163,
+          "channel": "read",
+          "want": "80042000",
+          "got": "80002000",
+          "case": "direct",
+          "row": "055a00014084000100084000000001e0"
+        },
+        {
+          "index": 188,
+          "edit": "mimic_sm.v:884:26 if (!stall && !forced && !exec_new && !jump) -> if (1'b1)",
+          "mutant_sha256": "d86a723b9b57294211bd1d74f68094e6b10e6f8220a1b71fba92affb764b5302",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 167,
+          "channel": "read",
+          "want": "80002000",
+          "got": "80012000",
+          "case": "direct",
+          "row": "055a00000004000100004000000001e0"
+        },
+        {
+          "index": 189,
+          "edit": "mimic_sm.v:884:30 ! removed",
+          "mutant_sha256": "a16629714e39a13953819ed69c902f8f41fb40a9411fa1d9ee9e054bffa5bd73",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 163,
+          "channel": "read",
+          "want": "80042000",
+          "got": "80002000",
+          "case": "direct",
+          "row": "055a00014084000100084000000001e0"
+        },
+        {
+          "index": 190,
+          "edit": "mimic_sm.v:884:37 && -> ||",
+          "mutant_sha256": "f2a061418f85b2399680e35b45409ec2fe2718f51f6f0720776c462b5dae604d",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 167,
+          "channel": "read",
+          "want": "80002000",
+          "got": "80012000",
+          "case": "direct",
+          "row": "055a00000004000100004000000001e0"
+        },
+        {
+          "index": 191,
+          "edit": "mimic_sm.v:884:40 ! removed",
+          "mutant_sha256": "cbfa15ccd9a92c560b1ab58bf7aac4d3534c127e239f8940cc017b57853cb9d2",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 163,
+          "channel": "read",
+          "want": "80042000",
+          "got": "80002000",
+          "case": "direct",
+          "row": "055a00014084000100084000000001e0"
+        },
+        {
+          "index": 192,
+          "edit": "mimic_sm.v:884:48 && -> ||",
+          "mutant_sha256": "9936ee82510220e1cc267d977eda8cc1ce2e9a2ad6c08b08e0b900f4035a7ed9",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 167,
+          "channel": "read",
+          "want": "80002000",
+          "got": "80012000",
+          "case": "direct",
+          "row": "055a00000004000100004000000001e0"
+        },
+        {
+          "index": 193,
+          "edit": "mimic_sm.v:884:51 ! removed",
+          "mutant_sha256": "08c39d302377ae54680b50bdbc3b091698bfb69590ec77c48cd46a154189ec2f",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 163,
+          "channel": "read",
+          "want": "80042000",
+          "got": "80002000",
+          "case": "direct",
+          "row": "055a00014084000100084000000001e0"
+        },
+        {
+          "index": 194,
+          "edit": "mimic_sm.v:884:61 && -> ||",
+          "mutant_sha256": "392726e2c93bda68fd2a48cf66872de9fc500f56519aa9c230c780bc2a818926",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 167,
+          "channel": "read",
+          "want": "80002000",
+          "got": "80012000",
+          "case": "direct",
+          "row": "055a00000004000100004000000001e0"
+        },
+        {
+          "index": 195,
+          "edit": "mimic_sm.v:884:64 ! removed",
+          "mutant_sha256": "125982f1c0a7f8b349e2a2133e1ec40216f6c43625b39ff969b842bf801412c0",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 163,
+          "channel": "read",
+          "want": "80042000",
+          "got": "80002000",
+          "case": "direct",
+          "row": "055a00014084000100084000000001e0"
+        },
+        {
+          "index": 196,
+          "edit": "mimic_sm.v:889:22 if (force_valid) -> if (1'b0)",
+          "mutant_sha256": "12ac0ff779f1069c3da2bfcce6dd84b41471a2a64a1a9fa46aa4f7d6836ab117",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 80,
+          "channel": "read",
+          "want": "00000001",
+          "got": "00000000",
+          "case": "old-force",
+          "row": "05520001c642000000000002000001e0"
+        },
+        {
+          "index": 197,
+          "edit": "mimic_sm.v:889:22 if (force_valid) -> if (1'b1)",
+          "mutant_sha256": "113b4844d67c72237a326d75e7db5a4eb348aa536b50035adfecd718c64f4e4d",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 31,
+          "channel": "read",
+          "want": "00000000",
+          "got": "80000000",
+          "case": "decode",
+          "row": "054201fc0000000000000000000001e0"
+        },
+        {
+          "index": 198,
+          "edit": "mimic_store.v:119:37 1'b1 -> 1'b0",
+          "mutant_sha256": "820490b4d34aefdda7f4ce59ba75c9cae434f99204b0155d33a69654abc61b25",
+          "passed": [
+            "process-store",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 1598,
+          "channel": "read",
+          "want": "0000000b",
+          "got": "0000000e",
+          "case": "repeat-round",
+          "row": "053a00001e1e000000000016000001e0"
+        },
+        {
+          "index": 199,
+          "edit": "mimic_store.v:119:44 << -> >>",
+          "mutant_sha256": "27e3d6dc4f69000790b94cb99fd44d664a51d6427b4a85acfd9f40f9e8fc6036",
+          "passed": [
+            "process-store",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 1697,
+          "channel": "read",
+          "want": "00000007",
+          "got": "0000000d",
+          "case": "repeat-round",
+          "row": "053a00001e1e00000000000e000001e0"
+        },
+        {
+          "index": 200,
+          "edit": "mimic_store.v:119:54 << -> >>",
+          "mutant_sha256": "702d6bce892751be33c11c5a14f2fc5fc44e112d63382842d5375c9bd02dc2ff",
+          "passed": [
+            "process-store",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 1598,
+          "channel": "read",
+          "want": "0000000b",
+          "got": "0000000e",
+          "case": "repeat-round",
+          "row": "053a00001e1e000000000016000001e0"
+        },
+        {
+          "index": 201,
+          "edit": "mimic_store.v:127:27 >= -> <",
+          "mutant_sha256": "c6b3fa250bd6b1e4fee85d9f05e71a758c946d60e60f0343736ff69f593733bd",
+          "passed": [
+            "process-store",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 11,
+          "channel": "read",
+          "want": "00810000",
+          "got": "00000000",
+          "case": "reset-options",
+          "row": "051a0000010226f201020000000001e0"
+        },
+        {
+          "index": 202,
+          "edit": "mimic_store.v:127:43 && -> ||",
+          "mutant_sha256": "dd1cd04a6bc4dc8b5e9e081885479521fe9fa3436e331e7b5747b8fe4a385d8b",
+          "passed": [
+            "process-store",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 2,
+          "channel": "read",
+          "want": "0001f000",
+          "got": "00000000",
+          "case": "first-read",
+          "row": "05420000000000000003e000000001e0"
+        },
+        {
+          "index": 203,
+          "edit": "mimic_store.v:130:25 || -> &&",
+          "mutant_sha256": "fea97f9897ee093c4dfd0659c959bd69c3d2343985ca9158e5632a8920cc69e0",
+          "passed": [
+            "process-store",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 71,
+          "channel": "read",
+          "want": "00000001",
+          "got": "00000000",
+          "case": "decode",
+          "row": "05d600000002000000000002000001e0"
+        },
+        {
+          "index": 204,
+          "edit": "mimic_store.v:130:35 == -> !=",
+          "mutant_sha256": "28ed40b57d8e87f5341d3d6c27fc7d26be3bff86d2f292a7576a18835a19af26",
+          "passed": [
+            "process-store",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 2,
+          "channel": "read",
+          "want": "0001f000",
+          "got": "00000000",
+          "case": "first-read",
+          "row": "05420000000000000003e000000001e0"
+        },
+        {
+          "index": 205,
+          "edit": "mimic_store.v:131:24 | -> &",
+          "mutant_sha256": "de2d49b4c3261ba83420ba55655ae6bdfa81430f4102ce53148297fb8a709cd7",
+          "passed": [
+            "process-store",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 837,
+          "channel": "read",
+          "want": "0000000e",
+          "got": "0000000f",
+          "case": "repeat-fixed",
+          "row": "053a00001e1e00000000001c000001e0"
+        },
+        {
+          "index": 206,
+          "edit": "mimic_store.v:131:32 && -> ||",
+          "mutant_sha256": "758112350f55a3ffa2663e0476b7914165302af9a8317840c047a0307f6ea663",
+          "passed": [
+            "process-store",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 11,
+          "channel": "read",
+          "want": "00810000",
+          "got": "00000000",
+          "case": "reset-options",
+          "row": "051a0000010226f201020000000001e0"
+        },
+        {
+          "index": 207,
+          "edit": "mimic_store.v:187:54 32'd1 -> 32'd0",
+          "mutant_sha256": "96c61cf9d4239d9bdfc6f7f48f7e181df9cb7177d27654fb5e857f7f6282aadc",
+          "passed": [
+            "process-store",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 71,
+          "channel": "read",
+          "want": "00000001",
+          "got": "00000000",
+          "case": "decode",
+          "row": "05d600000002000000000002000001e0"
+        },
+        {
+          "index": 208,
+          "edit": "mimic_store.v:259:36 && -> ||",
+          "mutant_sha256": "a0a0b5b23a4d1959f48505a158f59508a83c9b31810c59d4bd93708c399ec055",
+          "passed": [
+            "process-store",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 1035,
+          "channel": "read",
+          "want": "0000000e",
+          "got": "0000000b",
+          "case": "repeat-fixed",
+          "row": "053a00001e1e00000000001c000001e0"
+        },
+        {
+          "index": 209,
+          "edit": "mimic_store.v:259:47 && -> ||",
+          "mutant_sha256": "e4d450b9328d69dcd25eb7ca0b38980fec276074bdad6d14af24d3d124b320f6",
+          "passed": [
+            "process-store",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 837,
+          "channel": "read",
+          "want": "0000000e",
+          "got": "0000000d",
+          "case": "repeat-fixed",
+          "row": "053a00001e1e00000000001c000001e0"
+        },
+        {
+          "index": 210,
+          "edit": "mimic_store.v:259:50 | -> &",
+          "mutant_sha256": "7690468006e55a66ec86aadc67ca20cc359939a17202864428221936b6261f1e",
+          "passed": [
+            "process-store",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 1598,
+          "channel": "read",
+          "want": "0000000b",
+          "got": "0000000e",
+          "case": "repeat-round",
+          "row": "053a00001e1e000000000016000001e0"
+        },
+        {
+          "index": 211,
+          "edit": "mimic_store.v:259:59 & -> |",
+          "mutant_sha256": "b5cac635bc71fd9f6c517bae12de684c261180b3efafa7deb12879ee2467205a",
+          "passed": [
+            "process-store",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 1796,
+          "channel": "read",
+          "want": "0000000e",
+          "got": "0000000f",
+          "case": "repeat-round",
+          "row": "053a00001e1e00000000001c000001e0"
+        },
+        {
+          "index": 212,
+          "edit": "mimic_store.v:269:27 < -> >=",
+          "mutant_sha256": "4faa52608f5da9f95c993edd8ed047f6ee08f1677984da209443ea12d12f5c44",
+          "passed": [
+            "loops",
+            "process-store",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 837,
+          "channel": "read",
+          "want": "0000000e",
+          "got": "0000000f",
+          "case": "repeat-fixed",
+          "row": "053a00001e1e00000000001c000001e0"
+        },
+        {
+          "index": 213,
+          "edit": "mimic_store.v:269:41 + -> -",
+          "mutant_sha256": "1e42f31e3a02fc323d4a48ebe828b808db3abce32dcb55cca90fd8fd0c87fe9d",
+          "passed": [],
+          "verdict": "build",
+          "stage": "loops",
+          "reason": "mimic_store.v:269:13: error: unroll limit of 1024 exhausted [--unroll-limit=]"
+        },
+        {
+          "index": 214,
+          "edit": "mimic_store.v:270:17 if (n_pend[i] && !n_picked && (!prefer_highe) -> if (1'b0)",
+          "mutant_sha256": "62064b7637b284755b9623ea18714f99e6afff5d97e0c789b7894df4ad091892",
+          "passed": [
+            "process-store",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 837,
+          "channel": "read",
+          "want": "0000000e",
+          "got": "0000000f",
+          "case": "repeat-fixed",
+          "row": "053a00001e1e00000000001c000001e0"
+        },
+        {
+          "index": 215,
+          "edit": "mimic_store.v:270:17 if (n_pend[i] && !n_picked && (!prefer_highe) -> if (1'b1)",
+          "mutant_sha256": "e6c457d448e12b7a4854c719a3e98efe9e08ec8969e3e6457d67e4f93b149bee",
+          "passed": [
+            "process-store",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 116,
+          "channel": "read",
+          "want": "00012000",
+          "got": "00002000",
+          "case": "delayed-fetch",
+          "row": "055a00000202000000024000000001e0"
+        },
+        {
+          "index": 216,
+          "edit": "mimic_store.v:270:31 && -> ||",
+          "mutant_sha256": "9dac3c28e811d2345f152c8d3f199bec83b767c294e9cfd210aaf3e9fc6529a3",
+          "passed": [
+            "process-store",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 116,
+          "channel": "read",
+          "want": "00012000",
+          "got": "00002000",
+          "case": "delayed-fetch",
+          "row": "055a00000202000000024000000001e0"
+        },
+        {
+          "index": 217,
+          "edit": "mimic_store.v:270:34 ! removed",
+          "mutant_sha256": "61b1ac67c6a719e1717869b6523f24b061323c2f2cd84a692baef9edf0b993aa",
+          "passed": [
+            "process-store",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 837,
+          "channel": "read",
+          "want": "0000000e",
+          "got": "0000000f",
+          "case": "repeat-fixed",
+          "row": "053a00001e1e00000000001c000001e0"
+        },
+        {
+          "index": 218,
+          "edit": "mimic_store.v:270:44 && -> ||",
+          "mutant_sha256": "9aab3f1bd12a37491dc7ba7c3b444d1f775217b7f750c77c2ccf861eaae4c89e",
+          "passed": [
+            "process-store",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 116,
+          "channel": "read",
+          "want": "00012000",
+          "got": "00002000",
+          "case": "delayed-fetch",
+          "row": "055a00000202000000024000000001e0"
+        },
+        {
+          "index": 219,
+          "edit": "mimic_store.v:270:48 ! removed",
+          "mutant_sha256": "31165729c59f60f3c120b20252191b2fa85735333e80f34d7f090a5223d5713c",
+          "passed": [
+            "process-store",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 837,
+          "channel": "read",
+          "want": "0000000e",
+          "got": "0000000d",
+          "case": "repeat-fixed",
+          "row": "053a00001e1e00000000001c000001e0"
+        },
+        {
+          "index": 220,
+          "edit": "mimic_store.v:270:63 || -> &&",
+          "mutant_sha256": "0c61953b1de191a59a21b568d2ea2b5b5f5ba6bd698231f09767810867fd766e",
+          "passed": [
+            "process-store",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 837,
+          "channel": "read",
+          "want": "0000000e",
+          "got": "0000000d",
+          "case": "repeat-fixed",
+          "row": "053a00001e1e00000000001c000001e0"
+        },
+        {
+          "index": 221,
+          "edit": "mimic_store.v:367:13 ! removed",
+          "mutant_sha256": "48521aeff5ebcf84f380bc076588d67d514666355a1195e562c19cf934d60b20",
+          "passed": [],
+          "verdict": "build",
+          "stage": "process-store",
+          "reason": "ERROR: Async reset \\rst_n yields non-constant value 1'm for signal \\fair_pages."
+        },
+        {
+          "index": 222,
+          "edit": "mimic_store.v:367:35 1'b0 -> 1'b1",
+          "mutant_sha256": "1f5227c610ba5d6b706499fdce5ef7e033f9016218cbbe1ffab7a75169f4c590",
+          "passed": [
+            "process-store",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 5,
+          "channel": "read",
+          "want": "00000000",
+          "got": "00000001",
+          "case": "reset-policy",
+          "row": "05d600000000000000000000000001e0"
+        },
+        {
+          "index": 223,
+          "edit": "mimic_store.v:368:14 if (h_we && h_addr == A_PAGE_ORDER) -> if (1'b0)",
+          "mutant_sha256": "e82c27c04d26aec3673d2840cd5910111b9f3523b9c6e39c79a85a095c6d14cc",
+          "passed": [
+            "process-store",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 71,
+          "channel": "read",
+          "want": "00000001",
+          "got": "00000000",
+          "case": "decode",
+          "row": "05d600000002000000000002000001e0"
+        },
+        {
+          "index": 224,
+          "edit": "mimic_store.v:368:14 if (h_we && h_addr == A_PAGE_ORDER) -> if (1'b1)",
+          "mutant_sha256": "a0450e537691b766dadff4adf1ca04acecad843cfc1e9760432ba13298e899a7",
+          "passed": [
+            "process-store",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 34,
+          "channel": "read",
+          "want": "00000000",
+          "got": "00000001",
+          "case": "decode",
+          "row": "05d7fffffffe000000000000000001e0"
+        },
+        {
+          "index": 225,
+          "edit": "mimic_store.v:368:23 && -> ||",
+          "mutant_sha256": "07a5de4ca0718b846a880a08684f158fef0417b770f770919fe0f628b73d4cb8",
+          "passed": [
+            "process-store",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 34,
+          "channel": "read",
+          "want": "00000000",
+          "got": "00000001",
+          "case": "decode",
+          "row": "05d7fffffffe000000000000000001e0"
+        },
+        {
+          "index": 226,
+          "edit": "mimic_store.v:368:33 == -> !=",
+          "mutant_sha256": "f40836789e9e55b0164c5a1e869e0805f7685e95f26ba15d1b49efbb5037dcf7",
+          "passed": [
+            "process-store",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 34,
+          "channel": "read",
+          "want": "00000000",
+          "got": "00000001",
+          "case": "decode",
+          "row": "05d7fffffffe000000000000000001e0"
+        }
+      ],
+      "terminations": {
+        "22": "ERROR: Async reset \\rst_n yields non-constant value 6'mmmmmm for signal \\pio_compat.",
+        "28": "ERROR: Found 28 problems in 'check -assert'.",
+        "29": "ERROR: Compilation failed",
+        "30": "ERROR: Async reset \\rst_n yields non-constant value 7'mmmmmmm for signal \\g_output_mode[3].mode.",
+        "135": "ERROR: Async reset \\rst_n yields non-constant value 32'mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm for signal \\held_data.",
+        "213": "ERROR: Compilation failed",
+        "221": "ERROR: Async reset \\rst_n yields non-constant value 1'm for signal \\fair_pages."
+      }
+    },
+    "targeted": {
+      "recipe": {
+        "source": "3e76f18373550e7f4598937064d26abf276e0f7a",
+        "base": "9ee3be291a15e3c1265f8ba729b41dde86263eca",
+        "tree": "2e0d8c937ed1583a191317cf74f95d00ef755b2b",
+        "generator": "dcc36ec4db3327ddc4aa3e063b11ca82911005dc26df5bb1d155db4522e6e0f3",
+        "vectors": "956901d42d715263c8ca9a3ff7045ccd3f6f1e9f4ba39dc948dede905530e999",
+        "cycles": 67,
+        "harness": {
+          "inventory.py": "bee9b7abcb61b70772760f50d7e60da2e0ed16b3eacd233d402dd7a5cf16eae7",
+          "vectors.py": "e5017b33f0145984060a50fbe81cabde219ea4664b3d45919b36df37982761a0",
+          "compare.sv": "4a4162039a713c8ac0a70e250e83145400222467f9e855e99e2d551276ba179d",
+          "campaign.py": "c13cf49fad5e08eb673cf5dafd4012163c856f1fb00da30f62f46d7832facccc",
+          "targeted.py": "554d18ea2ceb145cf0ceb6f7395512c92d2e64a665b585240287c26801db6011"
+        }
+      },
+      "records": [
+        {
+          "index": 0,
+          "edit": "none (the design as it is: must survive)",
+          "mutant_sha256": "98e5b937e77313224cc2a5c77ec60ae63a5f4f4839a854c7ee6339e52bcbc46b",
+          "passed": [
+            "loops",
+            "process-top",
+            "process-sm",
+            "process-store",
+            "compile"
+          ],
+          "verdict": "clean",
+          "reason": "no difference"
+        },
+        {
+          "index": 175,
+          "edit": "mimic_sm.v:878:55 && -> ||",
+          "mutant_sha256": "c583689d782055d0e614ec17209dbc47a0ecc5b72a187c0320072b1bba355953",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 40,
+          "channel": "read",
+          "want": "00000000",
+          "got": "10000000",
+          "case": "later-wait",
+          "row": "050400000202000000000000000001e0"
+        },
+        {
+          "index": 178,
+          "edit": "mimic_sm.v:879:41 || -> &&",
+          "mutant_sha256": "bf74802f350616911082b1a4c4452430e7c3efc4737dc36c9499749c421762e1",
+          "passed": [
+            "process-sm",
+            "compile"
+          ],
+          "verdict": "caught",
+          "cycle": 64,
+          "channel": "read",
+          "want": "00000000",
+          "got": "10000000",
+          "case": "branch-wait",
+          "row": "050400000002000000000000000001e0"
+        }
+      ],
+      "terminations": {}
+    }
+  },
+  "proofs": {
+    "silent": {
+      "source": "3e76f18373550e7f4598937064d26abf276e0f7a",
+      "cells": false,
+      "edits": {
+        "27": {
+          "mutant_sha256": "4b23ceebefb88a322fec88b192fc0a20307fbdc67026f3410c087d5a9000f2bd",
+          "reset_differences": [
+            "input_stage"
+          ]
+        },
+        "49": {
+          "mutant_sha256": "aaaef48d8b4706b274f314395a8f5635f0c3bfe3aa6ad1ac3eba87c302a63698",
+          "reset_differences": []
+        },
+        "50": {
+          "mutant_sha256": "1bc607cdbf7d017707d61888ddb3a931c5df954ee0a69f128595876b8f01fdbe",
+          "reset_differences": []
+        },
+        "136": {
+          "mutant_sha256": "9a61b78acd7cd14dc889494ec52174d1eae1d8b747432f8f9fa84f44b582e33a",
+          "reset_differences": [
+            "held_valid",
+            "held_valid",
+            "held_valid",
+            "held_valid"
+          ]
+        },
+        "137": {
+          "mutant_sha256": "ffc84e78848d57c625aa5db1793a4f47ae18d86b0e129f4051adbccd5fa64a5e",
+          "reset_differences": [
+            "held_data",
+            "held_data",
+            "held_data",
+            "held_data"
+          ]
+        },
+        "138": {
+          "mutant_sha256": "df2e48df5859a4779ab1ffec9d9d560902f37a19a3b44ea035bd8631294d176a",
+          "reset_differences": [
+            "held_dir",
+            "held_dir",
+            "held_dir",
+            "held_dir"
+          ]
+        },
+        "139": {
+          "mutant_sha256": "7775e17662b7c366723df0aec44b6259d1f228b84975c44f98247090bc497e8a",
+          "reset_differences": [
+            "held_set",
+            "held_set",
+            "held_set",
+            "held_set"
+          ]
+        }
+      },
+      "checks": {
+        "core-sample": {
+          "shared": 135,
+          "private": 16,
+          "free_undefined": 32,
+          "sat_pass": 1,
+          "negative_controls": 2
+        },
+        "sm0-valid": {
+          "shared": 261,
+          "private": 1,
+          "free_undefined": 4604,
+          "sat_pass": 1,
+          "negative_controls": 2
+        },
+        "sm0-payload": {
+          "shared": 228,
+          "private": 34,
+          "free_undefined": 4604,
+          "sat_pass": 1,
+          "negative_controls": 2
+        },
+        "sm1-valid": {
+          "shared": 261,
+          "private": 1,
+          "free_undefined": 4379,
+          "sat_pass": 1,
+          "negative_controls": 2
+        },
+        "sm1-payload": {
+          "shared": 228,
+          "private": 34,
+          "free_undefined": 4379,
+          "sat_pass": 1,
+          "negative_controls": 2
+        },
+        "sm2-valid": {
+          "shared": 261,
+          "private": 1,
+          "free_undefined": 4379,
+          "sat_pass": 1,
+          "negative_controls": 2
+        },
+        "sm2-payload": {
+          "shared": 228,
+          "private": 34,
+          "free_undefined": 4379,
+          "sat_pass": 1,
+          "negative_controls": 2
+        },
+        "sm3-valid": {
+          "shared": 261,
+          "private": 1,
+          "free_undefined": 4379,
+          "sat_pass": 1,
+          "negative_controls": 2
+        },
+        "sm3-payload": {
+          "shared": 228,
+          "private": 34,
+          "free_undefined": 4379,
+          "sat_pass": 1,
+          "negative_controls": 2
+        }
+      },
+      "harness": "a49130605fb8156fed20ee8c555dc5f54e8592da7a397ab84f524a83376d7bb8"
+    },
+    "silent-cells": {
+      "source": "3e76f18373550e7f4598937064d26abf276e0f7a",
+      "cells": true,
+      "edits": {
+        "27": {
+          "mutant_sha256": "4b23ceebefb88a322fec88b192fc0a20307fbdc67026f3410c087d5a9000f2bd",
+          "reset_differences": [
+            "input_stage"
+          ]
+        },
+        "49": {
+          "mutant_sha256": "aaaef48d8b4706b274f314395a8f5635f0c3bfe3aa6ad1ac3eba87c302a63698",
+          "reset_differences": []
+        },
+        "50": {
+          "mutant_sha256": "1bc607cdbf7d017707d61888ddb3a931c5df954ee0a69f128595876b8f01fdbe",
+          "reset_differences": []
+        },
+        "136": {
+          "mutant_sha256": "9a61b78acd7cd14dc889494ec52174d1eae1d8b747432f8f9fa84f44b582e33a",
+          "reset_differences": [
+            "held_valid",
+            "held_valid",
+            "held_valid",
+            "held_valid"
+          ]
+        },
+        "137": {
+          "mutant_sha256": "ffc84e78848d57c625aa5db1793a4f47ae18d86b0e129f4051adbccd5fa64a5e",
+          "reset_differences": [
+            "held_data",
+            "held_data",
+            "held_data",
+            "held_data"
+          ]
+        },
+        "138": {
+          "mutant_sha256": "df2e48df5859a4779ab1ffec9d9d560902f37a19a3b44ea035bd8631294d176a",
+          "reset_differences": [
+            "held_dir",
+            "held_dir",
+            "held_dir",
+            "held_dir"
+          ]
+        },
+        "139": {
+          "mutant_sha256": "7775e17662b7c366723df0aec44b6259d1f228b84975c44f98247090bc497e8a",
+          "reset_differences": [
+            "held_set",
+            "held_set",
+            "held_set",
+            "held_set"
+          ]
+        }
+      },
+      "checks": {
+        "core-sample": {
+          "shared": 135,
+          "private": 16,
+          "free_undefined": 32,
+          "sat_pass": 1,
+          "negative_controls": 2
+        },
+        "sm0-valid": {
+          "shared": 261,
+          "private": 1,
+          "free_undefined": 4604,
+          "sat_pass": 1,
+          "negative_controls": 2
+        },
+        "sm0-payload": {
+          "shared": 228,
+          "private": 34,
+          "free_undefined": 4604,
+          "sat_pass": 1,
+          "negative_controls": 2
+        },
+        "sm1-valid": {
+          "shared": 261,
+          "private": 1,
+          "free_undefined": 4379,
+          "sat_pass": 1,
+          "negative_controls": 2
+        },
+        "sm1-payload": {
+          "shared": 228,
+          "private": 34,
+          "free_undefined": 4379,
+          "sat_pass": 1,
+          "negative_controls": 2
+        },
+        "sm2-valid": {
+          "shared": 261,
+          "private": 1,
+          "free_undefined": 4379,
+          "sat_pass": 1,
+          "negative_controls": 2
+        },
+        "sm2-payload": {
+          "shared": 228,
+          "private": 34,
+          "free_undefined": 4379,
+          "sat_pass": 1,
+          "negative_controls": 2
+        },
+        "sm3-valid": {
+          "shared": 261,
+          "private": 1,
+          "free_undefined": 4379,
+          "sat_pass": 1,
+          "negative_controls": 2
+        },
+        "sm3-payload": {
+          "shared": 228,
+          "private": 34,
+          "free_undefined": 4379,
+          "sat_pass": 1,
+          "negative_controls": 2
+        }
+      },
+      "harness": "a49130605fb8156fed20ee8c555dc5f54e8592da7a397ab84f524a83376d7bb8"
+    }
+  }
+}

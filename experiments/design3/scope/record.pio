@@ -1,0 +1,62 @@
+; The two low wires are data. The third is both data and trigger.
+; Pack t0..t9 into bits 29:0, oldest first. Push on each tenth clock.
+.program sample
+    in pins, 3
+
+; SM0 RX -> SM1 TX. No host transfer between the machines.
+; The first TX word, supplied before arming, is 1023.
+.program write_ring
+    pull block
+    mov x, osr
+    mov y, x
+.wrap_target
+    pull block
+    mov isr, !y        ; after IN, bit 26 is 1, bits 25:16 = next address
+    in osr, 16         ; t5..t9 to even word, also t4 bit 0 in bit 15
+    out null, 15
+    jmp y-- odd        ; decrement even when jumping to the next instruction
+odd:
+    mov isr, !y
+    in osr, 16         ; t0..t4 to odd word
+    jmp y-- test
+    mov y, x           ; once per 512 blocks
+test:
+    jmp pin finish     ; IRQ0, the trigger has fired
+.wrap
+finish:
+    irq set 1
+discard:
+    pull block         ; keep the sampler running without filling its RX
+    jmp discard        ; Y and the whole store are frozen
+
+; The initial holdoff is a count of *clocks*. Allow the first
+; complete lap to drain to SRAM before raising the ready flag.
+.program quiet
+    pull block
+    mov y, osr
+prime:
+    jmp y-- prime
+    irq set 2
+    wait 1 pin 2
+restart:
+    set x, 15
+listen:
+    jmp pin restart
+    jmp x-- listen
+    irq set 0
+stop:
+    jmp stop
+
+; Same holdoff. Stop shortly after a rising edge on wire 2.
+.program rising
+    pull block
+    mov y, osr
+prime:
+    jmp y-- prime
+    irq set 2
+    wait 0 pin 2
+    wait 1 pin 2
+    nop [11]            ; let the group containing the edge reach SM1
+    irq set 0
+stop:
+    jmp stop

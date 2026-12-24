@@ -1,0 +1,20 @@
+{
+  "device_types": 54,
+  "devices": 43856,
+  "entries": 12,
+  "extraction": "3.1.0.dev4",
+  "feedback": "fc612009eb2802a4f015e49a92fd0fb6b5b3e09b9f515b1518345220411d0fc3",
+  "layout": "C2 40% requested, 48% start, 3.1.0rc1",
+  "lef": "a3eb8384eb52222fddc36d042a2fef81deb6f048fd7b825ad91e3cae00179d0a",
+  "lvs_errors": 0,
+  "manifest": "91b9460b974a5642bbce676956a6a25d5740b844216ef774e5673b6c52bd7aaa",
+  "nets": 43788,
+  "pdk": "89d42ee6d2fd9b50b86a1aada6fee6673c3e6008",
+  "scope": "LVS rehearsal only",
+  "spice": "5c5f6142839c64b6a6a33a0407f75c731da6760730051d36da12a138ce3608bb",
+  "views": {
+    "def": "45d6a13f37856dcb89e7474b828248e9579ee681606c781e707a79b77e058ac5",
+    "gds": "710fa29a1ec6f70e1398a1ee4a556d51c926109891278c8c53cfc2156c222bcc",
+    "pnl": "d270123a81fe631203fe78463e1e3a4c8df6cff9241a0efdc945f987c86fd4cc"
+  }
+}

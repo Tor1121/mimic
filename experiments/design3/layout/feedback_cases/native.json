@@ -1,0 +1,50 @@
+{
+  "cases": {
+    "different": {
+      "boxes": 15,
+      "metric": 14,
+      "rejected": true
+    },
+    "edge": {
+      "boxes": 15,
+      "metric": 15,
+      "rejected": true
+    },
+    "empty": {
+      "boxes": 0,
+      "metric": 0,
+      "rejected": false
+    },
+    "historic": {
+      "boxes": 14,
+      "metric": 14,
+      "rejected": false
+    },
+    "kind": {
+      "boxes": 15,
+      "metric": 15,
+      "rejected": true
+    },
+    "metal": {
+      "boxes": 15,
+      "metric": 15,
+      "rejected": true
+    },
+    "off": {
+      "boxes": 15,
+      "metric": 15,
+      "rejected": true
+    },
+    "outside": {
+      "boxes": 15,
+      "metric": 15,
+      "rejected": true
+    },
+    "repeat": {
+      "boxes": 2,
+      "metric": 2,
+      "rejected": false
+    }
+  },
+  "version": "3.1.0.dev4"
+}

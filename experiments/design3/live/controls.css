@@ -1,0 +1,41 @@
+#labForm{background:#edf6f1;margin:0 0 14px;border-color:#bfd8cc;border-radius:12px;padding:14px 18px 10px}
+.labGrid,.labInfo,.labActions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.labGrid{display:grid;grid-template-columns:1fr 1.25fr 1.25fr 1.19fr auto;gap:18px;align-items:end}
+.labTitle{display:grid;align-self:center;color:#175044;line-height:1.35}
+.labTitle strong{font-size:16px;letter-spacing:-.02em}
+.labTitle span{font-size:13px;margin-top:3px}
+.labGrid label{display:grid;grid-template-columns:auto 1fr;gap:3px 6px;min-width:0;font-size:13px;font-weight:630}
+.labGrid label span{font-weight:450;color:var(--muted)}
+.labGrid input,.labGrid select{grid-column:1/-1;width:100%;min-width:0;border:1px solid #abc5b8;background:white;height:37px;border-radius:6px;padding:6px 9px;color:#132825;font:500 14px var(--mono)}
+.labGrid input{cursor:text;letter-spacing:.03em;text-transform:uppercase}
+.labGrid input::placeholder{text-transform:none;letter-spacing:0;color:#586861}
+.labGrid select{font:500 14px system-ui,sans-serif;padding-right:4px}
+.labGrid select:focus-visible{outline:3px solid #e09a11;outline-offset:3px}
+.labGrid button{background:#006658;color:#fff;border-color:#006658;height:37px;padding:6px 18px;font-size:14px}
+.labGrid button:hover{background:#074e46}
+.labInfo{justify-content:space-between;margin-top:7px;font-size:12px;color:#345348;gap:6px;min-height:20px}
+.labInfo .error{color:#872907}
+.labActions{gap:5px}
+.labActions button{border-color:#cadfd4;padding:4px 9px;font-size:12px}
+#labShow[aria-pressed=true]{background:#175044}
+@media(max-width:1080px){
+  .labGrid{grid-template-columns:1fr 1fr 1fr auto;gap:8px}
+  .labTitle{grid-column:1/-1;display:flex;gap:10px;align-items:center}
+  .labTitle span{margin-top:0}
+}
+@media(max-width:800px){
+  .labGrid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:500px){
+  .labGrid{grid-template-columns:1fr}
+  #labForm{padding:12px}
+  .labTitle{flex-wrap:wrap;gap:2px 9px}
+  .labGrid input{font-size:16px}
+}
+#warnControl{padding:12px 15px;background:#edf6f1;border-color:#bfd8cc;margin:14px 0}
+#warnControl .items{gap:8px;flex-wrap:wrap;font-size:13px}
+#warnControl label{display:flex;gap:8px;align-items:center;font-weight:600}
+#warnControl input{width:70px;height:33px;font:600 15px var(--mono);padding-left:9px;cursor:text;color:var(--ink);background:#fff;border:1px solid #abc5b8;border-radius:6px}
+#warnControl button{font-size:13px;padding:7px 12px}
+#warnControl #warnRun{color:white;background:#006658;border-color:#006658}
+#warnNote{margin:7px 0 0;color:#345348;font-size:13px}

@@ -1,0 +1,51 @@
+{
+  "version": "3.1.0rc1",
+  "historical": true,
+  "variant": "c2",
+  "request_pct": 40,
+  "initial_pct": 48,
+  "pdk": "e73adb4045731ddec21634146d536380057f6a26",
+  "extraction_reader": "fd01b0dcca461faef4a9bb6bd17040d8c9d89762:verif/final/layout.py",
+  "dependencies": {
+    "klayout": "0.30.14",
+    "igraph": "0.11.9",
+    "python": "3.11.18"
+  },
+  "physical": {
+    "scope": "Routing metal and labelled pins, abstract SRAM",
+    "sha256": {
+      "gds": "710fa29a1ec6f70e1398a1ee4a556d51c926109891278c8c53cfc2156c222bcc",
+      "nl": "ec567f0470370ff32ff41c126bd263e6efa2fb5d3792fa8a9e4144843e09eae8",
+      "def": "45d6a13f37856dcb89e7474b828248e9579ee681606c781e707a79b77e058ac5"
+    },
+    "reader_sha256": "6ac64a3713288c9932a3380f064dedb38b55c698f60b40f33e2685a763554341",
+    "lef_sha256": {
+      "sg13cmos5l_stdcell/lef/sg13cmos5l_stdcell.lef": "c47c436758ae87288324aa1f5a84fcc8faf813bf19df1a400b32258fff4e1219",
+      "sg13cmos5l_sram/lef/RM_IHPSG13_1P_1024x16_c2_bm_bist.lef": "a3eb8384eb52222fddc36d042a2fef81deb6f048fd7b825ad91e3cae00179d0a"
+    },
+    "netlist": "43787 signal nets, 43852 cells, 43 ports",
+    "placed": 104229,
+    "ports": 43,
+    "isolated_buffer_outputs": 15,
+    "extracted_nets": 43787,
+    "connected_nets": 43771,
+    "connected_pins": 144529,
+    "extraction_sha256": "4ee15335c006029b39223cea6c410a1d047068bf4ac2344f76f23be8b56822f0"
+  },
+  "original": {
+    "nets": 43787,
+    "ports": 43,
+    "distinct_ports": 43,
+    "clock_and_reset_connected": false
+  },
+  "negative": {
+    "nets": 43786,
+    "ports": 43,
+    "distinct_ports": 42,
+    "clock_and_reset_connected": true,
+    "gds_sha256": "f78af918eaea729a11e95824bf27316a4797e5883cb507d00a1242a61dbe08fd",
+    "extraction_sha256": "778fb435c3b53fb4eda65277e209142b9618feeb0f302e0bda106dbfdafb83c0",
+    "netlist_result": "ValueError: net count mismatch 43786 vs 43787",
+    "def_result": "ValueError: Different physical connections on 2 nets"
+  }
+}

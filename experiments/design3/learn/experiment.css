@@ -1,0 +1,50 @@
+#teachForm{grid-template-columns:1fr 1fr minmax(120px,.5fr) auto;align-items:end;gap:14px}
+#teachRun{color:#fff;background:var(--teal);border-color:var(--teal);height:38px}
+#teachNote{margin:10px 3px 14px;font-size:13px;color:#345348}
+#teachNote.error{color:#893100}
+#teach .payload{display:flex;flex-direction:column;gap:13px}
+#teach .payload .items{margin-top:auto}
+#teach .payload button{font-size:13px}
+#teachResult.previous{opacity:.53}
+#teach .display{padding-bottom:15px}
+#teach .chart{margin-top:8px}
+#teachPipe{cursor:crosshair;touch-action:pan-y}
+#teachMap{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+#teachMap button{padding:8px 0;color:#135a4f;font:650 14px/1.45 var(--mono);min-width:0}
+#teachMap button span{display:block;letter-spacing:0;font-size:12px;font-weight:450}
+#teachMap button[aria-pressed=true]{background:var(--teal);color:white}
+#teachDecode{font-size:14px}
+.teachSub{margin-top:17px;border-top:1px solid #36524f;padding-top:14px}
+.teachCaption{font:600 12px var(--mono);color:var(--orange)}
+.teachPicks{flex-wrap:wrap;gap:6px}
+@media(max-width:1170px){
+  header .cadence{display:none}
+  nav{margin-left:auto;gap:16px}
+}
+@media(max-width:950px){
+  #teachForm{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  #teach .payload{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #teachMap{grid-column:1;grid-row:2/5}
+  #teach .sidehead{grid-column:1/-1}
+  nav{gap:10px}
+  nav button{font-size:13px;padding-inline:2px}
+}
+@media(max-width:840px){
+  header .outer{flex-wrap:wrap;gap:5px;padding-top:10px}
+  header .cadence{display:flex;order:2;font-size:12px}
+  nav{display:flex;flex-wrap:wrap;order:3;flex-basis:100%;height:auto;gap:2px 10px;justify-content:space-between}
+  nav button{padding-block:8px;white-space:nowrap}
+}
+@media(max-width:650px){
+  nav{justify-content:center;gap:0 9px}
+  #teach .payload{display:flex}
+  #teachRun{font-size:13px}
+  #teachForm label:nth-child(1),#teachForm label:nth-child(2){grid-column:1/-1}
+}
+@media(max-width:440px){
+  header .cadence{font-size:11px}
+  #teach .display{padding-inline:12px}
+  .teachPicks button{padding:6px 8px}
+  #teachMap button{font-size:13px}
+  #teach .stat strong{font-size:17px}
+}

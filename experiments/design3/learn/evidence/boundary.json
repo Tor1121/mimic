@@ -1,0 +1,30 @@
+[
+  {
+    "case": "one-ready-0",
+    "change": 696,
+    "wrong": 699,
+    "correct_sha256": "deffb0ded4c145f19801b31f29d5bc094cc3f0ee03abccb23f86229d93aaf7ec",
+    "wrong_sha256": "6f3c04f482cd46005fda978bcc63be77ca753c7b4a988c448f726cb696bd59d4"
+  },
+  {
+    "case": "one-ready-1",
+    "change": 697,
+    "wrong": 700,
+    "correct_sha256": "f375af82dde6d163ac39f7c4463990b694d2eb5fe3f89102b4b60b198bc838ed",
+    "wrong_sha256": "726e519035f70a23fbcb3d0c32095afc70ffdff6e082b00f230260550d7631c3"
+  },
+  {
+    "case": "zero-key",
+    "change": 843,
+    "wrong": 846,
+    "correct_sha256": "db26d1c78c482d6efaac61192e0d3e95a9806b01e245296d091576f00af9e211",
+    "wrong_sha256": "652bf4e38559b55fdebea954d1607ead6a71a2396ae3da9f4fcb22e15a26fdea"
+  },
+  {
+    "case": "return-to-zero",
+    "change": -480,
+    "wrong": 1884,
+    "correct_sha256": "dc432ec5c5b947115e55da76fbb17175b6f222cdbd84cf479d41895a14f4dad2",
+    "wrong_sha256": "560220a6d21798a0ba311f761adf57be0ccff6a9e92b80472b4364bfc351ea52"
+  }
+]

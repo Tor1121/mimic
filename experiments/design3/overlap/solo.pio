@@ -1,0 +1,50 @@
+; SPDX-License-Identifier: Apache-2.0
+; 48 MHz, Manchester coding, divider 2.5, EDGESYNC on IRQ7.
+; Hardware wrap TOP=0 BOTTOM=zero_flip. OUT PC,1 branches on the
+; next data bit. Both paths assert IRQ7 at tick four, carrying the
+; exact differential levels in side-set. A zero falls, a one rises.
+.program solo
+.side_set 2 opt
+    irq 7            side 1    ; PC 0 wraps to zero_flip
+    irq 7            side 2    ; PC 1 falls through to one_flip
+one_flip:
+    jmp x-- more     side 1
+public one_tail:
+    out pins, 1
+    jmp last
+public zero_flip:
+    jmp x-- more     side 2
+public zero_tail:
+    out pins, 1
+    jmp last
+more:
+    out pins, 1 [1]            ; ticks 6,7
+    out pins, 1                ; tick 8
+mark:
+    irq clear 7                ; tick 9, line coder also flips
+    out pins, 1 [1]            ; ticks 0,1
+    out pins, 1                ; tick 2
+    out pc, 1                  ; tick 3, second half of previous bit
+public last:
+    out pins, 1
+    irq clear 7
+; The following suffix is for N = 5q + 2 wire bits. For another
+; length keep these five slots and replace only a short prefix.
+public tail:
+    out pins, 1 [1]
+    out pins, 1 [1]
+    irq 7            side 1 [3]
+    nop
+    irq clear 7
+public stop_drive:
+    set pins, 0
+    set pindirs, 0
+    mov osr, null
+    out null, 32
+    irq clear 7                ; same low reference before every start
+public quiet:
+    wait 1 gpio 7
+    out x, 16
+    irq 7
+    set pindirs, 3
+    jmp mark

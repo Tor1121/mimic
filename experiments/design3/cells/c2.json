@@ -1,0 +1,22 @@
+{
+  "variant": "c2",
+  "parent": "9ee3be291a15e3c1265f8ba729b41dde86263eca",
+  "src": "5aa1621c16e379abdc66c1c9c7df9bf86a45f6b4",
+  "shared_registers": 2455,
+  "extra_registers": 190,
+  "latches": 2963,
+  "clock_gates": 40,
+  "gated_bits": 1280,
+  "clock_swap_rejected": true,
+  "cells_sha256": "27cf4e0fd93b9d16a8cb16651423d899c96ba0f9e5c72590ffe444f3cf9512db",
+  "fills": [
+    "zero",
+    "one"
+  ],
+  "controls_per_fill": 3,
+  "activation_addresses": [
+    106,
+    107
+  ],
+  "harness_sha256": "d77e034008fe506a1b0044949a950109192f71ceba1201868f6659a6a8ccaed9"
+}

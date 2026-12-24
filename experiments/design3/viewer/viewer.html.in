@@ -1,0 +1,946 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:;">
+<title>mimic · At the pins</title>
+<style>
+:root{--ink:#132825;--muted:#536661;--line:#d9dfdb;--teal:#006658;--blue:#154da9;--pale:#e3f5ec;--paper:#f5f7f3;--night:#102528;--lg:#8ff5c5;--lb:#95c5ff;--orange:#ffcf7a;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button,input{font:inherit;cursor:pointer;accent-color:var(--teal)}
+button{color:inherit;border:1px solid var(--line);background:#fff;border-radius:7px;font-weight:600;line-height:1.28;padding:9px 13px;transition:background-color .12s}
+button:hover{background:#eef4ed}
+button:focus-visible,summary:focus-visible,input:focus-visible,svg:focus-visible{outline:3px solid #e09a11;outline-offset:3px}
+button:disabled{opacity:.45;cursor:default}
+button[aria-pressed=true]{background:var(--teal);color:white;border-color:var(--teal)}
+[hidden]{display:none!important}
+button svg{vertical-align:middle}
+.outer{max-width:1280px;margin:0 auto;padding:0 clamp(14px,3vw,40px)}
+header{border-bottom:1px solid var(--line);background:#fff}
+header .outer,.brand,nav,.items,.tools,.stats,.minihead,.topline,.sidehead{display:flex;align-items:center}
+header .outer{min-height:71px;gap:36px}
+.brand{font-size:27px;letter-spacing:-1.5px;font-weight:800;gap:9px}
+.brand svg{color:var(--teal)}
+nav{align-self:stretch;gap:22px}
+nav button{border-radius:0;background:none;border:none;border-bottom:3px solid transparent;padding:5px 3px 2px;color:var(--muted)}
+nav button:hover{background:transparent;color:var(--ink)}
+nav button[aria-pressed=true]{background:none;color:var(--teal);border-color:var(--teal)}
+.cadence{margin-left:auto;display:flex;align-items:center;gap:9px;color:var(--muted);font:13px var(--mono)}
+.cadence:before,.dot{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#18836a}
+.topline{justify-content:space-between;gap:14px;flex-wrap:wrap;padding:26px 0 18px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(28px,3.45vw,44px);letter-spacing:-.047em;line-height:1.13;font-weight:710}
+h2{font-size:19px;letter-spacing:-.028em;line-height:1.25}
+h3{font-size:16px;line-height:1.35;letter-spacing:-.012em}
+.kicker,.tiny{font:600 11px/1.4 var(--mono);letter-spacing:.09em;text-transform:uppercase}
+.kicker{color:var(--teal);margin-bottom:7px}
+.sub,.note{color:var(--muted);font-size:14px}
+.sub{margin-top:7px;max-width:72ch}
+.note{line-height:1.5}
+.items{gap:5px;flex-wrap:wrap}
+.pick{background:#e6ebe6;border:1px solid var(--line);padding:4px;border-radius:11px;display:flex;gap:3px}
+.pick button{border-color:transparent;background:none;min-width:104px;flex:1;color:#536661;text-align:left;padding:8px 12px;white-space:nowrap}
+.pick button:hover{background:#f5f8f4}
+.pick button small{display:block;font-size:12px;font-weight:500;margin-top:4px}
+.pick button[aria-pressed=true]{background:#fff;color:var(--teal);border-color:#cbdad1;box-shadow:0 2px 3px #24482e10}
+.panel{border:1px solid var(--line);border-radius:16px;background:#fff}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(305px,29%);gap:16px}
+.meter{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line);padding:17px 0}
+.stat{padding:0 22px}
+.stat+.stat{border-left:1px solid var(--line)}
+.stat strong{display:block;font-size:24px;letter-spacing:-.034em;line-height:1.25}
+.stat span{font-size:13px;color:var(--muted)}
+.stat em{font-size:14px;font-style:normal;font-weight:580;letter-spacing:-.02em}
+.instrument{overflow:hidden}
+.display{background:var(--night);color:#f7f9f9;padding:17px 20px 11px}
+.display button{border:1px solid #466266;color:#ebf7f1;background:transparent;font-size:12px;padding:6px 11px}
+.display button:hover{background:#284044}
+.display button[aria-pressed=true]{background:#36524f;border-color:#688982}
+.display button:disabled{opacity:.4;color:#ebf7f1}
+.minihead,.tools,.sidehead{justify-content:space-between;gap:8px;flex-wrap:wrap}
+.minihead .tiny,.tools .tiny{color:#b5cac9}
+.legend,.legend span{display:flex;align-items:center;gap:7px}
+.legend{gap:18px;flex-wrap:wrap;font-size:12px;color:#e5eeee}
+.legend i{display:block;width:13px;height:4px;border-radius:4px;background:currentColor}
+.legUSB{color:var(--lg)}
+.legETH{color:var(--lb)}
+.legBOTH{color:var(--orange)}
+.chart{display:block;width:100%;overflow:visible;touch-action:pan-y;margin:4px 0;cursor:crosshair;font-family:var(--mono);user-select:none}
+.chart text{pointer-events:none}
+.chart g[data-jump]{cursor:pointer}
+#overview{margin:8px 0 5px}
+.tools{border-top:1px solid #365255;padding:13px 0 4px;margin-bottom:3px}
+.tools .items{gap:4px}
+.readout{display:flex;justify-content:space-between;padding:9px 0 3px;gap:5px;color:#c8d7d7;font:12px/1.45 var(--mono);border-top:1px solid #365255;flex-wrap:wrap}
+#clock{font-weight:700;color:var(--orange)}
+.insight{padding:15px 21px 18px;font-size:14px;line-height:1.55}
+.insight b{color:var(--teal)}
+.payload{padding:19px 18px 16px;min-width:0}
+.payload .tiny{color:var(--muted)}
+.payload .sidehead{margin-bottom:11px}
+.pill{background:var(--pale);color:var(--teal);font:600 12px var(--mono);padding:5px 8px;border-radius:4px}
+.payload p.note{font-size:13px}
+.hex{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;margin:9px 0 12px}
+.hex b,.hex button,.offset{font:600 clamp(12px,1.04vw,15px)/1.2 var(--mono);padding:5px 0;text-align:center;border-radius:4px;border:1px solid transparent}
+.hex .report{color:#005646;background:#d4f1e1;border-color:#bae1cf}
+.hex .inverse{background:#e6edf9;color:#2f5681}
+.hex .fcs{background:#fbedd3;color:#805711}
+.hex button{font-weight:550;background:#f3f5f3;color:#455651}
+.hex button:hover,.hex button[aria-pressed=true]{outline:2px solid var(--teal);outline-offset:-1px;background:#fff;color:var(--ink)}
+.offset{font-weight:400;text-align:left;color:#65766f;font-size:11px;align-self:center}
+.code{grid-template-columns:26px repeat(8,minmax(0,1fr))}
+#frame{border-top:1px solid var(--line);margin:17px 0 0;padding-top:16px}
+.key{font-size:12px;display:flex;gap:11px;flex-wrap:wrap;margin-top:5px}
+.key span:before{content:"";display:inline-block;vertical-align:middle;width:10px;height:10px;border-radius:2px;margin-right:5px;background:#a2e4c1}
+.key .inverse:before{background:#c6d8f8}
+.key .fcs:before{background:#f6d992}
+#detail{margin-top:13px;font-size:13px;min-height:3em}
+.checks{border-top:1px solid var(--line);padding-top:11px;margin-top:12px;font-size:13px;color:var(--teal);font-weight:600}
+.duplicate{background:#f2f6f3;padding:15px;border-radius:8px;margin-top:14px}
+.duplicate p{margin-top:8px;font-size:14px}
+.sequence{display:grid;grid-template-columns:repeat(3,1fr);gap:25px;padding:18px 21px;margin-top:16px}
+.sequence h3{margin-bottom:4px}
+.sequence h3 span{color:var(--teal);font:600 13px var(--mono);margin-right:9px}
+.sequence p{font-size:14px;color:var(--muted)}
+footer{margin-top:20px;margin-bottom:25px;color:var(--muted);font-size:13px}
+summary{cursor:pointer;font-weight:600}
+details p{max-width:98ch;margin-top:7px;overflow-wrap:anywhere}
+code{font:13px var(--mono)}
+.export{font-size:13px;margin-top:10px}
+#arb .main{grid-template-columns:minmax(0,1fr) minmax(270px,28%)}
+#arb .display{border-radius:15px 15px 0 0;padding-bottom:17px}
+.tracehead{display:flex;justify-content:space-between;align-items:center;gap:7px;margin-top:11px}
+.tracehead span{font:12px var(--mono);color:#d4e6e5}
+#arb .chart{cursor:default;margin:10px 0 15px}
+#arb .display hr{border:none;border-top:1px solid #365255;margin:18px 0}
+#arb .tools{gap:14px;flex-wrap:nowrap}
+#arb input{width:100%;min-width:40px}
+#arb output{font:600 14px var(--mono);white-space:nowrap;color:var(--orange)}
+.arb-controls{display:flex;gap:5px;flex-wrap:wrap}
+.arb-controls button{padding:8px 16px}
+.bounds{margin:18px 0;padding:15px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.bounds .tiny{color:var(--teal)}
+.bounds strong{font-size:35px;display:block;letter-spacing:-1.3px}
+#boundNote{margin:13px 0}
+#queue{display:flex;gap:4px}
+#queue span{flex:1;text-align:center;font:12px/1.3 var(--mono);padding:10px 2px;background:#eef2ef;border-radius:4px}
+#queue .end{background:var(--teal);color:white}
+#backlog{width:100%;font-size:13px;margin-top:13px}
+@media(max-width:970px){
+header .outer{gap:22px}
+.main,#arb .main{grid-template-columns:minmax(0,1fr)}
+.payload{display:grid;grid-template-columns:minmax(0,1fr) minmax(285px,1fr);gap:16px}
+#frame{border:none;border-left:1px solid var(--line);margin:0;padding:0 0 0 15px}
+#arb .payload{display:block}
+}
+@media(max-width:690px){
+header .outer{min-height:58px;gap:16px;justify-content:space-between}
+nav{gap:11px}
+nav button{font-size:13px}
+.cadence{display:none}
+.brand{font-size:22px;gap:5px}
+.brand svg{width:25px}
+.topline{padding:20px 0 14px}
+.pick{width:100%;gap:1px}
+.pick button{min-width:0;padding:8px 6px;font-size:14px;text-align:center}
+.pick button small{font-size:11px}
+.meter{padding:13px 0}
+.stat{padding:0 10px}
+.stat strong{font-size:19px}
+.stat em,.stat span{font-size:11px}
+.stat span{line-height:1.2;display:block;margin-top:4px}
+.minihead{gap:4px}
+.display{padding:12px 11px}
+.tools{gap:7px}
+.tools button{font-size:11px;padding:6px 7px}
+.legend{font-size:11px;gap:10px}
+.payload,.sequence{display:block;padding:16px}
+.sequence>div+div{margin-top:14px}
+#frame{margin-top:13px;padding:13px 0 0;border:none;border-top:1px solid var(--line)}
+.hex b,.hex button{font-size:14px}
+.arb-controls{width:100%}
+.arb-controls button{flex:1;padding:8px 3px}
+.insight{padding:13px}
+.tracehead{align-items:baseline;flex-wrap:wrap}
+#arb .tools{gap:7px}
+}
+#triple .tripleInfo{padding:18px}
+#traffic{display:grid;gap:4px;margin:12px 0 18px}
+#traffic button{display:flex;align-items:center;justify-content:space-between;font-size:13px;text-align:left;padding:8px 10px}
+#traffic button span{font:12px var(--mono);opacity:.85}
+#triple #wireBytes{margin:11px 0 6px}
+#triple #wireBytes b{font-size:12px;background:#edf2f0}
+#triple #wireBytes b.report{background:var(--pale)}
+#triple #wireBytes b.fcs{background:#fbedd3}
+#packetMeta{margin-top:4px}
+#sample{color:var(--orange);font-weight:700}
+#lanes,#traces{cursor:crosshair}
+@media(max-width:530px){
+header .outer{flex-wrap:wrap;gap:4px;padding-top:8px}
+header .cadence{display:flex;order:2;font-size:11px}
+nav{order:3;flex-basis:100%;height:41px;justify-content:space-between}
+nav button{font-size:14px;padding:4px 0}
+}
+#matrix .stat span{display:block}
+#matrix .minihead{gap:8px}
+#matrix .minihead h2{font:600 13px var(--mono)}
+#matrix .tools{flex-wrap:nowrap;gap:11px;padding:12px 0}
+#matrix input{flex:1;min-width:40px}
+#matrix .readout{font-size:12px;gap:6px;margin-bottom:2px}
+#matrix .readout span:first-child{font-weight:700;color:var(--orange)}
+#matrix .insight{min-height:4.45em}
+#matrix .payload{padding:20px}
+#matrix .note{font-size:13.5px}
+#matrix .hex b{background:#eef3f1}
+#matrix .hex b.report{background:#d4f1e1}
+#matrix .hex b.bad{color:#8a5110;background:#fff2d7;border-color:#f2d7a6}
+#matrix .hex b.empty{color:var(--muted);font-weight:400}
+#dots{width:100%;display:block;aspect-ratio:2;cursor:crosshair;margin:11px 0 12px;background:#0a1d21;border-radius:7px;touch-action:pan-y}
+#dots:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+#scanNo{min-width:6.6em;font:600 13px var(--mono);color:#cce1de;text-align:center}
+#pollSteps{display:grid;gap:5px;margin:13px 0 18px}
+#pollSteps button{display:grid;grid-template-columns:6em 1fr auto;align-items:center;padding:12px 9px;font-size:13px;text-align:left}
+#pollSteps small,#pollSteps b{font:12px var(--mono)}
+#pollSteps small{opacity:.9}
+#pollSteps b{justify-self:end}
+#scanStory{border-top:1px solid var(--line);padding-top:16px}
+#scanStory h3{font-size:17px}
+#scanStory p{margin:6px 0 13px}
+#ledFcs{font:12px/1.6 var(--mono);overflow-wrap:anywhere}
+#matrix .sequence p{font-size:14px}
+@media(max-width:870px){
+  header .outer{gap:16px}
+  nav{gap:14px}
+  nav button{font-size:14px;padding-inline:1px}
+  .cadence{font-size:11px}
+}
+@media(max-width:758px){.cadence{display:none}}
+@media(max-width:690px){
+  #matrix .payload{padding:15px}
+  #matrix .readout{font-size:11px}
+  #matrix .minihead h2{font-size:12px}
+  #matrix .tools{gap:7px}
+  #matrix .tools button{padding:6px 8px}
+  #scanNo{font-size:12px}
+  #matrix .insight{min-height:6em}
+}
+@media(max-width:580px){
+  header .outer{flex-wrap:wrap;gap:4px;padding-top:8px}
+  header .cadence{display:flex;order:2;font-size:11px}
+  nav{order:3;flex-basis:100%;height:41px;gap:6px;justify-content:space-between}
+  nav button{font-size:clamp(11px,3.37vw,14px);padding:4px 0}
+  #matrix .stat strong{font-size:17px}
+  #matrix .legend{font-size:10px}
+}
+@@TURN_CSS@@
+@@LIVE_CSS@@
+@@ALARM_CSS@@
+@@BENCH_CSS@@
+@@TEACH_CSS@@
+@@PAIR_CSS@@
+@@SCOPE_CSS@@
+</style>
+
+<body>
+<header><div class="outer">
+<div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M4 20h4V10h6v10h5V10h6v10h3" stroke="white" stroke-width="2.4" stroke-linejoin="round"/></svg>mimic</div>
+<nav aria-label="Experiments"><button id="turnTab" aria-pressed="true">Round trip</button><button id="benchTab" aria-pressed="false">Write PIO</button><button id="teachTab" aria-pressed="false">Teach replies</button><button id="scopeTab" aria-pressed="false">Capture</button><button id="wireTab" aria-pressed="false"><span class="long">USB </span>Reports</button><button id="threeTab" aria-pressed="false">Three links</button><button id="pageTab" aria-pressed="false">Page loads</button><button id="ledTab" aria-pressed="false">LED panel</button></nav>
+<div class="cadence">48 MHz · 20.833 ns / clock</div>
+</div></header>
+<main class="outer">
+@@TURN_HTML@@
+@@BENCH_HTML@@
+@@TEACH_HTML@@
+@@SCOPE_HTML@@
+<section id="wire" hidden>
+<div class="topline"><div>
+<div class="kicker">02 / Digital simulation · 48 MHz</div>
+<h1 id="title">One report, one frame</h1>
+<p class="sub" id="subtitle">An eight-byte USB reply becomes a UDP datagram while the chip sends the ACK.</p>
+</div>
+<div class="pick" id="polls" role="group" aria-label="USB frame number">
+<button aria-pressed="true">SOF 2047<small>DATA0 · Fresh</small></button>
+<button aria-pressed="false">SOF 0<small>DATA0 · Retry</small></button>
+<button aria-pressed="false">SOF 1<small>DATA1 · Fresh</small></button>
+</div></div>
+<div class="main">
+<div class="panel instrument">
+<div class="meter" aria-live="polite">
+<div class="stat"><strong id="overlap"></strong><span>Both pairs enabled</span></div>
+<div class="stat"><strong id="duration"></strong><span>Overlap at 48 MHz</span></div>
+<div class="stat"><strong id="gap"></strong><span>End of SE0 to ACK K</span></div>
+</div>
+<div class="display">
+<div class="minihead"><span class="tiny">Poll overview</span><div class="legend">
+<span><i class="legUSB"></i>USB</span><span><i class="legETH"></i>Ethernet</span><span><i class="legBOTH"></i>Overlap</span>
+</div></div>
+<svg id="overview" class="chart" role="img" aria-label="Packet timing for 4,608 clocks. Select a region to inspect the pins."></svg>
+<div class="tools">
+<div class="items" id="windows" role="group" aria-label="Inspect packet"><button>ACK</button><button>USB data</button><button>UDP data</button><button>Full poll</button></div>
+<div class="items"><button id="left" aria-label="Pan earlier">←</button><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="right" aria-label="Pan later">→</button></div>
+</div>
+<svg id="scope" class="chart" role="slider" tabindex="0" aria-label="Pin levels at the selected clock. Left and right arrows step one clock, shift steps eight."></svg>
+<div class="readout"><span id="clock"></span><span id="output"></span><span id="status"></span></div>
+</div>
+<div class="insight" id="what"></div>
+</div>
+<aside class="panel payload">
+<div>
+<div class="sidehead"><h2>USB report</h2><span id="pid" class="pill"></span></div>
+<p class="note">Device 11 · Endpoint 1 · 8 bytes</p>
+<div id="report" class="hex"></div>
+<p class="note" id="ack"></p>
+</div>
+<div id="frame">
+<div class="sidehead"><h2>Ethernet frame</h2><span id="sent" class="pill"></span></div>
+<div id="accepted"><p class="note">UDP to 192.0.2.2 · Port 48000</p>
+<div class="hex code" id="bytes" role="group" aria-label="Click a byte to inspect its Manchester waveform. Row labels give offsets in hex."></div>
+<div class="key"><span>Report</span><span class="inverse">Inverse</span><span class="fcs">FCS</span></div>
+<p id="detail" class="note" aria-live="polite"></p>
+<div class="checks">✓ USB CRC &nbsp; ✓ IP &nbsp; ✓ UDP &nbsp; ✓ FCS</div></div>
+<div id="dropped" class="duplicate" hidden><h3>Already delivered</h3>
+<p>The peripheral missed the first ACK. It sends the same DATA0 again. The receiver expects DATA1, so it ACKs the retry and keeps the Ethernet pair idle.</p>
+<p>The next DATA1 starts a new transmission.</p></div>
+</div>
+</aside>
+</div>
+<div class="panel sequence">
+<div><h3><span>01</span>Receive and check</h3><p>The chip issues SOF and IN, then releases the USB pair for the reply. It checks the data toggle and CRC before forwarding the bytes.</p></div>
+<div><h3><span>02</span>Start both outputs</h3><p>On a new report the network preamble starts during the USB ACK. The report itself leaves later, after the Ethernet, IP and UDP headers.</p></div>
+<div><h3><span>03</span>Finish the frame</h3><p>While the fixed prefix is on the wire, the chip encodes the report and computes the FCS. The SPI host stays idle between polls and during transfers.</p></div>
+</div>
+</section>
+<section id="triple" hidden>
+<div class="topline"><div><div class="kicker">03 / Independent traffic · 48 MHz</div>
+<h1>Three live links</h1>
+<p class="sub">Receive a ping. Send the reply to an earlier ping. Serve two USB polls at the same time.</p></div>
+<div class="pick" id="packFocus" role="group" aria-label="Inspect a USB interval">
+<button>DATA0<small>8-byte reply</small></button><button>NAK<small>Empty poll</small></button>
+<button>ACK<small>Host responds</small></button>
+</div></div>
+<div class="main">
+<div class="panel instrument">
+<div class="meter"><div class="stat"><strong>476 <em>clocks</em></strong><span>Three-way overlap</span></div>
+<div class="stat"><strong>65 <em>bytes</em></strong><span>Frame received</span></div>
+<div class="stat"><strong>102 <em>bytes</em></strong><span>Frame sent</span></div></div>
+<div class="display">
+<div class="minihead"><span class="tiny">Full capture · 4,344 clocks</span><div class="legend">
+<span><i class="legUSB"></i>USB</span><span><i class="legETH"></i>Ethernet</span><span><i class="legBOTH"></i>All three</span></div></div>
+<svg id="lanes" role="img" class="chart" aria-label="USB packets overlap the outgoing and incoming Ethernet frame bodies."></svg>
+<div class="tools"><div class="items" id="threeScales" role="group" aria-label="Window width in clocks">
+<button>48 clocks</button><button>120</button><button>512</button><button>All</button></div>
+<div class="items"><button id="back" aria-label="Earlier clocks">←</button><button id="next" aria-label="Later clocks">→</button></div>
+</div>
+<svg id="traces" class="chart" aria-label="Digital edges of the three signals in the current time window" role="img"></svg>
+<div class="readout"><span id="sample"></span><span id="laneStates"></span></div>
+</div>
+<div class="insight"><b id="tripleHeading"></b> <span id="tripleDetail"></span></div>
+</div>
+<aside class="panel payload tripleInfo">
+<div><div class="sidehead"><h2>Traffic at the pins</h2><span class="pill">7 packets</span></div>
+<p class="note">Select a packet to inspect its first bits.</p>
+<div id="traffic"></div></div>
+<div><h3 id="whichPacket"></h3><p class="note" id="packetMeta"></p><div class="hex" id="wireBytes"></div>
+<p id="whatBytes" class="note"></p></div>
+</aside></div>
+<div class="panel sequence">
+<div><h3><span>01</span>Replies are preloaded</h3><p>The USB report and the Ethernet reply were ready before clock zero. The input frame has different data and length. No host register accesses occur in the capture.</p></div>
+<div><h3><span>02</span>Count only real overlap</h3><p>The USB output stays enabled for 398 clocks on DATA0 and 78 on NAK. Both intervals fall inside the received and transmitted Ethernet bodies. Host-driven packets do not count.</p></div>
+<div><h3><span>03</span>Disturb one link</h3><p>A bad Ethernet FCS leaves USB unchanged. A damaged USB token suppresses the USB reply and the Ethernet output still matches, clock for clock.</p></div>
+</div></section>
+<section id="arb" hidden>
+<div class="topline"><div><div class="kicker">04 / Store arbitration · 48 MHz</div><h1>Every machine gets a turn</h1><p class="sub">Four programs ask for another page as soon as they can. Follow any one machine.</p></div>
+<div class="arb-controls" id="machines" role="group" aria-label="Follow a requesting machine"><button>SM0</button><button>SM1</button><button>SM2</button><button>SM3</button></div></div>
+<div class="main">
+<div class="panel instrument">
+<div class="display">
+<div class="minihead"><span class="tiny">RTL trace · One lane per machine</span><div class="legend"><span><i class="legBOTH"></i>Selected</span><span><i class="legUSB"></i>Other load</span></div></div>
+<div class="tracehead"><h2>Lowest number first</h2><span id="fixedStats"></span></div>
+<svg class="chart" id="priority" role="img" aria-label="The original scheme only serves machines zero and one."></svg>
+<hr>
+<div class="tracehead"><h2>Take turns</h2><span id="fairStats"></span></div>
+<svg class="chart" id="fair" role="img" aria-label="Rotating priority serves all four machines in 396 clocks."></svg>
+<div class="tools"><label for="progress" class="tiny">Releases</label><input type="range" min="1" max="12" step="1" value="12" id="progress"><output id="time"></output></div>
+</div>
+<div class="insight" aria-live="polite" id="compare"></div>
+</div>
+<aside class="panel payload">
+<h2>Worst case, idle host</h2>
+<p class="note" id="boundNote"></p>
+<div id="queue"></div>
+<div class="bounds">
+<div class="tiny">By the grant</div><strong id="grant"></strong>
+<div class="tiny">Through release</div><strong id="release"></strong>
+<p class="note" id="limit"></p>
+</div>
+<p class="note" id="explain"></p>
+<button id="backlog" aria-pressed="false">Show a queued duplicate</button>
+</aside>
+</div>
+<div class="panel sequence">
+<div><h3><span>01</span>A repeating state</h3><p>The same 3,481 known register values recur every 198 clocks with fixed priority. That proves machines 2 and 3 can wait forever in this program.</p></div>
+<div><h3><span>02</span>A finite wait</h3><p>Each release starts the search just past the old owner. While a request waits, each rival can win at most once. New arrivals cannot break the bound.</p></div>
+<div><h3><span>03</span>One new control bit</h3><p>Write 1 to word 0x6B to enable rotation. Reset keeps the old policy. With only one request both policies choose the same machine on the same edge.</p></div>
+</div>
+@@ALARM_HTML@@
+</section>
+<section id="matrix" hidden>
+<div class="topline"><div><div class="kicker">05 / Two chips · 48 MHz</div>
+<h1>From a USB report to 2,048 pixels</h1>
+<p class="sub">Choose a poll. The second chip keeps scanning while the first sends the new image.</p></div>
+<div class="arb-controls" id="colors" role="group" aria-label="Visible LED channels"><button>Both colours</button><button>Green</button><button>Blue</button></div>
+</div>
+<div class="main">
+<div class="panel instrument">
+<div class="meter">
+<div class="stat"><strong id="ledClock"></strong><span>Scan start · clock</span></div>
+<div class="stat"><strong>8,738 <em>clocks</em></strong><span>Time per scan</span></div>
+<div class="stat"><strong id="lit"></strong><span>Visible pixels</span></div>
+</div>
+<div class="display">
+<div class="minihead"><h2>64 × 32 · Panel pins</h2><div class="legend"><span><i class="legUSB"></i>Report</span><span><i class="legETH"></i>Lower layer</span></div></div>
+<canvas id="dots" tabindex="0" width="1536" height="768" role="img" aria-label="Decoded LED matrix. Click a pixel or use the arrow keys to inspect it."></canvas>
+<div class="readout" id="pixelRead" aria-live="polite"><span id="whichDot"></span><span id="dotClk"></span><span id="dotLat"></span></div>
+<div class="tools">
+<button id="lastScan" aria-label="Previous scan">Prev</button>
+<input type="range" min="0" max="29" value="6" step="1" id="slider" aria-label="Scan index">
+<output for="slider" id="scanNo"></output>
+<button id="nextScan" aria-label="Next scan">Next</button>
+</div></div>
+<div class="insight" id="ledInsight" aria-live="polite"></div>
+</div>
+<aside class="panel payload">
+<div><div class="sidehead"><h2>Five USB polls</h2><span class="pill">1 ms apart</span></div>
+<p class="note">Jump to the next full scan after a transfer or a missed reply.</p>
+<div id="pollSteps" role="group" aria-label="Go to a USB poll"></div></div>
+<div id="scanStory">
+<h3 id="ledVerdict"></h3><p class="note" id="ledWhy"></p>
+<div class="tiny" id="ledUsbLabel">USB report</div>
+<div class="hex" id="ledUsb"></div>
+<div class="tiny">From the green pixels</div>
+<div class="hex" id="ledPixels"></div>
+<div id="ledFcs"></div>
+</div>
+</aside>
+</div>
+<div class="panel sequence">
+<div><h3><span>01</span>Two wires at once</h3><p>Ethernet starts during the USB acknowledgement. Both outputs drive for 65 clocks together. The host bus stays quiet on both chips.</p></div>
+<div><h3><span>02</span>Two words together</h3><p>The receiver checks frame length and FCS. The drawing program waits for both 32-bit words before changing the image. A damaged frame leaves the last image in place.</p></div>
+<div><h3><span>03</span>Two writers on one pin</h3><p>Sticky output keeps a green foreground pixel above a later blue write. Inline enable releases a transparent pixel. Select a pixel to see its shift and latch clocks.</p></div>
+</div>
+</section>
+<footer><details><summary>Evidence, controls and limits</summary>
+<div id="notes"></div></details></footer>
+</main>
+<script>
+'use strict';
+const trace=@@TRACE@@;
+const packets=@@PACKETS@@;
+const pages=@@PAGES@@;
+
+const el=id=>document.getElementById(id), set=(id,t)=>el(id).textContent=t;
+const on=(id,action)=>el(id).addEventListener('click',action);
+const fmt=n=>n.toLocaleString('en-US'), hex=n=>n.toString(16).toUpperCase().padStart(2,'0');
+const select=(id,n)=>Array.from(el(id).children).forEach((b,i)=>b.setAttribute('aria-pressed',n===i));
+const group=(id,fn)=>Array.from(el(id).children).forEach((b,i)=>b.onclick=()=>fn(i));
+const clamp=(a,m,b)=>Math.min(b,Math.max(a,m));
+const text=(x,y,t,c='#bad0cf',anchor='start',size=11)=>'<text x="'+x+'" y="'+y+'" fill="'+c+'" text-anchor="'+anchor+'" font-size="'+size+'">'+t+'</text>';
+const rect=(x,y,w,h,f,r=0,stroke='none')=>'<rect x="'+x+'" y="'+y+'" width="'+Math.max(0,w)+'" height="'+h+'" fill="'+f+'" rx="'+r+'" stroke="'+stroke+'"/>';
+const line=(x,y,u,v,c,w=1)=>'<path d="M'+x+' '+y+' L'+u+' '+v+'" stroke="'+c+'" stroke-width="'+w+'"/>';
+const green='#8ff5c5',blue='#95c5ff',gold='#ffcf7a',grid='#284448',paper='#102528';
+function width(id){return Math.max(220,Math.floor(el(id).getBoundingClientRect().width))}
+function svg(id,w,h,s){
+  const o=el(id);o.setAttribute('viewBox','0 0 '+w+' '+h);o.setAttribute('height',h);o.innerHTML=s;
+}
+const levels=new Uint8Array(trace.samples),oe=new Uint8Array(trace.samples);
+let count=0;
+for(const [n,p,mask,out] of trace.runs){
+  levels.fill((p&~mask)|(out&mask),count,count+n);oe.fill(mask,count,count+n);count+=n;
+}
+let index=0,row=trace.polls[0],range=0,focusByte=-1,first=0,span=120,head=0;
+const domain=()=>[row.sof_enable,row.sof_enable+4608];
+const byteTime=i=>row.ethernet_enable+1+Math.floor((64+i*8)*24/5);
+function overview(){
+  const w=width('overview'),[a,b]=domain(),pad=w<470?38:52,end=w-5;
+  const x=t=>pad+(t-a)*(end-pad)/(b-a);
+  let s=text(0,22,'USB',green)+text(0,52,'ETH',blue);
+  for(const y of [10,40])s+=rect(pad,y,end-pad,16,'#1f393d',3);
+  function box(t,u,y,c,label){
+    s+=rect(x(t),y,x(u)-x(t),16,c,2);
+    if(x(u)-x(t)>label.length*6+5)s+=text((x(t)+x(u))/2,y+11.5,label,paper,'middle',10);
+  }
+  for(const p of packets[index])box(p.first,p.end,10,p.kind.startsWith('DATA')?'#b3d8cd':green,p.kind.toUpperCase());
+  if(row.duplicate)s+=text((pad+end)/2,51.5,'No frame','#d4e0df','middle');
+  else{
+    box(row.ethernet_enable,row.ethernet_release,40,blue,w<470?'UDP':'UDP / 72 bytes with FCS');
+    box(byteTime(52),byteTime(68),40,'#5b9ade','');
+    const [start,stop]=row.both_enabled;
+    s+=rect(x(start),8,x(stop)-x(start),50,'#ffcf7aa0',2,gold);
+  }
+  s+=rect(x(first),4,x(first+span)-x(first),58,'#ffffff0e',3,'white');
+  s+=text(pad,77,'+'+0+' µs')+text(end,77,'+96 µs','#bad0cf','end');
+  if(w>400)s+=text((pad+end)/2,77,'Click to move the window','#99b6b4','middle',10);
+  svg('overview',w,82,s)
+}
+function labels(){
+  const v=levels[head],usb=['SE0','K','J','SE1'][v>>2&3];
+  const send=['Off','TD+','TD−','Both'][v>>4&3];
+  set('clock','CLK '+fmt(head));
+  set('output','USB '+usb+'  ·  TX '+(oe[head]&48?send:'Off'));
+  const state=oe[head]===60?'Both enabled':oe[head]===48?'Ethernet TX':oe[head]===12?'USB host TX':head>=row.data_K&&head<row.data_release?'USB reply':'Idle';
+  set('status',state+' · OE 0x'+hex(oe[head]));
+  const o=el('scope');o.setAttribute('aria-valuenow',head);o.setAttribute('aria-valuetext','Clock '+head+', '+state);
+  o.setAttribute('aria-valuemin',domain()[0]);o.setAttribute('aria-valuemax',domain()[1]-1);
+}
+function graph(){
+  const w=width('scope'),end=first+span,small=w<470,pad=small?53:75,stop=w-5;
+  const x=t=>pad+(t-first)*(stop-pad)/span;
+  const pos=t=>x(clamp(first,t,end));
+  let html='';
+  if(row.both_enabled){
+    const [a,b]=row.both_enabled;
+    if(a<end&&b>first){
+      const p=pos(a),q=pos(b);
+      html+=rect(p,24,q-p,178,'#ffcf7a18');
+      if(a>=first)html+=line(p,20,p,202,'#ffcf7a8c');
+      if(b<=end)html+=line(q,20,q,202,'#ffcf7a8c');
+      if(q-p>90)html+=text((p+q)/2,15,'Both enabled',gold,'middle',11)
+    }
+  }
+  const delta=[1,2,4,8,16,32,64,128,256,512,1024,2048].find(d=>d*(stop-pad)/span>59)||2048;
+  for(let t=Math.ceil(first/delta)*delta;t<end;t+=delta){
+    html+=line(x(t),23,x(t),203,grid);
+    if(x(t)<w-21&&x(t)>pad+10)html+=text(x(t),218,String(t),'#b8ccc9','middle',10)
+  }
+  html+=text(0,218,'Clock','#a3bcba','start',10);
+  function bar(a,b,y,c,label){
+    if(a>=end||b<=first)return;
+    const p=pos(a), q=pos(b);html+=rect(p,y,q-p,17,c,2);
+    if(q-p>label.length*6+6)html+=text((p+q)/2,y+12,label,paper,'middle',11);
+  }
+  const names=['SOF '+row.frame,'IN',row.pid+(row.duplicate?' retry':''),'ACK'];
+  packets[index].forEach((p,i)=>bar(p.first,p.end,25,i===2?'#b4d8ce':green,names[i]));
+  if(!row.duplicate){
+    bar(row.ethernet_enable,byteTime(0),46,blue,'Preamble + SFD');
+    bar(byteTime(0),byteTime(42),46,'#b4d5ff','Ethernet / IP / UDP');
+    bar(byteTime(42),byteTime(52),46,'#76aae9','Header');
+    for(let i=52;i<68;i+=4)bar(byteTime(i),byteTime(i+4),46,i%8===4?green:blue,i%8===4?'Report':'Inverse');
+    bar(byteTime(68),row.ethernet_release,46,gold,'FCS');
+    if(focusByte>=0){
+      const a=pos(byteTime(focusByte)), b=pos(byteTime(focusByte+1));
+      if(b>a)html+=rect(a,44,b-a,21,'#ffffff2b',1,'#fff')
+    }
+  }
+  html+=text(0,37,'USB',green)+text(0,58,'ETH',blue);
+  function path(name,m,t,c,mask=false){
+    const a=mask?oe:levels;
+    let prev=a[first]&m,y=prev?t-13:t,d='M'+pad+' '+y;
+    html+=text(0,t-2,name,c,'start',11)+line(pad,t,stop,t,grid);
+    for(let i=first+1;i<end;i++){
+      if((a[i]&m)!==prev){
+        prev=a[i]&m;d+=' H'+x(i).toFixed(2)+' V'+(prev?t-13:t)
+      }
+    }
+    html+='<path d="'+d+' H'+stop+'" fill="none" stroke="'+c+'" stroke-width="'+(span>800?.85:1.5)+'" stroke-linejoin="round"/>';
+  }
+  path('USB OE',12,85,green,true);path('D+',8,107,green);path('D−',4,129,green);
+  path('TX OE',48,153,blue,true);path('TD+',16,175,blue);path('TD−',32,197,blue);
+  const xx=x(head+.5);
+  html+='<g id="cursor" transform="translate('+xx+',0)"><path d="M-4 20H4L0 26Z" fill="#fff"/>'+line(0,21,0,203,'#ffffffd0')+'</g>';
+  svg('scope',w,225,html);labels();
+}
+function redraw(){
+  overview();graph();
+  select('windows',range);
+  const [a,b]=domain();
+  el('left').disabled=first<=a;el('right').disabled=first+span>=b;
+  el('in').disabled=span<=16;el('out').disabled=span>=b-a
+}
+function move(center,n,mark=center){
+  const [a,b]=domain();
+  span=clamp(16,Math.round(n),b-a);first=clamp(a,Math.round(center-span/2),b-span);
+  head=clamp(first,Math.floor(mark),first+span-1);
+  redraw()
+}
+function inspect(k){
+  range=k;focusByte=-1;describe();
+  if(k===0)move(row.ack_K+37,120,row.duplicate?row.ack_K:row.ethernet_enable+1);
+  if(k===1)move((row.data_K+row.data_release)/2,row.data_release+64-row.data_K,row.data_K+80);
+  if(k===2&&!row.duplicate)move(byteTime(60),708,byteTime(52));
+  if(k===3)move(row.sof_enable+2304,4608,row.ack_K)
+}
+function step(d){
+  const pos=clamp(domain()[0],head+d,domain()[1]-1);
+  if(pos<first||pos>=first+span){range=-1;move(pos,span)}
+  else{
+    head=pos;
+    const w=width('scope'),p=w<470?53:75;
+    el('cursor').setAttribute('transform','translate('+(p+(head+.5-first)*(w-5-p)/span)+',0)');
+    labels()
+  }
+}
+function pan(n){range=-1;move(first+span/2+span*n,span)}
+on('left',()=>pan(-.45));on('right',()=>pan(.45));
+on('in',()=>{range=-1;move(head,span/2)});
+on('out',()=>{range=-1;move(head,span*2)});
+el('overview').onclick=e=>{
+  const w=width('overview'),p=w<470?38:52;
+  range=-1;move(row.sof_enable+4608*(e.clientX-el('overview').getBoundingClientRect().left-p)/(w-5-p),Math.min(800,span))
+};
+el('scope').onclick=e=>{
+  const w=width('scope'),p=w<470?53:75;
+  const d=Math.floor(span*(e.clientX-el('scope').getBoundingClientRect().left-p)/(w-5-p));
+  step(clamp(0,d,span-1)+first-head);el('scope').focus({preventScroll:true})
+};
+el('scope').onkeydown=e=>{
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+    e.preventDefault();step((e.key==='ArrowRight'?1:-1)*(e.shiftKey?8:1))
+  }
+};
+group('windows',inspect);
+
+const desc=i=>i<6?'Destination MAC':i<12?'Source MAC':i<14?'EtherType':i<34?'IPv4 header':i<42?'UDP header':i<52?'Report header':'Frame check sequence';
+function describe(){
+  const i=focusByte;
+  el('bytes').querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+  if(i<0){set('detail','Select a byte to see when it leaves the chip. Row offsets are hexadecimal.');return}
+  const value=row.ethernet_hex.slice(2*i,2*i+2).toUpperCase();
+  const which=(i>=52&&i<68)?(i%8>=4?'Report byte ':'Inverted byte ')+(i%4+(i>=60?4:0)):desc(i);
+  set('detail','0x'+hex(i)+' · '+which+' = 0x'+value+' · Around clock '+fmt(byteTime(i))+'.');
+}
+function poll(n){
+  index=n;row=trace.polls[n];select('polls',n);
+  const dup=row.duplicate;
+  const duration=dup?0:row.usb_release-row.ethernet_enable;
+  set('title',dup?'A retry without a second frame':'One report, one frame');
+  set('subtitle',dup?'The device missed the last ACK. It repeats DATA0, and the chip ACKs it again.':'An eight-byte USB reply starts an Ethernet transmission during the ACK.');
+  el('overlap').innerHTML=duration+' <em>clocks</em>';
+  el('duration').innerHTML=(duration/48).toFixed(4)+' <em>µs</em>';
+  el('gap').innerHTML=row.ack_gap+' <em>clocks</em>';
+  el('windows').children[2].disabled=dup;
+  set('pid',row.pid);set('sent',dup?'0 bytes':'72 bytes');
+  el('report').innerHTML=row.report.toUpperCase().match(/../g).map(v=>'<b class="report">'+v+'</b>').join('');
+  set('ack',dup?'Valid CRC. The same bytes and toggle arrived on the previous poll.':'Valid CRC and expected toggle. ACK begins at clock '+fmt(row.ack_K)+'.');
+  el('accepted').hidden=dup;el('dropped').hidden=!dup;
+  el('bytes').replaceChildren();
+  if(!dup){
+    row.ethernet_hex.toUpperCase().match(/../g).forEach((v,i)=>{
+      if(i%8===0){const a=document.createElement('span');a.className='offset';a.textContent=hex(i);el('bytes').append(a)}
+      const b=document.createElement('button');
+      b.className=i>=68?'fcs':i>=52?i%8>=4?'report':'inverse':'';
+      b.textContent=v;b.title='Offset 0x'+hex(i)+' · 0x'+v;
+      b.setAttribute('aria-label',b.title);b.onclick=()=>{
+        focusByte=i;range=-1;move(byteTime(i)+19,96,byteTime(i)+1);describe()
+      };
+      el('bytes').append(b)
+    });
+  }
+  el('what').innerHTML=dup?'<b>ACK only.</b> USB begins its ACK at clock '+fmt(row.ack_K)+'. Ethernet stays undriven throughout the poll. The toggle still expects DATA1.':
+    '<b>Both outputs enabled</b> from clock '+fmt(row.ethernet_enable)+' through '+fmt(row.usb_release-1)+'. The first Manchester half-bit follows the enable by one clock. USB then releases its pair while Ethernet continues.';
+  inspect(0)
+}
+group('polls',poll);
+let machine=3,queued=false;
+function plot(id,n){
+  const w=width(id),pad=36,stop=w-2,block=(stop-pad)/12,small=w<440;
+  let s='';
+  for(let m=0;m<4;m++){
+    const y=m*25+4,c=m===machine?gold:green;
+    s+=text(0,y+14,'SM'+m,c,'start',12);
+    s+=rect(pad,y,stop-pad,19,m===machine?'#3c4233':'#1b3538',3);
+    for(let i=0;i<12;i++){
+      const [owner,time]=pages[id].series[i];
+      if(owner===m){
+        const x=pad+block*i;
+        s+=rect(x+1,y,block-2,19,i<n?c:'#2a474a',3);
+        if(i<n&&block>36)s+=text(x+block/2,y+13.5,String(time),paper,'middle')
+      }
+    }
+  }
+  const q=pad+block*n;
+  s+=line(q,1,q,102,'#fff');
+  for(let i=0;i<=12;i+=small?4:2)s+=text(pad+i*block,116,String(99*i),'#b8ccc9',!i?'start':i===12?'end':'middle',10);
+  svg(id,w,121,s);
+  const count=pages[id].series.slice(0,n).filter(pair=>pair[0]===machine).length;
+  set(id==='priority'?'fixedStats':'fairStats','SM'+machine+' · '+count+' release'+(count===1?'':'s'));
+}
+function bounds(){
+  const raw=pages.bounds[queued?'duplicate':'fresh'][machine];
+  const last=raw[raw.length-1][1];
+  set('grant',fmt(last-99)+' clocks');set('release',fmt(last)+' clocks');
+  set('limit',(last/48).toFixed(4)+' µs at 48 MHz');
+  set('boundNote',queued?'The host queued another load for SM'+machine+' before going idle.':'SM'+machine+' asks for a page. Three other machines load first.');
+  set('explain',queued?'SM'+machine+' finishes its first load at 100. The other three machines each get a turn. Count through the release of the second load.':machine===3?'All four ask at once. A memory refill delays the first load one clock. SM3 starts at 298 and releases at 397.':'SM'+raw[0][0]+' starts a clock before the other three ask. There are 99 clocks of that first load left. SM'+machine+' starts at 297 and releases at 396.');
+  el('queue').innerHTML=raw.map(([id,t],i)=>'<span class="'+(i===raw.length-1?'end':'')+'">SM'+id+'<br>'+t+'</span>').join('');
+  el('backlog').setAttribute('aria-pressed',String(queued));
+  set('backlog',queued?'Return to a fresh request':'Show a queued duplicate');
+}
+@@ALARM_JS@@
+function arbitration(){
+  alarmUi.draw();
+  const n=Number(el('progress').value);
+  select('machines',machine);plot('priority',n);plot('fair',n);bounds();
+  set('time',fmt(n*99)+' clocks');
+  el('compare').innerHTML='<b>SM'+machine+'</b> '+(machine>=2?'never finishes with fixed priority in this loop. With rotation, its first release is at clock '+((machine+1)*99)+', then every 396 clocks.':'releases a page every 198 clocks under fixed priority. Giving the other two machines a turn changes its interval to 396 clocks.')+' Bars show each 99-clock load. The numbers underneath are elapsed clocks.'
+}
+group('machines',n=>{machine=n;arbitration()});
+el('progress').oninput=arbitration;
+on('backlog',()=>{queued=!queued;bounds()});
+const triple=@@TRIPLE@@;
+const edges=triple.signals,dt=triple.period_ps,total=triple.clocks*dt;
+let eventId=3,origin=0,scale=120,probe=0;
+function threeWidth(){return width('traces')}
+function threeInfo(id){
+  eventId=id;select('packFocus',[3,6,4].indexOf(id));
+  const p=triple.packets[id],u=p.lane==='usb',net=p.lane==='tx';
+  const title=p.name,source=p.source==='chip'?'Chip':'Peer',data=p.hex.toUpperCase().match(/../g);
+  set('whichPacket',title);
+  set('packetMeta',source+' · '+data.length+' byte'+(data.length===1?'':'s')+' · '+(p.start_ps/1e6).toFixed(3)+' µs');
+  el('wireBytes').innerHTML=data.slice(0,24).map((v,i)=>'<b class="'+(id===3&&i>0&&i<=8?'report':u&&[3,6,7].includes(data.length)&&i>0?'fcs':'')+'">'+v+'</b>').join('');
+  set('whatBytes',u?id===3?'PID, eight report bytes and the USB CRC16.':id===6?'The second IN finds no report ready. The endpoint sends NAK.':id===4?'The host, now driving the USB pair, acknowledges the report.':'A host IN token addresses device 44, endpoint 1.':'First 24 bytes. The full frame includes the FCS. Both the IPv4 and ICMP checksums passed.');
+  select('traffic',id);
+  set('tripleHeading',net?'Sent while receiving.':u&&p.source==='chip'?'Both Ethernet directions are busy.':u?'The USB host drives this packet.':'A separate request arrives.');
+  set('tripleDetail',net?'SM3 transmits a preloaded reply to an earlier ping. The chip still receives a different 65-byte frame.':u&&p.source==='chip'?'USB drives '+(id===3?'DATA0 for 398 clocks.':'NAK for 78 clocks.')+' The count includes the two idle J clocks just before SYNC.':u?'These clocks are visible on the line. They do not count as the chip driving USB.':'SM0 samples the Manchester signal and checks the incoming FCS. The received frame does not supply the simultaneous reply.');
+  threeMove(p.start_ps+dt*21,120,p.start_ps+dt);
+}
+function at(events,t){
+  let l=0,r=events.length;
+  while(l+1<r){const mid=(l+r)>>1;if(events[mid][0]<=t)l=mid;else r=mid}
+  return events[l][1]
+}
+function threeMove(center,size=scale,mark=center){
+  scale=size;
+  const length=size*dt;
+  origin=clamp(0,Math.round(center-length/2),total-length);
+  probe=clamp(origin,Math.round(mark),origin+length-1);
+  threeDraw()
+}
+function threeDraw(){
+  const w=threeWidth(),pad=w<450?44:65,stop=w-4,L=dt*scale,z=origin+L;
+  const overview=t=>pad+(stop-pad)*t/total;
+  const x=t=>pad+(stop-pad)*(t-origin)/L;
+  const lanes=['usb','rx','tx'],colors=[green,blue,blue],names=['USB','RX','TX'];
+  let s='',g='';
+  lanes.forEach((name,i)=>{
+    const y=11+i*26;
+    s+=text(0,y+13,names[i],colors[i])+rect(pad,y,stop-pad,18,grid,2);
+  });
+  triple.packets.forEach((p,i)=>{
+    const l=lanes.indexOf(p.lane),y=11+l*26,a=overview(p.start_ps),b=overview(p.end_ps);
+    const c=l?blue:p.source==='chip'?green:'#c0d9ce';
+    s+=rect(a,y,b-a,18,c,2,i===eventId?'white':'none');
+    const caption=l?p.name:p.name==='DATA0'?'DATA0':p.name;
+    if(b-a>caption.length*6+3)s+=text((a+b)/2,y+12,caption,paper,'middle',10)
+  });
+  for(const [a,b] of triple.facts.USB_enable_ps){
+    s+=rect(overview(a),7,overview(b)-overview(a),78,'#ffcf7a4a',2,gold);
+    g+=rect(x(clamp(origin,a,z)),19,x(clamp(origin,b,z))-x(clamp(origin,a,z)),189,'#ffcf7a18')
+  }
+  s+=rect(overview(origin),2,overview(z)-overview(origin),88,'#ffffff18',3,'#fff');
+  s+=text(pad,104,'0 µs')+text(stop,104,(total/1e6).toFixed(2)+' µs','#bad0cf','end');
+  if(w>370)s+=text((pad+stop)/2,104,'Click to inspect','#99b6b4','middle',10);
+  svg('lanes',w,110,s);
+  const ticks=w<440?3:6;
+  for(let i=0;i<=ticks;i++){
+    const t=origin+i*L/ticks,v=x(t);
+    g+=line(v,19,v,209,grid);
+    g+=text(v,225,(t/1e6).toFixed(scale<1000?2:1),'#b8ccc9',i===0?'start':i===ticks?'end':'middle',10)
+  }
+  g+=text(0,225,'µs');
+  function signal(label,ev,mask,y,c){
+    let bit=at(ev,origin)&mask;
+    let d='M'+pad+' '+(bit?y-16:y);
+    for(const [t,v] of ev){
+      if(t<=origin)continue;if(t>=z)break;
+      if((v&mask)!==bit){bit=v&mask;d+=' H'+x(t).toFixed(2)+' V'+(bit?y-16:y)}
+    }
+    g+=line(pad,y,stop,y,grid)+text(0,y-4,label,c,'start',11);
+    g+='<path d="'+d+' H'+stop+'" stroke="'+c+'" fill="none" stroke-width="'+(scale>1000?.8:1.4)+'" stroke-linejoin="round"/>'
+  }
+  signal('USB OE',edges.usb,4,40,green);signal('D+',edges.usb,2,65,green);
+  signal('D−',edges.usb,1,90,green);signal('RX',edges.rx,1,123,blue);
+  signal('TX OE',edges.tx,4,154,blue);signal('TD+',edges.tx,1,179,blue);signal('TD−',edges.tx,2,204,blue);
+  g+=line(x(probe),14,x(probe),209,'#fff',1.2);
+  const u=at(edges.usb,probe),r=at(edges.rx,probe),t=at(edges.tx,probe);
+  const all=triple.facts.USB_enable_ps.some(([a,b])=>probe>=a&&probe<b);
+  g+=text(pad,12,all?'Three-way overlap':'Signal levels',all?gold:'#dae6e4');
+  svg('traces',w,232,g);
+  set('sample',(probe/1e6).toFixed(4)+' µs');
+  set('laneStates',(u&4?'Chip':'Bus')+' '+['SE0','K','J','SE1'][u&3]+' · RX '+r+' · TX '+(t&4?['00','TD+','TD−','11'][t&3]:'Off'));
+  select('threeScales',[48,120,512,triple.clocks].indexOf(scale));
+  el('back').disabled=origin===0;el('next').disabled=z>=total;
+}
+triple.packets.forEach((p,i)=>{
+  const b=document.createElement('button');
+  b.textContent=(p.lane==='usb'?'USB · ':'')+p.name;
+  const a=document.createElement('span');a.textContent=(p.start_ps/1e6).toFixed(3)+' µs';b.append(a);
+  b.onclick=()=>threeInfo(i);el('traffic').append(b)
+});
+group('packFocus',i=>threeInfo([3,6,4][i]));
+group('threeScales',i=>threeMove(probe,[48,120,512,triple.clocks][i]));
+on('back',()=>threeMove(origin+scale*dt*.05));
+on('next',()=>threeMove(origin+scale*dt*.95));
+for(const id of ['lanes','traces'])el(id).onclick=e=>{
+  const w=threeWidth(),p=w<450?44:65;
+  const u=clamp(0,(e.clientX-el(id).getBoundingClientRect().left-p)/(w-4-p),1);
+  if(id==='lanes')threeMove(u*total,Math.min(512,scale));
+  else threeMove(origin+dt*scale/2,scale,origin+u*dt*scale)
+};
+
+
+const samples=@@SAMPLES@@;
+const led=@@MATRIX@@;
+const scans=samples.summary.scans,events=samples.summary.events;
+const scanTime=samples.summary.clocks/scans.length;
+const milestones=events.map((e,i)=>Math.ceil((e.end||e.release||led.transfers[i].usb[1].end)/scanTime));
+const stepNames=['New image','Duplicate','Bad FCS','No reply','New image'];
+let scan=milestones[0],layer=0,dotX=26,dotY=2;
+function showReport(id,bytes,style){
+  const row=el(id);row.replaceChildren();
+  for(let i=0;i<8;i++){
+    const b=document.createElement('b');
+    b.textContent=bytes?bytes.slice(2*i,2*i+2).toUpperCase():'·';
+    b.className=bytes?style:'empty';row.append(b)
+  }
+}
+function drawMatrix(){
+  const canvas=el('dots'),ctx=canvas.getContext('2d');
+  const pixels=led.tiles[led.index[scan]],unit=canvas.width/64;
+  const colors=['#193037','#70adff','#68f9a0'];
+  let lit=0;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.save();ctx.scale(unit,unit);
+  for(let level=0;level<3;level++){
+    if(level>0&&(layer===1&&level!==2||layer===2&&level!==1))continue;
+    ctx.beginPath();
+    for(let n=0;n<pixels.length;n++){
+      const p=+pixels[n],visible=(!layer||layer===1&&p===2||layer===2&&p===1)?p:0;
+      if(visible!==level)continue;
+      if(level)lit++;
+      const x=n%64+.5,y=Math.floor(n/64)+.5;
+      ctx.moveTo(x+.355,y);ctx.arc(x,y,.355,0,2*Math.PI);
+    }
+    ctx.fillStyle=colors[level];ctx.shadowBlur=level?unit*.58:0;
+    ctx.shadowColor=colors[level];ctx.fill()
+  }
+  ctx.shadowBlur=0;
+  ctx.strokeStyle=gold;ctx.lineWidth=.13;
+  ctx.strokeRect(dotX-.08,dotY-.08,1.16,1.16);ctx.restore();
+  const kind=+pixels[dotX+64*dotY];
+  const latch=scans[scan].latched.find(pair=>pair[1]===dotY%16)[0];
+  const read=['Off','Blue','Green'][kind]+(layer&&kind===layer?' (hidden)':'');
+  set('whichDot','('+dotX+', '+dotY+') · '+read);
+  set('dotClk','CLK ↑ '+fmt(latch+led.columnOffsets[dotX]));set('dotLat','LAT ↑ '+fmt(latch));
+  set('lit',fmt(lit)+' / 2,048');select('colors',layer);
+}
+function showScan(n){
+  scan=clamp(0,n,scans.length-1);
+  const j=milestones.filter(x=>x<=scan).length-1;
+  const e=events[j], transfer=led.transfers[j],start=scan*scanTime;
+  const next=events[j+1],nextAt=next&&milestones[j+1];
+  const source=j<0?null:e.report;
+  const why=[
+    'DATA0 supplies eight new bytes. Both words reach the drawing machines before scan 6.',
+    'The repeated DATA0 gets another ACK. No second Ethernet frame leaves the chip.',
+    'The USB transfer succeeds. A single flipped Ethernet bit changes byte 56 after the sender computes its checksum.',
+    'The addressed device stays silent. The polling chip sends neither an ACK nor a network frame.',
+    'After the missed reply, DATA0 brings a new pattern. The next complete scan shows the heart.'
+  ];
+  set('ledClock',fmt(start));set('scanNo','Scan '+scan+' / 29');
+  el('slider').value=scan;el('lastScan').disabled=scan===0;el('nextScan').disabled=scan===scans.length-1;
+  select('pollSteps',j);
+  set('ledUsbLabel',j<0?'Before the first poll':'USB · SOF '+e.frame+(source?' · '+e.pid:''));
+  showReport('ledUsb',source,j===2?'bad':'');showReport('ledPixels',scans[scan].read,'report');
+  set('ledVerdict',j<0?'Blank at reset':['Smile received','Same report, one delivery','Bad frame rejected','Still scanning','Heart received'][j]);
+  set('ledWhy',j<0?'Both colour channels start dark. Scan 5 contains the first USB poll.':why[j]);
+  set('ledFcs',transfer?.fcs?'FCS '+transfer.fcs.toUpperCase()+(transfer.damage?' ≠ '+transfer.computed.toUpperCase()+' computed':' · verified'):'No Ethernet frame');
+  let note=scan===0?'Both machines start with zeroed display words.':j<0?'All eight display bytes are still zero.':'The same two display words repeat, with no change in the scan timing.';
+  if(j>=0&&milestones[j]===scan){
+    if(j===0||j===4)note='The first full scan with this report starts <b>'+fmt(start-e.end)+' clocks</b> after the Ethernet output turns off.';
+    else if(j===2)note='The receiver kept the smile. <b>Bit 3 of byte 56</b> changed on the line at clocks '+fmt(transfer.damage[0])+'–'+fmt(transfer.damage[1]-1)+'.';
+    else note='The display repeats its last accepted report. The panel clock continues through the entire '+(j===1?'duplicate transfer.':'silent poll.');
+  }
+  if(next&&next.sof>=start&&next.sof<start+scanTime)note+='<br><b>During this scan</b> the first chip sends SOF '+next.frame+'. See scan '+nextAt+' for the outcome.';
+  el('ledInsight').innerHTML=note;
+  drawMatrix()
+}
+events.forEach((e,i)=>{
+  const b=document.createElement('button');
+  b.innerHTML='<small>SOF '+e.frame+'</small><span>'+stepNames[i]+'</span><b>Scan '+milestones[i]+'</b>';
+  b.onclick=()=>showScan(milestones[i]);el('pollSteps').append(b)
+});
+group('colors',i=>{layer=i;drawMatrix()});
+on('lastScan',()=>showScan(scan-1));on('nextScan',()=>showScan(scan+1));
+el('slider').oninput=e=>showScan(+e.target.value);
+el('dots').addEventListener('click',e=>{
+  const r=e.target.getBoundingClientRect();
+  dotX=clamp(0,Math.floor((e.clientX-r.left)*64/r.width),63);
+  dotY=clamp(0,Math.floor((e.clientY-r.top)*32/r.height),31);
+  drawMatrix();
+});
+el('dots').addEventListener('keydown',e=>{
+  const step=({ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]})[e.key];
+  if(!step)return;e.preventDefault();
+  dotX=clamp(0,dotX+step[0],63);dotY=clamp(0,dotY+step[1],31);drawMatrix()
+});
+
+@@TURN_JS@@
+@@LIVE_ENGINE@@
+@@LIVE_JS@@
+@@ASSEMBLER_JS@@
+@@CONNECT_JS@@
+@@BENCH_JS@@
+@@TAUGHT_JS@@
+@@TEACH_JS@@
+@@BUS_JS@@
+@@PAIR_JS@@
+@@SCOPE_JS@@
+@@SCOPE_UI@@
+function show(arb,third=false,fourth=false,round=false,bench=false,teach=false,record=false){
+  routeUi.stop();
+  el('turn').hidden=!round;el('turnTab').setAttribute('aria-pressed',String(round));
+  el('matrix').hidden=!fourth;el('ledTab').setAttribute('aria-pressed',String(fourth));
+  el('triple').hidden=!third;el('threeTab').setAttribute('aria-pressed',String(third));
+  el('arb').hidden=!arb;el('wire').hidden=record||teach||bench||round||arb||third||fourth;
+  el('bench').hidden=!bench;el('benchTab').setAttribute('aria-pressed',String(bench));
+  el('pageTab').setAttribute('aria-pressed',String(arb));el('wireTab').setAttribute('aria-pressed',String(!el('wire').hidden));
+  el('teach').hidden=!teach;el('teachTab').setAttribute('aria-pressed',String(teach));
+  el('capturePanel').hidden=!record;el('scopeTab').setAttribute('aria-pressed',String(record));
+  if(record){
+    el('notes').textContent="Two instances of the compiled core share a 48 MHz clock. The live viewer loads and reads them at the internal bus. A separate package check uses the SPI pins. The USB time includes both SE0 bit periods and ends before idle J. The Ethernet interval starts at the first preamble bit and ends before the end pulse. The recorder watches digital wires only. Each sample byte has D−, D+, TD+ and optionally TD− in bits 0 through 3. See experiments/design3/scope.";
+    scopeUi.open();return;
+  }
+  if(teach) {
+    el('notes').textContent="A fresh simulation for each page policy runs the same blank upload, lessons and queries. Only the fair circuit receives the enable write to PAGE_ORDER. The background pulses on the upper graph show reloads in the fixed circuit. Each ready edge follows the store release by one clock. Both circuits read SRAM after stopping. The fair circuit also reads all 64 responder instruction words. Keys 1 through F are legal. A board would also need setup time, hold time and allowance for pad skew. See experiments/design3/learn.";
+    lessonView.open();return;
+  }
+  if(bench) {
+    el('notes').textContent="The page runs two independent copies of the Verilog replay top. Both clock at 48 MHz. Each receives 280 setup clocks at the internal register bus. Only the six wires carry information between the chips. All 32 instruction slots are written on both loaded machines. SM2 and SM3 stay stopped. PC reads use a second run. Replay exports contain one 16-byte record per clock, including upload and readback.";
+    benchUi.open();return;
+  }
+  el('notes').innerHTML=round?
+    '<p>Run circuit uses the Verilog replay top compiled to WebAssembly. All 2,148 upload clocks complete before the input fields unlock. The digital peer runs at +100 ppm without jitter. Its default reply is computed locally from the transmitted Ethernet pins. Save replay exports a new 16-byte record per clock. Save PCAP keeps both frames without FCS and uses simulated time from launch. The JSON below covers only the seven recordings.</p><p>The first recording uses a UDP socket in a private network and 2,280 setup clocks. A peer converts pin levels to frames and back. The simulator pauses for the socket call, then schedules the response at a fixed gap. The time shown is simulated wire time and excludes server latency. The checksum error control is injected separately into the network stack. The other six recordings have 2,148 identical setup clocks. All seven have 10,240 clocks without a host access and three final reads. Zero is the first service clock. The last driven clock is one before the listed stop. The ranges show output enables and the receive frame through its FCS. The receiver samples the sliced signal twice a clock. Replay is slowed for inspection.</p><p>The endpoint is configured at device 11, endpoint 1. One configured exchange uses fixed addresses and an eight-byte report and reply. The remote peer supplies the answer after receiving the request. Ethernet receive and USB OUT take turns. The simulation omits enumeration, analog signalling, cables and line drivers.</p><p>All seven tapes matched the starting two-feature chip, B1, C2 and D2 in RTL simulation. The programs work on all four. The decoder checks both wires independently of the simulation. The JSON includes all 16-byte replay records as zlib data encoded in base64. Load them with <code>viewer/decode_turn.py</code>. To reproduce the program and peers use <code>experiments/design3/loop</code>.</p>':fourth?
+    '<p>Two D2 RTL simulations ran for 262,140 clocks apiece after setup. The receiver sees the positive Ethernet line at zero relative clock phase. The sender recording uses pre-edge samples, the panel uses post-edge samples. Each displayed image reconstructs one whole scan. The tiles are drawn from the six observed colour outputs at 30,720 rising shift clocks. Row pairs latch in the recorded order. Coordinates and scan numbers start at zero. Select a pixel with the arrow keys or a pointer. Hiding a channel affects only this view.</p><p>The USB endpoint has a fixed address. The panel accepts a fixed frame length with a good FCS without checking addresses or IP and UDP fields. The sender computes all three checksums. The recorded byte 56 inversion comes after transmission. These simulations omit cable, drivers and panel electronics. Reproduce the raw captures in <code>experiments/design3/panel</code> and the checks in <code>viewer/decode_panel.py</code>. The JSON stores compressed samples and the row and poll times.</p>':third?
+    '<p>The time axis follows the recorded digital clock period of 20,834 ps. Clock zero follows the register load and 24 idle clocks. USB and TX change on the rising edge, half a clock before observation. The Ethernet input includes asynchronous transitions with jitter. Enable intervals are end exclusive.</p><p>The independent reader decodes all seven packets, checks frame and packet checksums, compares both enables and counts the overlap inside both Ethernet bodies. The original recording and the five control summaries are available below. See <code>experiments/design3/overlap/evidence.py</code> to reproduce them. A package load through SPI may shift the outgoing Ethernet phase by one clock.</p>':arb?
+    '<p>The repeating C2 traces compare full state from clock 2. Eight separate D2 executions start at reset and reach the limits for each selected machine. They include a memory refill. Duplicate cases use consecutive writes on the internal host bus, faster than package SPI.</p><p>The proof assumes a running clock, reset released, fair mode enabled and no further host accesses. A buffered write may still drain. It bounds each pending machine, with one pending page per machine. A new host write to the same pending slot can replace the page. Time starts at the capture edge or just after the last host access. Read the full argument in <code>experiments/design3/fair/README.md</code>. A separate proof allows a PAGE_LOAD read on every clock. Other accesses can occupy a shared bus slot.</p><p>The warning experiment loads identical programs in four configurations. Its 2,500 clocks follow 408 setup clocks in each case. GPIO1–4 supply the live number. SM3 selects a warning from GPIO5. GPIO14 marks the warning interval. The release uses OUT_EN_SEL 4 to reveal the other writer on the same edge. See <code>experiments/design3/alarm</code> for the raw samples. The download includes three bytes per clock for each distinct trace.</p>':
+    '<p>These 148,268 digital samples begin after setup. Each overview spans the first 4,608 clocks of a 48,000-clock poll. Time labels count rising edges from the same origin. OE means output enable. The USB pair reads the peripheral while USB OE is low. A low Ethernet OE means the line is undriven by the chip. Select a point on the traces or use the arrow keys, with Shift for eight-clock steps.</p><p>The independent decoder checks the USB NRZI encoding, stuffing, token CRC5, reply CRC16, Manchester symbols, IPv4 and UDP checksums and Ethernet FCS. The endpoint uses a fixed address and report size. The chip does not enumerate devices here. The model recording matched two RTL builds. There is no physical measurement of signal levels, jitter or analog compliance.</p><p>SHA-256 of the expanded input, enable and output triples<br><code>'+trace.sha256_pads_oe_out+'</code></p>';
+  const download=document.createElement('button');download.className='export';download.textContent=round?'Save all seven exchanges · JSON':fourth?'Save both chips and panel samples · JSON':third?'Save all three signals and controls · JSON':arb?'Save release clocks and display samples · JSON':'Save raw pin trace · JSON';
+  download.onclick=()=>{
+    const blob=new Blob([JSON.stringify(round?turns:fourth?samples:third?triple:arb?pages:trace)+'\n'],{type:'application/json'});
+    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;
+    a.download=round?'exchanges.json':fourth?'panel-pins.json':third?'three-links.json':arb?'page-releases.json':'wires.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+  };
+  el('notes').append(download);
+  if(round)routeUi.refresh();else if(fourth)showScan(scan);else if(third)threeInfo(eventId);else if(arb)arbitration();else redraw()
+}
+on('scopeTab',()=>show(false,false,false,false,false,false,true));
+on('teachTab',()=>show(false,false,false,false,false,true));
+on('benchTab',()=>show(false,false,false,false,true));
+on('turnTab',()=>show(false,false,false,true));on('ledTab',()=>show(false,false,true));on('threeTab',()=>show(false,true));on('pageTab',()=>show(true));on('wireTab',()=>show(false));
+window.addEventListener('resize',()=>!el('capturePanel').hidden?scopeUi.refresh():!el('teach').hidden?lessonView.refresh():!el('bench').hidden?benchUi.refresh():!el('turn').hidden?routeUi.refresh():!el('matrix').hidden?drawMatrix():!el('triple').hidden?threeDraw():el('wire').hidden?arbitration():redraw());
+poll(0);show(false,false,false,true);
+</script>
+</body>
+</html>

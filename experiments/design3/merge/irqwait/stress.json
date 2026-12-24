@@ -1,0 +1,74 @@
+{
+  "main": "63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb",
+  "census": {
+    "board_programs": 300,
+    "lockstep_setups": 20,
+    "wait_words": 36,
+    "active_wait_words": 13,
+    "outside_standard_fields": 7,
+    "physical": [
+      [
+        13,
+        3,
+        3,
+        "c035",
+        0,
+        15,
+        0
+      ]
+    ]
+  },
+  "control": {
+    "setup": 34,
+    "clocks": 12,
+    "store_sha256": "e7e233497d806cb619d7e8298219a3f017d2739745b77378c831dce865330083",
+    "pins_sha256": "376e720e3f67013d9e9ff26d47e862924da131f187c6b315ad343408234422bb",
+    "rows_sha256": "7129b205323de9e6585e4bf0645db43e74f6ff70ae4a89f83b93ddf3c44a23a9",
+    "evaluations": 8,
+    "raises": 1,
+    "first": 0,
+    "last": 7,
+    "level15": 8,
+    "repeated_level15": 7,
+    "other": {},
+    "peer_writes": [
+      [
+        5,
+        9,
+        1
+      ]
+    ],
+    "contests": [
+      [
+        5,
+        9,
+        1
+      ]
+    ]
+  },
+  "seed13": {
+    "setup": 473,
+    "clocks": 4000,
+    "store_sha256": "3f4b8c75ebab9e083e1ca456f73e9c3fb386d4453cacdae8e4cf50a04f90424b",
+    "pins_sha256": "9545f69821dc76bde9801aadf92d97994b608751d2524ec3eddb10b207515deb",
+    "rows_sha256": "d1d1055334d7dda990967755c5c113915bd9a84315840fd8f0e1a7029e4e6a98",
+    "evaluations": 78,
+    "raises": 10,
+    "first": 19,
+    "last": 1569,
+    "level15": 35,
+    "repeated_level15": 30,
+    "other": {
+      "optional_off": 34,
+      "width_zero": 9
+    },
+    "peer_writes": [
+      [
+        797,
+        2,
+        0
+      ]
+    ],
+    "contests": []
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "inputs": {
+    "mimic_fifo.v": "696a49742557f5592b79926b2f313982a0fc89978f771dad3c963af7ea64eaf0",
+    "mimic_store.v": "b5ab4b8dca1159d5518077cdc4b38d32a78af76e59aad8605df0b05e9f72165c",
+    "mimic_seq.v": "682e5426109f8ebc947a6f28b35682b5dcc2e75e2e9dcaae920ff8da622ac552",
+    "mimic_regs.vh": "0c6636149a4a7d11a0f949b080d4af05f4c28d75c7271ad2ab1ad99c439eacc2",
+    "drain.sv": "8d2c5122a06bd54d89b2dec6026ce3c07c83e18a7ba709b4215678759445c6be",
+    "drain.py": "31c5373f1902444f44d4a4640ff6776b2b6b590f16b57da8ebdedbb9ac4a26d9"
+  },
+  "witnesses": [
+    "configure",
+    "blank",
+    "first",
+    "last",
+    "alias",
+    "both",
+    "fast",
+    "late",
+    "four",
+    "pointer0",
+    "pointer1",
+    "pointer2",
+    "pointer3"
+  ],
+  "wrong_lane": "detected"
+}

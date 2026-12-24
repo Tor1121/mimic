@@ -1,0 +1,142 @@
+; SPDX-License-Identifier: Apache-2.0
+; SM0. Receive one of the fixed 64-byte frames in report/relay.py.
+; Take the complement of the first word's mirror, then the second word.
+; Length and Ethernet FCS gate BOTH words. No host bus or packet RAM.
+.program receive_tile
+.side_set 3 opt
+.wrap_target
+idle:
+    jmp pin idle
+seek:
+    jmp pin header
+    jmp seek
+public header:
+    set y, 11       side 1
+word:
+    set x, 31
+skip:
+    in pins, 1
+    jmp x-- skip
+    jmp y-- word
+    set x, 31
+lo:
+    in pins, 1
+    jmp x-- lo
+    mov osr, !isr
+    set x, 31
+hi:
+    in pins, 1
+    jmp x-- hi
+    mov y, isr
+    set x, 31
+tail:
+    in pins, 1
+    in pins, 1
+    jmp x-- tail
+    in pins, 1              ; watch for a short or long frame
+    jmp reject
+public end:
+    mov x, !x
+    jmp !x verdict
+reject:
+    jmp idle        side 0
+verdict:
+    mov isr, osr
+    mov osr, pins
+    out x, 1        side 0
+    jmp !x reject
+    push
+    mov isr, y
+    push
+.wrap
+
+; SM1. Swap only at the first line of a scan, with BOTH words present.
+; The first word goes on to SM2. ISR retains the lower four rows.
+; Draw one green pixel below and its blue shadow above. A shadow
+; remains visible only where the higher-priority layer is transparent.
+.program backing
+.wrap_target
+    wait 1 irq 5
+    jmp pin frame
+    jmp !osre draw
+    jmp load
+frame:
+    mov y, status           ; all ones when fewer than two words
+    jmp y-- load
+    pull
+    mov isr, osr
+    push
+    pull
+    mov isr, osr
+load:
+    mov osr, isr
+draw:
+    wait 1 irq 6
+    set y, 7
+column:
+    out x, 1
+    jmp !x dark
+    set pins, 18 [27]
+    jmp advance
+dark:
+    set pins, 0 [28]
+advance:
+    jmp y-- column
+    set pins, 0
+.wrap
+
+; SM2. A transparent bit releases the backing. Otherwise reassert the
+; top green pixel through the later write from SM1 (and all four clocks).
+.program overlay
+.wrap_target
+    wait 1 irq 5
+    jmp pin frame
+    jmp !osre draw
+    jmp load
+frame:
+    nop [9]                 ; allow the link to forward the first word
+    pull noblock            ; keep X unless a new tile arrived
+    mov x, osr
+load:
+    mov osr, x
+draw:
+    wait 1 irq 6
+    set y, 7
+column:
+    out pins, 1 [30]
+    jmp y-- column
+    mov pins, null
+.wrap
+
+; SM3. Pairs of 64 red/green/blue samples. CLK and LAT are side-set,
+; SET addresses active-low OE. A..D are wired to pad 14,15,12,13
+; so decrementing X walks 0,4,8,12 then 1,5,9,13 and so on.
+.program scan
+.side_set 2
+    set pins, 1             side 0
+.wrap_target
+    set x, 15               side 0
+    irq 4                   side 0
+row:
+    irq 5                   side 0 [4]
+    irq clear 4             side 0
+    set y, 15               side 0
+leading:
+    nop                     side 1 [3]
+    jmp y-- leading            side 0 [3]
+    irq 6                   side 0 [3]
+    set y, 31               side 0 [3]
+tile:
+    nop                     side 1 [3]
+    jmp y-- tile            side 0 [3]
+    set y, 15               side 0 [3]
+trailing:
+    nop                     side 1 [3]
+    jmp y-- trailing           side 0 [3]
+    set pins, 1             side 0 [2]
+    mov pins, !x            side 0 [2]
+    nop                     side 2 [3]
+    nop                     side 0 [2]
+    set pins, 0             side 0
+    jmp x-- row             side 0
+.wrap

@@ -1,0 +1,43 @@
+; SPDX-License-Identifier: Apache-2.0
+; SM1 page 13. The two new jump targets wait *before* a transaction.
+; Check and acknowledge packets with the original pages and programs.
+.program paced_feed
+.side_set 2 opt
+command:
+    out exec, 16
+fetch:
+    pull
+    jmp command
+public between:
+    set y, 14
+    jmp pause
+public after_setup:
+    set y, 30
+pause:
+    set x, 31
+delay:
+    nop [3]
+    nop [3]
+    nop [3]
+    jmp x-- delay [3]
+    jmp y-- pause
+public copy:
+    out x, 5
+    out y, 7
+    irq clear 0
+word:
+    pull
+    mov isr, osr
+    push
+    jmp x-- word
+    jmp !y fetch
+park:
+    mov osr, pins
+    out null, 18
+    out x, 1
+    jmp !x park
+    set pins, 14
+public done:
+    set y, 0
+    pull
+    set pins, 8

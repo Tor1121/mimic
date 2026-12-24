@@ -1,0 +1,83 @@
+{
+  "parent": "755596fd9da7623f3a3e5fd3a619686ec52c9dfc",
+  "parent_src": "9ee3be291a15e3c1265f8ba729b41dde86263eca",
+  "tree": "59805b231ab580f299d5a2e5de0972f2ab59b835",
+  "src": "bb532ef0c14df4c74bd9536776b20f5ee37d6a81",
+  "patch_sha256": "42b2aca9807dac308a2c975d577d123b1d6823215d197689651210680eb878be",
+  "layers": {
+    "variants/feedback.patch": "0c504d51c904a136e8523c3749b4882ad848debe71ca2d870aee713d17d722d9",
+    "fair/order.patch": "e13da3c1a34f5590588d826d3fef5ccf5621879fd027cc3f8f4062c0c9099b51",
+    "variants/immediate.patch": "7da1d00e23e4a84d5471c8936e910fe305922eea29bcb0dbb93334c137f298af",
+    "variants/parallel.patch": "8fb65285ea2cd9ed4d1932db132aafc84d6f58feb8eed366d7c6c4fb707eb682",
+    "variants/measured.patch": "2a48c566b429a8077f9a50e9b81c94146e672df2480cc46f833eae4e179f4b42",
+    "variants/watchdog.patch": "f17b2ddd014e52cd8b345e2392e35768299284fd72d5c17db74816e4aea8446f"
+  },
+  "variants": {
+    "b2": {
+      "tree": "f4e57fc720c8b9c3fedac4b136be5e822df054df",
+      "src": "8a9d561d9674df399552c88abea2173cdf869d64",
+      "patches": [
+        "pio/compat.patch",
+        "variants/feedback.patch"
+      ]
+    },
+    "fair": {
+      "tree": "2cc26b78aae4ea207a7e374a16bcbccea6f1823e",
+      "src": "8f4045305475e86e3326e3e3705bb514ae6936b6",
+      "patches": [
+        "fair/order.patch"
+      ]
+    },
+    "c2": {
+      "tree": "4554bf95e7af444c3c9e2fb0c3a733d116287b75",
+      "src": "5aa1621c16e379abdc66c1c9c7df9bf86a45f6b4",
+      "patches": [
+        "pio/compat.patch",
+        "variants/feedback.patch",
+        "fair/order.patch"
+      ]
+    },
+    "d1": {
+      "tree": "b3ccc27d345d580f913f60534a829b5027826488",
+      "src": "5bde6ecf301c2a38282c1f025f0d0d7b1f09ca7b",
+      "patches": [
+        "pio/compat.patch",
+        "variants/feedback.patch",
+        "fair/order.patch",
+        "variants/immediate.patch"
+      ]
+    },
+    "d2": {
+      "tree": "2e0d8c937ed1583a191317cf74f95d00ef755b2b",
+      "src": "3e76f18373550e7f4598937064d26abf276e0f7a",
+      "patches": [
+        "pio/compat.patch",
+        "variants/feedback.patch",
+        "fair/order.patch",
+        "variants/immediate.patch",
+        "variants/parallel.patch"
+      ]
+    },
+    "e1": {
+      "tree": "7b1f0c7a9351f63507c05f35999b32d04a915a90",
+      "src": "7239f6f45000627f9e97f9d0e987a4254d120329",
+      "patches": [
+        "pio/compat.patch",
+        "variants/feedback.patch",
+        "fair/order.patch",
+        "variants/measured.patch"
+      ]
+    },
+    "e2": {
+      "tree": "3cc8aed88d461f8ef0844ea4de1f2a8ecbedbeb4",
+      "src": "70c7652aded866a2ab3667f1eb054d1de7b8c089",
+      "patches": [
+        "pio/compat.patch",
+        "variants/feedback.patch",
+        "fair/order.patch",
+        "variants/measured.patch",
+        "variants/watchdog.patch"
+      ]
+    }
+  }
+}

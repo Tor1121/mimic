@@ -1,0 +1,282 @@
+{
+  "hashes": {
+    "host": "e540662ff9dcdd1b3c859ec29f2943de606395334bec4362f64de8c60b7cc2cf",
+    "device": "98337467bd9ef92c70a08a22e51e6ff6546f0a01a7bf7f093a014f89f4dfdc38"
+  },
+  "packets": 132,
+  "host": 2853157,
+  "device": 2853376,
+  "groups": 3,
+  "incoming": [
+    [
+      {
+        "raw": "02000000000102000000000208004500002e6ce74000401149d4c0000202c0000201bb80b798001a86544d494d49432d5258010800007f80ff4bd25ad83ff68a",
+        "id": "6ce7",
+        "udp_valid": false,
+        "transitions": 918,
+        "window": [
+          1886502,
+          1889502
+        ],
+        "first_high": 1886529,
+        "carried": "00007f80ff4bd25a",
+        "recovered": "00017f80ff4bd25a"
+      },
+      {
+        "raw": "02000000000102000000000208004500002e94ba400040112201c0000202c0000201bb80b798001a86544d494d49432d5258010800017f80ff4bd25a3f7bce3c",
+        "id": "94ba",
+        "udp_valid": true,
+        "transitions": 920,
+        "window": [
+          1982509,
+          1985509
+        ],
+        "first_high": 1982535,
+        "carried": "00017f80ff4bd25a",
+        "recovered": "00017f80ff4bd25a"
+      },
+      {
+        "raw": "02000000000102000000000208004500002eb2a3400040110418c0000202c0000201bb80b798001ad77c4d494d49432d52580108ffffffffffffffff3768dcc3",
+        "id": "b2a3",
+        "udp_valid": true,
+        "transitions": 946,
+        "window": [
+          2114720,
+          2117720
+        ],
+        "first_high": 2114747,
+        "carried": "ffffffffffffffff",
+        "recovered": "ffffffffffffffff"
+      }
+    ],
+    [
+      {
+        "raw": "02000000000102000000000208004500002e6ce74000401149d4c0000202c0000201bb80b798001ad77c4d494d49432d52580108fffeffffffffffffdc1b7326",
+        "id": "6ce7",
+        "udp_valid": false,
+        "transitions": 936,
+        "window": [
+          2222528,
+          2225528
+        ],
+        "first_high": 2222555,
+        "carried": "fffeffffffffffff",
+        "recovered": "ffffffffffffffff"
+      },
+      {
+        "raw": "02000000000102000000000208004500002e94ba400040112201c0000202c0000201bb80b798001ad77c4d494d49432d52580108ffffffffffffffff3b5f4b90",
+        "id": "94ba",
+        "udp_valid": true,
+        "transitions": 938,
+        "window": [
+          2318535,
+          2321535
+        ],
+        "first_high": 2318561,
+        "carried": "ffffffffffffffff",
+        "recovered": "ffffffffffffffff"
+      },
+      {
+        "raw": "02000000000102000000000208004500002eb2a3400040110418c0000202c0000201bb80b798001a39574d494d49432d525801080123456789abcdefeb70211b",
+        "id": "b2a3",
+        "udp_valid": true,
+        "transitions": 910,
+        "window": [
+          2450745,
+          2453745
+        ],
+        "first_high": 2450772,
+        "carried": "0123456789abcdef",
+        "recovered": "0123456789abcdef"
+      }
+    ],
+    [
+      {
+        "raw": "02000000000102000000000208004500002e6ce74000401149d4c0000202c0000201bb80b798001a39574d494d49432d525801080122456789abcdef00038efe",
+        "id": "6ce7",
+        "udp_valid": false,
+        "transitions": 910,
+        "window": [
+          2558554,
+          2561554
+        ],
+        "first_high": 2558581,
+        "carried": "0122456789abcdef",
+        "recovered": "0123456789abcdef"
+      },
+      {
+        "raw": "02000000000102000000000208004500002e94ba400040112201c0000202c0000201bb80b798001a39574d494d49432d525801080123456789abcdefe747b648",
+        "id": "94ba",
+        "udp_valid": true,
+        "transitions": 906,
+        "window": [
+          2654561,
+          2657561
+        ],
+        "first_high": 2654587,
+        "carried": "0123456789abcdef",
+        "recovered": "0123456789abcdef"
+      },
+      {
+        "raw": "02000000000102000000000208004500002eb2a3400040110418c0000202c0000201bb80b798001affff4d494d49432d5258010800ff471180420f2a58445526",
+        "id": "b2a3",
+        "udp_valid": true,
+        "transitions": 926,
+        "window": [
+          2786771,
+          2789771
+        ],
+        "first_high": 2786798,
+        "carried": "00ff471180420f2a",
+        "recovered": "00ff471180420f2a"
+      }
+    ]
+  ],
+  "acks": [
+    {
+      "k": 2031454,
+      "end": 2031530,
+      "sof": 20,
+      "report": "00017f80ff4bd25a",
+      "hidden": true
+    },
+    {
+      "k": 2079453,
+      "end": 2079529,
+      "sof": 21,
+      "report": "00017f80ff4bd25a",
+      "hidden": false
+    },
+    {
+      "k": 2127490,
+      "end": 2127566,
+      "sof": 22,
+      "report": "ffffffffffffffff",
+      "hidden": false
+    },
+    {
+      "k": 2367494,
+      "end": 2367570,
+      "sof": 27,
+      "report": "ffffffffffffffff",
+      "hidden": false
+    },
+    {
+      "k": 2463450,
+      "end": 2463526,
+      "sof": 29,
+      "report": "0123456789abcdef",
+      "hidden": false
+    },
+    {
+      "k": 2703450,
+      "end": 2703526,
+      "sof": 34,
+      "report": "0123456789abcdef",
+      "hidden": false
+    },
+    {
+      "k": 2799450,
+      "end": 2799526,
+      "sof": 36,
+      "report": "00ff471180420f2a",
+      "hidden": false
+    }
+  ],
+  "send": [
+    {
+      "sof": 20,
+      "report": "00017f80ff4bd25a",
+      "tx": [
+        2031468,
+        2034556
+      ],
+      "fcs": "812a48d0",
+      "overlap": 62,
+      "visible": 57
+    },
+    {
+      "sof": 22,
+      "report": "ffffffffffffffff",
+      "tx": [
+        2127504,
+        2130592
+      ],
+      "fcs": "9469dbd1",
+      "overlap": 62,
+      "visible": 57
+    },
+    {
+      "sof": 27,
+      "report": "ffffffffffffffff",
+      "tx": [
+        2367508,
+        2370596
+      ],
+      "fcs": "9469dbd1",
+      "overlap": 62,
+      "visible": 57
+    },
+    {
+      "sof": 29,
+      "report": "0123456789abcdef",
+      "tx": [
+        2463464,
+        2466552
+      ],
+      "fcs": "dcb86442",
+      "overlap": 62,
+      "visible": 57
+    },
+    {
+      "sof": 34,
+      "report": "0123456789abcdef",
+      "tx": [
+        2703464,
+        2706552
+      ],
+      "fcs": "dcb86442",
+      "overlap": 62,
+      "visible": 57
+    },
+    {
+      "sof": 36,
+      "report": "00ff471180420f2a",
+      "tx": [
+        2799464,
+        2802552
+      ],
+      "fcs": "08a86fb6",
+      "overlap": 62,
+      "visible": 57
+    }
+  ],
+  "peer": {
+    "host": {
+      "transitions": 1102,
+      "non_idle_samples": 1078397,
+      "nearest": {
+        "ticks": 24286,
+        "clock": 1567890,
+        "source": "device",
+        "transition": 3135780975714,
+        "level": 4
+      }
+    },
+    "device": {
+      "transitions": 2368,
+      "non_idle_samples": 1078394,
+      "nearest": {
+        "ticks": 206,
+        "clock": 2606812,
+        "source": "host",
+        "transition": 5213225000000,
+        "level": 4
+      }
+    }
+  },
+  "turnaround_ticks": [
+    24309314,
+    41717174
+  ]
+}
