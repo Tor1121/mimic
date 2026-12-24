@@ -1,12 +1,24 @@
 diff --git a/src/mimic_repair.tcl b/src/mimic_repair.tcl
-index a2493e74..d526d624 100644
+index a2493e74..47a26c90 100644
 --- a/src/mimic_repair.tcl
 +++ b/src/mimic_repair.tcl
-@@ -83,14 +83,28 @@ proc split_signal {net} {
+@@ -63,7 +63,9 @@ proc hold_branch {loads selected} {
+     foreach load $loads {
+         lassign $load pin u v diode
+         if {$pin in $selected} {
+-            if {$diode || ![string match "*/D" $pin]} { error "not a register data input" }
++            if {$diode || (![string match "*/D" $pin] && ![string match "*/A_*" $pin])} {
++                error "not a register data input"
++            }
+             lappend pins $pin
+             incr sx $u
+             incr sy $v
+@@ -83,15 +85,32 @@ proc split_signal {net} {
      }
      set loads {}
      set drivers {}
 +    set renamed {}
++    set hold {}
      foreach term [$net getITerms] {
          set inst [$term getInst]
          set master [[$inst getMaster] getName]
@@ -24,15 +36,27 @@ index a2493e74..d526d624 100644
              INPUT {
 +                # The timer cannot find a name with escaped brackets. Lend
 +                # such a cell a plain name until its buffer is placed.
++                set reported "[string map [list "\\" ""] [$inst getName]]/[[$term getMTerm] getName]"
 +                if {[string first "\\" [$inst getName]] >= 0} {
 +                    set plain "mimic_repair_[llength $renamed]"
 +                    lappend renamed $inst [$inst getName]
 +                    if {![$inst rename $plain]} { error "cannot rename a load of $name" }
 +                }
                  set pin "[$inst getName]/[[$term getMTerm] getName]"
++                if {$reported in $::env(MIMIC_HOLD_PINS)} { lappend hold $pin }
                  lappend loads [list $pin $u $v [expr {$master eq "sg13cmos5l_antennanp"}]]
              }
-@@ -111,6 +125,9 @@ proc split_signal {net} {
+             default { error "bidirectional pin on $name" }
+@@ -99,7 +118,7 @@ proc split_signal {net} {
+     }
+     if {[llength $drivers] != 1} { error "expected one driver on $name" }
+     lassign [lindex $drivers 0] x y
+-    set delay [hold_branch $loads $::env(MIMIC_HOLD_PINS)]
++    set delay [hold_branch $loads $hold]
+     set buffer sg13cmos5l_buf_4
+     if {[llength $delay]} {
+         lassign $delay pins bx by
+@@ -111,6 +130,9 @@ proc split_signal {net} {
      puts "Splitting $name at $location for $pins"
      insert_buffer -buffer_cell $buffer -load_pins $pins -location $location \
          -buffer_name bridge -net_name split
@@ -81,16 +105,23 @@ index 7efb060c..8f462367 100644
  
  if __name__ == "__main__":
 diff --git a/verif/layout/minimum.py b/verif/layout/minimum.py
-index fe1705da..4f101c30 100644
+index fe1705da..443d1a84 100644
 --- a/verif/layout/minimum.py
 +++ b/verif/layout/minimum.py
-@@ -10,13 +10,16 @@ else:
+@@ -10,21 +10,33 @@ else:
      from electrical import cells, report
  
  DELAY = "sg13cmos5l_dlygate4sd3_1"
 +# Routing again moves short paths by some tens of picoseconds. Delay every
 +# register input with less slack than this once one repair is needed.
 +MARGIN = .120
++
++
++def delayable(port, kind):
++    """Data inputs that may wait: of a flip-flop, a latch or the memory."""
++    if re.fullmatch(r"sg13cmos5l_(dfrbpq_[12]|dlhr?q_1)", kind):
++        return port == "D"
++    return kind.startswith("RM_IHPSG13_") and bool(re.fullmatch(r"A_(ADDR|DIN|BM)\[\d+\]", port))
  
  
  def short_paths(checks):
@@ -102,8 +133,42 @@ index fe1705da..4f101c30 100644
 +        if not result or float(result[1]) >= MARGIN:
              continue
          body = path.partition("data arrival time")[0]
-         endpoint = re.search(r"^Endpoint: (_\d+_) \(rising edge-triggered flip-flop ", body, re.M)
-@@ -47,17 +50,22 @@ def choose_delays(build):
+-        endpoint = re.search(r"^Endpoint: (_\d+_) \(rising edge-triggered flip-flop ", body, re.M)
+-        if not endpoint or not re.search(rf" {endpoint[1]}/D \(sg13cmos5l_dfrbpq_1\)\s*$", body, re.M):
++        endpoint = re.search(r"^Endpoint: (\S+)", body, re.M)
++        last = re.findall(r" (\S+)/(\S+) \((\w+)\)\s*$", body, re.M)
++        if not endpoint or not last or last[-1][0] != endpoint[1] or not delayable(*last[-1][1:]):
+             if result[2] == "VIOLATED":
+-                raise ValueError("Expected a register D pin on the short path")
++                raise ValueError("Expected a register D pin on the short path, saw "
++                                 f"{last[-1] if last else endpoint}")
+             continue
+-        yield endpoint[1] + "/D", result[2] == "VIOLATED"
++        yield "/".join(last[-1][:2]), result[2] == "VIOLATED"
+ 
+ 
+ def group_receivers(netlist, pins):
+@@ -32,12 +44,13 @@ def group_receivers(netlist, pins):
+     groups = defaultdict(list)
+     todo = set(pins)
+     for name, kind, ports in cells(netlist):
+-        pin = name + "/D"
+-        if pin in todo:
+-            if kind != "sg13cmos5l_dfrbpq_1" or not ports.get("D"):
+-                raise ValueError(f"Not a register data input at {pin}")
+-            groups[ports["D"]].append(pin)
+-            todo.remove(pin)
++        for port, net in ports.items():
++            pin = f"{name}/{port}"
++            if pin in todo:
++                if not delayable(port, kind) or not net:
++                    raise ValueError(f"Not a register data input at {pin}")
++                groups[net].append(pin)
++                todo.remove(pin)
+     if todo:
+         raise ValueError(f"Missing data pins: {sorted(todo)}")
+     return dict(sorted(groups.items()))
+@@ -47,17 +60,22 @@ def choose_delays(build):
      run = build / "runs/wokwi"
      stage, = run.glob("*-openroad-stapostpnr")
      metrics = json.loads((stage / "state_out.json").read_text())["metrics"]
@@ -115,8 +180,8 @@ index fe1705da..4f101c30 100644
          pairs = list(short_paths(report(folder / "min.rpt")))
          failures = {pin for pin, bad in pairs if bad}
 +        # Do not slow down an input that is already on a long path.
-+        long = set(re.findall(r"^Endpoint: (_\d+_) ", report(folder / "max.rpt"), re.M))
-+        pairs = [(pin, bad) for pin, bad in pairs if bad or pin[:-2] not in long]
++        long = set(re.findall(r"^Endpoint: (\S+) ", report(folder / "max.rpt"), re.M))
++        pairs = [(pin, bad) for pin, bad in pairs if bad or pin.rpartition("/")[0] not in long]
          count = metrics[f"timing__hold_vio__count__corner:{folder.name}"]
          if count != len(failures):
              raise ValueError(f"Expected {count} failing endpoints at {folder.name}")
@@ -146,7 +211,7 @@ index 4392521b..3c576a3c 100644
      sizes = {}
      if strengthen or follow:
 diff --git a/verif/layout/test_electrical.py b/verif/layout/test_electrical.py
-index cf2bc743..367e449a 100644
+index cf2bc743..8384c282 100644
 --- a/verif/layout/test_electrical.py
 +++ b/verif/layout/test_electrical.py
 @@ -16,6 +16,19 @@ class ElectricalReports(unittest.TestCase):
@@ -159,7 +224,7 @@ index cf2bc743..367e449a 100644
 +    .A_ADDR({\u_core.adr[2] ,
 +    _17_,
 +    net9}));
-+ sg13cmos5l_dlhq_1 \u_core.g_sm[0].u_latch (.D(_17_), .GATE(g), .Q(q));
++ sg13cmos5l_dlhrq_1 \u_core.g_sm[0].u_latch (.D(_17_), .GATE(g), .Q(q));
 +""")
 +        self.assertEqual(pins["u_core.u_sram/A_ADDR[2]"], "u_core.adr[2]")
 +        self.assertEqual(pins["u_core.u_sram/A_ADDR[1]"], "_17_")
@@ -170,10 +235,10 @@ index cf2bc743..367e449a 100644
          rows = list(failures("""
  max slew
 diff --git a/verif/layout/test_minimum.py b/verif/layout/test_minimum.py
-index 43d46fe4..6378341b 100644
+index 43d46fe4..89b33920 100644
 --- a/verif/layout/test_minimum.py
 +++ b/verif/layout/test_minimum.py
-@@ -23,8 +23,8 @@ Endpoint: _80_ (rising edge-triggered flip-flop clocked by clk)
+@@ -23,12 +23,35 @@ Endpoint: _80_ (rising edge-triggered flip-flop clocked by clk)
    0.2 data arrival time
   -0.030 slack (VIOLATED)
  """
@@ -184,3 +249,30 @@ index 43d46fe4..6378341b 100644
          self.assertEqual(list(short_paths(sample + edge + spare)), [("_80_/D", True), ("_81_/D", False)])
          with self.assertRaisesRegex(ValueError, "register D"):
              list(short_paths(sample.replace("/D ", "/CLK ")))
+ 
++    def test_a_latch_and_the_memory_can_be_the_endpoint(self):
++        path = """Startpoint: _1_ (rising edge-triggered flip-flop clocked by clk)
++Endpoint: %s (positive level-sensitive latch clocked by clk)
++  0.1 0.1 0.1 ^ _9_/X (sg13cmos5l_buf_1)
++  0.1 0.1 0.1 ^ %s/%s (%s)
++  0.2 data arrival time
++ -0.030 slack (VIOLATED)
++"""
++        latch = "u_core.g_sm[0].u_latch"
++        sram = "u_core.u_store.u_sram", "A_DIN[3]", "RM_IHPSG13_1P_1024x16_c2_bm_bist"
++        self.assertEqual(list(short_paths(path % (latch, latch, "D", "sg13cmos5l_dlhrq_1"))),
++                         [(latch + "/D", True)])
++        self.assertEqual(list(short_paths(path % (sram[0], *sram))), [("/".join(sram[:2]), True)])
++        for wrong in ((latch, latch, "GATE", "sg13cmos5l_dlhrq_1"), (sram[0], sram[0], "A_CLK", sram[2]),
++                      (latch, "_7_", "D", "sg13cmos5l_dlhrq_1")):
++            with self.assertRaises(ValueError):
++                list(short_paths(path % wrong))
++        netlist = r"""sg13cmos5l_dlhrq_1 \u_core.g_sm[0].u_latch (.D(\d[1] ), .GATE(g), .Q(q));
++RM_IHPSG13_1P_1024x16_c2_bm_bist \u_core.u_store.u_sram (.A_CLK(clk), .A_DIN({a, b, c, e}));
++"""
++        self.assertEqual(group_receivers(netlist, [latch + "/D", "/".join(sram[:2])]),
++                         {"a": ["/".join(sram[:2])], "d[1]": [latch + "/D"]})
++
+     def test_shared_delays_reach_only_selected_data_pins(self):
+         pins = ["_80_/D", "_81_/D"]
+         delays = group_receivers(BEFORE, pins)
