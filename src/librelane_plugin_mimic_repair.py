@@ -8,6 +8,8 @@ from librelane.config import Variable
 from librelane.state import DesignFormat
 from librelane.steps import Odb, OpenROAD, Step, StepError
 from librelane.steps.openroad import GlobalRouting, OpenROADStep
+from librelane.steps.odb import OdbpyStep
+from shutil import copyfile
 
 from verif.layout.repair import plan, settings, verify_buffers
 
@@ -37,6 +39,16 @@ _PROBE = (
 
 
 @Step.factory.register()
+class AvoidSRAM(OdbpyStep):
+    id = "Mimic.AvoidSRAM"
+    name = "Guide through traffic around the SRAM"
+    outputs = [DesignFormat.ODB]
+
+    def get_script_path(self):
+        return str(Path(__file__).resolve().parents[1] / "verif/layout/obstacle.py")
+
+
+@Step.factory.register()
 class RepairRouting(Step):
     id = "Project.RepairRouting"
     name = "Measure and repair routing before final extraction"
@@ -45,12 +57,29 @@ class RepairRouting(Step):
     # No external net, pin or cell lists are configuration variables here.
     config_vars = list({v.name: v for cls in (*_PROBE, GlobalRouting) for v in cls.config_vars}.values())
 
+    def guided(self, state, label):
+        step = AvoidSRAM(self.config, state)
+        return step.start(toolbox=self.toolbox, step_dir=str(Path(self.step_dir) / label))
+
+    def finish(self, state, views):
+        guided = self.guided(state, "guides-final")
+        views[DesignFormat.ODB] = guided[DesignFormat.ODB]
+        return views, {}
+
     def probe(self, state, build):
         run = build / "runs" / "wokwi"
         for i, cls in enumerate(_PROBE, 1):
             step = cls(self.config, state)
             directory = run / f"{i:02}-{step.id.lower().replace('.', '-')}"
-            state = step.start(toolbox=self.toolbox, step_dir=str(directory))
+            try:
+                state = step.start(toolbox=self.toolbox, step_dir=str(directory))
+            finally:
+                if cls in (OpenROAD.DetailedRouting, OpenROAD.STAPostPNR):
+                    dest = Path(self.step_dir) / ("probe-" + directory.name)
+                    dest.mkdir()
+                    for pattern in ("state_*.json", "*.log", "config.json", "runtime.txt"):
+                        for file in directory.glob(pattern):
+                            copyfile(file, dest / file.name)
             if cls is OpenROAD.DetailedRouting:
                 routed = state  # before removing obstructions, filling and extracting
         state.save_snapshot(str(run / "final"))
@@ -65,12 +94,13 @@ class RepairRouting(Step):
         output = Path(self.step_dir)
         with TemporaryDirectory(dir=output) as scratch:
             build = Path(scratch)
-            routed = self.probe(state_in, build)
+            probe_in = self.guided(state_in, "guides-probe")
+            routed = self.probe(probe_in, build)
             nets, sizes, delays = plan(build, strengthen=True, hold=True, follow=True)
             options = settings(nets, sizes, delays)
             (output / "repairs.json").write_text(json.dumps(options, indent=2) + "\n")
             if not nets and not sizes:
-                return {}, {}
+                return self.finish(state_in, {})
             split = SplitLongNets(self.config, routed, **options)
             result = split.start(toolbox=self.toolbox, step_dir=str(output / "apply"))
             before = Path(routed[DesignFormat.NETLIST]).read_text()
@@ -78,4 +108,4 @@ class RepairRouting(Step):
             verify_buffers(before, after, nets, sizes, delays)
             # Keep only the changes to the design. Detailed routing and STA
             # in the outer flow will compute all the actual violation counts.
-            return {fmt: result[fmt] for fmt in self.outputs}, {}
+            return self.finish(result, {fmt: result[fmt] for fmt in self.outputs})

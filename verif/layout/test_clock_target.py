@@ -16,7 +16,7 @@ class SubmissionTarget(unittest.TestCase):
         self.assertEqual(clocks, ["48000000"])
         cfg = json.loads((ROOT / "src/config.json").read_text())
         self.assertAlmostEqual(cfg["CLOCK_PERIOD"], 1e9 / int(clocks[0]), places=6)
-        self.assertEqual(cfg["PL_TARGET_DENSITY_PCT"], 40)
+        self.assertEqual(cfg["PL_TARGET_DENSITY_PCT"], 50)
         self.assertTrue(cfg["PL_TIMING_DRIVEN"])
         self.assertEqual(cfg["OPENROAD_THREADS"], 5)
         self.assertEqual(cfg["DRT_OPT_ITERS"], 60)

@@ -39,8 +39,7 @@ module mimic_core #(
 );
     `include "mimic_regs.vh"
 
-    // The register bus as the rest of this module sees it: one access a
-    // clock, the host's or the store's engine's.
+    // The host and the store engine share one bus access per clock.
     wire [6:0]  bus_addr;
     wire        bus_we, bus_re;
     wire [31:0] bus_wdata;
@@ -105,34 +104,32 @@ module mimic_core #(
     wire        sw_sel_sm = (sw_addr >= A_SM_BASE) && (sw_index < N_SM);
     wire        sw_imem   = (sw_addr == A_IMEM_DATA);
 
-    // ----------------------------------------------------------- pin vector
+    reg [7:0] pio_compat; reg [15:0] input_stage;
     wire        loopback = syscfg[SYSCFG_LOOPBACK_LSB];
-    // in loopback every pad reads what the chip drives; an undriven
-    // bidirectional pad reads 1, like a wire with a pull-up
+    // Loopback reads driven pads directly. A released bidirectional pad reads high.
     wire [15:0] drv_out = pad_out ^ out_inv;
     wire [7:0]  drv_oe  = pad_oe ^ oe_inv;
     wire [15:0] raw_in = (loopback ? {drv_out[15:8], (drv_out[7:0] & drv_oe) | ~drv_oe}
                                    : pads_in) ^ in_inv;
-    wire [15:0] phys   = (sync1 & ~sync_bypass) | (raw_in & sync_bypass);
-    // pins 16..23 read the IRQ flags, pins 24 and 25 the CRC unit
+    wire [15:0] sampled = (sync1 & ~sync_bypass) | (raw_in & sync_bypass);
+    wire [15:0] phys = pio_compat[PIO_COMPAT_INPUT_STAGE_LSB] ? input_stage : sampled;
     wire        crc_ok, crc_send_bit;
-    wire [N_SM-1:0] crc_send;
+    wire [N_SM-1:0] crc_send, aux_send;
+    wire aux_ok, aux_send_bit;
+    reg [N_SM-1:0] crc_route;
     // ... and pin 27 "the pair is driven": not both lines of the pair of
     // pads named in CODER_CTRL are low
     wire [11:0] cod_ctrl;
     wire [16:0] phys_x = {1'b0, phys};
     wire [4:0]  cod_pair = {1'b0, cod_ctrl[CODER_PAIR_LSB +: 4]};
-    // With MANCH the pad named there is the receive line of the Manchester
-    // receiver, and pin 27 reads "a frame is arriving".
+    // With Manchester reception it means a frame is arriving on the selected pad.
     wire        mrx_valid, mrx_bit, mrx_frame;
     wire [N_SM-1:0] mrx_take;       // (only machine 0's can be 1)
     wire        cod_manch = cod_ctrl[CODER_MANCH_LSB];
     wire        line_on = cod_ctrl[CODER_PAIR_EN_LSB]
                           & (cod_manch ? mrx_frame : (phys_x[cod_pair] | phys_x[cod_pair + 5'd1]));
-    // ... and pin 26 "the pads match": every pad that PIN_MATCH says counts
-    // had the level named there, one clock ago. With no pad counting it
-    // reads 0, as it always did. One flip-flop, so that the comparison is
-    // not in the path from a pad through a machine to a pad.
+    // Pins 26 and 30 report masked matches one clock later. Empty masks give zero.
+    // Register both results to keep the comparisons out of the pad-to-pad path.
     wire [31:0] pin_match;
     reg         match_q;
     always @(posedge clk or negedge rst_n) begin
@@ -140,10 +137,16 @@ module mimic_core #(
         else        match_q <= (pin_match[31:16] != 16'd0)
                                && ((phys ^ pin_match[15:0]) & pin_match[31:16]) == 16'd0;
     end
-    wire [31:0] pins   = {4'd0, line_on, match_q, crc_send_bit, crc_ok, irq, phys};
-
-    // --------------------------------------------------------- state machines
-    // Per-machine results are collected in flat vectors, machine g in slice g.
+    wire [31:0] pin_match_b;
+    reg match_b_q;
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) match_b_q <= 1'b0;
+        else match_b_q <= (pin_match_b[31:16] != 16'd0)
+                          && ((phys ^ pin_match_b[15:0]) & pin_match_b[31:16]) == 16'd0;
+    end
+    wire [7*N_SM-1:0] output_modes;
+    wire [15:0] virtual_pins = {1'b0, match_b_q, aux_send_bit, aux_ok, line_on, match_q, crc_send_bit, crc_ok, irq};
+    wire [31:0] pins = {pio_compat[PIO_COMPAT_PAD_INPUTS_LSB] ? 16'd0 : virtual_pins, phys};
     wire [N_SM*16-1:0] f_pins_val, f_pins_mask;
     wire [N_SM*8-1:0]  f_dirs_val, f_dirs_mask;
     wire [N_SM*8-1:0]  f_irq_set, f_irq_clr;
@@ -172,9 +175,9 @@ module mimic_core #(
     generate
         for (g = 0; g < N_SM; g = g + 1) begin : g_sm
             // configuration registers of this machine
-            wire [31:0] r_clkdiv, r_execctrl, r_shiftctrl, r_pinctrl, r_extctrl;
+            wire [31:0] r_clkdiv, r_exec_base, r_shiftctrl, r_pinctrl, r_extctrl;
             wire [23:0] r_wdt_limit;
-
+            wire [31:0] r_execctrl = {r_exec_base[31:24], output_modes[7*g +: 7], r_exec_base[16:0]};
             wire        mine      = sel_sm && (sm_index == g);
             wire        sw_mine   = sw_sel_sm && (sw_index == g);
             wire        force_v   = wr && mine && (sm_off == A_SM_INSTR);
@@ -210,7 +213,7 @@ module mimic_core #(
                 .setup(sw_setup & sw_mine & (sw_off == A_SM_CLKDIV)),
                 .go(sw_go & sw_mine & (sw_off == A_SM_CLKDIV)));
             mimic_cfg #(.RESET(EXECCTRL_RESET), .MASK(EXECCTRL_WMASK), .LATCH(LATCH)) u_execctrl (
-                .clk(clk), .rst_n(rst_n), .d(sw_data), .q(r_execctrl),
+                .clk(clk), .rst_n(rst_n), .d(sw_data), .q(r_exec_base),
                 .setup(sw_setup & sw_mine & (sw_off == A_SM_EXECCTRL)),
                 .go(sw_go & sw_mine & (sw_off == A_SM_EXECCTRL)));
             mimic_cfg #(.RESET(SHIFTCTRL_RESET), .MASK(SHIFTCTRL_WMASK), .LATCH(LATCH)) u_shiftctrl (
@@ -259,7 +262,7 @@ module mimic_core #(
             // only machine 0, the head of the FIFO chain, is wired to the
             // Manchester receiver: to all four, the wires alone cost routing
             // the chip does not have
-            mimic_sm #(.SM_ID(g), .MRX(g == 0)) u_sm (
+            mimic_sm #(.SM_ID(g), .MRX(g == 0), .SUPPORT_COMPAT(1)) u_sm (
                 .clk(clk), .rst_n(rst_n),
                 .en(sm_enable[g] & ~st_hold[g]),
                 .restart(ctrl_restart[g]),
@@ -268,7 +271,7 @@ module mimic_core #(
                 .cod_idle(cod_ctrl[CODER_IDLE_LSB]), .cod_manch(cod_ctrl[CODER_MANCH_LSB]),
                 .cod_lvl(cod_ctrl[CODER_LEVELS_LSB]),
                 .mrx_valid(mrx_valid), .mrx_bit(mrx_bit), .mrx_take(mrx_take[g]),
-                .force_valid(force_v), .force_instr(bus_wdata[15:0]),
+                .pio_options({pio_compat[7:6], pio_compat[2:1]}), .force_valid(force_v), .force_instr(bus_wdata[15:0]),
                 .cfg_clkdiv(r_clkdiv), .cfg_execctrl(r_execctrl),
                 .cfg_shiftctrl(r_shiftctrl), .cfg_pinctrl(r_pinctrl),
                 .cfg_extctrl(r_extctrl), .cfg_wdt_limit(r_wdt_limit),
@@ -279,7 +282,8 @@ module mimic_core #(
                 .rx_full(rx_full[g]), .rx_level(rxl),
                 .rx_push(sm_push), .rx_data(sm_push_data),
                 .pins_val(pv), .pins_mask(pm), .dirs_val(dv), .dirs_mask(dm),
-                .crc_send(crc_send[g]), .crc_send_bit(crc_send_bit),
+                .crc_send(crc_send[g] | aux_send[g]),
+                .crc_send_bit(crc_route[g] ? aux_send_bit : crc_send_bit),
                 .crc_step(crc_step[g]), .crc_step_bit(crc_step_bit[g]), .crc_sent(crc_sent[g]),
                 .crc_pins_val(f_vpin_val[3*g +: 3]), .crc_pins_mask(f_vpin_mask[3*g +: 3]),
                 .pages_en(st_pages_en[g]),
@@ -380,12 +384,11 @@ module mimic_core #(
                                bus_addr == A_CRC_POLY_B || bus_addr == A_CRC_RES_B ||
                                bus_addr == A_CRC_INIT_A || bus_addr == A_CRC_INIT_B ||
                                bus_addr == A_CRC_CTRL || bus_addr == A_CODER_CTRL ||
-                               bus_addr == A_PIN_MATCH);
+                               bus_addr == A_PIN_MATCH || bus_addr == A_PIN_MATCH_B);
     wire sw_req_imem = !sel_sm && (bus_addr == A_IMEM_DATA);
     mimic_seq #(.N_SM(N_SM)) u_seq (
         .clk(clk), .rst_n(rst_n),
-        .req(bus_we && sw_target), .req_imem(sw_req_imem),
-        .req_addr(bus_addr), .req_data(bus_wdata),
+        .req(bus_we && sw_target), .req_imem(sw_req_imem), .req_addr(bus_addr), .req_data(bus_wdata),
         .imem_ptr(st_imem ? st_ptr : imem_ptr), .imem_mask(st_imem ? st_mask : imem_mask),
         .accept(sw_accept),
         .sw_setup(sw_setup), .sw_go(sw_go), .sw_addr(sw_addr), .sw_data(sw_data),
@@ -403,8 +406,7 @@ module mimic_core #(
 
     mimic_cfg #(.W(16), .LATCH(LATCH)) u_sync_bypass (
         .clk(clk), .rst_n(rst_n), .d(sw_data[15:0]), .q(sync_bypass),
-        .setup(sw_glob_setup & (sw_addr == A_INPUT_SYNC_BYPASS)),
-        .go(sw_glob_go & (sw_addr == A_INPUT_SYNC_BYPASS)));
+        .setup(sw_glob_setup & (sw_addr == A_INPUT_SYNC_BYPASS)), .go(sw_glob_go & (sw_addr == A_INPUT_SYNC_BYPASS)));
     mimic_cfg #(.W(16), .MASK(INTE_WMASK[15:0]), .LATCH(LATCH)) u_inte (
         .clk(clk), .rst_n(rst_n), .d(sw_data[15:0]), .q(inte),
         .setup(sw_glob_setup & (sw_addr == A_INTE)), .go(sw_glob_go & (sw_addr == A_INTE)));
@@ -413,43 +415,75 @@ module mimic_core #(
         .setup(sw_glob_setup & (sw_addr == A_SYSCFG)), .go(sw_glob_go & (sw_addr == A_SYSCFG)));
     mimic_cfg #(.W(16), .LATCH(LATCH)) u_out_inv (
         .clk(clk), .rst_n(rst_n), .d(sw_data[15:0]), .q(out_inv),
-        .setup(sw_glob_setup & (sw_addr == A_PAD_OUT_INV)),
-        .go(sw_glob_go & (sw_addr == A_PAD_OUT_INV)));
+        .setup(sw_glob_setup & (sw_addr == A_PAD_OUT_INV)), .go(sw_glob_go & (sw_addr == A_PAD_OUT_INV)));
     mimic_cfg #(.W(8), .LATCH(LATCH)) u_oe_inv (
         .clk(clk), .rst_n(rst_n), .d(sw_data[7:0]), .q(oe_inv),
-        .setup(sw_glob_setup & (sw_addr == A_PAD_OE_INV)),
-        .go(sw_glob_go & (sw_addr == A_PAD_OE_INV)));
+        .setup(sw_glob_setup & (sw_addr == A_PAD_OE_INV)), .go(sw_glob_go & (sw_addr == A_PAD_OE_INV)));
     mimic_cfg #(.W(16), .LATCH(LATCH)) u_in_inv (
         .clk(clk), .rst_n(rst_n), .d(sw_data[15:0]), .q(in_inv),
-        .setup(sw_glob_setup & (sw_addr == A_PAD_IN_INV)),
-        .go(sw_glob_go & (sw_addr == A_PAD_IN_INV)));
+        .setup(sw_glob_setup & (sw_addr == A_PAD_IN_INV)), .go(sw_glob_go & (sw_addr == A_PAD_IN_INV)));
     mimic_cfg #(.W(32), .LATCH(LATCH)) u_pin_match (
         .clk(clk), .rst_n(rst_n), .d(sw_data), .q(pin_match),
-        .setup(sw_glob_setup & (sw_addr == A_PIN_MATCH)),
-        .go(sw_glob_go & (sw_addr == A_PIN_MATCH)));
-
+        .setup(sw_glob_setup & (sw_addr == A_PIN_MATCH)), .go(sw_glob_go & (sw_addr == A_PIN_MATCH)));
+    mimic_cfg #(.W(32), .LATCH(LATCH)) u_pin_match_b (
+        .clk(clk), .rst_n(rst_n), .d(sw_data), .q(pin_match_b),
+        .setup(sw_glob_setup & (sw_addr == A_PIN_MATCH_B)), .go(sw_glob_go & (sw_addr == A_PIN_MATCH_B)));
     // line coder settings, shared by the machines' coders
     mimic_cfg #(.W(12), .LATCH(LATCH)) u_cod_ctrl (
         .clk(clk), .rst_n(rst_n), .d(sw_data[11:0]), .q(cod_ctrl),
         .setup(sw_glob_setup & (sw_addr == A_CODER_CTRL)), .go(sw_glob_go & (sw_addr == A_CODER_CTRL)));
 
     // --------------------------------------------------- Manchester receiver
-    mimic_mrx u_mrx (
-        .clk(clk), .rst_n(rst_n),
-        .on(cod_manch & cod_ctrl[CODER_PAIR_EN_LSB]),
+    wire mrx_on = cod_manch & cod_ctrl[CODER_PAIR_EN_LSB];
+    reg [1:0] mrx_clock;
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) mrx_clock <= 2'd0;
+        else if (wr_glob && bus_addr == A_MRX_CLOCK && !mrx_on)
+            // Only the exact word 2 selects tracking. Other writes use bit zero.
+            mrx_clock <= {bus_wdata == 32'd2, bus_wdata[0]};
+    end
+    mimic_mrx #(.SUPPORT_48(1)) u_mrx (
+        .clk(clk), .rst_n(rst_n), .on(mrx_on), .rate48(mrx_clock),
         .line(raw_in[cod_pair[3:0]]), .line_s(sync1[cod_pair[3:0]]),
         .take(mrx_take[0]),
         .valid(mrx_valid), .bit_o(mrx_bit), .frame(mrx_frame));
 
     // -------------------------------------------------------------- CRC unit
-    wire [31:0] crc_value, crc_ctrl_rd;
+    // Only the control writes need steering. Each lane already ignores all
+    // shifts except those of its owner. Both receive the same bank writes.
+    wire [31:0] crc_value, crc_ctrl_rd, aux_value, aux_ctrl_rd;
+    wire [N_SM*3-1:0] route_mask;
+    wire [N_SM-1:0] en_write;
+    genvar lane;
+    generate
+        for (lane = 0; lane < N_SM; lane = lane + 1) begin : g_route
+            assign route_mask[3*lane +: 3] = {3{crc_route[lane]}};
+            assign en_write[lane] = f_vpin_mask[3*lane];
+        end
+    endgenerate
+    // A write on the same edge as an EN command must not strand an owner.
+    always @(posedge clk or negedge rst_n)
+        if (!rst_n)
+            crc_route <= {N_SM{1'b0}};
+        else if (h_we && h_addr == A_CRC_ROUTE &&
+                 !crc_ctrl_rd[16] && !aux_ctrl_rd[16] && !(|en_write))
+            crc_route <= h_wdata[N_SM-1:0];
+
     mimic_crc #(.N_SM(N_SM), .LATCH(LATCH)) u_crc (
         .clk(clk), .rst_n(rst_n),
         .sw_setup(sw_glob_setup), .sw_go(sw_glob_go), .sw_addr(sw_addr), .sw_data(sw_data),
-        .vpin_val(f_vpin_val), .vpin_mask(f_vpin_mask),
+        .vpin_val(f_vpin_val), .vpin_mask(f_vpin_mask & ~route_mask),
         .step(crc_step), .step_bit(crc_step_bit), .sent(crc_sent),
         .send(crc_send), .send_bit(crc_send_bit), .ok(crc_ok),
         .value(crc_value), .ctrl_rd(crc_ctrl_rd));
+
+    mimic_crc #(.N_SM(N_SM), .LATCH(LATCH)) u_aux_crc (
+        .clk(clk), .rst_n(rst_n),
+        .sw_setup(sw_glob_setup), .sw_go(sw_glob_go), .sw_addr(sw_addr), .sw_data(sw_data),
+        .vpin_val(f_vpin_val), .vpin_mask(f_vpin_mask & route_mask),
+        .step(crc_step), .step_bit(crc_step_bit), .sent(crc_sent),
+        .send(aux_send), .send_bit(aux_send_bit), .ok(aux_ok),
+        .value(aux_value), .ctrl_rd(aux_ctrl_rd));
 
     // ------------------------------------------------------------- registers
     always @(posedge clk or negedge rst_n) begin
@@ -467,9 +501,7 @@ module mimic_core #(
             sync1 <= sync0;
             pad_out <= pad_out_n;
             pad_oe  <= pad_oe_n;
-
-            // a set wins over a clear in the same cycle
-            irq <= (irq & ~(irq_clr_all | host_irq_clr)) | irq_set_all | host_irq_force;
+            irq <= (irq & ~(irq_clr_all | host_irq_clr)) | irq_set_all | host_irq_force; // Set wins.
 
             dbg_rxstall <= (dbg_rxstall & ~(fdebug_wr ? bus_wdata[FDEBUG_RXSTALL_LSB +: N_SM] : {N_SM{1'b0}})) | sm_rxstall;
             dbg_rxunder <= (dbg_rxunder & ~(fdebug_wr ? bus_wdata[FDEBUG_RXUNDER_LSB +: N_SM] : {N_SM{1'b0}})) | host_rxunder;
@@ -490,7 +522,6 @@ module mimic_core #(
 
             if (sw_accept && sw_req_imem && !st_imem)
                 imem_ptr <= imem_ptr + 1'b1;
-
         end
     end
 
@@ -543,9 +574,14 @@ module mimic_core #(
                 A_PAD_OE_INV:        bus_rdata = {24'd0, oe_inv};
                 A_PAD_IN_INV:        bus_rdata = {16'd0, in_inv};
                 A_PIN_MATCH:         bus_rdata = pin_match;
+                A_PIN_MATCH_B:       bus_rdata = pin_match_b;
+                A_MRX_CLOCK:         bus_rdata = {30'd0, mrx_clock};
+                A_PIO_COMPAT:        bus_rdata = {24'd0, pio_compat};
                 A_PINS:              bus_rdata = pins;
                 A_CRC_CTRL:          bus_rdata = crc_ctrl_rd;
                 A_CRC_REG:           bus_rdata = crc_value;
+                A_CRC_ROUTE:         bus_rdata = |crc_route ? {13'd0, aux_ctrl_rd[18:16], {(16-N_SM){1'b0}}, crc_route} : 32'd0;
+                A_CRC_AUX:           bus_rdata = |crc_route ? aux_value : 32'd0;
                 A_CODER_CTRL:        bus_rdata = {20'd0, cod_ctrl};
                 A_ID:                bus_rdata = ID_VALUE;
                 A_IMEM_PTR: begin
@@ -557,6 +593,38 @@ module mimic_core #(
         end
     end
 
+    // Reset preserves old images, including writes to formerly unused bits.
+    // Capture only enabled EXECCTRL writes on the same edge as the FF variant
+    // of mimic_cfg. Disabling also discards these fields on every machine.
+    // Only a direct host transaction may enable features. A replay of a
+    // pending sequencer write must never interpret idle inputs as a command.
+    wire wr_compat = h_we && (h_addr == A_PIO_COMPAT);
+    always @(posedge clk or negedge rst_n)
+        if (!rst_n)         pio_compat <= 8'd0;
+        else if (wr_compat) pio_compat <= h_wdata[7:0] & PIO_COMPAT_WMASK[7:0];
+
+    // Optional input stage after synchronization. A SET followed by INs
+    // on the same pin now sees the new level after two clocks with the
+    // synchronizer bypassed and four otherwise. Keep sampling while off.
+    // The dedicated Manchester receiver has its own timing and taps.
+    always @(posedge clk or negedge rst_n)
+        if (!rst_n) input_stage <= 16'd0;
+        else        input_stage <= sampled;
+
+    generate
+        for (g = 0; g < N_SM; g = g + 1) begin : g_output_mode
+            reg [6:0] mode;
+            always @(posedge clk or negedge rst_n)
+                if (!rst_n)
+                    mode <= 7'd0;
+                else if (!pio_compat[PIO_COMPAT_OUTPUTS_LSB] ||
+                         (wr_compat && !h_wdata[PIO_COMPAT_OUTPUTS_LSB]))
+                    mode <= 7'd0;
+                else if (sw_setup && sw_sel_sm && (sw_index == g) && (sw_off == A_SM_EXECCTRL))
+                    mode <= sw_data[23:17];
+            assign output_modes[7*g +: 7] = mode;
+        end
+    endgenerate
 endmodule
 
 `default_nettype wire

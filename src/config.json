@@ -29,7 +29,10 @@
   "//": "Dec 7, branch eth-rx: with the Manchester receiver (wired to machine 0 only) 42 has the least",
   "//": "overflow of all (67) and then stops in detailed routing (DRT-0218, one net's guide); 40 is clean:",
   "//": "overflow 285, hold slack 145 ps, wire 3.05 m (explore run 47732062755, b40full).",
-  "PL_TARGET_DENSITY_PCT": 40,
+  "//": "Dec 24: with two CRC units and the other additions of E2 the cells need more room, so 50.",
+  "//": "That trial routed with 0.72 ns setup and 0.168 ns hold slack left at the worst corners, and passed",
+  "//": "precheck, LVS, equivalence and the pin tests on its gates (explore runs 51569496141, 51585267523).",
+  "PL_TARGET_DENSITY_PCT": 50,
 
   "//": "SYNTH_STRATEGY - the flow default here (DELAY 4) buffers every net for fanout inside ABC,",
   "//": "which more than doubled this design (1.22 mm^2 of cells, 101% of the block). AREA 0 maps",

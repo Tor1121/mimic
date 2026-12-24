@@ -72,6 +72,8 @@ class SM:
     exec_instr: int = 0
     forced: bool = False        # exec_instr came from the host and runs regardless of the divider
     phase: bool = False         # first half of a two-phase instruction already done
+    wait_index: int = 0
+    child_blocked: bool = False
     wdt_cnt: int = 0
     # clock divider
     div_cnt: int = 0
@@ -82,6 +84,9 @@ class SM:
     cod_tx_level: int = 0       # sending: the same
     cod_tx_run: int = 0
     cod_tx_flip: int = 0        # Manchester: the second half of a sent bit is due at the next tick
+    # Last main write, before side-set or competition with another machine.
+    # (direction, SET mapping, logical value), or no claim
+    held: tuple = ()
     # configuration registers
     clkdiv: int = R.CLKDIV_RESET
     execctrl: int = R.EXECCTRL_RESET
@@ -95,6 +100,9 @@ class SM:
     status_sel = property(lambda s: _bits(s.execctrl, 4, 1))
     wrap_bottom = property(lambda s: _bits(s.execctrl, 7, 5))
     wrap_top = property(lambda s: _bits(s.execctrl, 12, 5))
+    sticky = property(lambda s: _bits(s.execctrl, R.EXECCTRL_OUT_STICKY_LSB, 1))
+    inline_out = property(lambda s: _bits(s.execctrl, R.EXECCTRL_INLINE_OUT_EN_LSB, 1))
+    enable_bit = property(lambda s: _bits(s.execctrl, R.EXECCTRL_OUT_EN_SEL_LSB, 5))
     jmp_pin = property(lambda s: _bits(s.execctrl, 24, 5))
     side_pindir = property(lambda s: _bits(s.execctrl, 29, 1))
     side_en = property(lambda s: _bits(s.execctrl, 30, 1))
@@ -159,15 +167,15 @@ class _Effects:
 MRX_IDLE, MRX_PRE, MRX_DATA = 0, 1, 2
 
 
-def mrx_sample(state, x):
-    """The Manchester receiver, one sample of the line (eight to a bit).
+def mrx_sample(state, x, clock48=False):
+    """The Manchester receiver, one half-clock sample of the line.
 
     state: (prev, st, q, seen, alt, last). Returns the next state, what the
     sample brought: None, "start" (the start of a frame has been seen: what
     follows is its bits), ("bit", value), or "end"; and which way q was moved
     to follow the sender: "early", "late" or None.
 
-    q counts the samples of a bit; the edge in the middle of a bit belongs at
+    At 40 MHz q counts the samples of a bit; the edge in the middle of a bit belongs at
     q = 0 or 1. An edge seen there, or one sample to either side (q = 7, 2),
     is that edge, and gives the bit: the level after it. One sample to either
     side also moves q a sample towards the edge, which is how the receiver
@@ -175,14 +183,32 @@ def mrx_sample(state, x):
     edge between two bits. A bit with no edge in its middle ends the frame.
     A frame starts with a 1 after a 1 at the end of at least six bits that
     alternate (IEEE 802.3: 62 of them, then 1 1)."""
+    # In mode 1, (seen, q) counts half clocks from one midpoint to
+    # the next. In mode 2, q counts in fifths of a half clock modulo
+    # 48. Its three extra bits are saved separately by the core.
+    tracking = clock48 == 2
     prev, st, q, seen, alt, last = state
     edge, what = x != prev, None
     if st == MRX_IDLE:
         if edge:
-            st, q, seen, alt, last = MRX_PRE, 1, 1, 0, x
+            st, q, seen, alt, last = MRX_PRE, 5 if tracking else 1, int(clock48 != 1), 0, x
         return (x, st, q, seen, alt, last), None, None
-    take = edge and not seen and q in (7, 0, 1, 2)
-    if q == 3:
+    age = (seen << 3) | q
+    take = edge and (7 <= age <= 12 if clock48 else not seen and q in (7, 0, 1, 2))
+    if tracking:
+        # The beginning of the alternating preamble has no extra edges.
+        # After the first six bits use a half-bit-wide window.
+        radius = 18 if st == MRX_PRE and alt < 6 else 12
+        in_window = q <= radius or q >= 48 - radius
+        take = edge and not seen and in_window
+        if not in_window:
+            if not seen and q <= radius + 5:
+                what, st = ("end" if st == MRX_DATA else None), MRX_IDLE
+            seen = 0
+    elif clock48:
+        if not take and age >= 12:
+            what, st = ("end" if st == MRX_DATA else None), MRX_IDLE
+    elif q == 3:
         if not seen:
             what, st = ("end" if st == MRX_DATA else None), MRX_IDLE
         seen = 0
@@ -197,126 +223,32 @@ def mrx_sample(state, x):
         else:
             st = MRX_IDLE
         last = x
+    if tracking:
+        # Follow slow changes of clock. One badly displaced edge moves
+        # the estimated centre at most one fifth of a sample.
+        adjust = 1 if 24 <= q < 44 else -1 if 4 < q < 24 else 0
+        q = (q + 5 + (adjust if take else 0)) % 48
+        return (x, st, q, seen, alt, last), what, None
+    if clock48:
+        age = 1 if take else (age + 1) & 15
+        return (x, st, age & 7, age >> 3, alt, last), what, None
     moved = None if not take else "late" if q == 2 else "early" if q == 7 else None
     q = (q + (0 if moved == "late" else 2 if moved == "early" else 1)) & 7
     return (x, st, q, seen, alt, last), what, moved
 
 
-class Mimic:
-    """The whole core: state machines, instruction memory, FIFOs, pins, IRQ flags."""
+class _Accumulator:
+    """Two owners can shift on the same clock. Both see the same bank writes."""
 
-    def __init__(self, n_sm=4, fifo_depth=4, imem_size=32):
-        self.n_sm = n_sm
-        self.fifo_depth = fifo_depth
-        self.imem_size = imem_size
-        self.reset()
-
-    # ------------------------------------------------------------------ reset
-    def reset(self):
-        self.sm = [SM(i) for i in range(self.n_sm)]
-        self.fifo = [FifoPair(self.fifo_depth) for _ in range(self.n_sm)]
-        # one instruction memory per machine; a host write goes to every
-        # memory selected by imem_mask, two clocks after the bus write
-        self.imem = [[0] * self.imem_size for _ in range(self.n_sm)]
-        self.imem_ptr = 0
-        self.imem_mask = (1 << self.n_sm) - 1
-        # write sequencer (see regs.is_sequenced)
-        self.sw_stage = 0          # 0 idle, 1 set-up, 2 writing
-        self.sw_addr = self.sw_data = 0
-        self.iw_addr = self.iw_mask = 0
-        self.sm_enable = 0
-        self.irq = 0
-        self.fdebug = 0
-        self.inte = 0
-        self.syscfg = 0
-        self.sync_bypass = 0
-        self.out_inv = 0            # pad overrides: invert level, enable, input
-        self.oe_inv = 0
-        self.in_inv = 0
-        self.pin_match = 0          # PIN_MATCH: [15:0] levels, [31:16] which pads count
-        self.match_q = 0            # pin 26: they all had their levels, a clock ago
-        self.pad_out = 0            # 16 output latches
+    def _reset_crc(self):
         self.vpin_out = 0           # latches of the virtual output pins 24..26 (CRC controls)
         self.crc_owner = 0          # the machine that switched the CRC unit on
-        self.edge_synced = []
-        self.cod_ctrl = 0           # line coder settings (CODER_CTRL), shared by the machines' coders
-        self.coded = []             # what the coders did in this clock (for coverage)
-        self.status_held = 0        # machines that read STATUS as all-ones because of an IRQ flag alone (for coverage)
-        self.cod_flips = 0          # second halves of Manchester bits sent in this clock (for coverage)
         self.crc_reg = 0            # CRC unit: the register,
         self.crc_was_en = 0         #   whether it was enabled in the clock before,
         self.crc_poly = [0, 0]      #   and per parameter set the polynomial,
         self.crc_res = [0, 0]       #   the residue to compare with,
         self.crc_seed = [0, 0]      #   the optional start word,
         self.crc_ctrl = 0           #   and the start value / send inversion bits
-        self.pad_oe = 0             # 8 output enables (bidirectional pads only)
-        self.sync0 = 0
-        self.sync1 = 0
-        # Manchester receiver: the line sampled on the falling edge of the
-        # clock too, the decoder's state (mrx_sample), and the bit it holds
-        # for a machine's coded IN
-        self.mrx_n1 = 0
-        self.mrx = (0, MRX_IDLE, 0, 0, 0, 0)
-        self.mrx_valid = self.mrx_bit = 0
-        self.mrx_did = []           # what the receiver did in this clock (for coverage)
-        self.pads_before = 0        # the pads as they were a clock ago (model only: see step)
-        self.cycle = 0
-        self.last = [None] * self.n_sm   # last _Effects per machine, for tracing
-        self.linked = {}                 # destination machine -> word moved by a FIFO link this clock
-
-    # ------------------------------------------------------------ pin vector
-    def _pad_inputs(self, pads_in):
-        """Value at the input of the synchronisers."""
-        if self.syscfg & 1:
-            # internal loopback: every pad reads what the chip drives; a
-            # bidirectional pad that is not driven reads 1, like a pulled-up wire
-            out, oe = self.pads_out, self.pads_oe
-            lo = (out & oe) | (~oe & 0xFF)
-            value = (out & 0xFF00) | lo
-        else:
-            value = pads_in & 0xFFFF
-        return value ^ self.in_inv
-
-    @property
-    def pads_out(self):
-        """Levels at the 16 output pads (the latches through the invert override)."""
-        return self.pad_out ^ self.out_inv
-
-    @property
-    def pads_oe(self):
-        """Output enables of the 8 bidirectional pads, through the override."""
-        return self.pad_oe ^ self.oe_inv
-
-    def pin_vector(self, pads_in):
-        """The 32-bit pin vector the state machines see this cycle."""
-        raw = self._pad_inputs(pads_in)
-        phys = (self.sync1 & ~self.sync_bypass | raw & self.sync_bypass) & 0xFFFF
-        v = (phys | ((self.irq & 0xFF) << R.VPIN_IRQ_LSB)
-             | (self.crc_ok << R.VPIN_CRC_OK) | (self.crc_send_bit << R.VPIN_CRC_BIT)
-             | (self.match_q << R.VPIN_MATCH))
-        # pin 27: the pair is driven (not both of its lines low); with
-        # Manchester, a frame is arriving
-        if self.cod_pair is not None:
-            on = self.mrx[1] == MRX_DATA if self.cod_manch else (phys >> self.cod_pair) & 3 != 0
-            v |= int(on) << R.VPIN_LINE
-        return v
-
-    cod_nrzi = property(lambda s: (s.cod_ctrl >> R.CODER_NRZI_LSB) & 1)
-    cod_stuff = property(lambda s: (s.cod_ctrl >> R.CODER_STUFF_LSB) & 7)
-    cod_idle = property(lambda s: (s.cod_ctrl >> R.CODER_IDLE_LSB) & 1)
-    cod_manch = property(lambda s: (s.cod_ctrl >> R.CODER_MANCH_LSB) & 1)
-    cod_levels = property(lambda s: (s.cod_ctrl >> R.CODER_LEVELS_LSB) & 1)
-    cod_pair = property(lambda s: (s.cod_ctrl >> R.CODER_PAIR_LSB) & 15
-                        if (s.cod_ctrl >> R.CODER_PAIR_EN_LSB) & 1 else None)
-
-
-    def _cod_stuff_due(self, sm, side=None):
-        """The machine's next one-bit shift through its coder is a stuff bit
-        (on the given side, or on either)."""
-        if not (sm.coder and self.cod_stuff):
-            return False
-        return ((side != "tx" and sm.cod_rx_run >= self.cod_stuff)
-                or (side != "rx" and sm.cod_tx_run >= self.cod_stuff))
 
     # -------------------------------------------------------------- CRC unit
     crc_en = property(lambda s: s.vpin_out & 1)
@@ -356,60 +288,8 @@ class Mimic:
             return 0
         return (self.crc >> 31) ^ ((self.crc_ctrl >> (8 * self.crc_set + 1)) & 1)
 
-    # -------------------------------------------------------------- one cycle
-    def step(self, pads_in=0, bus=None, mid=None):
-        """Advance one clock.
-
-        pads_in: 16-bit value at the pads ({ui_in[7:0], uio_in[7:0]}) at the
-                 clock edge that ends this clock.
-        bus:     None, ("w", addr, data) or ("r", addr).
-        mid:     the pads half a clock earlier, at the falling edge, where
-                 the Manchester receiver takes a sample of its own. Left
-                 out: as they were at the edge before (pads that change once
-                 a clock, just after the rising edge).
-        Returns the bus read data for a read, else None.
-        """
-        raw = self._pad_inputs(pads_in)
-        raw_mid = self._pad_inputs(self.pads_before if mid is None else mid)
-        self.pads_before = pads_in
-        mrx_pair = (self.cod_ctrl >> R.CODER_PAIR_LSB) & 15      # the receiver's pad, whether it is on or not
-        mrx_on = self.cod_pair is not None and self.cod_manch
-        pins = self.pin_vector(pads_in)
-        # pin 26 of the next clock: the pads as the machines see them in this one
-        # (through the synchronisers and PAD_IN_INV), against PIN_MATCH as it is now
-        match_mask = self.pin_match >> R.PIN_MATCH_MASK_LSB
-        match_next = int(match_mask != 0 and (pins ^ self.pin_match) & match_mask == 0)
-        oe_start = self.pads_oe             # which pads the chip is driving, as this clock begins
-        cod_idle, cod_levels = self.cod_idle, self.cod_levels
-        irq_now = self.irq
-
-        # 1. every state machine evaluates against start-of-cycle state
-        effects = []
-        for sm in self.sm:
-            f = self.fifo[sm.index]
-            tick = sm.div_cnt == 0
-            enabled = bool((self.sm_enable >> sm.index) & 1)
-            effects.append(self._eval(sm, f, pins, irq_now, tick, enabled))
-        self.last = effects
-
-        # 2. host bus access, also against start-of-cycle state
-        rdata = None
-        host = {}
-        if bus is not None:
-            if bus[0] == "r":
-                rdata = self._bus_read(bus[1], host, pins)
-            elif not R.is_sequenced(bus[1], self.n_sm):
-                self._bus_write(bus[1], bus[2] & MASK32, host)
-        # a sequenced write lands the clock after its set-up clock ...
-        if self.sw_stage == 1:
-            self._bus_write(self.sw_addr, self.sw_data, host)
-        # ... and a new one is taken unless one is in those two clocks
-        sw_accept = bus is not None and bus[0] == "w" and R.is_sequenced(bus[1], self.n_sm) \
-            and self.sw_stage == 0
-
-        # 3. commit ------------------------------------------------------
+    def _clock_crc(self, effects, host, members):
         # CRC unit, on its controls as they were at the start of the clock.
-        # One step a clock; of several attached machines the highest wins.
         if self.crc_en:
             now = crc = self.crc
             poly = self.crc_poly[self.crc_set]
@@ -429,14 +309,10 @@ class Mimic:
             self.crc_res[k] = host.get(("crc_res", k), self.crc_res[k])
             self.crc_seed[k] = host.get(("crc_seed", k), self.crc_seed[k])
         self.crc_ctrl = host.get("crc_ctrl", self.crc_ctrl)
-        self.cod_ctrl = host.get("cod_ctrl", self.cod_ctrl)
 
-        # pads: higher-numbered state machines win
-        # line coder (model only): follows the attached machine's one-bit shifts
-        self.coded = [e.coded for e in effects]
-        self.status_held = sum(e.status_held for e in effects)
-        self.cod_flips = sum(e.cod_flip for e in effects)
         for i, e in enumerate(effects):
+            if not (members >> i) & 1:
+                continue
             was, mask = self.vpin_out, e.vpin_mask
             # a unit that is on belongs to the machine that switched it on;
             # nobody else can change its controls
@@ -445,6 +321,215 @@ class Mimic:
             self.vpin_out = (was & ~mask) | (e.vpin_val & mask)
             if self.vpin_out & ~was & 1:
                 self.crc_owner = i
+
+
+class Mimic(_Accumulator):
+    """The whole core: state machines, instruction memory, FIFOs, pins, IRQ flags."""
+
+    def __init__(self, n_sm=4, fifo_depth=4, imem_size=32):
+        self.n_sm = n_sm
+        self.fifo_depth = fifo_depth
+        self.imem_size = imem_size
+        self.reset()
+
+    # ------------------------------------------------------------------ reset
+    def reset(self):
+        self.sm = [SM(i) for i in range(self.n_sm)]
+        self.fifo = [FifoPair(self.fifo_depth) for _ in range(self.n_sm)]
+        # one instruction memory per machine; a host write goes to every
+        # memory selected by imem_mask, two clocks after the bus write
+        self.imem = [[0] * self.imem_size for _ in range(self.n_sm)]
+        self.imem_ptr = 0
+        self.imem_mask = (1 << self.n_sm) - 1
+        # write sequencer (see regs.is_sequenced)
+        self.sw_stage = 0          # 0 idle, 1 set-up, 2 writing
+        self.sw_addr = self.sw_data = 0
+        self.iw_addr = self.iw_mask = 0
+        self.sm_enable = 0
+        self.irq = 0
+        self.fdebug = 0
+        self.inte = 0
+        self.syscfg = 0
+        self.sync_bypass = 0
+        self.out_inv = 0            # pad overrides: invert level, enable, input
+        self.oe_inv = 0
+        self.in_inv = 0
+        self.pin_match = 0          # PIN_MATCH: [15:0] levels, [31:16] which pads count
+        self.pin_match_b = self.match_b_q = 0
+        self.match_q = 0            # pin 26: they all had their levels, a clock ago
+        self.pad_out = 0            # 16 output latches
+        self._reset_crc()
+        self.aux = _Accumulator()
+        self.aux._reset_crc()
+        self.crc_route = 0
+        self.edge_synced = []
+        self.cod_ctrl = 0           # line coder settings (CODER_CTRL), shared by the machines' coders
+        self.coded = []             # what the coders did in this clock (for coverage)
+        self.status_held = 0        # machines that read STATUS as all-ones because of an IRQ flag alone (for coverage)
+        self.cod_flips = 0          # second halves of Manchester bits sent in this clock (for coverage)
+        self.pad_oe = 0             # 8 output enables (bidirectional pads only)
+        self.sync0 = 0
+        self.sync1 = 0
+        self.input_stage = 0
+        # Manchester receiver: the line sampled on the falling edge of the
+        # clock too, the decoder's state (mrx_sample), and the bit it holds
+        # for a machine's coded IN
+        self.pio_compat = 0
+        self.mrx_clock = self.mrx_phase_hi = 0
+        self.mrx_n1 = 0
+        self.mrx = (0, MRX_IDLE, 0, 0, 0, 0)
+        self.mrx_valid = self.mrx_bit = 0
+        self.mrx_did = []           # what the receiver did in this clock (for coverage)
+        self.pads_before = 0        # the pads as they were a clock ago (model only: see step)
+        self.cycle = 0
+        self.last = [None] * self.n_sm   # last _Effects per machine, for tracing
+        self.linked = {}                 # destination machine -> word moved by a FIFO link this clock
+
+    # ------------------------------------------------------------ pin vector
+    def _pad_inputs(self, pads_in):
+        """Value at the input of the synchronisers."""
+        if self.syscfg & 1:
+            # internal loopback: every pad reads what the chip drives; a
+            # bidirectional pad that is not driven reads 1, like a pulled-up wire
+            out, oe = self.pads_out, self.pads_oe
+            lo = (out & oe) | (~oe & 0xFF)
+            value = (out & 0xFF00) | lo
+        else:
+            value = pads_in & 0xFFFF
+        return value ^ self.in_inv
+
+    @property
+    def pads_out(self):
+        """Levels at the 16 output pads (the latches through the invert override)."""
+        return self.pad_out ^ self.out_inv
+
+    @property
+    def pads_oe(self):
+        """Output enables of the 8 bidirectional pads, through the override."""
+        return self.pad_oe ^ self.oe_inv
+
+    def pin_vector(self, pads_in):
+        """The 32-bit pin vector the state machines see this cycle."""
+        raw = self._pad_inputs(pads_in)
+        phys = (self.sync1 & ~self.sync_bypass | raw & self.sync_bypass) & 0xFFFF
+        if self.pio_compat & (1 << R.PIO_COMPAT_INPUT_STAGE_LSB):
+            phys = self.input_stage
+        if self.pio_compat & (1 << R.PIO_COMPAT_PAD_INPUTS_LSB):
+            return phys
+        v = (phys | ((self.irq & 0xFF) << R.VPIN_IRQ_LSB)
+             | (self.crc_ok << R.VPIN_CRC_OK) | (self.crc_send_bit << R.VPIN_CRC_BIT)
+             | (self.match_q << R.VPIN_MATCH) | (self.match_b_q << R.VPIN_MATCH_B)
+             | (self.aux.crc_ok << R.VPIN_AUX_OK) | (self.aux.crc_send_bit << R.VPIN_AUX_BIT))
+        # pin 27: the pair is driven (not both of its lines low); with
+        # Manchester, a frame is arriving
+        if self.cod_pair is not None:
+            on = self.mrx[1] == MRX_DATA if self.cod_manch else (phys >> self.cod_pair) & 3 != 0
+            v |= int(on) << R.VPIN_LINE
+        return v
+
+    cod_nrzi = property(lambda s: (s.cod_ctrl >> R.CODER_NRZI_LSB) & 1)
+    cod_stuff = property(lambda s: (s.cod_ctrl >> R.CODER_STUFF_LSB) & 7)
+    cod_idle = property(lambda s: (s.cod_ctrl >> R.CODER_IDLE_LSB) & 1)
+    cod_manch = property(lambda s: (s.cod_ctrl >> R.CODER_MANCH_LSB) & 1)
+    cod_levels = property(lambda s: (s.cod_ctrl >> R.CODER_LEVELS_LSB) & 1)
+    cod_pair = property(lambda s: (s.cod_ctrl >> R.CODER_PAIR_LSB) & 15
+                        if (s.cod_ctrl >> R.CODER_PAIR_EN_LSB) & 1 else None)
+
+
+    def _cod_stuff_due(self, sm, side=None):
+        """The machine's next one-bit shift through its coder is a stuff bit
+        (on the given side, or on either)."""
+        if not (sm.coder and self.cod_stuff):
+            return False
+        return ((side != "tx" and sm.cod_rx_run >= self.cod_stuff)
+                or (side != "rx" and sm.cod_tx_run >= self.cod_stuff))
+
+    # -------------------------------------------------------------- one cycle
+    def step(self, pads_in=0, bus=None, mid=None):
+        """Advance one clock.
+
+        pads_in: 16-bit value at the pads ({ui_in[7:0], uio_in[7:0]}) at the
+                 clock edge that ends this clock.
+        bus:     None, ("w", addr, data) or ("r", addr).
+        mid:     the pads half a clock earlier, at the falling edge, where
+                 the Manchester receiver takes a sample of its own. Left
+                 out: as they were at the edge before (pads that change once
+                 a clock, just after the rising edge).
+        Returns the bus read data for a read, else None.
+        """
+        raw = self._pad_inputs(pads_in)
+        sampled = (self.sync1 & ~self.sync_bypass | raw & self.sync_bypass) & 0xFFFF
+        raw_mid = self._pad_inputs(self.pads_before if mid is None else mid)
+        self.pads_before = pads_in
+        mrx_pair = (self.cod_ctrl >> R.CODER_PAIR_LSB) & 15      # the receiver's pad, whether it is on or not
+        mrx_on = self.cod_pair is not None and self.cod_manch
+        pins = self.pin_vector(pads_in)
+        # pin 26 of the next clock: the pads as the machines see them in this one
+        # (through the synchronisers and PAD_IN_INV), against PIN_MATCH as it is now
+        def matches(config):
+            mask = config >> R.PIN_MATCH_MASK_LSB
+            return int(mask != 0 and (pins ^ config) & mask == 0)
+
+        match_next = matches(self.pin_match)
+        match_b_next = matches(self.pin_match_b)
+        oe_start = self.pads_oe             # which pads the chip is driving, as this clock begins
+        cod_idle, cod_levels = self.cod_idle, self.cod_levels
+        irq_now = self.irq
+
+        # 1. every state machine evaluates against start-of-cycle state
+        effects = []
+        for sm in self.sm:
+            f = self.fifo[sm.index]
+            tick = sm.div_cnt == 0
+            enabled = bool((self.sm_enable >> sm.index) & 1)
+            e = self._eval(sm, f, pins, irq_now, tick, enabled)
+            # A retained write is an input to this clock's arbitration, even
+            # on divider gaps, stalls and stopped machines. Side-set still wins.
+            if sm.sticky and sm.held and "held" not in e.nxt:
+                dirs, use_set, data = sm.held
+                base, count = (sm.set_base, sm.set_count) if use_set else (sm.out_base, sm.out_count)
+                mask = rotl32(_mask(count), base)
+                value = rotl32(data, base)
+                if dirs:
+                    e.dirs_val |= value & mask & ~e.dirs_mask
+                    e.dirs_mask |= mask
+                else:
+                    e.pins_val |= value & mask & ~e.pins_mask
+                    e.pins_mask |= mask
+            effects.append(e)
+        self.last = effects
+
+        # 2. host bus access, also against start-of-cycle state
+        rdata = None
+        host = {}
+        if bus is not None:
+            if bus[0] == "r":
+                rdata = self._bus_read(bus[1], host, pins)
+            elif not R.is_sequenced(bus[1], self.n_sm):
+                self._bus_write(bus[1], bus[2] & MASK32, host)
+        # a sequenced write lands the clock after its set-up clock ...
+        if self.sw_stage == 1:
+            self._bus_write(self.sw_addr, self.sw_data, host)
+        # ... and a new one is taken unless one is in those two clocks
+        sw_accept = bus is not None and bus[0] == "w" and R.is_sequenced(bus[1], self.n_sm) \
+            and self.sw_stage == 0
+
+        # 3. commit ------------------------------------------------------
+        # Never move an active owner, even on the clock it takes control.
+        route = self.crc_route
+        if ("crc_route" in host and not self.crc_en and not self.aux.crc_en
+                and not any(e.vpin_mask & 1 for e in effects)):
+            self.crc_route = host["crc_route"]
+        self._clock_crc(effects, host, ~route)
+        self.aux._clock_crc(effects, host, route)
+        self.cod_ctrl = host.get("cod_ctrl", self.cod_ctrl)
+
+        # pads: higher-numbered state machines win
+        # line coder (model only): follows the attached machine's one-bit shifts
+        self.coded = [e.coded for e in effects]
+        self.status_held = sum(e.status_held for e in effects)
+        self.cod_flips = sum(e.cod_flip for e in effects)
+        for i, e in enumerate(effects):
             self.pad_out = ((self.pad_out & ~e.pins_mask) | (e.pins_val & e.pins_mask)) & 0xFFFF
             self.pad_oe = ((self.pad_oe & ~e.dirs_mask) | (e.dirs_val & e.dirs_mask)) & 0xFF
 
@@ -541,19 +626,26 @@ class Mimic:
                 sm.phase = False
                 sm.exec_valid = False
                 sm.forced = False
+                sm.child_blocked = False
                 sm.wdt_cnt = 0
             forced = host.get("force_instr")
             if forced is not None and forced[0] == i:
                 sm.exec_instr = forced[1]
                 sm.exec_valid = True
                 sm.forced = True
-                sm.phase = False
-                sm.delay = 0
+                sm.child_blocked = False
+                if not self.measured:
+                    sm.phase = False
+                    sm.delay = 0
                 sm.wdt_cnt = 0
             for name in ("clkdiv", "execctrl", "pinctrl", "extctrl", "wdt_limit"):
                 w = host.get((name, i))
                 if w is not None:
                     setattr(sm, name, w)
+            if "pio_compat" in host and not host["pio_compat"] & 1:
+                sm.execctrl &= ~R.EXECCTRL_OUT_WMASK
+            if (restart >> i) & 1 or not sm.sticky:
+                sm.held = ()
             w = host.get(("shiftctrl", i))
             if w is not None:
                 f = self.fifo[i]
@@ -564,16 +656,19 @@ class Mimic:
                 sm.shiftctrl = w
 
         # global registers
+        if "pio_compat" in host:
+            self.pio_compat = host["pio_compat"]
         if "sm_enable" in host:
             self.sm_enable = host["sm_enable"]
         if "inte" in host:
             self.inte = host["inte"]
         if "syscfg" in host:
             self.syscfg = host["syscfg"]
-        for name in ("out_inv", "oe_inv", "in_inv", "pin_match"):
+        for name in ("out_inv", "oe_inv", "in_inv", "pin_match", "pin_match_b"):
             if name in host:
                 setattr(self, name, host[name])
         self.match_q = match_next
+        self.match_b_q = match_b_next
         if "sync_bypass" in host:
             self.sync_bypass = host["sync_bypass"]
         # instruction-memory write sequencer: the word and its address are
@@ -599,9 +694,11 @@ class Mimic:
         # Manchester receiver: two samples of its pad a clock, the one the
         # synchroniser holds and the one taken half a clock after it
         st, did = self.mrx, []
+        if self.mrx_clock == 2:
+            st = st[:2] + (st[2] | self.mrx_phase_hi << 3,) + st[3:]
         got = None
         for x in ((self.sync1 >> mrx_pair) & 1, self.mrx_n1):
-            st, what, moved = mrx_sample(st, x)
+            st, what, moved = mrx_sample(st, x, self.mrx_clock)
             did.append(moved)
             if what:
                 did.append(what if isinstance(what, str) else "bit")
@@ -613,16 +710,29 @@ class Mimic:
             self.mrx_valid, self.mrx_bit = 1, got[1]
         if not mrx_on:
             st, self.mrx_valid = (st[0], MRX_IDLE) + st[2:], 0
-        self.mrx, self.mrx_did = st, [d for d in did if d]
+        self.mrx_phase_hi = st[2] >> 3
+        self.mrx = st[:2] + (st[2] & 7,) + st[3:]
+        self.mrx_did = [d for d in did if d]
         self.mrx_n1 = (raw_mid >> mrx_pair) & 1
+        if "mrx_clock" in host and not mrx_on:
+            self.mrx_clock = host["mrx_clock"]
 
         # input synchronisers
+        self.input_stage = sampled
         self.sync1 = self.sync0
         self.sync0 = raw
         self.cycle += 1
         return rdata
 
     # ------------------------------------------------- state machine: 1 cycle
+    @property
+    def measured(self):
+        return bool(self.pio_compat & (1 << R.PIO_COMPAT_MEASURED_LSB))
+
+    @property
+    def v0(self):
+        return bool(self.pio_compat & (1 << R.PIO_COMPAT_V0_LSB))
+
     def _eval(self, sm, fifo, pins, irq, tick, enabled):
         e = _Effects()
         active = sm.forced or (enabled and tick)
@@ -632,7 +742,21 @@ class Mimic:
         osr, osr_cnt = sm.osr, sm.osr_cnt
         osr_written = False
 
-        if not sm.forced and sm.delay > 0:
+        if self.measured and sm.phase and not sm.forced:
+            # IRQ WAIT has retired. Poll the resolved flag without
+            # executing the following word, even on the release tick.
+            e.stalled = True
+            waiting = bool(irq & (1 << sm.wait_index))
+            due = sm.wdt_cnt >= sm.wdt_limit if sm.wdt_exact else (sm.wdt_cnt >> sm.wdt_log2) & 1
+            if waiting and self.cod_levels:
+                e.nxt.update(cod_rx_level=self.cod_idle, cod_rx_run=0)
+            if waiting and sm.wdt_en and due:
+                e.wdt_fire = True
+                e.nxt.update(pc=sm.wdt_vec, phase=False, exec_valid=False,
+                             forced=False, wdt_cnt=0)
+            else:
+                e.nxt.update(phase=waiting, wdt_cnt=min(sm.wdt_cnt + 1, 0xFFFFFF) if waiting else 0)
+        elif not sm.forced and sm.delay > 0:
             e.nxt["delay"] = sm.delay - 1
         else:
             instr = sm.exec_instr if sm.exec_valid else \
@@ -640,6 +764,7 @@ class Mimic:
             e.evaluated = True
             e.instr = instr
             r = self._execute(sm, fifo, pins, irq, instr, e)
+            e.nxt["child_blocked"] = sm.exec_valid and e.stalled and not e.wdt_fire
             osr, osr_cnt, osr_written = r
 
         # line coder, Manchester: one tick after a coded OUT the pair is
@@ -657,6 +782,8 @@ class Mimic:
                 e.pins_mask |= m
                 e.nxt["cod_tx_level"] = level
                 e.cod_flip = True
+                if sm.sticky:
+                    e.nxt["held"] = ()  # the automatic half is a single strobe
 
         # background autopull (datasheet 3.5.4.2): whenever the OSR is empty at
         # the end of an active cycle and the instruction did not load it itself
@@ -684,7 +811,7 @@ class Mimic:
         isr_cnt, osr_cnt = sm.isr_cnt, sm.osr_cnt
         osr_written = False
         stall = False
-        phase_next = False
+        phase_next = self.measured and sm.forced and sm.phase
         wait_stall = False      # stalled on WAIT or IRQ wait: counts for the watchdog
         jump = None
         exec_new = None
@@ -733,7 +860,7 @@ class Mimic:
                 else:
                     n = (sm.jmp_pin + (idx & 3)) & 31
                 level = (pins >> n) & 1
-            stall = wait_stall = level != pol
+            stall = wait_stall = level != pol and not (self.v0 and src == 3)
 
         elif op == isa.OP_IN:
             n = idx or 32
@@ -798,8 +925,9 @@ class Mimic:
 
         elif op == isa.OP_OUT:
             n = idx or 32
-            crc_send = bool(sm.crc_attach and n == 1 and self.crc_en and self.crc_send
-                            and self.crc_owner == sm.index)
+            unit = self.aux if (self.crc_route >> sm.index) & 1 else self
+            crc_send = bool(sm.crc_attach and n == 1 and unit.crc_en and unit.crc_send
+                            and unit.crc_owner == sm.index)
             coded = bool(sm.coder and n == 1 and hi == isa.OUT_PINS)
             stuffed = coded and self._cod_stuff_due(sm, "tx")
             if not crc_send and not stuffed and sm.autopull and osr_cnt >= sm.pull_thresh:
@@ -811,7 +939,7 @@ class Mimic:
                 elif crc_send:
                     # the bit comes from the CRC unit; the OSR, its count and
                     # the TX FIFO are not involved
-                    data = self.crc_send_bit
+                    data = unit.crc_send_bit
                     e.crc_sent = True
                 else:
                     if sm.out_shiftdir:
@@ -864,7 +992,7 @@ class Mimic:
 
         elif op == isa.OP_PUSHPULL:
             peek = arg == isa.PULL_PEEK and _bits(sm.extctrl, R.EXTCTRL_TX_PEEK_LSB, 1)
-            if idx and not peek:
+            if idx and not peek and (not self.measured or _bits(sm.extctrl, R.EXTCTRL_TX_PEEK_LSB, 1)):
                 pass                                   # reserved encoding: no-op
             elif arg & 0x80:                           # PULL
                 ifempty, block = arg & 0x40, arg & 0x20
@@ -896,7 +1024,9 @@ class Mimic:
         elif op == isa.OP_MOV:
             mop = (arg >> 3) & 3
             val = (in_pins, x, y, 0, 0, self._status(sm, fifo, irq, e, arg & 7 == 5), isr, osr)[arg & 7]
-            if mop == isa.MOV_OP_INVERT:
+            if mop == 3 and self.pio_compat & (1 << R.PIO_COMPAT_MOV_LSB):
+                val = bitrev32(val) ^ MASK32
+            elif mop == isa.MOV_OP_INVERT:
                 val = ~val & MASK32
             elif mop == isa.MOV_OP_REVERSE:
                 val = bitrev32(val)
@@ -907,7 +1037,8 @@ class Mimic:
             elif hi == isa.MOVD_Y:
                 y = val
             elif hi == isa.MOVD_PINDIRS:
-                w_dirs = (val, sm.out_base, sm.out_count)
+                if not self.v0:
+                    w_dirs = (val, sm.out_base, sm.out_count)
             elif hi == isa.MOVD_EXEC:
                 exec_new = val & 0xFFFF
             elif hi == isa.MOVD_PC:
@@ -924,14 +1055,18 @@ class Mimic:
                 n = isa.irq_index(idx, sm.index)
                 if arg & 0x40:
                     e.irq_clr |= 1 << n
-                elif sm.phase:
+                elif sm.phase and not self.measured:
                     # flag already raised by us; wait for someone to clear it
                     if (irq >> n) & 1:
                         stall = phase_next = wait_stall = True
                 else:
                     e.irq_set |= 1 << n
                     if arg & 0x20:
-                        stall = phase_next = wait_stall = True
+                        phase_next = True
+                        if self.measured:
+                            nxt["wait_index"] = n
+                        else:
+                            stall = wait_stall = True
 
         else:                                          # SET
             if hi == isa.SET_PINS:
@@ -945,14 +1080,21 @@ class Mimic:
 
         # ---- pin writes of the instruction, then side-set on top -----------
         e.w_used = w_pins is not None or w_dirs is not None
-        if w_pins is not None and not stall:
-            data, base, count = w_pins
-            e.pins_mask = rotl32(_mask(count), base)
-            e.pins_val = rotl32(data & _mask(count), base)
-        if w_dirs is not None and not stall:
-            data, base, count = w_dirs
-            e.dirs_mask = rotl32(_mask(count), base)
-            e.dirs_val = rotl32(data & _mask(count), base)
+        if e.w_used and not stall:
+            data, base, count = w_pins or w_dirs
+            qualified = op == isa.OP_OUT or (self.measured and op == isa.OP_MOV and hi == isa.MOVD_PINS)
+            allow = not qualified or not sm.inline_out or (data >> sm.enable_bit) & 1
+            mask = rotl32(_mask(count), base) if allow else 0
+            value = rotl32(data, base) & mask
+            if w_dirs:
+                e.dirs_mask, e.dirs_val = mask, value
+            else:
+                e.pins_mask, e.pins_val = mask, value
+            if not allow and "cod_tx_flip" in nxt:
+                nxt["cod_tx_flip"] = 0
+            if sm.sticky:
+                # A transparent word releases the *whole* previous write.
+                nxt["held"] = (bool(w_dirs), op == isa.OP_SET, data) if allow else ()
 
         # The CRC unit's control pins, 24 to 26, are not part of the general
         # pin write: only SET PINS and side-set reach them, only from a
@@ -1015,7 +1157,7 @@ class Mimic:
                 else:
                     nxt["wdt_cnt"] = 0
         else:
-            nxt["phase"] = False
+            nxt["phase"] = phase_next
             nxt["wdt_cnt"] = 0
             was_exec = sm.exec_valid
             if exec_new is not None:
@@ -1023,11 +1165,13 @@ class Mimic:
                 nxt["exec_instr"] = exec_new
             else:
                 nxt["exec_valid"] = False
-            nxt["forced"] = False
+            nxt["forced"] = self.measured and sm.forced and exec_new is not None
             # the delay of an instruction that EXECs another is ignored; the
-            # executed instruction's own delay applies, and so does the delay
-            # of an instruction written by the host
-            nxt["delay"] = 0 if exec_new is not None else delay
+            # executed instruction's own delay applies. Host forcing has a
+            # separate opt-in rule (RP2040 datasheet, section 3.5.7).
+            skip = sm.forced and self.pio_compat & (1 << R.PIO_COMPAT_IGNORE_DELAY_LSB)
+            if not (self.measured and sm.forced):
+                nxt["delay"] = 0 if exec_new is not None or skip else delay
             if jump is not None:
                 nxt["pc"] = jump
             elif not was_exec:
@@ -1071,13 +1215,13 @@ class Mimic:
             if off == R.SM_CLKDIV:
                 return sm.clkdiv
             if off == R.SM_EXECCTRL:
-                return sm.execctrl | (int(sm.forced) << 31)
+                return sm.execctrl | (int(sm.forced or (self.measured and sm.child_blocked)) << 31)
             if off == R.SM_SHIFTCTRL:
                 return sm.shiftctrl
             if off == R.SM_ADDR:
                 return sm.pc
             if off == R.SM_INSTR:
-                return sm.exec_instr if sm.exec_valid else \
+                return sm.exec_instr if sm.exec_valid and not self.measured else \
                     self.imem[sm.index][sm.pc]
             if off == R.SM_PINCTRL:
                 return sm.pinctrl
@@ -1141,6 +1285,10 @@ class Mimic:
             return self.out_inv
         if addr == R.PAD_OE_INV:
             return self.oe_inv
+        if addr == R.CRC_ROUTE:
+            return (self.crc_route | (self.aux.vpin_out << 16)) if self.crc_route else 0
+        if addr == R.CRC_AUX:
+            return self.aux.crc_reg if self.crc_route else 0
         if addr == R.CRC_REG:
             return self.crc_reg
         if addr == R.CRC_CTRL:
@@ -1149,6 +1297,12 @@ class Mimic:
             return self.cod_ctrl
         if addr == R.PAD_IN_INV:
             return self.in_inv
+        if addr == R.PIN_MATCH_B:
+            return self.pin_match_b
+        if addr == R.PIO_COMPAT:
+            return self.pio_compat
+        if addr == R.MRX_CLOCK:
+            return self.mrx_clock
         if addr == R.PIN_MATCH:
             return self.pin_match
         if addr == R.PINS:
@@ -1166,7 +1320,8 @@ class Mimic:
             if off == R.SM_CLKDIV:
                 host[("clkdiv", i)] = data & R.CLKDIV_WMASK
             elif off == R.SM_EXECCTRL:
-                host[("execctrl", i)] = data & R.EXECCTRL_WMASK
+                extra = R.EXECCTRL_OUT_WMASK if self.pio_compat & 1 else 0
+                host[("execctrl", i)] = data & (R.EXECCTRL_WMASK | extra)
             elif off == R.SM_SHIFTCTRL:
                 host[("shiftctrl", i)] = data & R.SHIFTCTRL_WMASK
             elif off == R.SM_INSTR:
@@ -1211,12 +1366,20 @@ class Mimic:
             host[("crc_res", int(addr == R.CRC_RES_B))] = data
         elif addr in (R.CRC_INIT_A, R.CRC_INIT_B):
             host[("crc_seed", int(addr == R.CRC_INIT_B))] = data
+        elif addr == R.CRC_ROUTE:
+            host["crc_route"] = data & mask
         elif addr == R.CRC_CTRL:
             host["crc_ctrl"] = data & R.CRC_CTRL_WMASK
         elif addr == R.CODER_CTRL:
             host["cod_ctrl"] = data & R.CODER_CTRL_WMASK
         elif addr == R.PAD_IN_INV:
             host["in_inv"] = data & 0xFFFF
+        elif addr == R.PIN_MATCH_B:
+            host["pin_match_b"] = data & MASK32
+        elif addr == R.PIO_COMPAT:
+            host["pio_compat"] = data & R.PIO_COMPAT_WMASK
+        elif addr == R.MRX_CLOCK:
+            host["mrx_clock"] = 2 if data == 2 else data & 1
         elif addr == R.PIN_MATCH:
             host["pin_match"] = data & MASK32
         elif addr == R.IMEM_PTR:
