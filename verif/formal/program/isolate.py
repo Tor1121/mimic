@@ -8,7 +8,7 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 MACHINES = range(4)
-SHARED = {"u_store", "u_crc", "u_mrx"}
+SHARED = {"u_store", "u_crc", "u_aux_crc", "u_mrx"}
 PER_MACHINE = "sm_enable dbg_rxstall dbg_rxunder dbg_txover dbg_txstall dbg_wdt".split()
 OUTPUTS = "pv pm dv dm sm_push sm_push_data sm_pop rd".split()
 
@@ -142,7 +142,7 @@ class Core:
             return [self.next[b] if isinstance(b, int) else b for b in bits]
 
         names = """bus_addr bus_we sw_addr sw_setup sw_data iw_mask iw_addr phys
-                   irq line_on match_q match_b_q crc_send_bit crc_ok pio_compat h_addr h_we h_wdata""".split()
+                   irq line_on match_q match_b_q crc_send_bit crc_ok aux_send_bit aux_ok pio_compat h_addr h_we h_wdata""".split()
         inputs = {key: self.nets[key] for key in names}
         inputs.update(mem=bank("mem"), pc=bank("pc"))
         outputs = dict(pins=self.nets["pins"], hostw=self.nets["hostw"],

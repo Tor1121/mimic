@@ -14,7 +14,7 @@ module pair(
     input h_we,
     input [31:0] h_wdata,
     input [7:0] pio_compat,
-    input line_on, match_q, match_b_q, crc_send_bit, crc_ok,
+    input line_on, match_q, match_b_q, crc_send_bit, crc_ok, aux_send_bit, aux_ok,
     input [115:0] exec_bits,
     input [91:0] ext_bits
 );
@@ -25,7 +25,7 @@ module pair(
     wire [2047:0] next_mem;
     wire [127:0] next_exec, next_ext;
     edge_core core(.*);
-    wire [15:0] virtual_inputs = {1'b0,match_b_q,2'b0,line_on,match_q,crc_send_bit,crc_ok,irq};
+    wire [15:0] virtual_inputs = {1'b0,match_b_q,aux_send_bit,aux_ok,line_on,match_q,crc_send_bit,crc_ok,irq};
     always @* assert (pins == {pio_compat[3] ? 16'd0 : virtual_inputs,phys});
     wire outputs = pio_compat[0] && !(h_we && h_addr == 7'h6a && !h_wdata[0]);
     genvar g, w;
