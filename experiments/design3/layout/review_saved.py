@@ -92,9 +92,9 @@ def inspect(record, cache, fetch):
         if set(record) != {"archives"}:
             require(record == routed, "Router record changed")
         evidence = one(reports,"stage.txt").parent
-        details = explore.inspect_reports(evidence)
+        build = explore.inspect_reports(evidence)
         print("ROUTER",json.dumps(routed,allow_nan=False))
-        print("BUILD",json.dumps(details,allow_nan=False))
+        print("BUILD",json.dumps(build,allow_nan=False))
         for suffix in ("*-project-repairrouting/trial-metrics.json","*-openroad-stapostpnr/state_out.json"):
             for path in sorted(evidence.glob(suffix)):
                 data = load(path)

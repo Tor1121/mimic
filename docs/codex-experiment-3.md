@@ -10417,3 +10417,18 @@ recovers the second reply. The failed job does not log this gap.
   The only long physical run in progress is still
   [51454922147](https://github.com/Tor1121/mimic/actions/runs/51454922147)
   at 49% on Metal2 through Metal4.
+
+#### 02:22 UTC · catch the combined log reader in a test
+
+* [The Linux job on 7910e837](https://github.com/Tor1121/mimic/actions/runs/51490719133/job/159125590543)
+  passed the four checks. The first IPv6-enabled reply took
+  861 ms. All five requests received replies and six additional
+  IPv6 frames arrived. The failed run on the earlier revision
+  remains a separate result.
+* [Run 51490719076](https://github.com/Tor1121/mimic/actions/runs/51490719076/job/159125590488)
+  passed 24, 43, 43 and 1,138 layout tests, then stopped in
+  `review_saved.py` line 113 with `TypeError: 'dict' object is not callable`.
+  The variable for the build record hid the function for
+  iteration costs. Rename the variable and exercise the archive
+  reader with both kinds of result in one invocation. No change
+  to any existing test or to the running placement.
