@@ -57,13 +57,23 @@ jobs:
           github-token: ${{ github.token }}
       - run: |
           set +e
-          zstd -dc run.tar.zst | tar -xpf - ; rm run.tar.zst
-          cd trial/chip/runs/wokwi
-          d=$(ls -d *-project-repairrouting | head -1); cd "$d"; ls -R . | head -60
-          for f in $(find . -name '*metrics.json' -o -name 'plan*.json' -o -name 'repair*.json'); do echo "== $f"; python3 -c "
-          import json,sys
-          d=json.load(open('$f'))
-          d={k:v for k,v in d.items() if not isinstance(v,(int,float)) or k.startswith(('timing__setup__ws','timing__hold__ws','timing__setup_vio__count','timing__hold_vio__count','route__drc_errors'))} if isinstance(d,dict) else d
-          print(json.dumps(d)[:9000])"; done
-          for f in $(find . -name '*splitlongnets.log'); do echo "== $f"; tail -60 $f; done
-          find . -name 'min.rpt' -path '*fast*' | head -1 | xargs -r head -60
+          [ -f run.tar.zst ] && { zstd -dc run.tar.zst | tar -xpf - ; rm run.tar.zst; }
+          find . -name '*.rpt*' -o -name '*repairs*.json' | grep -v '/pdks/' | head -80
+          for d in $(find . -type d -name 'nom_fast*' | grep stapostpnr); do
+            echo "== $d"; for g in $d/min.rpt*; do (gzip -dcf $g 2>/dev/null || cat $g) > /tmp/min; done
+            python3 - <<'EOF'
+          import re
+          t=open('/tmp/min').read().split('Startpoint: ')[1:]
+          rows=[]
+          for p in t:
+              e=re.search(r'^Endpoint: (\S+)(.*)',p,re.M); s=re.search(r'^\s*([-+.\d]+)\s+slack \(',p,re.M)
+              if e and s: rows.append((float(s[1]),p.split()[0],e[1],e[2][:60]))
+          print('MIN paths',len(rows),'below 0.05:',sum(r[0]<.05 for r in rows),'below 0.1:',sum(r[0]<.1 for r in rows),'below 0.15:',sum(r[0]<.15 for r in rows),'last',rows[-1][0] if rows else None)
+          for r in sorted(rows)[:30]: print('HOLD',r)
+          EOF
+          done
+          for d in $(find . -type d -name 'nom_slow*' | grep stapostpnr); do
+            for g in $d/checks.rpt*; do (gzip -dcf $g 2>/dev/null || cat $g) | grep -B3 -A2 VIOLATED | head -40; done
+            for g in $d/max.rpt*; do (gzip -dcf $g 2>/dev/null || cat $g) > /tmp/max; done; head -75 /tmp/max | cut -c1-130
+            grep -c 'Startpoint' /tmp/max; grep -E 'slack \(' /tmp/max | head -25
+          done
