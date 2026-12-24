@@ -3,7 +3,7 @@
 # Lay out an experiment's frozen Verilog with main's own flow and LibreLane
 # 3.1.0, in two jobs because one job on GitHub ends after six hours:
 #
-#   build.sh prepare <main|e1|e2|two|fifth|double> <density> <work> <tt-support-tools>
+#   build.sh prepare <main|e1|e2|two|fifth|double|e2fifth|e2double> <density> <work> <tt-support-tools>
 #   build.sh route   <work>      placement, routing, repair, extraction, timing, IR drop
 #   build.sh finish  <work>      the rest of the same flow, on the same run directory
 #   build.sh second  <work>      repair and route a finished route once more, in runs/second
@@ -40,6 +40,10 @@ stage() {
              rev=077adb7f9f84674426a4f2f0b4c3e09e6b8e39d7; src=12160bd2a66a9fa6d038f591f042f4ce87bb045d; run=("$here/patched.py" fifth "$2" "$basis") ;;
         double) # C2 with twice the memory: a 1,024 x 32 macro
              rev=ac5c69203048aa298e320c0e8f0c51568927feaf; src=3a6105aa4ca2ef223de93bb525fdba78f3944a97; run=("$here/patched.py" double "$2") ;;
+        e2fifth) # E2 with a fifth machine
+             rev=fd697bf616e864fdb40d95562087c8bf887920e5; src=dc61e71d0f6cb756ae9ee3b869bfb08f0e4417da; run=("$here/patched.py" e2 "$2" fifth) ;;
+        e2double) # E2 with twice the memory
+             rev=fd697bf616e864fdb40d95562087c8bf887920e5; src=2e501cb2c302deef1a09f2b22064e035fdafe2c2; run=("$here/patched.py" e2 "$2" double) ;;
         *) echo "Unknown circuit $1" >&2; exit 2 ;;
     esac
 }
@@ -68,7 +72,7 @@ prepare)
     (cd lab && python3 -B "${run[@]}") | tee evidence/stage.txt
     test "$(git -C index write-tree --prefix=src/)" = "$src"
     git -C "$repo" archive "$basis" | tar -x -C chip
-    if [ "$variant" = double ]; then
+    if [ "$variant" = double ] || [ "$variant" = e2double ]; then
         python3 -B "$here/patched.py" double-config index chip
     fi
     cmp index/info.yaml chip/info.yaml

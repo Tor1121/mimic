@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Assemble the two circuits that their branches keep as patches. Run in a
-checkout of the branch.
+"""Assemble the circuits that are kept as patches. Run in a checkout of the branch.
 
     patched.py fifth OUT BASIS     main at BASIS with a fifth machine
     patched.py double OUT          C2 with the 1,024 x 32 memory
+    patched.py e2 OUT fifth        E2 with a fifth machine
+    patched.py e2 OUT double       E2 with the 1,024 x 32 memory
     patched.py double-config OUT CHIP
                                    the memory's settings in a copy of main
 """
@@ -37,6 +38,12 @@ def double(out):
     git(out, "apply", "--index", "--whitespace=error", str(lab / "double_store/banks.patch"))
 
 
+def e2(out, extra):
+    lab = Path("experiments").resolve()
+    subprocess.run([sys.executable, "-B", str(lab / "e2/stage.py"), str(out)], check=True)
+    git(out, "apply", "--index", str(Path(__file__).resolve().parent / f"e2{extra}.patch"))
+
+
 def double_config(out, chip):
     """Only what names or measures the memory. Every other setting is main's."""
     old, new = "RM_IHPSG13_1P_1024x16_c2_bm_bist", "RM_IHPSG13_1P_1024x32_c2_bm_bist"
@@ -61,5 +68,7 @@ if __name__ == "__main__":
         fifth(Path(rest[0]).resolve(), rest[1])
     elif what == "double":
         double(Path(rest[0]).resolve())
+    elif what == "e2":
+        e2(Path(rest[0]).resolve(), rest[1])
     else:
         double_config(*(Path(x).resolve() for x in rest))

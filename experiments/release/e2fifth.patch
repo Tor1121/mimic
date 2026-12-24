@@ -1,0 +1,1022 @@
+diff --git a/src/mimic_core.v b/src/mimic_core.v
+index 9e85c2fe..5b27e8af 100644
+--- a/src/mimic_core.v
++++ b/src/mimic_core.v
+@@ -46,15 +46,22 @@ module mimic_core #(
+     reg  [31:0] bus_rdata;
+     wire        st_imem;                 // the engine writes a program word, to its own place
+     wire [4:0]  st_ptr;
++    // Keep the store and SPI status byte four-wide. The extra machine has
++    // its own program and uses the full 32-bit register port.
++    localparam SLOTS = N_SM + 1;
++    reg fifth;
+     wire [N_SM-1:0] st_mask, st_hold, st_pages_en;
+-    wire [N_SM*5-1:0] f_page_val, f_page_mask;
+-    wire [N_SM-1:0] f_rx_top;
++    wire [SLOTS-1:0] slot_hold = {1'b0, st_hold};
++    wire [SLOTS-1:0] slot_pages = {1'b0, st_pages_en};
++    wire [SLOTS*5-1:0] f_page_val, f_page_mask;
++    wire [SLOTS-1:0] f_rx_top;
+ 
+     localparam IMEM_SIZE = 32;       // instruction words per machine
+ 
+     // ------------------------------------------------------ global registers
+-    reg [N_SM-1:0] sm_enable;
++    reg [SLOTS-1:0] sm_enable;
+     reg [7:0]      irq;
++    reg [4:0] dbg_fifth;
+     reg [N_SM-1:0] dbg_rxstall, dbg_rxunder, dbg_txover, dbg_txstall, dbg_wdt;
+     wire [15:0]    inte;
+     wire [4:0]     syscfg;
+@@ -78,30 +85,33 @@ module mimic_core #(
+     // Instruction memory: one 32-word memory per machine. The host writes a
+     // word to any set of them at once (imem_mask).
+     reg [4:0]      imem_ptr;
+-    reg [N_SM-1:0] imem_mask;
++    reg [SLOTS-1:0] imem_mask;
+     wire [4:0]     iw_addr;
+-    wire [N_SM-1:0] iw_mask;
++    wire [SLOTS-1:0] iw_mask;
+ 
+     // --------------------------------------------------------- address decode
+     wire [6:0]  sm_rel   = bus_addr - A_SM_BASE;
+-    wire [2:0]  sm_index = sm_rel[6:4];
++    wire [2:0]  sm_index = (bus_addr >= A_FIFTH_BASE) ? 3'd4 : sm_rel[6:4];
+     wire [3:0]  sm_off   = sm_rel[3:0];
+-    wire        sel_sm   = (bus_addr >= A_SM_BASE) && (sm_index < N_SM);
++    wire        sel_sm   = ((bus_addr >= A_SM_BASE) && (sm_index < N_SM))
++                         || (fifth && bus_addr >= A_FIFTH_BASE);
+     // Read data is chosen by the host's own address lines, also in a clock in
+     // which the engine has the bus: the SPI block looks at it one clock before
+     // it says "read", and must find the register it named.
+     wire [6:0]  rd_rel    = h_addr - A_SM_BASE;
+-    wire [2:0]  rd_index  = rd_rel[6:4];
++    wire [2:0]  rd_index  = (h_addr >= A_FIFTH_BASE) ? 3'd4 : rd_rel[6:4];
+     wire [3:0]  rd_off    = rd_rel[3:0];
+-    wire        rd_sel_sm = (h_addr >= A_SM_BASE) && (rd_index < N_SM);
++    wire        rd_sel_sm = ((h_addr >= A_SM_BASE) && (rd_index < N_SM))
++                         || (fifth && h_addr >= A_FIFTH_BASE);
+     wire        wr       = bus_we;
+     wire        wr_glob  = bus_we & ~sel_sm;
+ 
+     // the same decode of the sequencer's address
+     wire [6:0]  sw_rel    = sw_addr - A_SM_BASE;
+-    wire [2:0]  sw_index  = sw_rel[6:4];
++    wire [2:0]  sw_index  = (sw_addr >= A_FIFTH_BASE) ? 3'd4 : sw_rel[6:4];
+     wire [3:0]  sw_off    = sw_rel[3:0];
+-    wire        sw_sel_sm = (sw_addr >= A_SM_BASE) && (sw_index < N_SM);
++    wire        sw_sel_sm = ((sw_addr >= A_SM_BASE) && (sw_index < N_SM))
++                         || (sw_addr >= A_FIFTH_BASE);
+     wire        sw_imem   = (sw_addr == A_IMEM_DATA);
+ 
+     reg [7:0] pio_compat; reg [15:0] input_stage;
+@@ -114,9 +124,13 @@ module mimic_core #(
+     wire [15:0] sampled = (sync1 & ~sync_bypass) | (raw_in & sync_bypass);
+     wire [15:0] phys = pio_compat[PIO_COMPAT_INPUT_STAGE_LSB] ? input_stage : sampled;
+     wire        crc_ok, crc_send_bit;
+-    wire [N_SM-1:0] crc_send, aux_send;
++    wire [SLOTS-1:0] crc_send;
++    wire [N_SM-1:0] aux_send;
+     wire aux_ok, aux_send_bit;
++    // Machines 0 to 3 can use either CRC. The fifth has the first one only.
+     reg [N_SM-1:0] crc_route;
++    wire [SLOTS-1:0] slot_route = {1'b0, crc_route};
++    wire [SLOTS-1:0] slot_aux = {1'b0, aux_send};
+     // ... and pin 27 "the pair is driven": not both lines of the pair of
+     // pads named in CODER_CTRL are low
+     wire [11:0] cod_ctrl;
+@@ -124,7 +138,7 @@ module mimic_core #(
+     wire [4:0]  cod_pair = {1'b0, cod_ctrl[CODER_PAIR_LSB +: 4]};
+     // With Manchester reception it means a frame is arriving on the selected pad.
+     wire        mrx_valid, mrx_bit, mrx_frame;
+-    wire [N_SM-1:0] mrx_take;       // (only machine 0's can be 1)
++    wire [SLOTS-1:0] mrx_take;       // (only machine 0's can be 1)
+     wire        cod_manch = cod_ctrl[CODER_MANCH_LSB];
+     wire        line_on = cod_ctrl[CODER_PAIR_EN_LSB]
+                           & (cod_manch ? mrx_frame : (phys_x[cod_pair] | phys_x[cod_pair + 5'd1]));
+@@ -144,18 +158,18 @@ module mimic_core #(
+         else match_b_q <= (pin_match_b[31:16] != 16'd0)
+                           && ((phys ^ pin_match_b[15:0]) & pin_match_b[31:16]) == 16'd0;
+     end
+-    wire [7*N_SM-1:0] output_modes;
++    wire [7*SLOTS-1:0] output_modes;
+     wire [15:0] virtual_pins = {1'b0, match_b_q, aux_send_bit, aux_ok, line_on, match_q, crc_send_bit, crc_ok, irq};
+     wire [31:0] pins = {pio_compat[PIO_COMPAT_PAD_INPUTS_LSB] ? 16'd0 : virtual_pins, phys};
+-    wire [N_SM*16-1:0] f_pins_val, f_pins_mask;
+-    wire [N_SM*8-1:0]  f_dirs_val, f_dirs_mask;
+-    wire [N_SM*8-1:0]  f_irq_set, f_irq_clr;
+-    wire [N_SM*4-1:0]  f_tx_level, f_rx_level;
+-    wire [N_SM*32-1:0] f_rdata;
+-    wire [N_SM-1:0] sm_txstall, sm_rxstall, sm_wdt_fire;
+-    wire [N_SM*3-1:0] f_vpin_val, f_vpin_mask;
+-    wire [N_SM-1:0] crc_step, crc_step_bit, crc_sent;
+-    wire [N_SM-1:0] tx_empty, tx_full, rx_empty, rx_full;
++    wire [SLOTS*16-1:0] f_pins_val, f_pins_mask;
++    wire [SLOTS*8-1:0]  f_dirs_val, f_dirs_mask;
++    wire [SLOTS*8-1:0]  f_irq_set, f_irq_clr;
++    wire [SLOTS*4-1:0]  f_tx_level, f_rx_level;
++    wire [SLOTS*32-1:0] f_rdata;
++    wire [SLOTS-1:0] sm_txstall, sm_rxstall, sm_wdt_fire;
++    wire [SLOTS*3-1:0] f_vpin_val, f_vpin_mask;
++    wire [SLOTS-1:0] crc_step, crc_step_bit, crc_sent;
++    wire [SLOTS-1:0] tx_empty, tx_full, rx_empty, rx_full;
+ 
+     // FIFO links. Machine g with EXTCTRL.TXLINK set takes the words of its TX
+     // FIFO from the RX FIFO of machine g-1 (machine 0 from the last one): one
+@@ -163,17 +177,19 @@ module mimic_core #(
+     // its access: a clock in which it writes that TX FIFO or reads that RX
+     // FIFO is the host's, and the link waits. Nothing moves while either
+     // FIFO is being flushed.
+-    wire [N_SM*32-1:0] rx_head;                 // word at the head of each RX FIFO
+-    wire [N_SM-1:0] link_en, link_move, fifo_flush, host_txf, host_rxf;
++    wire [SLOTS*32-1:0] rx_head;                 // word at the head of each RX FIFO
++    wire [SLOTS-1:0] link_en, link_move, fifo_flush, host_txf, host_rxf;
+ 
+-    wire [N_SM-1:0] ctrl_restart     = (wr_glob && bus_addr == A_CTRL)
+-                                       ? bus_wdata[CTRL_SM_RESTART_LSB +: N_SM] : {N_SM{1'b0}};
+-    wire [N_SM-1:0] ctrl_div_restart = (wr_glob && bus_addr == A_CTRL)
+-                                       ? bus_wdata[CTRL_CLKDIV_RESTART_LSB +: N_SM] : {N_SM{1'b0}};
++    wire [SLOTS-1:0] ctrl_restart     = (wr_glob && bus_addr == A_CTRL)
++                                       ? {fifth & bus_wdata[13], bus_wdata[CTRL_SM_RESTART_LSB +: N_SM]}
++                                       : {SLOTS{1'b0}};
++    wire [SLOTS-1:0] ctrl_div_restart = (wr_glob && bus_addr == A_CTRL)
++                                       ? {fifth & bus_wdata[14], bus_wdata[CTRL_CLKDIV_RESTART_LSB +: N_SM]}
++                                       : {SLOTS{1'b0}};
+ 
+     genvar g;
+     generate
+-        for (g = 0; g < N_SM; g = g + 1) begin : g_sm
++        for (g = 0; g < SLOTS; g = g + 1) begin : g_sm
+             // configuration registers of this machine
+             wire [31:0] r_clkdiv, r_exec_base, r_shiftctrl, r_pinctrl, r_extctrl;
+             wire [23:0] r_wdt_limit;
+@@ -189,8 +205,8 @@ module mimic_core #(
+             wire        sm_pop, sm_push, exec_stalled;
+             wire [31:0] sm_push_data, tx_rdata, rx_rdata;
+ 
+-            localparam integer PREV = (g + N_SM - 1) % N_SM;
+-            localparam integer NEXT = (g + 1) % N_SM;
++            localparam integer PREV = (g + SLOTS - 1) % SLOTS;
++            localparam integer NEXT = (g + 1) % SLOTS;
+             assign rx_head[32*g +: 32] = rx_rdata;
+             // A chain, not a ring: machine 0 has no machine before it. With
+             // the wrap from the last machine to the first, the placer could
+@@ -224,7 +240,8 @@ module mimic_core #(
+                 .clk(clk), .rst_n(rst_n), .d(sw_data), .q(r_pinctrl),
+                 .setup(sw_setup & sw_mine & (sw_off == A_SM_PINCTRL)),
+                 .go(sw_go & sw_mine & (sw_off == A_SM_PINCTRL)));
+-            mimic_cfg #(.RESET(EXTCTRL_RESET), .MASK(EXTCTRL_WMASK), .LATCH(LATCH)) u_extctrl (
++            localparam [31:0] EXT_MASK = g == N_SM ? (EXTCTRL_WMASK & ~32'h700) : EXTCTRL_WMASK;
++            mimic_cfg #(.RESET(EXTCTRL_RESET), .MASK(EXT_MASK), .LATCH(LATCH)) u_extctrl (
+                 .clk(clk), .rst_n(rst_n), .d(sw_data), .q(r_extctrl),
+                 .setup(sw_setup & sw_mine & (sw_off == A_SM_EXTCTRL)),
+                 .go(sw_go & sw_mine & (sw_off == A_SM_EXTCTRL)));
+@@ -243,7 +260,9 @@ module mimic_core #(
+                     .go(sw_go & sw_imem & iw_mask[g] & (iw_addr == w)));
+             end
+             wire [15:0] mem_instr = mem[16*pc +: 16];
+-            assign hostw[3*g +: 3] = r_extctrl[EXTCTRL_HOSTW_LSB +: 3];
++            if (g < N_SM) begin : g_width
++                assign hostw[3*g +: 3] = r_extctrl[EXTCTRL_HOSTW_LSB +: 3];
++            end
+             assign f_rx_top[g]     = r_extctrl[EXTCTRL_HOSTRX_TOP_LSB];
+ 
+             mimic_fifo #(.DEPTH_LOG2(FIFO_LOG2)) u_fifo (
+@@ -262,9 +281,9 @@ module mimic_core #(
+             // only machine 0, the head of the FIFO chain, is wired to the
+             // Manchester receiver: to all four, the wires alone cost routing
+             // the chip does not have
+-            mimic_sm #(.SM_ID(g), .MRX(g == 0), .SUPPORT_COMPAT(1)) u_sm (
++            mimic_sm #(.SM_ID(g[1:0]), .MRX(g == 0), .SUPPORT_COMPAT(1)) u_sm (
+                 .clk(clk), .rst_n(rst_n),
+-                .en(sm_enable[g] & ~st_hold[g]),
++                .en(sm_enable[g] & ~slot_hold[g]),
+                 .restart(ctrl_restart[g]),
+                 .clkdiv_restart(ctrl_div_restart[g]), .pad_oe(drv_oe),
+                 .cod_nrzi(cod_ctrl[CODER_NRZI_LSB]), .cod_stuff(cod_ctrl[CODER_STUFF_LSB +: 3]),
+@@ -282,11 +301,11 @@ module mimic_core #(
+                 .rx_full(rx_full[g]), .rx_level(rxl),
+                 .rx_push(sm_push), .rx_data(sm_push_data),
+                 .pins_val(pv), .pins_mask(pm), .dirs_val(dv), .dirs_mask(dm),
+-                .crc_send(crc_send[g] | aux_send[g]),
+-                .crc_send_bit(crc_route[g] ? aux_send_bit : crc_send_bit),
++                .crc_send(crc_send[g] | slot_aux[g]),
++                .crc_send_bit(slot_route[g] ? aux_send_bit : crc_send_bit),
+                 .crc_step(crc_step[g]), .crc_step_bit(crc_step_bit[g]), .crc_sent(crc_sent[g]),
+                 .crc_pins_val(f_vpin_val[3*g +: 3]), .crc_pins_mask(f_vpin_mask[3*g +: 3]),
+-                .pages_en(st_pages_en[g]),
++                .pages_en(slot_pages[g]),
+                 .page_val(f_page_val[5*g +: 5]), .page_mask(f_page_mask[5*g +: 5]),
+                 .irq_set(f_irq_set[8*g +: 8]), .irq_clr(f_irq_clr[8*g +: 8]),
+                 .txstall(sm_txstall[g]), .rxstall(sm_rxstall[g]),
+@@ -338,7 +357,7 @@ module mimic_core #(
+         pad_oe_n = pad_oe;
+         irq_set_all = 8'd0;
+         irq_clr_all = 8'd0;
+-        for (m = 0; m < N_SM; m = m + 1) begin
++        for (m = 0; m < SLOTS; m = m + 1) begin
+             pad_out_n = (pad_out_n & ~f_pins_mask[16*m +: 16])
+                         | (f_pins_val[16*m +: 16] & f_pins_mask[16*m +: 16]);
+             pad_oe_n = (pad_oe_n & ~f_dirs_mask[8*m +: 8])
+@@ -352,16 +371,16 @@ module mimic_core #(
+     wire [7:0] host_irq_force = (wr_glob && bus_addr == A_IRQ_FORCE) ? bus_wdata[7:0] : 8'd0;
+ 
+     // sticky debug flags raised by host accesses
+-    wire [N_SM-1:0] sm_onehot    = sel_sm ? ({{(N_SM-1){1'b0}}, 1'b1} << sm_index[1:0]) : {N_SM{1'b0}};
+-    wire [N_SM-1:0] host_txover  = (wr && sm_off == A_SM_TXF)     ? (sm_onehot & tx_full)  : {N_SM{1'b0}};
+-    wire [N_SM-1:0] host_rxunder = (bus_re && sm_off == A_SM_RXF) ? (sm_onehot & rx_empty) : {N_SM{1'b0}};
++    wire [SLOTS-1:0] sm_onehot    = sel_sm ? ({{(SLOTS-1){1'b0}}, 1'b1} << sm_index) : {SLOTS{1'b0}};
++    wire [SLOTS-1:0] host_txover  = (wr && sm_off == A_SM_TXF)     ? (sm_onehot & tx_full)  : {SLOTS{1'b0}};
++    wire [SLOTS-1:0] host_rxunder = (bus_re && sm_off == A_SM_RXF) ? (sm_onehot & rx_empty) : {SLOTS{1'b0}};
+     wire fdebug_wr = wr_glob && bus_addr == A_FDEBUG;
+ 
+     // --------------------------------------------------------------- status
+     // four bits per field whatever N_SM is; machines that do not exist read 0
+-    wire [N_SM+3:0] wdt_w  = {4'd0, dbg_wdt};
+-    wire [N_SM+3:0] txnf_w = {4'd0, ~tx_full};
+-    wire [N_SM+3:0] rxne_w = {4'd0, ~rx_empty};
++    wire [SLOTS+3:0] wdt_w  = {5'd0, dbg_wdt};
++    wire [SLOTS+3:0] txnf_w = {4'd0, ~tx_full};
++    wire [SLOTS+3:0] rxne_w = {4'd0, ~rx_empty};
+     wire [15:0] intr = {wdt_w[3:0], irq[3:0], txnf_w[3:0], rxne_w[3:0]};
+     assign host_irq    = |(intr & inte);
+     assign irq_pin_en  = syscfg[SYSCFG_IRQ_PIN_EN_LSB];
+@@ -386,10 +405,11 @@ module mimic_core #(
+                                bus_addr == A_CRC_CTRL || bus_addr == A_CODER_CTRL ||
+                                bus_addr == A_PIN_MATCH || bus_addr == A_PIN_MATCH_B);
+     wire sw_req_imem = !sel_sm && (bus_addr == A_IMEM_DATA);
+-    mimic_seq #(.N_SM(N_SM)) u_seq (
++    mimic_seq #(.N_SM(SLOTS)) u_seq (
+         .clk(clk), .rst_n(rst_n),
+-        .req(bus_we && sw_target), .req_imem(sw_req_imem), .req_addr(bus_addr), .req_data(bus_wdata),
+-        .imem_ptr(st_imem ? st_ptr : imem_ptr), .imem_mask(st_imem ? st_mask : imem_mask),
++        .req(bus_we && sw_target), .req_imem(sw_req_imem),
++        .req_addr(bus_addr), .req_data(bus_wdata),
++        .imem_ptr(st_imem ? st_ptr : imem_ptr), .imem_mask(st_imem ? {1'b0, st_mask} : imem_mask),
+         .accept(sw_accept),
+         .sw_setup(sw_setup), .sw_go(sw_go), .sw_addr(sw_addr), .sw_data(sw_data),
+         .iw_addr(iw_addr), .iw_mask(iw_mask));
+@@ -399,8 +419,8 @@ module mimic_core #(
+         .c_addr(bus_addr), .c_we(bus_we), .c_re(bus_re), .c_wdata(bus_wdata), .c_rdata(bus_rdata),
+         .eng_imem(st_imem), .eng_ptr(st_ptr), .eng_mask(st_mask),
+         .seq_idle(~sw_setup & ~sw_go), .seq_target(sw_target), .seq_setup(sw_setup), .seq_addr(sw_addr), .seq_data(sw_data),
+-        .tx_full(tx_full), .rx_empty(rx_empty), .rx_top(f_rx_top), .rx_head(rx_head), .sm_enable(sm_enable),
+-        .page_val(f_page_val), .page_mask(f_page_mask), .pages_en(st_pages_en), .hold(st_hold));
++        .tx_full(tx_full[N_SM-1:0]), .rx_empty(rx_empty[N_SM-1:0]), .rx_top(f_rx_top[N_SM-1:0]), .rx_head(rx_head[32*N_SM-1:0]), .sm_enable(sm_enable[N_SM-1:0]),
++        .page_val(f_page_val[5*N_SM-1:0]), .page_mask(f_page_mask[5*N_SM-1:0]), .pages_en(st_pages_en), .hold(st_hold));
+     wire sw_glob_setup = sw_setup & ~sw_sel_sm;
+     wire sw_glob_go    = sw_go & ~sw_sel_sm;
+ 
+@@ -452,7 +472,8 @@ module mimic_core #(
+     // Only the control writes need steering. Each lane already ignores all
+     // shifts except those of its owner. Both receive the same bank writes.
+     wire [31:0] crc_value, crc_ctrl_rd, aux_value, aux_ctrl_rd;
+-    wire [N_SM*3-1:0] route_mask;
++    wire [SLOTS*3-1:0] route_mask;
++    assign route_mask[3*N_SM +: 3] = 3'd0;
+     wire [N_SM-1:0] en_write;
+     genvar lane;
+     generate
+@@ -469,7 +490,7 @@ module mimic_core #(
+                  !crc_ctrl_rd[16] && !aux_ctrl_rd[16] && !(|en_write))
+             crc_route <= h_wdata[N_SM-1:0];
+ 
+-    mimic_crc #(.N_SM(N_SM), .LATCH(LATCH)) u_crc (
++    mimic_crc #(.N_SM(SLOTS), .LATCH(LATCH)) u_crc (
+         .clk(clk), .rst_n(rst_n),
+         .sw_setup(sw_glob_setup), .sw_go(sw_glob_go), .sw_addr(sw_addr), .sw_data(sw_data),
+         .vpin_val(f_vpin_val), .vpin_mask(f_vpin_mask & ~route_mask),
+@@ -480,22 +501,24 @@ module mimic_core #(
+     mimic_crc #(.N_SM(N_SM), .LATCH(LATCH)) u_aux_crc (
+         .clk(clk), .rst_n(rst_n),
+         .sw_setup(sw_glob_setup), .sw_go(sw_glob_go), .sw_addr(sw_addr), .sw_data(sw_data),
+-        .vpin_val(f_vpin_val), .vpin_mask(f_vpin_mask & route_mask),
+-        .step(crc_step), .step_bit(crc_step_bit), .sent(crc_sent),
++        .vpin_val(f_vpin_val[3*N_SM-1:0]), .vpin_mask(f_vpin_mask[3*N_SM-1:0] & route_mask[3*N_SM-1:0]),
++        .step(crc_step[N_SM-1:0]), .step_bit(crc_step_bit[N_SM-1:0]), .sent(crc_sent[N_SM-1:0]),
+         .send(aux_send), .send_bit(aux_send_bit), .ok(aux_ok),
+         .value(aux_value), .ctrl_rd(aux_ctrl_rd));
+ 
+     // ------------------------------------------------------------- registers
+     always @(posedge clk or negedge rst_n) begin
+         if (!rst_n) begin
+-            sm_enable <= {N_SM{1'b0}};
++            sm_enable <= {SLOTS{1'b0}};
+             irq <= 8'd0;
+             dbg_rxstall <= 0;  dbg_rxunder <= 0;  dbg_txover <= 0;
+             dbg_txstall <= 0;  dbg_wdt <= 0;
+             pad_out <= 16'd0;  pad_oe <= 8'd0;
+             sync0 <= 16'd0;  sync1 <= 16'd0;
+             imem_ptr <= 5'd0;
+-            imem_mask <= {N_SM{1'b1}};
++            imem_mask <= {1'b0, {N_SM{1'b1}}};
++            fifth <= 1'b0;
++            dbg_fifth <= 5'd0;
+         end else begin
+             sync0 <= raw_in;
+             sync1 <= sync0;
+@@ -503,18 +526,23 @@ module mimic_core #(
+             pad_oe  <= pad_oe_n;
+             irq <= (irq & ~(irq_clr_all | host_irq_clr)) | irq_set_all | host_irq_force; // Set wins.
+ 
+-            dbg_rxstall <= (dbg_rxstall & ~(fdebug_wr ? bus_wdata[FDEBUG_RXSTALL_LSB +: N_SM] : {N_SM{1'b0}})) | sm_rxstall;
+-            dbg_rxunder <= (dbg_rxunder & ~(fdebug_wr ? bus_wdata[FDEBUG_RXUNDER_LSB +: N_SM] : {N_SM{1'b0}})) | host_rxunder;
+-            dbg_txover  <= (dbg_txover  & ~(fdebug_wr ? bus_wdata[FDEBUG_TXOVER_LSB  +: N_SM] : {N_SM{1'b0}})) | host_txover;
+-            dbg_txstall <= (dbg_txstall & ~(fdebug_wr ? bus_wdata[FDEBUG_TXSTALL_LSB +: N_SM] : {N_SM{1'b0}})) | sm_txstall;
+-            dbg_wdt     <= (dbg_wdt     & ~(fdebug_wr ? bus_wdata[FDEBUG_WDT_LSB     +: N_SM] : {N_SM{1'b0}})) | sm_wdt_fire;
++            dbg_rxstall <= (dbg_rxstall & ~(fdebug_wr ? bus_wdata[FDEBUG_RXSTALL_LSB +: N_SM] : {N_SM{1'b0}})) | sm_rxstall[N_SM-1:0];
++            dbg_rxunder <= (dbg_rxunder & ~(fdebug_wr ? bus_wdata[FDEBUG_RXUNDER_LSB +: N_SM] : {N_SM{1'b0}})) | host_rxunder[N_SM-1:0];
++            dbg_txover  <= (dbg_txover  & ~(fdebug_wr ? bus_wdata[FDEBUG_TXOVER_LSB  +: N_SM] : {N_SM{1'b0}})) | host_txover[N_SM-1:0];
++            dbg_txstall <= (dbg_txstall & ~(fdebug_wr ? bus_wdata[FDEBUG_TXSTALL_LSB +: N_SM] : {N_SM{1'b0}})) | sm_txstall[N_SM-1:0];
++            dbg_wdt     <= (dbg_wdt     & ~(fdebug_wr ? bus_wdata[FDEBUG_WDT_LSB     +: N_SM] : {N_SM{1'b0}})) | sm_wdt_fire[N_SM-1:0];
+ 
++            dbg_fifth <= (dbg_fifth & ~(fdebug_wr ? {bus_wdata[FIFTH_WDT_LSB], bus_wdata[FIFTH_TXSTALL_LSB],
++                                                       bus_wdata[20], bus_wdata[12], bus_wdata[4]} : 5'd0))
++                         | {sm_wdt_fire[N_SM], sm_txstall[N_SM], host_txover[N_SM],
++                            host_rxunder[N_SM], sm_rxstall[N_SM]};
+             if (wr_glob) begin
+                 case (bus_addr)
+-                    A_CTRL:              sm_enable <= bus_wdata[N_SM-1:0];
++                    A_FIFTH: if (bus_wdata == 1) fifth <= 1'b1;
++                    A_CTRL: sm_enable <= {fifth & bus_wdata[12], bus_wdata[N_SM-1:0]};
+                     A_IMEM_PTR: begin
+                         imem_ptr  <= bus_wdata[4:0];
+-                        imem_mask <= bus_wdata[IMEM_PTR_MASK_LSB +: N_SM];
++                        imem_mask <= {fifth & bus_wdata[12], bus_wdata[IMEM_PTR_MASK_LSB +: N_SM]};
+                     end
+                     default: ;
+                 endcase
+@@ -539,19 +567,30 @@ module mimic_core #(
+             flevel[8*q +: 4]     = f_tx_level[4*q +: 4];
+             flevel[8*q + 4 +: 4] = f_rx_level[4*q +: 4];
+         end
++        if (fifth) begin
++            fstat[FSTAT_RXFULL_LSB  + N_SM] = rx_full[N_SM];
++            fstat[FSTAT_RXEMPTY_LSB + N_SM] = rx_empty[N_SM];
++            fstat[FSTAT_TXFULL_LSB  + N_SM] = tx_full[N_SM];
++            fstat[FSTAT_TXEMPTY_LSB + N_SM] = tx_empty[N_SM];
++        end
+     end
+ 
+     wire [6:0] imem_size_w = IMEM_SIZE;
+-    wire [3:0] n_sm_w      = N_SM;
++    wire [3:0] n_sm_w      = fifth ? SLOTS : N_SM;
+     wire [5:0] fifo_depth_w = 6'd1 << FIFO_LOG2;
+ 
+     always @* begin
+         bus_rdata = 32'd0;
+         if (rd_sel_sm) begin
+-            bus_rdata = f_rdata[32*rd_index[1:0] +: 32];
++            bus_rdata = f_rdata[32*rd_index +: 32];
+         end else begin
+             case (h_addr)
+-                A_CTRL:              bus_rdata[N_SM-1:0] = sm_enable;
++                A_CTRL: begin
++                    bus_rdata[N_SM-1:0] = sm_enable[N_SM-1:0];
++                    bus_rdata[12] = sm_enable[N_SM];
++                end
++                A_FIFTH: bus_rdata = {16'd0, f_rx_level[4*N_SM +: 4],
++                                      f_tx_level[4*N_SM +: 4], 7'd0, fifth};
+                 A_FSTAT:             bus_rdata = fstat;
+                 A_FDEBUG: begin
+                     bus_rdata[FDEBUG_RXSTALL_LSB +: N_SM] = dbg_rxstall;
+@@ -559,6 +598,8 @@ module mimic_core #(
+                     bus_rdata[FDEBUG_TXOVER_LSB  +: N_SM] = dbg_txover;
+                     bus_rdata[FDEBUG_TXSTALL_LSB +: N_SM] = dbg_txstall;
+                     bus_rdata[FDEBUG_WDT_LSB     +: N_SM] = dbg_wdt;
++                    {bus_rdata[FIFTH_WDT_LSB], bus_rdata[FIFTH_TXSTALL_LSB],
++                     bus_rdata[20], bus_rdata[12], bus_rdata[4]} = dbg_fifth;
+                 end
+                 A_FLEVEL:            bus_rdata = flevel;
+                 A_IRQ:               bus_rdata = {24'd0, irq};
+@@ -586,7 +627,7 @@ module mimic_core #(
+                 A_ID:                bus_rdata = ID_VALUE;
+                 A_IMEM_PTR: begin
+                     bus_rdata[4:0] = imem_ptr;
+-                    bus_rdata[IMEM_PTR_MASK_LSB +: N_SM] = imem_mask;
++                    bus_rdata[IMEM_PTR_MASK_LSB +: SLOTS] = imem_mask;
+                 end
+                 default:             bus_rdata = 32'd0;
+             endcase
+@@ -612,7 +653,7 @@ module mimic_core #(
+         else        input_stage <= sampled;
+ 
+     generate
+-        for (g = 0; g < N_SM; g = g + 1) begin : g_output_mode
++        for (g = 0; g < SLOTS; g = g + 1) begin : g_output_mode
+             reg [6:0] mode;
+             always @(posedge clk or negedge rst_n)
+                 if (!rst_n)
+diff --git a/src/mimic_regs.vh b/src/mimic_regs.vh
+index 439f0a00..f49fd3dc 100644
+--- a/src/mimic_regs.vh
++++ b/src/mimic_regs.vh
+@@ -47,6 +47,10 @@ localparam [6:0]  A_PAGE_ORDER = 7'h6B;
+ localparam [6:0]  A_MRX_CLOCK = 7'h69;
+ localparam [6:0]  A_CRC_ROUTE = 7'h63;
+ localparam [6:0]  A_CRC_AUX = 7'h64;
++localparam [6:0]  A_FIFTH = 7'h68;
++localparam [6:0]  A_FIFTH_BASE = 7'h70;
++localparam integer FIFTH_TXSTALL_LSB = 5;
++localparam integer FIFTH_WDT_LSB = 6;
+ localparam [31:0] ID_VALUE = 32'h4D494D43;
+ localparam [6:0]  A_IMEM_WORDS = 7'h20;
+ localparam integer IMEM_PTR_ADDR_LSB = 0;
+diff --git a/sw/mimic/host.py b/sw/mimic/host.py
+index c44ffee1..b78c94a5 100644
+--- a/sw/mimic/host.py
++++ b/sw/mimic/host.py
+@@ -245,7 +245,13 @@ class Host:
+         self.set_enabled(1 << sm, False)
+         self.sm_set_config(sm, cfg)
+         self.sm_clear_fifos(sm, cfg.shiftctrl)
+-        self.bus.write(R.FDEBUG, 0x11111111 << sm)
++        # The legacy mask also writes four reserved bits, some of which
++        # now belong to a different machine. Keep old bus words until opt-in.
++        debug = 0x11111111 << sm
++        if self.n_sm == 5:
++            debug = (0x11010101 << sm) if sm < 4 else (
++                (1 << 4) | (1 << 12) | (1 << 20) | (1 << R.FIFTH_TXSTALL_LSB) | (1 << R.FIFTH_WDT_LSB))
++        self.bus.write(R.FDEBUG, debug)
+         self.sm_restart(1 << sm)
+         self.clkdiv_restart(1 << sm)
+         self.sm_exec(sm, isa.encode_jmp(isa.JMP_ALWAYS, initial_pc))
+@@ -295,20 +301,33 @@ class Host:
+         self.bus.write(addr, shiftctrl ^ (1 << R.SHIFTCTRL_FJOIN_RX_LSB))
+         self.bus.write(addr, shiftctrl)
+ 
++    def attach_fifth(self):
++        """Enable the auxiliary register block until reset. SM4 starts stopped."""
++        self.bus.write(R.FIFTH, 1)
++        if not self.bus.read(R.FIFTH) & 1:
++            raise ValueError("no fifth machine")
++        self.n_sm = 5
++
++    def _control(self, restart=0, divider=0):
++        word = (self._enable & 15) | ((restart & 15) << 4) | ((divider & 15) << 8)
++        if self.n_sm == 5:
++            word |= ((self._enable & 16) << 8) | ((restart & 16) << 9) | ((divider & 16) << 10)
++        self.bus.write(R.CTRL, word)
++
+     def set_enabled(self, mask, enabled=True):
+         self._enable = (self._enable | mask) if enabled else (self._enable & ~mask)
+-        self.bus.write(R.CTRL, self._enable)
++        self._control()
+ 
+     def enable_in_sync(self, mask):
+         """Enable several machines on the same clock edge with aligned dividers."""
+         self._enable |= mask
+-        self.bus.write(R.CTRL, self._enable | (mask << R.CTRL_CLKDIV_RESTART_LSB))
++        self._control(divider=mask)
+ 
+     def sm_restart(self, mask):
+-        self.bus.write(R.CTRL, self._enable | (mask << R.CTRL_SM_RESTART_LSB))
++        self._control(restart=mask)
+ 
+     def clkdiv_restart(self, mask):
+-        self.bus.write(R.CTRL, self._enable | (mask << R.CTRL_CLKDIV_RESTART_LSB))
++        self._control(divider=mask)
+ 
+     def sm_exec(self, sm, instr):
+         self.bus.write(R.sm_reg(sm, R.SM_INSTR), instr)
+@@ -447,9 +466,13 @@ class Host:
+         return self.bus.read(R.CRC_AUX if aux else R.CRC_REG) >> (32 - width)
+ 
+     def tx_level(self, sm):
++        if sm == 4:
++            return (self.bus.read(R.FIFTH) >> 8) & 15
+         return (self.bus.read(R.FLEVEL) >> (8 * sm)) & 0xF
+ 
+     def rx_level(self, sm):
++        if sm == 4:
++            return (self.bus.read(R.FIFTH) >> 12) & 15
+         return (self.bus.read(R.FLEVEL) >> (8 * sm + 4)) & 0xF
+ 
+     def put_blocking(self, sm, word, timeout=1_000_000):
+@@ -506,7 +529,7 @@ class ModelBus:
+             data = int.from_bytes((data & ((1 << 8 * n) - 1)).to_bytes(n, "little") * (4 // n),
+                                   "little")
+         self._step(("w", addr, data))
+-        if R.is_sequenced(addr):         # the register takes the word over two more clocks;
++        if R.is_sequenced(addr, len(self.model.sm)):         # the register takes the word over two more clocks;
+             self._step(None)             # consecutive SPI words are much further apart
+             self._step(None)
+ 
+diff --git a/sw/mimic/model.py b/sw/mimic/model.py
+index 8300a2cb..ff2a9168 100644
+--- a/sw/mimic/model.py
++++ b/sw/mimic/model.py
+@@ -334,6 +334,9 @@ class Mimic(_Accumulator):
+ 
+     # ------------------------------------------------------------------ reset
+     def reset(self):
++        # n_sm is the size of the original host and store interface. The
++        # optional fifth execution slot has its own configuration block.
++        self.fifth = False
+         self.sm = [SM(i) for i in range(self.n_sm)]
+         self.fifo = [FifoPair(self.fifo_depth) for _ in range(self.n_sm)]
+         # one instruction memory per machine; a host write goes to every
+@@ -505,13 +508,13 @@ class Mimic(_Accumulator):
+         if bus is not None:
+             if bus[0] == "r":
+                 rdata = self._bus_read(bus[1], host, pins)
+-            elif not R.is_sequenced(bus[1], self.n_sm):
++            elif not R.is_sequenced(bus[1], len(self.sm)):
+                 self._bus_write(bus[1], bus[2] & MASK32, host)
+         # a sequenced write lands the clock after its set-up clock ...
+         if self.sw_stage == 1:
+             self._bus_write(self.sw_addr, self.sw_data, host)
+         # ... and a new one is taken unless one is in those two clocks
+-        sw_accept = bus is not None and bus[0] == "w" and R.is_sequenced(bus[1], self.n_sm) \
++        sw_accept = bus is not None and bus[0] == "w" and R.is_sequenced(bus[1], len(self.sm)) \
+             and self.sw_stage == 0
+ 
+         # 3. commit ------------------------------------------------------
+@@ -546,11 +549,11 @@ class Mimic(_Accumulator):
+         self.fdebug |= host.get("fdebug_set", 0)
+         for i, e in enumerate(effects):
+             if e.txstall:
+-                self.fdebug |= 1 << (R.FDEBUG_TXSTALL_LSB + i)
++                self.fdebug |= 1 << (R.FIFTH_TXSTALL_LSB if i == 4 else R.FDEBUG_TXSTALL_LSB + i)
+             if e.rxstall:
+                 self.fdebug |= 1 << (R.FDEBUG_RXSTALL_LSB + i)
+             if e.wdt_fire:
+-                self.fdebug |= 1 << (R.FDEBUG_WDT_LSB + i)
++                self.fdebug |= 1 << (R.FIFTH_WDT_LSB if i == 4 else R.FDEBUG_WDT_LSB + i)
+ 
+         # FIFO links: a linked TX FIFO takes the word at the head of the RX
+         # FIFO of the machine before it, when there is one and there is room,
+@@ -658,6 +661,12 @@ class Mimic(_Accumulator):
+         # global registers
+         if "pio_compat" in host:
+             self.pio_compat = host["pio_compat"]
++        if host.get("fifth") and not self.fifth:
++            self.fifth = True
++            self.sm.append(SM(4))
++            self.imem.append([0] * self.imem_size)
++            self.fifo.append(FifoPair(self.fifo_depth))
++            self.last = effects + [None]
+         if "sm_enable" in host:
+             self.sm_enable = host["sm_enable"]
+         if "inte" in host:
+@@ -679,7 +688,7 @@ class Mimic(_Accumulator):
+         # them. One that meets a page word of the store's engine is made
+         # again by the store, sw/mimic/store.py.)
+         if "imem_write" in host:
+-            for i in range(self.n_sm):
++            for i in range(len(self.sm)):
+                 if self.iw_mask >> i & 1:
+                     self.imem[i][self.iw_addr] = host["imem_write"]
+         self.sw_stage = (0, 2, 0)[self.sw_stage]
+@@ -1191,13 +1200,18 @@ class Mimic(_Accumulator):
+         if addr < R.SM_BASE:
+             return None, None
+         i, off = divmod(addr - R.SM_BASE, R.SM_STRIDE)
++        if self.fifth and i == 5:
++            return 4, off
+         if i >= self.n_sm:
+             return None, None
+         return i, off
+ 
++    def enable_word(self):
++        return (self.sm_enable & 15) | ((self.sm_enable & 16) << 8)
++
+     def intr(self):
+         v = 0
+-        for i, f in enumerate(self.fifo):
++        for i, f in enumerate(self.fifo[:4]):
+             v |= (not f.rx_empty) << i
+             v |= (not f.tx_full) << (4 + i)
+         v |= (self.irq & 0xF) << 8
+@@ -1247,8 +1261,10 @@ class Mimic(_Accumulator):
+                         | (int(sm.exec_valid) << 25) | (int(sm.phase) << 26)
+                         | (int(sm.forced) << 27))
+             return 0
++        if addr == R.FIFTH and self.fifth:
++            return 1 | (len(self.fifo[4].tx) << 8) | (len(self.fifo[4].rx) << 12)
+         if addr == R.CTRL:
+-            return self.sm_enable
++            return self.enable_word()
+         if addr == R.FSTAT:
+             v = 0
+             for k, f in enumerate(self.fifo):
+@@ -1261,7 +1277,7 @@ class Mimic(_Accumulator):
+             return self.fdebug
+         if addr == R.FLEVEL:
+             v = 0
+-            for k, f in enumerate(self.fifo):
++            for k, f in enumerate(self.fifo[:4]):
+                 v |= min(len(f.tx), 15) << (8 * k)
+                 v |= min(len(f.rx), 15) << (8 * k + 4)
+             return v
+@@ -1274,7 +1290,7 @@ class Mimic(_Accumulator):
+         if addr == R.DBG_PADOE:
+             return self.pad_oe
+         if addr == R.DBG_CFGINFO:
+-            return (R.VERSION << 24) | (self.imem_size << 16) | (self.n_sm << 8) | self.fifo_depth
++            return (R.VERSION << 24) | (self.imem_size << 16) | (len(self.sm) << 8) | self.fifo_depth
+         if addr == R.INTR:
+             return self.intr()
+         if addr == R.INTE:
+@@ -1335,15 +1351,21 @@ class Mimic(_Accumulator):
+                 else:
+                     host["tx_push"] = (i, data)
+             elif off == R.SM_EXTCTRL:
+-                host[("extctrl", i)] = data & R.EXTCTRL_WMASK
++                host[("extctrl", i)] = data & R.EXTCTRL_WMASK & (~0x700 if i == 4 else MASK32)
+             elif off == R.SM_WDT_LIMIT:
+                 host[("wdt_limit", i)] = data & 0xFFFFFF
+             return
+         mask = _mask(self.n_sm)
+-        if addr == R.CTRL:
++        if addr == R.FIFTH and self.n_sm == 4:
++            host["fifth"] = data == 1
++        elif addr == R.CTRL:
+             host["sm_enable"] = data & mask
+             host["sm_restart"] = (data >> R.CTRL_SM_RESTART_LSB) & mask
+             host["clkdiv_restart"] = (data >> R.CTRL_CLKDIV_RESTART_LSB) & mask
++            if self.fifth:
++                host["sm_enable"] |= (data >> 8) & 16
++                host["sm_restart"] |= (data >> 9) & 16
++                host["clkdiv_restart"] |= (data >> 10) & 16
+         elif addr == R.FDEBUG:
+             host["fdebug_clear"] = data
+         elif addr == R.IRQ:
+@@ -1384,14 +1406,14 @@ class Mimic(_Accumulator):
+             host["pin_match"] = data & MASK32
+         elif addr == R.IMEM_PTR:
+             host["imem_ptr"] = (data % self.imem_size,
+-                                (data >> R.IMEM_PTR_MASK_LSB) & ((1 << self.n_sm) - 1))
++                                (data >> R.IMEM_PTR_MASK_LSB) & _mask(len(self.sm)))
+         elif addr == R.IMEM_DATA:
+             host["imem_write"] = data & 0xFFFF
+ 
+     # ------------------------------------------------- conveniences for tests
+     def write(self, addr, data, pads_in=0):
+         self.step(pads_in, ("w", addr, data))
+-        if R.is_sequenced(addr, self.n_sm):         # give the sequencer its two clocks
++        if R.is_sequenced(addr, len(self.sm)):         # give the sequencer its two clocks
+             self.step(pads_in)
+             self.step(pads_in)
+ 
+diff --git a/sw/mimic/regs.py b/sw/mimic/regs.py
+index b94d2466..7908a293 100644
+--- a/sw/mimic/regs.py
++++ b/sw/mimic/regs.py
+@@ -54,6 +54,10 @@ PAGE_ORDER = 0x6B        # bit 0 selects round-robin page grants. Reset to lowes
+ MRX_CLOCK = 0x69         # 0 for 40 MHz, 1 for 48 MHz, 2 for 48 MHz with tracking. Bit 0 wins.
+ CRC_ROUTE = 0x63          # machine mask for the second CRC. Read also its controls in bits 18..16
+ CRC_AUX = 0x64            # second accumulator, left aligned, read only
++FIFTH = 0x68              # write 1 to expose SM4 until reset. Read bit 0 and TX/RX levels at 8 and 12
++FIFTH_BASE = 0x70         # same offsets as SM0..3. Store and SPI width selection stay four-wide
++FIFTH_TXSTALL_LSB = 5
++FIFTH_WDT_LSB = 6
+ 
+ ID_VALUE = 0x4D494D43
+ 
+@@ -83,6 +87,8 @@ SM_WDT_LIMIT = 0xE        # [23:0] stalled ticks minus one for WDT_EXACT (write
+ 
+ 
+ def sm_reg(sm, offset):
++    if sm == 4:
++        return FIFTH_BASE + offset
+     return SM_BASE + SM_STRIDE * sm + offset
+ 
+ 
+@@ -179,7 +185,7 @@ def is_sequenced(addr, n_sm=4):
+     never meet: the SPI port never gives two words within three clocks.)"""
+     if addr >= SM_BASE:
+         i, off = divmod(addr - SM_BASE, SM_STRIDE)
+-        if i < n_sm:
++        if i < min(n_sm, 4) or (n_sm == 5 and i == 5):
+             return off in (SM_CLKDIV, SM_EXECCTRL, SM_SHIFTCTRL, SM_PINCTRL, SM_EXTCTRL, SM_WDT_LIMIT)
+     return addr in (INPUT_SYNC_BYPASS, INTE, SYSCFG, PAD_OUT_INV, PAD_OE_INV, PAD_IN_INV,
+                     IMEM_DATA, CRC_POLY_A, CRC_RES_A, CRC_POLY_B, CRC_RES_B, CRC_INIT_A, CRC_INIT_B,
+diff --git a/sw/mimic/spi.py b/sw/mimic/spi.py
+index 66d49f90..6fbefc46 100644
+--- a/sw/mimic/spi.py
++++ b/sw/mimic/spi.py
+@@ -192,7 +192,7 @@ class SpiModel:
+ 
+     def _status(self):
+         tx_not_full = rx_not_empty = 0
+-        for i, f in enumerate(self.model.fifo):
++        for i, f in enumerate(self.model.fifo[:self.model.n_sm]):
+             tx_not_full |= (not f.tx_full) << i
+             rx_not_empty |= (not f.rx_empty) << i
+         return (tx_not_full << 4) | rx_not_empty
+@@ -258,7 +258,7 @@ class SpiModel:
+                 if len(chunk) == n:                  # an unfinished word is dropped
+                     value = int.from_bytes(chunk, "little")
+                     self.bus.write(addr, value)      # one clock, or three if sequenced
+-                    if not R.is_sequenced(addr, self.model.n_sm):
++                    if not R.is_sequenced(addr, len(self.model.sm)):
+                         self.bus.idle(2)
+                     if addr >= R.SM_BASE and (addr - R.SM_BASE) % R.SM_STRIDE == R.SM_EXTCTRL:
+                         sm = (addr - R.SM_BASE) // R.SM_STRIDE
+diff --git a/sw/mimic/store.py b/sw/mimic/store.py
+index afb73326..e193453d 100644
+--- a/sw/mimic/store.py
++++ b/sw/mimic/store.py
+@@ -222,7 +222,7 @@ class MimicStore:
+         if waiting and core.sw_stage == 0:
+             host_bus = ("w",) + self.wait
+             nxt["made again"] = True
+-        if (self.waits and bus is not None and not own and bus[0] == "w" and R.is_sequenced(bus[1], n)
++        if (self.waits and bus is not None and not own and bus[0] == "w" and R.is_sequenced(bus[1], len(core.sm))
+                 and self.ew):
+             nxt["wait"] = (bus[1], bus[2] & 0xFFFFFFFF)
+         elif waiting and core.sw_stage != 0:
+@@ -333,7 +333,7 @@ class MimicStore:
+         if any(self.pages_en):
+             maps = [types.SimpleNamespace(set_base=m.set_base, set_count=m.set_count, sideset_count=m.sideset_count,
+                                           sideset_base=m.sideset_base, side_pindir=m.side_pindir, side_en=m.side_en)
+-                    if self.pages_en[i] else None for i, m in enumerate(core.sm)]
++                    if self.pages_en[i] else None for i, m in enumerate(core.sm[:n])]
+         rx_top = engine == "rx" and bool(core.sm[self.rx.sm].extctrl >> HOSTRX_TOP & 1)
+ 
+         # the held machines stand still, exactly as if their enable bits were 0
+@@ -341,20 +341,19 @@ class MimicStore:
+         core.sm_enable = enable & ~self.hold
+         r = core.step(pads_in, core_bus, mid)
+         if core_bus is not None and core_bus[0] == "w" and core_bus[1] == R.CTRL:
+-            enable = core.sm_enable | 0                             # the host has just written the enables
+-            enable = core_bus[2] & _mask(n)
++            enable = core.sm_enable
+         core.sm_enable = enable
+         if swap_ptr is not None:
+             core.imem_ptr, core.imem_mask = swap_ptr
+         if host_bus is not None and host_bus[0] == "r":
+             rdata = int(self.fair_pages) if host_bus[1] == R.PAGE_ORDER else r
+             if host_bus[1] == R.CTRL:                               # the host sees the enables it wrote
+-                rdata = (r & ~_mask(n)) | enable
++                rdata = core.enable_word()
+ 
+         # 4. what the machines wrote to the page pins this clock
+         asks = []
+         for i, e in enumerate(core.last):
+-            if self.pages_en[i] and not (self.hold >> i) & 1:
++            if i < n and self.pages_en[i] and not (self.hold >> i) & 1:
+                 page = self._page_write(maps[i], e, self.page_pins[i])
+                 if page is not None:
+                     self.page_pins[i] = page
+@@ -527,7 +526,7 @@ class StoreBus(ModelBus):
+     they are sixteen apart and nothing needs doing; here a clock is added."""
+ 
+     def write(self, addr, data):
+-        if R.is_sequenced(addr):
++        if R.is_sequenced(addr, len(self.model.sm)):
+             self._step(("w", addr, data & 0xFFFFFFFF))
+             while getattr(self.model, "wait", None) is not None:
+                 self._step(None)        # the sequencer was busy with a page word: the write waits, a clock or two
+diff --git a/sw/tests/test_fifth.py b/sw/tests/test_fifth.py
+new file mode 100644
+index 00000000..b0377f05
+--- /dev/null
++++ b/sw/tests/test_fifth.py
+@@ -0,0 +1,104 @@
++"""A fifth machine runs concurrently while the four ordinary ports stay live."""
++import pytest
++
++from mimic import regs as R
++from util import Bench, decode_uart, example, start
++
++
++@pytest.mark.parametrize("spi", [False, True])
++def test_five_serial_lines_on_the_same_clocks(spi):
++    b = Bench(spi=spi)
++    assert b.bus.read(R.FIFTH) == 0
++    b.host.attach_fifth()
++    assert b.bus.read(R.DBG_CFGINFO) >> 8 & 255 == 5
++    payloads = [bytes([0x80 | (1 << i), 0x93 ^ i, 0x14 + i, i]) for i in range(5)]
++    for i, message in enumerate(payloads):
++        pin = 8 + i
++        start(b, example("uart_tx"), sm=i, out_shift=(True, False, 32), out_pins=(pin, 1),
++              sideset_pins=(pin,), clkdiv_int_frac=(2,), tx=message, enable=False)
++        b.host.sm_set_pins(i, 1 << pin, 1 << pin)
++        assert b.host.tx_level(i) == 4
++    first = len(b.out)
++    b.host.enable_in_sync(31)
++    b.run(720)
++    assert b.bus.read(R.CTRL) == 0x100F
++    waves = [b.wave(8 + i)[first:] for i in range(5)]
++    assert len({wave.index(0) for wave in waves}) == 1
++    for i, wave in enumerate(waves):
++        assert decode_uart([1] + wave, 16) == list(payloads[i])
++        assert b.host.tx_empty(i)
++
++
++def test_registers_are_inert_until_attached():
++    b = Bench()
++    before = [b.bus.read(a) for a in (R.CTRL, R.FSTAT, R.INTR, R.FLEVEL, R.DBG_CFGINFO)]
++    b.bus.write(R.FIFTH, 0xFFFFFFFF)
++    b.bus.write(R.CTRL, 0x7000)
++    for offset in range(16):
++        addr = R.sm_reg(4, offset)
++        b.bus.write(addr, 0xFFFFFFFF)
++        assert b.bus.read(addr) == 0
++    assert b.bus.read(R.FIFTH) == 0 and len(b.model.sm) == 4
++    assert before == [b.bus.read(a) for a in (R.CTRL, R.FSTAT, R.INTR, R.FLEVEL, R.DBG_CFGINFO)]
++    b.host.attach_fifth()
++    assert b.host.tx_empty(4) and b.host.rx_empty(4)
++    b.host.put(4, 0x1B)
++    b.host.attach_fifth()
++    assert b.host.tx_level(4) == 1
++
++
++@pytest.mark.parametrize("spi", [False, True])
++def test_own_instruction_memory_and_full_width_queues(spi):
++    b = Bench(spi=spi)
++    b.host.attach_fifth()
++    programs = [[0xE020 | ((k + i) & 31) for k in range(32)] for i in range(5)]
++    for i in range(5):
++        b.host.load_program(programs[i], i)
++    for i in range(5):
++        assert b.host.read_program(i, 32) == programs[i]
++    b.host.load_program([0xA042], [1, 4], 31)
++    for i in range(5):
++        assert b.host.read_program(i, 1, 31) == [0xA042 if i in (1, 4) else programs[i][31]]
++    words = [0x1A34BA5F, 0, 0xFFFFFFFF, 0x80000001]
++    start(b, ".program relay\n pull\n mov isr, osr\n push", sm=4, tx=words, enable=False)
++    b.host.put(4, 0xABCD)
++    b.host.set_enabled(16)
++    b.run(30)
++    assert b.host.rx_level(4) == 4
++    assert [b.host.get(4) for _ in words] == words
++    assert b.host.get(4) == 0
++    assert b.bus.read(R.FDEBUG) == (1 << 20) | (1 << 12) | (1 << 5)
++    b.bus.write(R.FDEBUG, 0xFFFFFFFF)
++    assert not b.bus.read(R.FDEBUG) & ((1 << 20) | (1 << 12))
++
++
++def test_fifth_wins_a_shared_pin_and_uses_relative_irq():
++    b = Bench()
++    b.host.attach_fifth()
++    for sm in range(5):
++        program = f".program p\n set pins, {int(sm == 4)}\n irq 0 rel\nhere:\n jmp here"
++        start(b, program, sm=sm, set_pins=(12, 1), enable=False)
++    b.host.enable_in_sync(31)
++    b.run(8)
++    assert b.model.pads_out == 1 << 12
++    assert b.bus.read(R.IRQ) == 15
++    b.host.set_enabled(16, False)
++    assert b.bus.read(R.CTRL) == 15
++
++
++@pytest.mark.parametrize("spi", [False, True])
++def test_reinitializing_one_machine_preserves_every_other_fault(spi):
++    from mimic.host import SMConfig
++
++    b = Bench(spi=spi)
++    b.host.attach_fifth()
++    for i in range(5):
++        b.host.get(i)   # RX underflow
++        for word in range(5):
++            b.host.put(i, word)  # TX overflow on the fifth write
++    flags = 0x1F << 8 | 0x1F << 16
++    assert b.bus.read(R.FDEBUG) == flags
++    for i in (0, 4, 2, 3, 1):
++        b.host.sm_init(i, SMConfig())
++        flags &= ~((1 << (8 + i)) | (1 << (16 + i)))
++        assert b.bus.read(R.FDEBUG) == flags
+diff --git a/test/fifth_pins.py b/test/fifth_pins.py
+new file mode 100644
+index 00000000..c38f0c45
+--- /dev/null
++++ b/test/fifth_pins.py
+@@ -0,0 +1,45 @@
++# SPDX-License-Identifier: Apache-2.0
++"""Five UARTs share a start edge but send different data over five pads."""
++import cocotb
++from cocotb.triggers import FallingEdge
++
++import test as chip
++from mimic.host import SMConfig
++
++
++@cocotb.test()
++async def five_uart_outputs(dut):
++    _, _, host = await chip.start(dut)
++    messages = [[0x55 ^ (1 << i), 0xF0 + i] for i in range(5)]
++    tx = chip.example("uart_tx")
++
++    def setup():
++        host.attach_fifth()
++        for i, data in enumerate(messages):
++            host.load_program(tx, i)
++            cfg = SMConfig.for_program(tx).set_out_shift(True, False, 32)
++            cfg.set_out_pins(i, 1).set_sideset_pins(i).set_clkdiv_int_frac(2)
++            host.sm_init(i, cfg)
++            host.sm_set_pins(i, 1 << i, 1 << i)
++            host.sm_set_pindirs(i, 1 << i, 1 << i)
++            for byte in data:
++                host.put(i, byte)
++
++    await chip.bridge(setup)()
++    traces = [[] for _ in messages]
++
++    async def sample():
++        while True:
++            await FallingEdge(dut.clk)
++            assert int(dut.uio_oe.value) == 31
++            bits = int(dut.uio_out.value)
++            for i, trace in enumerate(traces):
++                trace.append(bits >> i & 1)
++
++    task = cocotb.start_soon(sample())
++    await chip.bridge(lambda: host.enable_in_sync(31))()
++    await chip.cycles(dut, 370)
++    task.cancel()
++    assert len({trace.index(0) for trace in traces}) == 1
++    for data, trace in zip(messages, traces):
++        assert chip.decode_uart(trace, 16) == data
+diff --git a/verif/lockstep/fifth.py b/verif/lockstep/fifth.py
+new file mode 100644
+index 00000000..d94ae4fa
+--- /dev/null
++++ b/verif/lockstep/fifth.py
+@@ -0,0 +1,84 @@
++"""Capture all five machines while also checking the four-wide store interface."""
++import random
++
++import cocotb
++from cocotb.triggers import FallingEdge, RisingEdge, Timer
++
++from mimic import regs as R
++from test_lockstep import rtl_snapshot, start, u
++
++
++def five(dut, model):
++    state = rtl_snapshot(dut, model)
++    core = dut.dut
++    state["sm_enable"] = u(core.sm_enable)
++    state["imem_ptr"] = (u(core.imem_mask) << 8) | u(core.imem_ptr)
++    state["crc_owner"] = u(core.u_crc.owner)
++    for bit, pos in enumerate((4, 12, 20, 5, 6)):
++        state["fdebug"] |= (u(core.dbg_fifth) >> bit & 1) << pos
++    group = core.g_sm[4]
++    sm, fifo = group.u_sm, group.u_fifo
++    for name in ("pc x y isr osr isr_cnt osr_cnt delay exec_instr wdt_cnt div_cnt "
++                 "div_frac sync_prev cod_rx_level cod_rx_run cod_tx_level cod_tx_run "
++                 "cod_tx_flip exec_valid forced phase").split():
++        state["sm4." + name] = u(getattr(sm, name))
++    state["sm4.wdt_limit"] = u(group.r_wdt_limit)
++    for side in ("tx", "rx"):
++        rd = u(getattr(fifo, side + "_rd"))
++        count = u(getattr(fifo, side + "_cnt"))
++        joined = u(getattr(fifo, "join_" + side))
++        base = 4 if side == "rx" and not joined else 0
++        wrap = 8 if joined else 4
++        state["sm4." + side] = [u(fifo.mem[base + (rd + i) % wrap]) for i in range(count)]
++    return state
++
++
++@cocotb.test()
++async def all_five(dut):
++    ls = await start(dut)
++    rng = random.Random(68)
++    model = ls.model
++
++    async def tick(bus=None):
++        await FallingEdge(dut.clk)
++        pads = rng.getrandbits(16)
++        addr = bus[1] if bus else rng.randrange(128)
++        dut.pads_in.value = pads
++        dut.bus_addr.value = addr
++        dut.bus_we.value = int(bus is not None and bus[0] == "w")
++        dut.bus_re.value = int(bus is not None and bus[0] == "r")
++        dut.bus_wdata.value = bus[2] if bus and bus[0] == "w" else 0
++        await Timer(1, unit="ns")
++        assert u(dut.bus_rdata) == model.expect_read(addr, model.pin_vector(pads), bus), hex(addr)
++        assert u(dut.host_irq) == model.host_irq()
++        model.step(pads, bus)
++        await RisingEdge(dut.clk)
++        await Timer(1, unit="ns")
++        assert u(dut.dut.fifth) == model.fifth
++        assert five(dut, model) == model.snapshot()
++
++    async def write(addr, data):
++        await tick(("w", addr, data))
++        if R.is_sequenced(addr, 5):
++            await tick()
++            await tick()
++
++    await write(R.FIFTH, 1)
++    for i in range(5):
++        await write(R.IMEM_PTR, 1 << (8 + i))
++        for opcode in (0x80A0, 0xA0C7, 0x8020, 0xE020 | (i + 1), 0):
++            await write(R.IMEM_DATA, opcode)
++        await write(R.sm_reg(i, R.SM_CLKDIV), (1 + i) << 16)
++    await write(R.CTRL, 0x5F0F)
++    for k in range(1800):
++        i = rng.randrange(5)
++        await tick(rng.choice([("w", R.sm_reg(i, R.SM_TXF), rng.getrandbits(32)),
++                               ("r", R.sm_reg(i, R.SM_RXF)),
++                               ("w", R.sm_reg(i, R.SM_INSTR), rng.getrandbits(16)),
++                               ("w", R.FDEBUG, rng.getrandbits(32)), None]))
++        if k % 60 == 0:
++            await write(R.sm_reg(4, R.SM_SHIFTCTRL), rng.getrandbits(32))
++            await write(R.sm_reg(4, R.SM_EXTCTRL), rng.getrandbits(32))
++            await write(R.CTRL, 0x100F | rng.getrandbits(15))
++    await ls.reset()
++    assert not model.fifth and not u(dut.dut.fifth)
