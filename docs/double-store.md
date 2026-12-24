@@ -695,3 +695,21 @@ repairs, slow setup was −3.081 ns and fast hold was +0.041 ns.
 The planner selected 46 nets, 64 hold pins and 42 size changes.
 Step 47's output state matches the input to step 48, which is still
 routing. None of these historical measurements qualify for submission.
+
+### 05:33 · Final stop
+
+**No layout passed.** The double store will not go into the submission.
+At 48 MHz the simulation and RTL replay retained both 1,514-byte frames
+without host access. C2 lost 500 outgoing words. The early dev4 grid
+check and all 32 gap checks passed. A separate clock tree replay with
+cluster size 7 cleared all 108 clock fanout violations.
+
+I deliberately stopped the dev4 pilot in step 47 and stopped its offline
+reader. With automatic clustering, the half clock rule and 50 overflow
+iterations, round 14 finished with 12,577 provisional routing violations.
+Round 15 last reported 12,555 at 70%.
+
+Final routing, antenna, setup, hold, skew, voltage drop, grid, LVS,
+design rules, overlap and remaining memory checks, and precheck were
+unverified. There was no density sweep, fault planting or full software
+replay with the option off.
