@@ -141,7 +141,7 @@ index fe1705da..302c353b 100644
  DELAY = "sg13cmos5l_dlygate4sd3_1"
 +# Routing again moves short paths by some tens of picoseconds. Delay every
 +# register input with less slack than this once one repair is needed.
-+MARGIN = .180
++MARGIN = .165
 +# A delay cell costs about 0.75 ns in the slow corner. Leave an input alone
 +# that could not spare it and still have our 0.50 ns of setup slack.
 +SPARE = 1.5
@@ -295,8 +295,8 @@ index 43d46fe4..3f9113b0 100644
  """
 -        edge = sample.replace("_80_", "_81_").replace("-0.030", "0.019").replace("VIOLATED", "MET")
 -        spare = edge.replace("_81_", "_82_").replace("0.019", "0.020")
-+        edge = sample.replace("_80_", "_81_").replace("-0.030", "0.179").replace("VIOLATED", "MET")
-+        spare = edge.replace("_81_", "_82_").replace("0.179", "0.180")
++        edge = sample.replace("_80_", "_81_").replace("-0.030", "0.164").replace("VIOLATED", "MET")
++        spare = edge.replace("_81_", "_82_").replace("0.164", "0.165")
          self.assertEqual(list(short_paths(sample + edge + spare)), [("_80_/D", True), ("_81_/D", False)])
          with self.assertRaisesRegex(ValueError, "register D"):
              list(short_paths(sample.replace("/D ", "/CLK ")))
