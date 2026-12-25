@@ -1,0 +1,125 @@
+## Steps reached
+  1 verilator-lint                         done            +   0.0 min
+  2 checker-linttimingconstructs           done            +   0.0 min
+  3 checker-linterrors                     done            +   0.0 min
+  4 checker-lintwarnings                   done            +   0.0 min
+  5 yosys-jsonheader                       done            +   0.0 min
+  6 yosys-synthesis                        done            +   1.6 min
+  7 checker-yosysunmappedcells             done            +   1.6 min
+  8 checker-yosyssynthchecks               done            +   1.6 min
+  9 checker-netlistassignstatements        done            +   1.6 min
+ 10 openroad-checksdcfiles                 done            +   1.6 min
+ 11 openroad-checkmacroinstances           done            +   1.6 min
+ 12 openroad-staprepnr                     done            +   2.1 min
+ 13 openroad-floorplan                     done            +   2.1 min
+ 14 openroad-dumprcvalues                  done            +   2.1 min
+ 15 odb-checkmacroantennaproperties        done            +   2.2 min
+ 16 odb-setpowerconnections                done            +   2.2 min
+ 17 odb-manualmacroplacement               done            +   2.2 min
+ 18 openroad-cutrows                       done            +   2.2 min
+ 19 openroad-tapendcapinsertion            done            +   2.2 min
+ 20 odb-addpdnobstructions                 done            +   2.2 min
+ 21 openroad-generatepdn                   done            +   2.3 min
+ 22 project-extendpowerstripes             done            +   2.3 min
+ 23 mimic-sramcheckpowergrid               done            +   2.6 min
+ 24 odb-removepdnobstructions              done            +   2.6 min
+ 25 odb-addroutingobstructions             done            +   2.6 min
+ 26 openroad-globalplacementskipio         done            +   2.6 min
+ 27 openroad-ioplacement                   done            +   2.6 min
+ 28 odb-customioplacement                  done            +   2.6 min
+ 29 odb-applydeftemplate                   done            +   2.6 min
+ 30 openroad-globalplacement               done            +   4.2 min
+ 31 odb-writeverilogheader                 done            +   4.2 min
+ 32 checker-powergridviolations            done            +   4.2 min
+ 33 openroad-stamidpnr                     done            +   4.6 min
+ 34 openroad-repairdesignpostgpl           done            +   4.9 min
+ 35 odb-manualglobalplacement              done            +   4.9 min
+ 36 openroad-detailedplacement             RUNNING/FAILED  +   4.9 min
+
+## Area
+synthesis: 503,296 um^2
+ 13 openroad-floorplan                       33216 cells      643,557 um^2  util 0.533
+ 18 openroad-cutrows                         33216 cells      643,557 um^2
+ 19 openroad-tapendcapinsertion              33216 cells      643,557 um^2
+ 21 openroad-generatepdn                     33216 cells      643,557 um^2
+ 30 openroad-globalplacement                 38210 cells      679,802 um^2
+     [INFO GPL-0023] Placement target density:       0.5400
+     [INFO GPL-0057] Target density at minimum routing congestion: 0.6990
+     [INFO GPL-1012] Total routability artificial inflation: 140622.48 (+24.95%)
+ 34 openroad-repairdesignpostgpl             39984 cells      701,496 um^2
+
+## Metrics
+clock__skew__worst_setup                                     3.94498
+design__instance__area                                       701496
+design__instance__area__stdcell                              561314
+design__instance__count                                      39984
+design__instance__count__stdcell                             39983
+design__instance__utilization                                0.580626
+design__instance__utilization__stdcell                       0.52558
+design__max_cap_violation__count                             1
+design__max_fanout_violation__count                          41
+design__max_slew_violation__count                            1592
+power__total                                                 0.0114187
+timing__hold__tns                                            -3884.82
+timing__hold__tns__corner:nom_fast_1p32V_m40C                -66.03760925011206
+timing__hold__tns__corner:nom_slow_1p08V_125C                -29.00041355808837
+timing__hold__tns__corner:nom_typ_1p20V_25C                  -3884.82
+timing__hold__wns                                            -8.07512
+timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.4525241975890618
+timing__hold__wns__corner:nom_slow_1p08V_125C                -0.6554507122580505
+timing__hold__wns__corner:nom_typ_1p20V_25C                  -8.07512
+timing__hold__ws                                             -8.07512
+timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.4525241975890618
+timing__hold__ws__corner:nom_slow_1p08V_125C                 -0.6554507122580505
+timing__hold__ws__corner:nom_typ_1p20V_25C                   -8.07512
+timing__hold_vio__count                                      3208
+timing__hold_vio__count__corner:nom_fast_1p32V_m40C          1346
+timing__hold_vio__count__corner:nom_slow_1p08V_125C          61
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            3208
+timing__setup__tns                                           0
+timing__setup__tns__corner:nom_fast_1p32V_m40C               -118274.80527964354
+timing__setup__tns__corner:nom_slow_1p08V_125C               -332684.9640373217
+timing__setup__tns__corner:nom_typ_1p20V_25C                 0
+timing__setup__wns                                           0
+timing__setup__wns__corner:nom_fast_1p32V_m40C               -52.309830836423174
+timing__setup__wns__corner:nom_slow_1p08V_125C               -128.24967051355256
+timing__setup__wns__corner:nom_typ_1p20V_25C                 0
+timing__setup__ws                                            5.44788
+timing__setup__ws__corner:nom_fast_1p32V_m40C                -52.309830836423174
+timing__setup__ws__corner:nom_slow_1p08V_125C                -128.24967051355256
+timing__setup__ws__corner:nom_typ_1p20V_25C                  5.44788
+timing__setup_r2r__ws                                        5.44788
+timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -52.30983
+timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -128.249664
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              5.44788
+timing__setup_vio__count                                     0
+timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2823
+timing__setup_vio__count__corner:nom_slow_1p08V_125C         2908
+timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
+
+## Tail of the flow log
+[INFO DPL-0023] HPWL delta               -0.9 %                                 
+Setting global connections for newly added cells…                               
+[INFO] Setting global connections...                                            
+u_core\.u_store\.u_sram matched with u_core.u_store.u_sram                      
+u_core\.u_store\.u_sram matched with u_core.u_store.u_sram                      
+[INFO ODB-0403] 0 connections made, 0 conflicts skipped.                        
+Updating metrics…                                                               
+Cell type report:                       Count        Area                       
+  Macro                                     1   140182.69                       
+  Buffer                                    1        7.26                       
+  Timing Repair Buffer                   6770    57752.35                       
+  Inverter                               1373     7478.96                       
+  Clock gate cell                          40     1088.64                       
+  Sequential cell                        5987   224472.12                       
+  Multi-Input combinational cell        25812   270514.34                       
+  Total                                 39984   701496.36                       
+Writing OpenROAD database to                                                    
+'/home/runner/work/mimic/mimic/trial/chip/runs/wokwi/36-openroad-detailedplaceme
+nt/tt_um_tor1121_mimic.odb'…                                                    
+Writing netlist to                                                              
+'/home/runner/work/mimic/mimic/trial/chip/runs/wokwi/36-openroad-detailedplaceme
+nt/tt_um_tor1121_mimic.nl.v'…                                                   
+Writing powered netlist to                                                      
+'/home/runner/work/mimic/mimic/trial/chip/runs/wokwi/36-openroad-detailedplaceme
+nt/tt_um_tor1121_mimic.pnl.v'…
