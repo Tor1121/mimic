@@ -34,7 +34,12 @@
  33 openroad-stamidpnr                     done            +   4.6 min
  34 openroad-repairdesignpostgpl           done            +   4.9 min
  35 odb-manualglobalplacement              done            +   4.9 min
- 36 openroad-detailedplacement             RUNNING/FAILED  +   4.9 min
+ 36 openroad-detailedplacement             done            +   5.0 min
+ 37 openroad-cts                           done            +   5.4 min
+ 38 openroad-stamidpnr-1                   done            +   5.7 min
+ 39 openroad-resizertimingpostcts          done            +   8.5 min
+ 40 openroad-stamidpnr-2                   done            +   8.8 min
+ 41 openroad-globalrouting                 RUNNING/FAILED  +   8.8 min
 
 ## Area
 synthesis: 503,296 um^2
@@ -47,35 +52,40 @@ synthesis: 503,296 um^2
      [INFO GPL-0057] Target density at minimum routing congestion: 0.6990
      [INFO GPL-1012] Total routability artificial inflation: 140622.48 (+24.95%)
  34 openroad-repairdesignpostgpl             39984 cells      701,496 um^2
+ 36 openroad-detailedplacement               39984 cells      701,496 um^2
+ 37 openroad-cts                             40651 cells      725,327 um^2
+ 39 openroad-resizertimingpostcts            45469 cells      804,003 um^2
+
+## Global routing
 
 ## Metrics
-clock__skew__worst_setup                                     3.94498
-design__instance__area                                       701496
-design__instance__area__stdcell                              561314
-design__instance__count                                      39984
-design__instance__count__stdcell                             39983
-design__instance__utilization                                0.580626
-design__instance__utilization__stdcell                       0.52558
-design__max_cap_violation__count                             1
-design__max_fanout_violation__count                          41
-design__max_slew_violation__count                            1592
-power__total                                                 0.0114187
-timing__hold__tns                                            -3884.82
+clock__skew__worst_setup                                     0.678293
+design__instance__area                                       804003
+design__instance__area__stdcell                              663820
+design__instance__count                                      45469
+design__instance__count__stdcell                             45468
+design__instance__utilization                                0.66547
+design__instance__utilization__stdcell                       0.62156
+design__max_cap_violation__count                             0
+design__max_fanout_violation__count                          0
+design__max_slew_violation__count                            0
+power__total                                                 0.0065506
+timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -66.03760925011206
 timing__hold__tns__corner:nom_slow_1p08V_125C                -29.00041355808837
-timing__hold__tns__corner:nom_typ_1p20V_25C                  -3884.82
-timing__hold__wns                                            -8.07512
+timing__hold__tns__corner:nom_typ_1p20V_25C                  0
+timing__hold__wns                                            0
 timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.4525241975890618
 timing__hold__wns__corner:nom_slow_1p08V_125C                -0.6554507122580505
-timing__hold__wns__corner:nom_typ_1p20V_25C                  -8.07512
-timing__hold__ws                                             -8.07512
+timing__hold__wns__corner:nom_typ_1p20V_25C                  0
+timing__hold__ws                                             0.563628
 timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.4525241975890618
 timing__hold__ws__corner:nom_slow_1p08V_125C                 -0.6554507122580505
-timing__hold__ws__corner:nom_typ_1p20V_25C                   -8.07512
-timing__hold_vio__count                                      3208
+timing__hold__ws__corner:nom_typ_1p20V_25C                   0.563628
+timing__hold_vio__count                                      0
 timing__hold_vio__count__corner:nom_fast_1p32V_m40C          1346
 timing__hold_vio__count__corner:nom_slow_1p08V_125C          61
-timing__hold_vio__count__corner:nom_typ_1p20V_25C            3208
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            0
 timing__setup__tns                                           0
 timing__setup__tns__corner:nom_fast_1p32V_m40C               -118274.80527964354
 timing__setup__tns__corner:nom_slow_1p08V_125C               -332684.9640373217
@@ -84,42 +94,42 @@ timing__setup__wns                                           0
 timing__setup__wns__corner:nom_fast_1p32V_m40C               -52.309830836423174
 timing__setup__wns__corner:nom_slow_1p08V_125C               -128.24967051355256
 timing__setup__wns__corner:nom_typ_1p20V_25C                 0
-timing__setup__ws                                            5.44788
+timing__setup__ws                                            5.30317
 timing__setup__ws__corner:nom_fast_1p32V_m40C                -52.309830836423174
 timing__setup__ws__corner:nom_slow_1p08V_125C                -128.24967051355256
-timing__setup__ws__corner:nom_typ_1p20V_25C                  5.44788
-timing__setup_r2r__ws                                        5.44788
+timing__setup__ws__corner:nom_typ_1p20V_25C                  5.30317
+timing__setup_r2r__ws                                        9.70059
 timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -52.30983
 timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -128.249664
-timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              5.44788
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              9.70059
 timing__setup_vio__count                                     0
 timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2823
 timing__setup_vio__count__corner:nom_slow_1p08V_125C         2908
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO DPL-0023] HPWL delta               -0.9 %                                 
-Setting global connections for newly added cells…                               
-[INFO] Setting global connections...                                            
-u_core\.u_store\.u_sram matched with u_core.u_store.u_sram                      
-u_core\.u_store\.u_sram matched with u_core.u_store.u_sram                      
-[INFO ODB-0403] 0 connections made, 0 conflicts skipped.                        
-Updating metrics…                                                               
-Cell type report:                       Count        Area                       
-  Macro                                     1   140182.69                       
-  Buffer                                    1        7.26                       
-  Timing Repair Buffer                   6770    57752.35                       
-  Inverter                               1373     7478.96                       
-  Clock gate cell                          40     1088.64                       
-  Sequential cell                        5987   224472.12                       
-  Multi-Input combinational cell        25812   270514.34                       
-  Total                                 39984   701496.36                       
-Writing OpenROAD database to                                                    
-'/home/runner/work/mimic/mimic/trial/chip/runs/wokwi/36-openroad-detailedplaceme
-nt/tt_um_tor1121_mimic.odb'…                                                    
-Writing netlist to                                                              
-'/home/runner/work/mimic/mimic/trial/chip/runs/wokwi/36-openroad-detailedplaceme
-nt/tt_um_tor1121_mimic.nl.v'…                                                   
-Writing powered netlist to                                                      
-'/home/runner/work/mimic/mimic/trial/chip/runs/wokwi/36-openroad-detailedplaceme
-nt/tt_um_tor1121_mimic.pnl.v'…
+          Routing      Original      Derated      Resource                      
+Layer     Direction    Resources     Resources    Reduction (%)                 
+---------------------------------------------------------------                 
+Metal1     Horizontal      35833         22322          37.71%                  
+Metal2     Vertical       277373        183275          33.92%                  
+Metal3     Horizontal     349464        230502          34.04%                  
+Metal4     Vertical       267266        178284          33.29%                  
+---------------------------------------------------------------                 
+                                                                                
+[INFO GRT-0101] Running extra iterations to remove congestion.                  
+[INFO GRT-0102] Start extra iteration 1/50                                      
+[INFO GRT-0102] Start extra iteration 2/50                                      
+[INFO GRT-0102] Start extra iteration 3/50                                      
+[INFO GRT-0102] Start extra iteration 4/50                                      
+[INFO GRT-0102] Start extra iteration 5/50                                      
+[INFO GRT-0102] Start extra iteration 6/50                                      
+[INFO GRT-0102] Start extra iteration 7/50                                      
+[INFO GRT-0102] Start extra iteration 8/50                                      
+[INFO GRT-0102] Start extra iteration 9/50                                      
+[INFO GRT-0102] Start extra iteration 10/50                                     
+[INFO GRT-0102] Start extra iteration 11/50                                     
+[INFO GRT-0102] Start extra iteration 12/50                                     
+[INFO GRT-0102] Start extra iteration 13/50                                     
+[INFO GRT-0102] Start extra iteration 14/50                                     
+[INFO GRT-0102] Start extra iteration 15/50
