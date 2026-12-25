@@ -167,6 +167,50 @@ jobs:
           make -C flow/fpga/de10_standard/sim
           python -m cocotb_tools.check_results flow/fpga/de10_standard/sim/results.xml
 
+  net-keyboard:
+    # The Ethernet-to-keyboard bench session of flow/fpga/de10_standard/net_keyboard
+    # against a simulated laptop, every clock also on the chip's Verilog.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Verilator
+        uses: YosysHQ/setup-oss-cad-suite@v3
+        with:
+          version: '2026-06-01'
+          github-token: ${{ github.token }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install pytest==8.4.2 --retries 3
+      - run: sudo apt-get update -y && sudo apt-get install -y micropython
+      - run: make -C verif/replay
+      - name: The session, on the model and on the Verilog
+        working-directory: flow/fpga/de10_standard/net_keyboard
+        run: PYTHONPATH=$GITHUB_WORKSPACE/verif/replay:$GITHUB_WORKSPACE/sw python3 -m pytest -q -s -p recorder sim/test_bench_session.py
+      - name: The Pico's files in MicroPython, the laptop's program, the files
+        working-directory: flow/fpga/de10_standard/net_keyboard
+        run: python3 -m pytest -q sim/test_micropython.py sim/test_pc.py sim/test_files.py
+
+  net-keyboard-board:
+    # The same session once more, much slower: the board's own file, through
+    # its header pins, with SW8 and the Pico unplugged.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install iverilog
+        run: |
+          curl -fsSL --retry 3 --retry-delay 5 --retry-all-errors -O https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y && sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt --retries 3
+      - name: The session through the header pins
+        run: |
+          make -C flow/fpga/de10_standard/net_keyboard/sim
+          python -m cocotb_tools.check_results flow/fpga/de10_standard/net_keyboard/sim/results.xml
+
   linux:
     # The kernel of the machine this runs on talks to the model of the chip
     # through a network device made of software (verif/linux/tap_ping.py).
