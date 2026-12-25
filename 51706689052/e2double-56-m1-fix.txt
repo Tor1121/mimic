@@ -28,7 +28,16 @@
  27 openroad-ioplacement                   done            +   2.9 min
  28 odb-customioplacement                  done            +   2.9 min
  29 odb-applydeftemplate                   done            +   2.9 min
- 30 openroad-globalplacement               RUNNING/FAILED  +   4.9 min
+ 30 openroad-globalplacement               done            +   5.0 min
+ 31 odb-writeverilogheader                 done            +   5.0 min
+ 32 checker-powergridviolations            done            +   5.0 min
+ 33 openroad-stamidpnr                     done            +   5.5 min
+ 34 openroad-repairdesignpostgpl           done            +   5.9 min
+ 35 odb-manualglobalplacement              done            +   5.9 min
+ 36 openroad-detailedplacement             done            +   6.0 min
+ 37 openroad-cts                           done            +   6.5 min
+ 38 openroad-stamidpnr-1                   done            +   6.9 min
+ 39 openroad-resizertimingpostcts          RUNNING/FAILED  +   6.9 min
 
 ## Area
 synthesis: 503,296 um^2
@@ -40,79 +49,82 @@ synthesis: 503,296 um^2
      [INFO GPL-0023] Placement target density:       0.5600
      [INFO GPL-0057] Target density at minimum routing congestion: 0.7255
      [INFO GPL-1012] Total routability artificial inflation: 168748.64 (+29.94%)
+ 34 openroad-repairdesignpostgpl             40024 cells      701,611 um^2
+ 36 openroad-detailedplacement               40024 cells      701,611 um^2
+ 37 openroad-cts                             40696 cells      725,880 um^2
 
 ## Metrics
-clock__skew__worst_setup                                     1.440684945453076
-design__instance__area                                       643557
-design__instance__area__stdcell                              503374
-design__instance__count                                      33216
-design__instance__count__stdcell                             33215
-design__instance__utilization                                0.53267
-design__instance__utilization__stdcell                       0.471329
-design__max_cap_violation__count                             59
-design__max_fanout_violation__count                          1100
-design__max_slew_violation__count                            9610
-power__total                                                 0.006223595701158047
-timing__hold__tns                                            -66.03760925011206
+clock__skew__worst_setup                                     0.679944
+design__instance__area                                       725880
+design__instance__area__stdcell                              585697
+design__instance__count                                      40696
+design__instance__count__stdcell                             40695
+design__instance__utilization                                0.600808
+design__instance__utilization__stdcell                       0.548411
+design__max_cap_violation__count                             0
+design__max_fanout_violation__count                          0
+design__max_slew_violation__count                            0
+power__total                                                 0.00648801
+timing__hold__tns                                            -27.1266
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -66.03760925011206
 timing__hold__tns__corner:nom_slow_1p08V_125C                -29.00041355808837
-timing__hold__tns__corner:nom_typ_1p20V_25C                  -23.77564878937392
-timing__hold__wns                                            -0.6554507122580505
+timing__hold__tns__corner:nom_typ_1p20V_25C                  -27.1266
+timing__hold__wns                                            -0.548677
 timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.4525241975890618
 timing__hold__wns__corner:nom_slow_1p08V_125C                -0.6554507122580505
-timing__hold__wns__corner:nom_typ_1p20V_25C                  -0.5094210197865063
-timing__hold__ws                                             -0.6554507122580505
+timing__hold__wns__corner:nom_typ_1p20V_25C                  -0.548677
+timing__hold__ws                                             -0.548677
 timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.4525241975890618
 timing__hold__ws__corner:nom_slow_1p08V_125C                 -0.6554507122580505
-timing__hold__ws__corner:nom_typ_1p20V_25C                   -0.5094210197865063
-timing__hold_vio__count                                      1493
+timing__hold__ws__corner:nom_typ_1p20V_25C                   -0.548677
+timing__hold_vio__count                                      104
 timing__hold_vio__count__corner:nom_fast_1p32V_m40C          1346
 timing__hold_vio__count__corner:nom_slow_1p08V_125C          61
-timing__hold_vio__count__corner:nom_typ_1p20V_25C            86
-timing__setup__tns                                           -332684.9640373217
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            104
+timing__setup__tns                                           0
 timing__setup__tns__corner:nom_fast_1p32V_m40C               -118274.80527964354
 timing__setup__tns__corner:nom_slow_1p08V_125C               -332684.9640373217
-timing__setup__tns__corner:nom_typ_1p20V_25C                 -210676.26089575683
-timing__setup__wns                                           -128.24967051355256
+timing__setup__tns__corner:nom_typ_1p20V_25C                 0
+timing__setup__wns                                           0
 timing__setup__wns__corner:nom_fast_1p32V_m40C               -52.309830836423174
 timing__setup__wns__corner:nom_slow_1p08V_125C               -128.24967051355256
-timing__setup__wns__corner:nom_typ_1p20V_25C                 -85.04147315941393
-timing__setup__ws                                            -128.24967051355256
+timing__setup__wns__corner:nom_typ_1p20V_25C                 0
+timing__setup__ws                                            5.64917
 timing__setup__ws__corner:nom_fast_1p32V_m40C                -52.309830836423174
 timing__setup__ws__corner:nom_slow_1p08V_125C                -128.24967051355256
-timing__setup__ws__corner:nom_typ_1p20V_25C                  -85.04147315941393
-timing__setup_r2r__ws                                        -128.249664
+timing__setup__ws__corner:nom_typ_1p20V_25C                  5.64917
+timing__setup_r2r__ws                                        9.61977
 timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -52.30983
 timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -128.249664
-timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              -85.041473
-timing__setup_vio__count                                     8554
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              9.61977
+timing__setup_vio__count                                     0
 timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2823
 timing__setup_vio__count__corner:nom_slow_1p08V_125C         2908
-timing__setup_vio__count__corner:nom_typ_1p20V_25C           2823
+timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-  Clock gate cell                          40     1088.64                       
-  Sequential cell                        5987   224472.12                       
-  Multi-Input combinational cell        25812   270318.38                       
-  Total                                 38232   679963.07                       
-Writing OpenROAD database to                                                    
-'/home/runner/work/mimic/mimic/trial/chip/runs/wokwi/30-openroad-globalplacement
-/tt_um_tor1121_mimic.odb'…                                                      
-Writing netlist to                                                              
-'/home/runner/work/mimic/mimic/trial/chip/runs/wokwi/30-openroad-globalplacement
-/tt_um_tor1121_mimic.nl.v'…                                                     
-Writing powered netlist to                                                      
-'/home/runner/work/mimic/mimic/trial/chip/runs/wokwi/30-openroad-globalplacement
-/tt_um_tor1121_mimic.pnl.v'…                                                    
-Writing layout to                                                               
-'/home/runner/work/mimic/mimic/trial/chip/runs/wokwi/30-openroad-globalplacement
-/tt_um_tor1121_mimic.def'…                                                      
-Writing timing constraints to                                                   
-'/home/runner/work/mimic/mimic/trial/chip/runs/wokwi/30-openroad-globalplacement
-/tt_um_tor1121_mimic.sdc'…                                                      
-───────────────────────────── Write Verilog Header ─────────────────────────────
-[02:13:36] VERBOSE  Running 'Odb.WriteVerilogHeader' at             step.py:1128
-                    'runs/wokwi/31-odb-writeverilogheader'…                     
-[02:13:36] VERBOSE  Logging subprocess to                           step.py:1322
-                    'runs/wokwi/31-odb-writeverilogheader/odb-write             
-                    verilogheader.log'…
+_53636_/D                                                                       
+     2730 |       0 |    4642 |            0 |   +10.4% |   0.091 |   0.000 |   
+_53636_/D                                                                       
+     2740 |       0 |    4653 |            0 |   +10.5% |   0.091 |   0.000 |   
+_53636_/D                                                                       
+     2750 |       0 |    4659 |            0 |   +10.5% |   0.091 |   0.000 |   
+_53636_/D                                                                       
+     2760 |       0 |    4659 |            0 |   +10.5% |   0.091 |   0.000 |   
+_53636_/D                                                                       
+     2770 |       0 |    4661 |            0 |   +10.5% |   0.091 |   0.000 |   
+_53636_/D                                                                       
+     2780 |       0 |    4664 |            0 |   +10.5% |   0.091 |   0.000 |   
+_53636_/D                                                                       
+     2790 |       0 |    4667 |            0 |   +10.5% |   0.091 |   0.000 |   
+_53636_/D                                                                       
+     2800 |       0 |    4672 |            0 |   +10.5% |   0.091 |   0.000 |   
+_53636_/D                                                                       
+     2810 |       0 |    4681 |            0 |   +10.5% |   0.091 |   0.000 |   
+_53636_/D                                                                       
+     2820 |       0 |    4682 |            0 |   +10.5% |   0.091 |   0.000 |   
+_53636_/D                                                                       
+     2830 |       0 |    4687 |            0 |   +10.5% |   0.091 |   0.000 |   
+_53636_/D                                                                       
+     2840 |       0 |    4699 |            0 |   +10.6% |   0.091 |   0.000 |   
+_53636_/D
