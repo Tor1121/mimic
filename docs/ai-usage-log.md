@@ -1609,6 +1609,19 @@ our own mistake and which worked later. **Claude** took both lists from the
 round pages, drew the marks and wrote a test that compares them with those
 pages. No verdict and no score changed.
 
+## December 25. The planted faults no check noticed
+
+240 faults were planted in the version with the 4 KB memory, and 13 went
+unnoticed. **Claude** read the 13 and called all of them harmless. **Codex**
+was asked to prove that or to disprove it, and showed that one was not: with
+it, the Ethernet receiver takes noise for the start of a frame. It wrote the
+[test that catches it](../verif/mutation/e2double/README.md).
+
+Claude then repeated Codex's six comparisons and found a gap in them. They
+used the blocks' default settings, with which even the harmful fault looked
+harmless. With the chip's own settings the six verdicts stayed the same. The
+**owner** agreed to have the script corrected and the test run on GitHub.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second

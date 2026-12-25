@@ -1,5 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Compare optimized RTL with the same state and inputs in both copies."""
+"""Six planted faults cannot change what the chip does: Yosys compares the
+Verilog with and without each one. Every block has the settings it has in the
+chip. With a block's default settings some of its functions are left out, and
+a fault in them would look harmless.
+
+One fault that is known to matter is compared the same way, and must be found.
+
+Runs with Yosys 0.33 and with the oss-cad-suite of 2026-06-01."""
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -8,51 +16,85 @@ import tempfile
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import mutate
 
+YOSYS = os.environ.get("MUTATE_YOSYS", "yosys")
 sample = {m[-1].split()[0]: m for m in mutate.sample(240, 25, mutate.CORE + mutate.SHELL)}
-for site in ("cfg.v:52:22", "fifo.v:57:42", "fifo.v:99:31", "sm.v:136:53", "sm.v:499:25"):
-    fault = sample["mimic_" + site]
-    top = Path(fault[0]).stem
-    with tempfile.TemporaryDirectory() as tmp:
-        src = mutate.planted(fault, tmp)
-        script = ""
-        for name, folder in [("gold", mutate.SRC), ("gate", src)]:
-            script += f"""
-                read_verilog -I{folder} {folder / fault[0]}
-                hierarchy -top {top}
-                proc; memory; async2sync; opt -full; opt_clean -purge
-                rename {top} {name}
-                design -stash {name}
-            """
-        script += """
-            design -copy-from gold gold
-            design -copy-from gate gate
-            equiv_make gold gate equiv
-            hierarchy -top equiv
-            equiv_struct
-            equiv_simple
-            equiv_status -assert
-        """
-        print(fault[-1], flush=True)
-        subprocess.run(["yosys", "-q", "-p", script], check=True)
-        print("PASS")
 
-# Keep the latch cells and SRAM as opaque instances. Flattening removes
-# unused setup ports even through the two CRC blocks.
-fault = sample["mimic_core.v:404:35"]
-print(fault[-1], flush=True)
-with tempfile.TemporaryDirectory() as tmp:
-    src = mutate.planted(fault, tmp)
-    outputs = []
-    for name, folder in [("gold", mutate.SRC), ("gate", src)]:
-        output = Path(tmp) / (name + ".v")
-        script = f"""
-            read_verilog -DMIMIC_IHP_CELLS -DMIMIC_SRAM_MACRO {' '.join(mutate.CORE)}
-            hierarchy -top mimic_core
-            proc; flatten; opt -full; opt_clean -purge
-            write_verilog -noattr {output}
+
+def yosys(script, folder):
+    return subprocess.run([YOSYS, "-q", "-p", script], cwd=folder, capture_output=True, text=True)
+
+
+def core(folder, output):
+    """The whole chip behind the SPI port, simplified. The latch cells and
+    the memory stay closed boxes."""
+    run = yosys(f"""
+        read_verilog -DMIMIC_IHP_CELLS -DMIMIC_SRAM_MACRO {' '.join(mutate.CORE)}
+        hierarchy -top mimic_core
+        proc; flatten; opt -full; opt_clean -purge
+        write_verilog -noattr {output}
+    """, folder)
+    if run.returncode:
+        sys.exit(run.stdout + run.stderr)
+    return Path(output).read_bytes()
+
+
+def equivalent(top, settings, faulty):
+    """Same outputs for every input, from every equal state."""
+    script = ""
+    for name, folder in (("gold", mutate.SRC), ("gate", faulty)):
+        script += f"""
+            read_verilog -I{folder} {' '.join(str(Path(folder) / f) for f in mutate.CORE)}
+            chparam {' '.join(f'-set {k} {v}' for k, v in settings.items())} {top}
+            hierarchy -top {top}
+            proc; flatten; memory; async2sync; opt -full; opt_clean -purge
+            rename {top} {name}
+            design -stash {name}
         """
-        subprocess.run(["yosys", "-q", "-p", script], cwd=folder, check=True)
-        outputs.append(output.read_bytes())
-    if outputs[0] != outputs[1]:
-        sys.exit("Optimized core netlists differ")
-    print("PASS identical optimized core netlists")
+    run = yosys(script + """
+        design -copy-from gold gold
+        design -copy-from gate gate
+        equiv_make gold gate equiv
+        hierarchy -top equiv
+        equiv_simple -undef
+        equiv_induct -undef -seq 3
+        equiv_status -assert
+    """, mutate.SRC)
+    said = run.stdout + run.stderr
+    if run.returncode and "unproven $equiv cells" not in said:
+        sys.exit(said)              # it stopped for another reason
+    return not run.returncode
+
+
+# The settings below, as mimic_core.v writes them.
+written = (Path(mutate.SRC) / "mimic_core.v").read_text()
+for text in ("mimic_sm #(.SM_ID(g), .MRX(g == 0), .SUPPORT_COMPAT(1)) u_sm",
+             "mimic_mrx #(.SUPPORT_48(1)) u_mrx"):
+    if written.count(text) != 1:
+        sys.exit("mimic_core.v has other settings than this comparison: " + text)
+MACHINES = [{"SM_ID": g, "MRX": int(g == 0), "SUPPORT_COMPAT": 1} for g in range(4)]
+
+with tempfile.TemporaryDirectory() as tmp:
+    original = core(mutate.SRC, Path(tmp) / "original.v")
+    for site in ("core.v:404:35", "cfg.v:52:22", "fifo.v:57:42", "fifo.v:99:31"):
+        fault = sample["mimic_" + site]
+        with tempfile.TemporaryDirectory() as planted:
+            if core(mutate.planted(fault, planted), Path(tmp) / "faulty.v") != original:
+                sys.exit("The simplified chips differ: " + fault[-1])
+        print("PASS the simplified chip is the same, byte for byte:", fault[-1], flush=True)
+
+for site in ("sm.v:136:53", "sm.v:499:25"):
+    fault = sample["mimic_" + site]
+    with tempfile.TemporaryDirectory() as planted:
+        src = mutate.planted(fault, planted)
+        for settings in MACHINES:
+            if not equivalent("mimic_sm", settings, src):
+                sys.exit(f"Not proved for machine {settings['SM_ID']}: {fault[-1]}")
+    print("PASS equivalent in each of the four machines:", fault[-1], flush=True)
+
+fault = sample["mimic_mrx.v:70:60"]
+if not equivalent("mimic_mrx", {"SUPPORT_48": 1}, mutate.SRC):
+    sys.exit("The receiver is not found equal to itself")
+with tempfile.TemporaryDirectory() as planted:
+    if equivalent("mimic_mrx", {"SUPPORT_48": 1}, mutate.planted(fault, planted)):
+        sys.exit("The comparison missed a fault that matters")
+print("PASS the comparison finds the fault that matters:", fault[-1])
