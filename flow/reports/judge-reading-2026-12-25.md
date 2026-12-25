@@ -24,11 +24,11 @@
 
 ## Further reading issues
 
-11. **unclear** — README.md:111, docs/demo.md:14 and docs/tour.md:63 say “git clone https://github.com/Tor1121/mimic” without a revision. The command selects main, whereas info.yaml:26 on the reviewed branch selects “RM_IHPSG13_1P_1024x32_c2_bm_bist.v”. I could run the wrong version before publication. Pin the submission revision in the reproduction steps while the default branch differs.
+11. **unclear** — README.md:111, docs/demo.md:14 and docs/tour.md:63 say “git clone” without a revision. The command selects main, whereas info.yaml:26 on the reviewed branch selects “RM_IHPSG13_1P_1024x32_c2_bm_bist.v”. I could run the wrong version before publication. Pin the submission revision in the reproduction steps while the default branch differs.
 
 12. **unclear** — README.md:50 says “It answers faster than its controller could” and “begins after 3.2”. docs/demo.md:77,95–102 shows 2.9–4.2, one pictured ACK and a chosen forty-bit polling interval. That proves autonomy with this loop, without establishing a best possible controller latency. Quote the range and describe the pictured ACK under the tested polling schedule.
 
-13. **unclear** — docs/tour.md:110–111 says “still works at the [signal limits]” while STATUS.md:288–295 says “can miss a USB request completely” with one clock of skew. I cannot tell which edge variations were combined with the low-speed test. Name the swept variables and point to the separate skew failure.
+13. **unclear** — docs/tour.md:110–111 says “still works at the” linked “signal limits” while STATUS.md:288–295 says “can miss a USB request completely” with one clock of skew. I cannot tell which edge variations were combined with the low-speed test. Name the swept variables and point to the separate skew failure.
 
 14. **unclear** — docs/demo.md:30 says “The other end is not ours to bend.” Lines 31–32 describe local peer models, while lines 274–281 distinguish outside decoders, some used on separate signals. I might count six independent end-to-end checks. Call these separately implemented specification models and reserve independent credit for the named checks.
 
@@ -65,3 +65,13 @@ Reviewed at `59d8a166e5ec79f341438c0c465c83a661ae5045`. The first impression pre
 - docs/protocols.md — No additional discrepancy found. Lines 23–28 usefully distinguish the two clock settings. “That pair” would be clearer as separate uses of the same clock, given the four-machine USB allocation (STATUS.md:268).
 - docs/ai-usage.md — No discrepancy found in the comparison. Lines 66–68 correctly separate authorship from test evidence.
 - info.yaml — No discrepancy found in the clock or selected memory source (8,26). The old macro file also exists in src/ but is not the instantiated macro.
+
+## Reader checks in a clean local clone
+
+I checked out the reviewed commit directly and used its existing-checkout instructions. No unexpected demo or test failures. The times at docs/check-it-yourself.md:31–39 are illustrative. The six demos took 22 seconds here against “about fifteen seconds” at README.md:117.
+
+19. **unclear** — README.md:465 and docs/check-it-yourself.md:124 give `source ~/mimic-tools/env.sh`. This printed “No such file or directory” here. tools/setup_env.sh:8,15 allows a different installation directory, which this environment uses. A reader inheriting a prepared checkout may lose the optional tests. Say to source env.sh from the actual installation directory, with the home path as default.
+
+- Sourcing `/workspace/mimic-tools/env.sh` gave pytest 9.0.0. `python3 check.py --list` described the available groups. `python3 check.py quick` ran all six demos, 388 document checks and 117 Pico checks, with three groups passed and none left out. The README.md:130–148 snippet produced uart.vcd with the low-first bits of A. `python3 check.py lint` passed using lint-only mode.
+- docs/check-it-yourself.md:243–244 passed 9 I2C tests and 72 assembler tests. Lines 248–249 ran with the existing rp2040js 1.4.4 via NODE_PATH and Node 24.22.3, rather than the suggested Node 22. The 34 official programs yielded 609,513 compared instructions in 3,400 cases and the extra 22 yielded 500,226 in 3,000 cases. Both reported zero mismatching cases. Only 2,840 and 2,443 cases respectively reached the instruction limit. Others stopped at known differences, starvation or deadlock. This is the distinction behind finding 8.
+- I skipped installation, builds, long suites, checks requiring build products, and privileged network checks (no /dev/net/tun, as required at docs/check-it-yourself.md:114–115). I did not exercise live pages, physical devices, or workflows. The two-frame and board observations above come from reading tests and records.
