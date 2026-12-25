@@ -15,7 +15,20 @@ by other people then read the pins of the simulated chip.
 - **Round 4, infrared remotes only: 1 of 4** works in full.
 - **Round 4B, other wires: 3 of 4** work in full.
 
-![The blind trials, round by round, each protocol marked as working in full, working in part or without a result](docs/img/blind.svg)
+![The blind trials, round by round, each protocol marked as working in full, working in part or without a result. Two more marks show which misses worked on a later try and which were our own mistake](docs/img/blind.svg)
+
+**Later tries do not count in the scores above.** The two small marks in
+the picture say more about the misses:
+
+- **Six worked on a later try.** The writer then knew the first result,
+  so those tries were not blind: caliper and 7-segment
+  ([round 3](docs/held-out-3.md#results)), three infrared remotes
+  ([round 4](docs/held-out-4.md#second-attempts-not-blind)) and PXX1
+  ([round 4B](docs/held-out-4b.md#second-attempts-not-blind)).
+- **Six were our own mistake.** For the same three remotes, PXX1, the
+  caliper and the laser scanner, the document or the instructions we gave
+  the writer were wrong or incomplete. The laser scanner had no later
+  run, because no document we found defines a bit the decoder checks.
 
 Every attempt is published, failures included:
 [round 1](docs/held-out.md), [2](docs/held-out-2.md), [3](docs/held-out-3.md),

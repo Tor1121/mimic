@@ -39,3 +39,18 @@ def test_the_figures_on_the_front_page_are_the_tables_and_stay_apart():
         assert f"{words}: {this['Speaks it']} of {this.total()} work" in README
     everything = first + counts("Round 4", "Round 4B")
     assert not re.search(rf"\b{everything['Speaks it']} of {everything.total()}\b", README + picture.draw())
+
+
+def test_the_marks_only_say_what_the_round_pages_say():
+    final = {name: v for _, page in picture.ROUNDS for name, v in picture.verdicts(page)}
+    drawn = picture.draw()
+    for names, note, legend in picture.NOTES:
+        assert legend in drawn
+        for name, (page, words) in names.items():
+            assert final[name] != "Speaks it", f"{name} is not a miss"
+            text = " ".join((ROOT / page).read_text().replace("\n", " ").split())
+            assert words in text, f"{page} does not say this about {name}"
+        assert drawn.count(note[note.rindex("{1}") + 3:]) == len(names) + 1  # and once in the legend
+    assert len(picture.LATER) == len(picture.OURS) == 6
+    assert "Six worked on a later try" in README and "Six were our own mistake" in README
+    assert "Later tries do not count in the scores above" in README

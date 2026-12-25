@@ -1602,6 +1602,13 @@ rewrote the pages that describe registers and instructions. A proof script
 did not know the second CRC unit and failed. Claude added the unit to its
 list of shared parts, and the proof passed.
 
+## December 24. Two more marks on the picture of the blind trials
+
+**The owner** asked for marks on the front page that show which misses were
+our own mistake and which worked later. **Claude** took both lists from the
+round pages, drew the marks and wrote a test that compares them with those
+pages. No verdict and no score changed.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second
