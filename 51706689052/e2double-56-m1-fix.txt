@@ -44,7 +44,8 @@
  43 odb-diodesonports                      done            +  20.1 min
  44 openroad-repairantennaspostgrt         done            +  20.9 min
  45 openroad-stamidpnr-3                   done            +  21.3 min
- 46 project-repairrouting                  RUNNING/FAILED  + 269.6 min
+ 46 project-repairrouting                  done            + 272.1 min
+ 47 openroad-detailedrouting               RUNNING/FAILED  + 272.1 min
 
 ## Area
 synthesis: 503,296 um^2
@@ -71,6 +72,9 @@ Metal4          178284         80032           44.89%             1 /  2 / 87
 Total           614151        461420           75.13%            14 /  7 / 5960
 [INFO GRT-0022] Global adjustment: 30%
 [INFO GRT-0018] Total wirelength: 4751222 um
+
+## Detailed routing
+violations per iteration: (none yet)
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -124,28 +128,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2908
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-                    'runs/wokwi/46-project-repairrouting/probe/runs             
-                    /wokwi/08-openroad-rcx/nom/rcx.log'…                        
-[06:38:52] INFO     Finished RCX for corners matching nom_*.    openroad.py:2360
-────────────────────── Static Timing Analysis (Post-PnR) ───────────────────────
-[06:38:52] VERBOSE  Running 'OpenROAD.STAPostPNR' at                step.py:1128
-                    'runs/wokwi/46-project-repairrouting/probe/runs             
-                    /wokwi/09-openroad-stapostpnr'…                             
-[06:38:52] INFO     Starting STA for the nom_fast_1p32V_m40C     openroad.py:804
-                    timing corner…                                              
-[06:38:52] INFO     Starting STA for the nom_slow_1p08V_125C     openroad.py:804
-                    timing corner…                                              
-[06:38:52] INFO     Starting STA for the nom_typ_1p20V_25C       openroad.py:804
-                    timing corner…                                              
-[06:38:52] VERBOSE  Logging subprocess to                           step.py:1322
-                    'runs/wokwi/46-project-repairrouting/probe/runs             
-                    /wokwi/09-openroad-stapostpnr/nom_typ_1p20V_25C             
-                    /sta.log'…                                                  
-[06:38:52] VERBOSE  Logging subprocess to                           step.py:1322
-                    'runs/wokwi/46-project-repairrouting/probe/runs             
-                    /wokwi/09-openroad-stapostpnr/nom_fast_1p32V_m4             
-                    0C/sta.log'…                                                
-[06:38:52] VERBOSE  Logging subprocess to                           step.py:1322
-                    'runs/wokwi/46-project-repairrouting/probe/runs             
-                    /wokwi/09-openroad-stapostpnr/nom_slow_1p08V_12             
-                    5C/sta.log'…
+[INFO DRT-0035]   Complete Metal2 (guide).                                      
+[INFO DRT-0035]   Complete Via2 (guide).                                        
+[INFO DRT-0035]   Complete Metal3 (guide).                                      
+[INFO DRT-0035]   Complete Via3 (guide).                                        
+[INFO DRT-0035]   Complete Metal4 (guide).                                      
+[INFO DRT-0035]   Complete TopVia1 (guide).                                     
+[INFO DRT-0035]   Complete TopMetal1 (guide).                                   
+[INFO DRT-0036] GatPoly guide region query size = 0.                            
+[INFO DRT-0036] Cont guide region query size = 0.                               
+[INFO DRT-0036] Metal1 guide region query size = 134048.                        
+[INFO DRT-0036] Via1 guide region query size = 0.                               
+[INFO DRT-0036] Metal2 guide region query size = 132674.                        
+[INFO DRT-0036] Via2 guide region query size = 0.                               
+[INFO DRT-0036] Metal3 guide region query size = 81938.                         
+[INFO DRT-0036] Via3 guide region query size = 0.                               
+[INFO DRT-0036] Metal4 guide region query size = 14393.                         
+[INFO DRT-0036] TopVia1 guide region query size = 0.                            
+[INFO DRT-0036] TopMetal1 guide region query size = 0.                          
+[INFO DRT-0179] Init gr pin query.                                              
+[INFO DRT-0267] cpu time = 00:00:03, elapsed time = 00:00:01, memory = 692.68   
+(MB), peak = 727.59 (MB)                                                        
+[INFO DRT-0245] skipped writing guide updates to database.                      
+[INFO DRT-0181] Start track assignment.                                         
+[INFO DRT-0184] Done with 147067 vertical wires in 5 frboxes and 215986         
+horizontal wires in 2 frboxes.
