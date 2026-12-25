@@ -61,21 +61,21 @@ jobs:
           find . -type d -name '*stapostpnr*' | grep -v /pdks/
           find . -path '*repairrouting*' -maxdepth 9 -name '*.json' | grep -v /pdks/ | head -20
           cat > /tmp/read.py <<'EOF'
-          import re, glob, json, os
-          for d in sorted(x for x in glob.glob('**/nom_fast_1p32V_m40C', recursive=True) if 'pdks' not in x):
-              f=d+'/min.rpt'
-              if not os.path.exists(f): continue
-              long=set(re.findall(r"^Endpoint: (\S+) ", open(d+'/max.rpt').read(), re.M))
-              rows=[]; t=open(f).read()
-              for p in t.split('Startpoint: ')[1:]:
-                  r=re.search(r"^\s*([-+.\d]+)\s+slack \((MET|VIOLATED)\)",p,re.M)
-                  e=re.search(r"^Endpoint: (.*)",p,re.M)
-                  body=p.partition('data arrival time')[0]
-                  last=re.findall(r" (\S+)/(\S+) \((\w+)\)\s*$",body,re.M)
-                  if r: rows.append((float(r[1]),e[1][:70],last[-1] if last else None,p.split()[0],'LONG' if e[1].split()[0] in long else '',len([l for l in last if 'dlygate' in l[2]])))
-              rows.sort(key=lambda r:r[0])
-              print('==',d,len(rows),'paths; under .15:',sum(r[0]<.15 for r in rows),'under .18:',sum(r[0]<.18 for r in rows),'under .25:',sum(r[0]<.25 for r in rows), 'max listed',rows[-1][0] if rows else None)
-              for r in rows[:25]: print('  ',r)
+          import re, glob
+          for base in ('46-project-repairrouting/probe/runs/wokwi/09-openroad-stapostpnr','59-openroad-stapostpnr'):
+              d='trial/chip/runs/wokwi/'+base
+              setup={}
+              for c in ('nom_fast_1p32V_m40C','nom_slow_1p08V_125C','nom_typ_1p20V_25C'):
+                  n=0; hi=0
+                  for p in open(f'{d}/{c}/max.rpt').read().split('Startpoint: ')[1:]:
+                      r=re.search(r"^\s*([-+.\d]+)\s+slack",p,re.M); e=re.search(r"^Endpoint: (\S+)",p,re.M)
+                      if r: setup[e[1]]=min(setup.get(e[1],99),float(r[1])); n+=1; hi=max(hi,float(r[1]))
+                  print(base,c,n,'setup paths, largest listed slack',hi)
+              rows=[]
+              for p in open(f'{d}/nom_fast_1p32V_m40C/min.rpt').read().split('Startpoint: ')[1:]:
+                  r=re.search(r"^\s*([-+.\d]+)\s+slack",p,re.M); e=re.search(r"^Endpoint: (\S+)",p,re.M)
+                  if r and float(r[1])<.18: rows.append((float(r[1]),e[1],setup.get(e[1],'not listed')))
+              print(len(rows),'under .18; setup slack below 1.5:',[r for r in rows if r[2]!='not listed' and r[2]<1.5])
+              print(sorted(rows)[:30])
           EOF
           python3 /tmp/read.py
-          for f in $(find . -path '*repairrouting*' -name '*.log' | grep -v /pdks/ | head -6); do echo "== $f"; grep -n 'Splitting' $f | tail -60; done
