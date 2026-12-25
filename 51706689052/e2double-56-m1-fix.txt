@@ -136,28 +136,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2908
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-6/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x32_c2_bm_bist_t
-yp_1p20V_25C.lib                                                                
-Reading OpenROAD database at                                                    
-'/home/runner/work/mimic/mimic/trial/chip/runs/wokwi/47-openroad-detailedrouting
-/tt_um_tor1121_mimic.odb'…                                                      
-+ read_db                                                                       
-/home/runner/work/mimic/mimic/trial/chip/runs/wokwi/47-openroad-detailedrouting/
-tt_um_tor1121_mimic.odb                                                         
-+ read_current_sdc                                                              
-Reading design constraints file at                                              
-'/nix/store/v89gwygkmm1rrb8pn8s5nalpc3by2n3c-python3-3.14.10-env/lib/python3.14/
-site-packages/librelane/scripts/base.sdc'…                                      
-+ read_sdc                                                                      
-/nix/store/v89gwygkmm1rrb8pn8s5nalpc3by2n3c-python3-3.14.10-env/lib/python3.14/s
-ite-packages/librelane/scripts/base.sdc                                         
-[INFO] Using clock clk                                                          
-[INFO] Setting output delay to: 4.1666666                                       
-[INFO] Setting input delay to: 4.1666666                                        
-[INFO] Setting load to: 0.006                                                   
-[INFO] Setting clock uncertainty to: 0.25                                       
-[INFO] Setting clock transition to: 0.15                                        
-[INFO] Setting timing derate to: 5.0%                                           
-+ set_routing_layers -signal Metal1-Metal4 -clock Metal2-Metal4                 
-[INFO] Running antenna repair iteration 0…                                      
-+ repair_antennas sg13cmos5l_antennanp -ratio_margin 15 -allow_congestion
+[INFO DRT-0179] Init gr pin query.                                              
+[INFO DRT-0267] cpu time = 00:00:03, elapsed time = 00:00:01, memory = 1028.98  
+(MB), peak = 1028.63 (MB)                                                       
+[INFO DRT-0245] skipped writing guide updates to database.                      
+[INFO DRT-0181] Start track assignment.                                         
+[INFO DRT-0184] Done with 146896 vertical wires in 5 frboxes and 215824         
+horizontal wires in 2 frboxes.                                                  
+[INFO DRT-0186] Done with 48606 vertical wires in 5 frboxes and 46646 horizontal
+wires in 2 frboxes.                                                             
+[INFO DRT-0182] Complete track assignment.                                      
+[INFO DRT-0267] cpu time = 00:00:51, elapsed time = 00:00:22, memory = 1891.29  
+(MB), peak = 1916.09 (MB)                                                       
+[INFO DRT-0187] Start routing data preparation.                                 
+[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 1891.35  
+(MB), peak = 1916.09 (MB)                                                       
+[INFO DRT-0194] Start detail routing.                                           
+[INFO DRT-0195] Start 0th optimization iteration.                               
+    Completing 10% with 0 violations.                                           
+    elapsed time = 00:00:16, memory = 1993.87 (MB).                             
+    Completing 20% with 0 violations.                                           
+    elapsed time = 00:00:33, memory = 2295.35 (MB).                             
+    Completing 30% with 270 violations.                                         
+    elapsed time = 00:00:47, memory = 2475.13 (MB).                             
+    Completing 40% with 270 violations.                                         
+    elapsed time = 00:01:06, memory = 2470.99 (MB).
