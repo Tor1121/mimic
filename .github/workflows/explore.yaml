@@ -60,22 +60,8 @@ jobs:
           [ -f run.tar.zst ] && { zstd -dc run.tar.zst | tar -xpf - ; rm run.tar.zst; }
           find . -type d -name '*stapostpnr*' | grep -v /pdks/
           find . -path '*repairrouting*' -maxdepth 9 -name '*.json' | grep -v /pdks/ | head -20
-          cat > /tmp/read.py <<'EOF'
-          import re, glob
-          for base in ('46-project-repairrouting/probe/runs/wokwi/09-openroad-stapostpnr','59-openroad-stapostpnr'):
-              d='trial/chip/runs/wokwi/'+base
-              setup={}
-              for c in ('nom_fast_1p32V_m40C','nom_slow_1p08V_125C','nom_typ_1p20V_25C'):
-                  n=0; hi=0
-                  for p in open(f'{d}/{c}/max.rpt').read().split('Startpoint: ')[1:]:
-                      r=re.search(r"^\s*([-+.\d]+)\s+slack",p,re.M); e=re.search(r"^Endpoint: (\S+)",p,re.M)
-                      if r: setup[e[1]]=min(setup.get(e[1],99),float(r[1])); n+=1; hi=max(hi,float(r[1]))
-                  print(base,c,n,'setup paths, largest listed slack',hi)
-              rows=[]
-              for p in open(f'{d}/nom_fast_1p32V_m40C/min.rpt').read().split('Startpoint: ')[1:]:
-                  r=re.search(r"^\s*([-+.\d]+)\s+slack",p,re.M); e=re.search(r"^Endpoint: (\S+)",p,re.M)
-                  if r and float(r[1])<.18: rows.append((float(r[1]),e[1],setup.get(e[1],'not listed')))
-              print(len(rows),'under .18; setup slack below 1.5:',[r for r in rows if r[2]!='not listed' and r[2]<1.5])
-              print(sorted(rows)[:30])
-          EOF
-          python3 /tmp/read.py
+          for d in trial/chip/runs/wokwi/46-project-repairrouting; do
+            ls -la $d $d/apply | head -60
+            for l in $d/apply/*.log; do echo "== $l"; grep -c 'Splitting' $l; grep -vE 'Splitting|^\s*$' $l | tail -90; done
+            head -c 2500 $d/repairs.json 2>/dev/null
+          done
