@@ -1,5 +1,5 @@
 diff --git a/src/mimic_repair.tcl b/src/mimic_repair.tcl
-index a2493e74..db2c4844 100644
+index a2493e74..47a26c90 100644
 --- a/src/mimic_repair.tcl
 +++ b/src/mimic_repair.tcl
 @@ -63,7 +63,9 @@ proc hold_branch {loads selected} {
@@ -13,25 +13,7 @@ index a2493e74..db2c4844 100644
              lappend pins $pin
              incr sx $u
              incr sy $v
-@@ -75,23 +77,49 @@ proc hold_branch {loads selected} {
-     return [list $pins [expr {$sx/double($n)}] [expr {$sy/double($n)}]]
- }
- 
-+proc only_output_ports {net} {
-+    foreach port [$net getBTerms] {
-+        if {[$port getIoType] ne "OUTPUT"} { return 0 }
-+    }
-+    return 1
-+}
-+
- proc split_signal {net} {
-     set name [$net getName]
--    if {[$net getSigType] ne "SIGNAL" || [llength [$net getBTerms]] ||
-+    # A net may also end at an output pin of the chip. The pin stays on the
-+    # source and only cells inside move to the new branch.
-+    if {[$net getSigType] ne "SIGNAL" || ![only_output_ports $net] ||
-         [$net getWire] eq "NULL" || [$net isSpecial]} {
-         error "expected a routed internal signal on $name"
+@@ -83,15 +85,32 @@ proc split_signal {net} {
      }
      set loads {}
      set drivers {}
@@ -65,7 +47,7 @@ index a2493e74..db2c4844 100644
                  lappend loads [list $pin $u $v [expr {$master eq "sg13cmos5l_antennanp"}]]
              }
              default { error "bidirectional pin on $name" }
-@@ -99,7 +127,7 @@ proc split_signal {net} {
+@@ -99,7 +118,7 @@ proc split_signal {net} {
      }
      if {[llength $drivers] != 1} { error "expected one driver on $name" }
      lassign [lindex $drivers 0] x y
@@ -74,7 +56,7 @@ index a2493e74..db2c4844 100644
      set buffer sg13cmos5l_buf_4
      if {[llength $delay]} {
          lassign $delay pins bx by
-@@ -111,6 +139,9 @@ proc split_signal {net} {
+@@ -111,6 +130,9 @@ proc split_signal {net} {
      puts "Splitting $name at $location for $pins"
      insert_buffer -buffer_cell $buffer -load_pins $pins -location $location \
          -buffer_name bridge -net_name split
@@ -84,15 +66,6 @@ index a2493e74..db2c4844 100644
  }
  
  proc repair_signals {names sizes} {
-@@ -138,7 +169,7 @@ proc repair_signals {names sizes} {
-             if {$net eq "NULL"} { continue }
-             if {[$net getSigType] in {POWER GROUND}} { continue }
-             if {[$net getSigType] ne "SIGNAL" || [$net isSpecial] ||
--                [llength [$net getBTerms]]} { error "non-internal signal at $name" }
-+                ![only_output_ports $net]} { error "non-internal signal at $name" }
-             if {[$net getWire] ne "NULL" && $net ni $ripup} { lappend ripup $net }
-         }
-     }
 diff --git a/verif/layout/electrical.py b/verif/layout/electrical.py
 index 7efb060c..8f462367 100644
 --- a/verif/layout/electrical.py
@@ -132,7 +105,7 @@ index 7efb060c..8f462367 100644
  
  if __name__ == "__main__":
 diff --git a/verif/layout/minimum.py b/verif/layout/minimum.py
-index fe1705da..b67336c1 100644
+index fe1705da..443d1a84 100644
 --- a/verif/layout/minimum.py
 +++ b/verif/layout/minimum.py
 @@ -10,21 +10,33 @@ else:
@@ -141,7 +114,7 @@ index fe1705da..b67336c1 100644
  DELAY = "sg13cmos5l_dlygate4sd3_1"
 +# Routing again moves short paths by some tens of picoseconds. Delay every
 +# register input with less slack than this once one repair is needed.
-+MARGIN = .180
++MARGIN = .120
 +
 +
 +def delayable(port, kind):
@@ -262,7 +235,7 @@ index cf2bc743..8384c282 100644
          rows = list(failures("""
  max slew
 diff --git a/verif/layout/test_minimum.py b/verif/layout/test_minimum.py
-index 43d46fe4..05fb5053 100644
+index 43d46fe4..89b33920 100644
 --- a/verif/layout/test_minimum.py
 +++ b/verif/layout/test_minimum.py
 @@ -23,12 +23,35 @@ Endpoint: _80_ (rising edge-triggered flip-flop clocked by clk)
@@ -271,8 +244,8 @@ index 43d46fe4..05fb5053 100644
  """
 -        edge = sample.replace("_80_", "_81_").replace("-0.030", "0.019").replace("VIOLATED", "MET")
 -        spare = edge.replace("_81_", "_82_").replace("0.019", "0.020")
-+        edge = sample.replace("_80_", "_81_").replace("-0.030", "0.179").replace("VIOLATED", "MET")
-+        spare = edge.replace("_81_", "_82_").replace("0.179", "0.180")
++        edge = sample.replace("_80_", "_81_").replace("-0.030", "0.119").replace("VIOLATED", "MET")
++        spare = edge.replace("_81_", "_82_").replace("0.119", "0.120")
          self.assertEqual(list(short_paths(sample + edge + spare)), [("_80_/D", True), ("_81_/D", False)])
          with self.assertRaisesRegex(ValueError, "register D"):
              list(short_paths(sample.replace("/D ", "/CLK ")))
@@ -303,25 +276,3 @@ index 43d46fe4..05fb5053 100644
      def test_shared_delays_reach_only_selected_data_pins(self):
          pins = ["_80_/D", "_81_/D"]
          delays = group_receivers(BEFORE, pins)
-diff --git a/verif/layout/test_repair.py b/verif/layout/test_repair.py
-index 65267d6e..bb4d8fea 100644
---- a/verif/layout/test_repair.py
-+++ b/verif/layout/test_repair.py
-@@ -72,6 +72,17 @@ sg13cmos5l_antennanp d (.A(b));
-         with self.assertRaisesRegex(ValueError, "logic load"):
-             verify_buffers(before, after.replace("load (.A(branch)", "load (.A(b)"), ["b"])
- 
-+    def test_only_nets_to_output_pins_may_leave_the_chip(self):
-+        tcl = (ROOT / "src/mimic_repair.tcl").read_text().partition("if {[llength [info commands read_db]]}")[0]
-+        tcl += """
-+proc port {kind what} { return $kind }
-+proc net {kinds what} { set r {}; foreach k $kinds { lappend r [list port $k] }; return $r }
-+namespace eval :: { proc unknown {args} { set f [lindex $args 0]; uplevel 1 [list {*}$f {*}[lrange $args 1 end]] } }
-+foreach kinds {{} OUTPUT {OUTPUT OUTPUT} INPUT {OUTPUT INPUT} INOUT} { puts [only_output_ports [list net $kinds]] }
-+"""
-+        out = subprocess.run(["tclsh"], cwd=ROOT, input=tcl, text=True, capture_output=True)
-+        self.assertEqual(out.stdout.split(), ["1", "1", "1", "0", "0", "0"], out.stderr)
-+
-     def test_unsupported_loads(self):
-         with self.assertRaisesRegex(ValueError, "receiver"):
-             branch([(1, 1, True)] * 9)
