@@ -33,10 +33,10 @@ loads programs over SPI. GPIO17, 18 and 19 drive `ui_in[0]` (select),
 `ui_in[1]` (clock) and `ui_in[2]` (data). GPIO36 reads `uo_out[3]`.
 These pins support SPI0. The supplied driver uses software SPI.
 
-The chip meets 48 MHz (20.833333 ns). `main`'s build of this source passed on
-December 17 (`gds` run 50136308829, commit `e8f5b9d`). Verilog replay
-passed on the same commit. Across three placements the smallest margins
-were +0.6223 ns for slow setup and +0.0291 ns for fast hold.
+The chip meets 48 MHz (20.833333 ns). The complete build of this source passed on
+December 25 (`gds` run 51821489180, commit `ab19b3b`). Verilog
+replay passed on the same Verilog. The smallest margins are 0.787452 ns for
+setup and 0.208042 ns for hold.
 The full-speed USB tests cover digital logic. An FPGA version worked as a
 [keyboard on a real computer](../flow/fpga/de10_standard/README.md#december-21-2026).
 Neither establishes electrical performance of the pads.

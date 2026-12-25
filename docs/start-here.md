@@ -346,8 +346,8 @@ before. The claim at each layer is written as a question.
 | Other people's decoders | Did we read the protocols right? | The waveforms go to sigrok's decoders, which nobody here wrote, and for Ethernet to the Linux kernel |
 | **Lockstep** | Does the Verilog do what the model does? | The Verilog and the model run the same random programs, and *[architectural state is compared after every tested clock](../verif/lockstep/test_lockstep.py)*. CI runs 20 seeds of 5,000 cycles per storage mode. Local defaults are 20 seeds of 4,000 cycles, plus directed tests |
 | Whole chip | Does it work through its actual pins? | Fifty-eight tests that only touch the pins, the way a real host would: load a UART over SPI, send a byte, watch it come out |
-| **Gate level** | Does it still work after the tools turn the Verilog into gates? | All 58 passed on the routed netlist. The earlier local gate rerun covered 38 |
-| **Formal proof** | Which rules hold for all allowed inputs? | [Proofs for ten blocks](https://github.com/Tor1121/mimic/actions/runs/50136308744/job/154651534896) cover stated properties for inputs allowed by their assumptions |
+| **Gate level** | Does it still work after the tools turn the Verilog into gates? | All 66 passed on the routed netlist. The earlier local gate rerun covered 38 |
+| **Formal proof** | Which rules hold for all allowed inputs? | [Proofs for ten blocks](https://github.com/Tor1121/mimic/actions/runs/51772929832/job/160054381903) cover stated properties for inputs allowed by their assumptions |
 | **Planted faults** | Would the tests notice a broken chip? | A tool changes one small thing at a time. A time limit used to count as a catch, even when no test saw a wrong answer. [See what the pin tests found](../verif/mutation/unnoticed/results.md) |
 
 Some terms from that table:
@@ -403,15 +403,15 @@ manufacturing variation, so timing is checked at several **corners**: a slow
 one (hot, low voltage), a typical one and a fast one (cold, high voltage).
 Setup is hardest in the slow corner, hold in the fast one.
 
-`main`'s build of this source passed on December 17
-(`gds` run 50136308829, commit `e8f5b9d`).
+The complete build of this source passed on December 25
+(`gds` run 51821489180, commit `ab19b3b`).
 
 | | |
 | --- | --- |
-| Cells | 602,818 µm² of cells occupy 49.90% of the core (49.20% of the die). Memory takes another 79,673.7 µm² (6.59% of the core). [area report](https://github.com/Tor1121/mimic/actions/runs/50190708259/job/154787012471) |
-| Slowest path, slow corner | 20.000 ns, leaving 0.833579 ns to spare in a 20.833333 ns clock period. We chose 48 MHz because our [full-speed USB implementation](../sw/tests/test_usb_full_speed.py) uses four clock cycles per bit at 12 Mbit/s. The competition sets no clock target. |
-| Hold slack, fast corner | 177.135 ps (a ps is a thousandth of a ns) |
-| DRC, LVS, precheck | Passed. The layout check covers the whole chip. Its automatic stop is disabled globally. The replacement check found all 115,239 boxes inside SRAM and none naming Metal4. [Details](memory-waiver.md) |
+| Cells | 666,224 µm² of cells occupy 55.14% of the core (54.37% of the die). Memory takes another 140,183 µm² (11.60% of the core). [area report](https://github.com/Tor1121/mimic/actions/runs/51856007114/job/160319699265) |
+| Slowest path, slow corner | 20.046 ns, leaving 0.787452 ns to spare in a 20.833333 ns clock period. We chose 48 MHz because our [full-speed USB implementation](../sw/tests/test_usb_full_speed.py) uses four clock cycles per bit at 12 Mbit/s. The competition sets no clock target. |
+| Hold slack, fast corner | 208.042 ps (a ps is a thousandth of a ns) |
+| DRC, LVS, precheck | Passed. The layout check covers the whole chip. Its automatic stop is disabled globally. The replacement check found all 229,420 boxes inside SRAM and none naming Metal4. [Details](memory-waiver.md) |
 
 **Wiring was the constraint.** The manufacturing process gives us only one layer of metal for
 horizontal wires, in a block that is much wider than tall. Several early

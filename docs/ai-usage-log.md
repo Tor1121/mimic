@@ -1618,7 +1618,10 @@ behind them and [the page that explains them](two-step-check.md).
 
 What it got wrong: the first version of the pin check misread the list of
 supply wires and stopped with an error. Its first run on a real build
-showed it. What was run: both jobs on the finished build 51600228384.
+showed it. What was run: both jobs on the finished build 51600228384, then
+on the build of the chip itself, 51821489180. In between, a trial with the
+settings of the wrong memory failed, as it should.
+
 ## December 25. The planted faults no check noticed
 
 240 faults were planted in the version with the 4 KB memory, and 13 went

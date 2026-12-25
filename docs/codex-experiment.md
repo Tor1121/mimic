@@ -1,5 +1,8 @@
 # Mimic design experiments
 
+*This page is about the design of December 17, with half of today's store and
+one CRC unit. [STATUS](../STATUS.md) has the figures of the current chip.*
+
 Treat local timing as provisional until the GitHub replay and GDS checks on the same commit pass. See [draft PR #120](https://github.com/Tor1121/mimic/pull/120) for the comparison with the submitted artifact.
 
 **The submission targets 48 MHz (20.833333 ns) with automatic repair.**

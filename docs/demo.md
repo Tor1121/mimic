@@ -269,7 +269,7 @@ target programs of `i2c_target.pio` unchanged. Driver:
 
 The demonstrations above run on the *model*: a Python description of the
 chip, clock by clock. The model is what the Verilog is checked against
-([architectural registers on each tested clock](../verif/lockstep/test_lockstep.py) at the core register bus), which checks agreement on those sequences. The [routed job](https://github.com/Tor1121/mimic/actions/runs/50136308829/job/154742780025)
+([architectural registers on each tested clock](../verif/lockstep/test_lockstep.py) at the core register bus), which checks agreement on those sequences. The [routed job](https://github.com/Tor1121/mimic/actions/runs/51821489180/job/160295971650)
 checks the named pin tests below. See also [decoder assertions](../sw/tests/test_sigrok.py)
 and [saved board observations](../sw/tests/test_witness.py).
 

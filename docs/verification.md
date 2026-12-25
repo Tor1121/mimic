@@ -36,12 +36,12 @@ Three words used throughout:
 | 1. Assembler vs `pioasm` | Do we encode instructions correctly? | Yes: the official Raspberry Pi assembler is the oracle | Identical instruction words and metadata in the official example tree and `sw/examples/*.pio`. [Separate comparison for the extra 22](check-it-yourself.md#pico-programs) |
 | 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 1,543 software tests in all (Dec 10), the protocols written for this project among them; all 34 official programs |
 | 3. Model vs rp2040js, and a real RP2040 | Is the model PIO? | Yes: an emulator written by other people, and the silicon itself for six open questions | No unexplained difference over 11.8 million compared instructions in 100,000 random programs or in the 34 official examples. About 42% of random runs stopped at a known difference |
-| 4. Lockstep, RTL vs model | Do core states agree on each tested clock? [Job](https://github.com/Tor1121/mimic/actions/runs/50136308744/job/154651534197) | Random comparison at the register bus | Both storage modes use 20 seeds of 5,000 cycles in CI and 20 seeds of 4,000 cycles locally by default. The optional long run uses 40 seeds of 5,000 cycles. Protocol replay compares external signals separately |
-| 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 58 tests (27 + 15 `test_store_chip.py` + 4 `filter_frames.py` + 12 `test_experiment.py`) passed on RTL and the routed netlist. The December 14 local gate rerun covered 38 |
-| 6. Formal properties | Do the stated properties hold for all inputs allowed by each proof? | Yes: a solver, not a test | [Proof job for ten blocks](https://github.com/Tor1121/mimic/actions/runs/50136308744/job/154651534896) including the FIFO pair, the write sequencer, the SPI block, the stall watchdog, the reset synchroniser, the store's engine, the configuration latches, the CRC unit, the Manchester receiver and a machine's control |
-| 7. Latch enables in the netlist | Can a latch enable glitch, or its data move, after synthesis and place-and-route have had their way? | Yes: a script that reads the gate-level netlist, not the RTL | 2,931 latches pass on the netlist of the current build and of run 49671923461; three planted faults caught; runs on the final netlist in the `gds` workflow |
+| 4. Lockstep, RTL vs model | Do core states agree on each tested clock? [Job](https://github.com/Tor1121/mimic/actions/runs/51772929832/job/160054381834) | Random comparison at the register bus | Both storage modes use 20 seeds of 5,000 cycles in CI and 20 seeds of 4,000 cycles locally by default. The optional long run uses 40 seeds of 5,000 cycles. Protocol replay compares external signals separately |
+| 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 66 tests (27 + 15 `test_store_chip.py` + 4 `filter_frames.py` + 12 `test_experiment.py` + 8 for this month's additions) passed on RTL and the routed netlist. The December 14 local gate rerun covered 38 |
+| 6. Formal properties | Do the stated properties hold for all inputs allowed by each proof? | Yes: a solver, not a test | [Proof job for ten blocks](https://github.com/Tor1121/mimic/actions/runs/51772929832/job/160054381903) including the FIFO pair, the write sequencer, the SPI block, the stall watchdog, the reset synchroniser, the store's engine, the configuration latches, the CRC unit, the Manchester receiver and a machine's control |
+| 7. Latch enables in the netlist | Can a latch enable glitch, or its data move, after synthesis and place-and-route have had their way? | Yes: a script that reads the gate-level netlist, not the RTL | 3,161 latches pass on the netlist of the current build; three planted faults caught; runs on the final netlist in the `gds` workflow |
 | 8. Faults planted in the Verilog | Would the checks notice a fault? | A tool picks each small change to the circuit | New pin tests catch wrong page selections and missing stuffing bits that the earlier checks missed. [Results](../verif/mutation/unnoticed/results.md) |
-| 9. The routed netlist against the Verilog | Does the routed netlist compute the same next state and outputs as the RTL? | Yes: ABC's equivalence checker, on the library's own description of each cell | Equivalent for every input and every state: 19,265 outputs over 5,572 inputs; all 2,931 latches and all 2,559 registers accounted for; a netlist with one gate changed fails |
+| 9. The routed netlist against the Verilog | Does the routed netlist compute the same next state and outputs as the RTL? | Yes: ABC's equivalence checker, on the library's own description of each cell | Equivalent for every input and every state: 21,059 outputs over 6,079 inputs; all 3,161 latches and all 2,819 registers accounted for; a netlist with one gate changed fails |
 
 ### 1. Assembler (`make sw`)
 
@@ -460,11 +460,11 @@ ties those two together).
 
 ### 5. Whole chip (`make chip`, `make gl`)
 
-> **In short.** Layer 4 checks the core from the inside. These 58 tests
+> **In short.** Layer 4 checks the core from the inside. These 66 tests
 > use nothing but the chip's pins, the way a board will: programs go in
-> over SPI and the protocol comes out of the pads. All 58 passed on
-> RTL and the routed netlist from `main`'s build of this source on
-> December 17 (`gds` run 50136308829, commit `e8f5b9d`).
+> over SPI and the protocol comes out of the pads. All 66 passed on
+> RTL and the routed netlist from the complete build of this source on
+> December 25 (`gds` run 51821489180, commit `ab19b3b`).
 
 `make gl` synthesizes local gates. The [December 14 rerun](../flow/reports/gates-after-host-fix-2026-12-14.md)
 recorded 38 passes. One simulator crashed on exit after an isolated pass.
@@ -940,7 +940,7 @@ The chip is as it was; [registers.md](registers.md) now says both.
 > **In short.** Most of the chip's settings are stored in latches, which
 > are smaller than flip-flops but unforgiving: a glitch on a latch's
 > enable corrupts it. A script reads the finished netlist and checks, for
-> every one of the 2,931 latches, that its enable cannot glitch.
+> every one of the 3,161 latches, that its enable cannot glitch.
 
 Host-written state is in latches (`docs/architecture.md`), and a latch is
 only as safe as its enable. `verif/netlist/check_latches.py` reads a flat
@@ -1353,8 +1353,8 @@ instead compares a particular sequence at pins and bus reads.
 go wrong. A latch is easy: the Verilog names the library's latch cell
 itself, so the netlist has it under the same name. A flip-flop has lost
 its name in the netlist; what survives is the name of the wire it drives.
-The [comparison job](https://github.com/Tor1121/mimic/actions/runs/50136308829/job/154742780003)
-accounts for 2,559 flip-flops. These are the four cases in search order.
+The [comparison job](https://github.com/Tor1121/mimic/actions/runs/51821489180/job/160295971679)
+accounts for 2,819 flip-flops. These are the four cases in search order.
 The log gives exception counts, without a separate count for name matches.
 
 | Case | How many, on the chip of `main` | How it is matched |
@@ -1362,7 +1362,7 @@ The log gives exception counts, without a separate count for name matches.
 | The wire carries a name of the register's signal (its own, or another name of the same signal; place and route may have put a buffer in between) | Included in total | By name, through every name the signal has |
 | The netlist stores the bit inverted | 13 | Compare opposite values across runs or trace dependencies. [The matching script](../verif/equiv/cut_registers.py) proposes pairings that the solver then checks |
 | Synthesis changed the state encoding | 5 register bits in 2 recoded states | The code is found the same way, by running both sides. The comparison then gets the code as a claim to check: it holds at reset, it still holds after any step, and neither side can reach a value that is not listed |
-| A register of the Verilog has no flip-flop at all, because nothing reads it | 3 absent | Its value is made a free input on both sides, so the comparison passes only if no output depends on it |
+| A register of the Verilog has no flip-flop at all, because nothing reads it | 4 absent | Its value is made a free input on both sides, so the comparison passes only if no output depends on it |
 
 Nothing rests on how a match was found. A wrong match, a wrong code or a
 register wrongly called unread makes the comparison fail, because the
@@ -1377,8 +1377,8 @@ latch its data, its enable and its reset; and the chip's own outputs.
 first in `gds` run 48524836615, where the comparison itself took 14
 seconds and the job with its three comparisons five minutes):
 
-The current design includes the store. Its comparison covers 5,572 inputs
-and 19,265 outputs. The figures below predate adoption.
+The current design includes the store. Its comparison covers 6,079 inputs
+and 21,059 outputs. The figures below predate adoption.
 
 | | Before the store | Store trial branch |
 | --- | --- | --- |
@@ -1409,7 +1409,7 @@ another signal, and **the state machine's code with two values swapped**.
   Yosys, so a fault in the way Yosys reads Verilog would be on both
   sides. [Lockstep](../verif/lockstep/test_lockstep.py) compares the RTL core
   with the model at the register bus, including a run with the library
-  latch. [Routed pin tests](https://github.com/Tor1121/mimic/actions/runs/50136308829/job/154742780025)
+  latch. [Routed pin tests](https://github.com/Tor1121/mimic/actions/runs/51821489180/job/160295971650)
   exercise the netlist through its pins. They check selected behaviours
   independently of the equivalence reader.
 - It is tied to one version of the tools. The scripts read the text form

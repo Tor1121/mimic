@@ -1,6 +1,6 @@
 # What the memory waiver covers
 
-**Magic checked the whole layout. All 115,239 boxes it marked were inside
+**Magic checked the whole layout. All 229,420 boxes it marked were inside
 the foundry SRAM. None crossed the edge.** Tiny Tapeout's precheck passed
 on the same layout, including the foundry's own design-rule check (DRC).
 These are the results of [build 51821489180, commit `ab19b3b`](https://github.com/Tor1121/mimic/actions/runs/51821489180).
@@ -20,10 +20,10 @@ These are the results of [build 51821489180, commit `ab19b3b`](https://github.co
    matches the count, reads the final placement (DEF) and uses the
    [foundry block dimensions](../verif/layout/RM_IHPSG13_1P_1024x32_c2_bm_bist.supply.json).
    The only allowed rectangle is `u_core.u_store.u_sram`, from
-   (3.36, 3.78) to @@CORNER@@ µm. A box even partly outside fails,
+   (3.36, 3.78) to (420.00, 340.24) µm. A box even partly outside fails,
    whatever the rule. Even inside, a rule naming Metal4 or M4 fails.
-   Our power stripes cross the block on that layer. The log counts @@RULES@@
-   rules, 115,239 inside, zero outside. None names Metal4. The test uses
+   Our power stripes cross the block on that layer. The log counts 7
+   rules, 229,420 inside, zero outside. None names Metal4. The test uses
    rule text and geometry. It cannot tell who drew a shape from a generic
    error message. [Tests](../sw/tests/test_macro_supply.py) reject a stray
    box, a stripe-layer error and an incomplete count.
