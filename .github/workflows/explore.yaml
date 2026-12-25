@@ -58,7 +58,24 @@ jobs:
       - run: |
           set +e
           [ -f run.tar.zst ] && { zstd -dc run.tar.zst | tar -xpf - ; rm run.tar.zst; }
-          for f in $(find . -path '*repairrouting*' -name 'mimic-splitlongnets.log*' | grep -v /pdks/); do
-            echo "== $f"; (gzip -dcf $f 2>/dev/null || cat $f) | grep -vE '^\s*$' | tail -60
-          done
-          for f in $(find . -path '*repairrouting*' -name '*repair*.json' | grep -v /pdks/); do echo "== $f"; head -c 3000 $f; done
+          find . -type d -name '*stapostpnr*' | grep -v /pdks/
+          find . -path '*repairrouting*' -maxdepth 9 -name '*.json' | grep -v /pdks/ | head -20
+          cat > /tmp/read.py <<'EOF'
+          import re, glob, json, os
+          for d in sorted(x for x in glob.glob('**/nom_fast_1p32V_m40C', recursive=True) if 'pdks' not in x):
+              f=d+'/min.rpt'
+              if not os.path.exists(f): continue
+              long=set(re.findall(r"^Endpoint: (\S+) ", open(d+'/max.rpt').read(), re.M))
+              rows=[]; t=open(f).read()
+              for p in t.split('Startpoint: ')[1:]:
+                  r=re.search(r"^\s*([-+.\d]+)\s+slack \((MET|VIOLATED)\)",p,re.M)
+                  e=re.search(r"^Endpoint: (.*)",p,re.M)
+                  body=p.partition('data arrival time')[0]
+                  last=re.findall(r" (\S+)/(\S+) \((\w+)\)\s*$",body,re.M)
+                  if r: rows.append((float(r[1]),e[1][:70],last[-1] if last else None,p.split()[0],'LONG' if e[1].split()[0] in long else '',len([l for l in last if 'dlygate' in l[2]])))
+              rows.sort(key=lambda r:r[0])
+              print('==',d,len(rows),'paths; under .15:',sum(r[0]<.15 for r in rows),'under .18:',sum(r[0]<.18 for r in rows),'under .25:',sum(r[0]<.25 for r in rows), 'max listed',rows[-1][0] if rows else None)
+              for r in rows[:25]: print('  ',r)
+          EOF
+          python3 /tmp/read.py
+          for f in $(find . -path '*repairrouting*' -name '*.log' | grep -v /pdks/ | head -6); do echo "== $f"; grep -n 'Splitting' $f | tail -60; done
