@@ -39,7 +39,10 @@
  38 openroad-stamidpnr-1                   done            +   5.1 min
  39 openroad-resizertimingpostcts          done            +   7.8 min
  40 openroad-stamidpnr-2                   done            +   8.1 min
- 41 openroad-globalrouting                 RUNNING/FAILED  +   8.1 min
+ 41 openroad-globalrouting                 done            +  14.5 min
+ 42 openroad-checkantennas                 done            +  14.7 min
+ 43 odb-diodesonports                      done            +  14.7 min
+ 44 openroad-repairantennaspostgrt         RUNNING/FAILED  +  15.1 min
 
 ## Area
 synthesis: 503,296 um^2
@@ -55,10 +58,19 @@ synthesis: 503,296 um^2
  36 openroad-detailedplacement               40026 cells      701,640 um^2
  37 openroad-cts                             40696 cells      725,878 um^2
  39 openroad-resizertimingpostcts            45550 cells      805,142 um^2
+ 41 openroad-globalrouting                   45550 cells      805,142 um^2
+ 44 openroad-repairantennaspostgrt           45622 cells      805,534 um^2
 
 ## Global routing
+Metal2          183275        157533           85.95%             2 /  2 / 277
+Metal3          230502        203271           88.19%             6 /  1 / 4681
+Metal4          178284         78180           43.85%             2 /  1 / 107
+Total           614043        457173           74.45%            14 /  5 / 6099
+[INFO GRT-0022] Global adjustment: 30%
+[INFO GRT-0018] Total wirelength: 4695703 um
 
 ## Metrics
+antenna__violating__nets                                     71
 clock__skew__worst_setup                                     0.683745
 design__instance__area                                       805142
 design__instance__area__stdcell                              664959
@@ -70,6 +82,7 @@ design__max_cap_violation__count                             0
 design__max_fanout_violation__count                          0
 design__max_slew_violation__count                            0
 power__total                                                 0.00656452
+route__antenna_violation__count                              71
 timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -66.03760925011206
 timing__hold__tns__corner:nom_slow_1p08V_125C                -29.00041355808837
@@ -108,28 +121,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2908
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-                    congestion) for net: clknet_0_clk                           
-[05:23:23] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:323
-                    congestion) for net: clk                                    
-[05:23:23] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:323
-                    congestion) for net: delaynet_5_clk                         
-[05:23:23] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:323
-                    congestion) for net: clknet_2_1_0_clk_regs                  
-[05:23:23] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:323
-                    congestion) for net: clknet_2_2_0_clk_regs                  
-[05:23:23] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:323
-                    congestion) for net: clknet_2_3_0_clk_regs                  
-[05:23:23] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:323
-                    congestion) for net: clk_regs                               
-[05:23:23] WARNING  [GRT-0273] Disabled NDR (to reduce           openroad.py:323
-                    congestion) for net: clknet_2_0_0_clk_regs                  
-[INFO GRT-0102] Start extra iteration 1/50                                      
-[INFO GRT-0102] Start extra iteration 2/50                                      
-[INFO GRT-0102] Start extra iteration 3/50                                      
-[INFO GRT-0102] Start extra iteration 4/50                                      
-[INFO GRT-0102] Start extra iteration 5/50                                      
-[INFO GRT-0102] Start extra iteration 6/50                                      
-[INFO GRT-0102] Start extra iteration 7/50                                      
-[INFO GRT-0102] Start extra iteration 8/50                                      
-[INFO GRT-0102] Start extra iteration 9/50                                      
-[INFO GRT-0102] Start extra iteration 10/50
+typ_1p20V_25C.lib'…                                                             
++ read_liberty -corner nom_typ_1p20V_25C                                        
+/home/runner/work/mimic/mimic/trial/pdks/e73adb4045731ddec21634146d536380057f6a2
+6/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x32_c2_bm_bist_t
+yp_1p20V_25C.lib                                                                
+Reading OpenROAD database at                                                    
+'/home/runner/work/mimic/mimic/trial/chip/runs/wokwi/44-openroad-repairantennasp
+ostgrt/1-openroad-grtantennarepair/tt_um_tor1121_mimic.odb'…                    
++ read_db                                                                       
+/home/runner/work/mimic/mimic/trial/chip/runs/wokwi/44-openroad-repairantennaspo
+stgrt/1-openroad-grtantennarepair/tt_um_tor1121_mimic.odb                       
++ read_current_sdc                                                              
+Reading design constraints file at                                              
+'/nix/store/v89gwygkmm1rrb8pn8s5nalpc3by2n3c-python3-3.14.10-env/lib/python3.14/
+site-packages/librelane/scripts/base.sdc'…                                      
++ read_sdc                                                                      
+/nix/store/v89gwygkmm1rrb8pn8s5nalpc3by2n3c-python3-3.14.10-env/lib/python3.14/s
+ite-packages/librelane/scripts/base.sdc                                         
+[INFO] Using clock clk                                                          
+[INFO] Setting output delay to: 4.1666666                                       
+[INFO] Setting input delay to: 4.1666666                                        
+[INFO] Setting load to: 0.006                                                   
+[INFO] Setting clock uncertainty to: 0.25                                       
+[INFO] Setting clock transition to: 0.15                                        
+[INFO] Setting timing derate to: 5.0%
