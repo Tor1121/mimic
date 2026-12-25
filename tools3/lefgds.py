@@ -41,3 +41,8 @@ for l in {x[0] for p,(u,r) in pins.items() if u in('POWER','GROUND') for x in r}
             if x[0]==l: lefr.insert(kdb.DBox(*x[1:]).to_itype(ly.dbu))
     lefr.merge(); print(l,'GDS pin shapes',pin.count(),'LEF rects',lefr.count(),'xor area um2',(pin^lefr).area()*ly.dbu**2)
 print('all pins:',len(pins),'LEF rects without metal:',bad)
+i=ly.find_layer(50,2); t=kdb.Region(top.shapes(i)).merged(); a=kdb.Region(top.begin_shapes_rec(i)).merged()
+print('top level only: GDS pin shapes',t.count(),'xor with LEF um2',(t^lefr).area()*ly.dbu**2)
+rest=a-t; print('others',rest.count(),'bbox',rest.bbox().to_dtype(ly.dbu))
+for inst in top.each_inst():
+    if 'RM_IHP' in inst.cell.name: print(inst.cell.name,inst.bbox().to_dtype(ly.dbu)); print('others outside the macro:',(rest-kdb.Region(inst.bbox())).area())
