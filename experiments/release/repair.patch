@@ -132,7 +132,7 @@ index 7efb060c..8f462367 100644
  
  if __name__ == "__main__":
 diff --git a/verif/layout/minimum.py b/verif/layout/minimum.py
-index fe1705da..443d1a84 100644
+index fe1705da..b67336c1 100644
 --- a/verif/layout/minimum.py
 +++ b/verif/layout/minimum.py
 @@ -10,21 +10,33 @@ else:
@@ -141,7 +141,7 @@ index fe1705da..443d1a84 100644
  DELAY = "sg13cmos5l_dlygate4sd3_1"
 +# Routing again moves short paths by some tens of picoseconds. Delay every
 +# register input with less slack than this once one repair is needed.
-+MARGIN = .120
++MARGIN = .180
 +
 +
 +def delayable(port, kind):
@@ -262,7 +262,7 @@ index cf2bc743..8384c282 100644
          rows = list(failures("""
  max slew
 diff --git a/verif/layout/test_minimum.py b/verif/layout/test_minimum.py
-index 43d46fe4..89b33920 100644
+index 43d46fe4..05fb5053 100644
 --- a/verif/layout/test_minimum.py
 +++ b/verif/layout/test_minimum.py
 @@ -23,12 +23,35 @@ Endpoint: _80_ (rising edge-triggered flip-flop clocked by clk)
@@ -271,8 +271,8 @@ index 43d46fe4..89b33920 100644
  """
 -        edge = sample.replace("_80_", "_81_").replace("-0.030", "0.019").replace("VIOLATED", "MET")
 -        spare = edge.replace("_81_", "_82_").replace("0.019", "0.020")
-+        edge = sample.replace("_80_", "_81_").replace("-0.030", "0.119").replace("VIOLATED", "MET")
-+        spare = edge.replace("_81_", "_82_").replace("0.119", "0.120")
++        edge = sample.replace("_80_", "_81_").replace("-0.030", "0.179").replace("VIOLATED", "MET")
++        spare = edge.replace("_81_", "_82_").replace("0.179", "0.180")
          self.assertEqual(list(short_paths(sample + edge + spare)), [("_80_/D", True), ("_81_/D", False)])
          with self.assertRaisesRegex(ValueError, "register D"):
              list(short_paths(sample.replace("/D ", "/CLK ")))
