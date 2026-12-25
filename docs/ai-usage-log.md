@@ -1609,6 +1609,17 @@ our own mistake and which worked later. **Claude** took both lists from the
 round pages, drew the marks and wrote a test that compares them with those
 pages. No verdict and no score changed.
 
+## December 25. The memory checks with a second tool version
+
+The owner asked the organisers whether a layout made with LibreLane 3.1.0
+can stay if the memory checks are repeated with 3.1.0.dev4. They agreed,
+with conditions. Claude wrote the `dev4` and `pins` jobs, the scripts
+behind them and [the page that explains them](two-step-check.md).
+
+What it got wrong: the first version of the pin check misread the list of
+supply wires and stopped with an error. Its first run on a real build
+showed it. What was run: both jobs on the finished build 51600228384.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second

@@ -38,6 +38,9 @@ the routed layout and the GDS used for DRC intact. The build log reports
 a match between layout and circuit (LVS) and connected shapes on both
 VPWR and VGND.
 
+The same checks are repeated with LibreLane 3.1.0.dev4 and the foundry's
+unmodified outline: [the two-step check](two-step-check.md).
+
 ## What the published guidance says
 
 The competition FAQ says precheck and shuttle sign-off use KLayout DRC.

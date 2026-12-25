@@ -204,3 +204,13 @@ def test_an_overlap_of_another_kind_or_place_is_found():
     assert len(bad) == 1 and "not inside one supply stripe" in bad[0]
     bad, _ = ms.overlaps(layout(), [MAP], feedback(band=(40000, 41000)))                     # on the stripes, where the columns are
     assert len(bad) == 14 and all("on a real shape of the macro" in b for b in bad)
+
+
+def test_an_overlap_that_only_touches_the_macro_s_metal_is_found():
+    """The gap runs from y 294.775 to 301.415 um. Magic's boxes are in 5 nm units.
+    On a mirrored macro, coincident edges differ by a rounding error."""
+    low, high = 58955, 60283
+    for band in ((low, high - 1), (low + 1, high), (low, high)):
+        bad, _ = ms.overlaps(layout(), [MAP], feedback(band=band))
+        assert len(bad) == 14 and all("on a real shape of the macro" in b for b in bad), band
+    assert ms.overlaps(layout(), [MAP], feedback(band=(low + 1, high - 1)))[0] == []

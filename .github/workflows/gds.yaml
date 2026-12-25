@@ -111,6 +111,80 @@ jobs:
           [ -n "$entries" ] || { entries=/tmp/none.txt; : > $entries; echo "the extraction left no entries"; }
           python3 verif/layout/macro_supply.py overlaps "$run"/final/def/*.def "$entries" verif/layout/*.supply.json
 
+  dev4:
+    # The organisers' condition for a layout built with LibreLane 3.1.0
+    # (docs/memory-waiver.md): repeat the power-grid check, the voltage-drop
+    # report, the extraction and LVS on it with 3.1.0.dev4 and the foundry's
+    # unmodified outline of the memory. Nothing is placed or routed.
+    needs: gds
+    runs-on: ubuntu-24.04
+    env:
+      PDK: ihp-sg13cmos5l
+    steps:
+      - name: checkout repo
+        uses: actions/checkout@v6
+      - name: Tiny Tapeout's files, which the settings point to
+        uses: actions/checkout@v6
+        with:
+          repository: TinyTapeout/tt-support-tools
+          path: tt
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Download the build's run directory
+        uses: actions/download-artifact@v7
+        with:
+          name: GDS_logs
+          path: build
+      - name: LibreLane 3.1.0.dev4, and the finished layout as its input
+        run: |
+          pip install -q --retries 3 -r tt/requirements.txt librelane==3.1.0.dev4
+          ./tt/tt_tool.py --create-user-config --pdk $PDK
+          python3 flow/recheck.py prepare build
+      - name: The four checks
+        run: |
+          mkdir -p runs/wokwi
+          python3 -m librelane --docker-no-tty --dockerized --pdk $PDK --run-tag wokwi \
+              --force-run-dir runs/wokwi --hide-progress-bar \
+              --with-initial-state recheck/state.json src/config_recheck.json
+      - name: Results
+        if: always()
+        run: |
+          set -o pipefail
+          mkdir -p recheck/reports
+          python3 flow/recheck.py report build | tee recheck/reports/summary.txt
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dev4_reports
+          path: recheck/reports/
+
+  pins:
+    # The outline file of the chip, which goes into the submission beside the
+    # layout, has the pins where the layout has them. Tiny Tapeout connects
+    # the chip by that file.
+    needs: gds
+    runs-on: ubuntu-24.04
+    steps:
+      - name: checkout repo
+        uses: actions/checkout@v6
+      - name: Download the submission
+        uses: actions/download-artifact@v7
+        with:
+          name: tt_submission
+          path: submission
+      - name: Download the build's run directory
+        uses: actions/download-artifact@v7
+        with:
+          name: GDS_logs
+          path: build
+      - name: The pins of the LEF are the pins of the GDS
+        run: |
+          pip install -q --retries 3 klayout
+          run=$(dirname "$(find build -maxdepth 6 -type d -name final | head -1)")
+          python3 verif/layout/lef_pins.py submission/tt_submission/*.lef submission/tt_submission/*.gds "$run"/final/def/*.def
+
   magic:
     # Magic's design-rule check on the layout that will be manufactured, with
     # the build's own tool, settings and process files. It takes over an hour

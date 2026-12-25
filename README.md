@@ -203,6 +203,16 @@ total to **34** device protocols.
 
 [docs/README.md](docs/README.md) lists every page.
 
+### How the memory's power is checked
+
+The layout was built with LibreLane 3.1.0. Its power-grid check mistakes
+empty gaps in the SRAM's outline for metal, so during the build three checks
+read a temporary copy of the outline with those gaps cut out. Placement and
+routing use the foundry's file. Afterwards the same checks, and LVS, are
+repeated on the finished layout with 3.1.0.dev4 and the foundry's file
+unmodified. [The two-step check](docs/two-step-check.md) explains both steps
+and what the check-only copy changes.
+
 ## Details
 
 <details>
