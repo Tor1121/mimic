@@ -220,8 +220,13 @@ class Session:
             if self.switched is None:
                 self.switched = self.laptop.n, self.asked
             return xfer(tx)
-        flow, address = net_keyboard.run(Host(SpiBus(xfer)), self.log, running=lambda: True,
-                                         clock=lambda: self.laptop.n // 96, xfer=during)
+        # The Pico's milliseconds, scaled as the computer's questions are.
+        quiet, net_keyboard.QUIET = net_keyboard.QUIET, 40      # not two seconds
+        try:
+            flow, address = net_keyboard.run(Host(SpiBus(xfer)), self.log, running=lambda: True, xfer=during,
+                                             clock=lambda: self.laptop.n * net_keyboard.INTERVAL // self.interval)
+        finally:
+            net_keyboard.QUIET = quiet
         self.switched = self.laptop.n - self.switched[0], self.asked - self.switched[1]
         assert address == ADDRESS
         assert flow[26:30] == bytes([169, 254, 41, 37])
@@ -258,7 +263,7 @@ def test_the_bench_session():
     assert [r for i, r in enumerate(s.typed) if not i or r != s.typed[i - 1]] == states
     assert s.repeats and s.naks
     assert s.lines[0].startswith("1 of 3") and "after 3 other and 1 damaged" in s.lines[1]
-    assert s.lines[-1].startswith("3 of 3")
+    assert s.lines[-1].startswith("3 of 3") and s.switched[1] == 0      # and no line that says it was too slow
 
 
 def test_a_state_that_is_lost_twice_is_the_only_one_missing():
