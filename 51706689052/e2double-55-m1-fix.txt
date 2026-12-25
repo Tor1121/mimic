@@ -44,7 +44,8 @@
  43 odb-diodesonports                      done            +  10.5 min
  44 openroad-repairantennaspostgrt         done            +  10.9 min
  45 openroad-stamidpnr-3                   done            +  11.1 min
- 46 project-repairrouting                  RUNNING/FAILED  + 136.7 min
+ 46 project-repairrouting                  done            + 138.0 min
+ 47 openroad-detailedrouting               RUNNING/FAILED  + 138.0 min
 
 ## Area
 synthesis: 503,296 um^2
@@ -71,6 +72,9 @@ Metal4          178284         78180           43.85%             2 /  1 / 107
 Total           614043        457173           74.45%            14 /  5 / 6099
 [INFO GRT-0022] Global adjustment: 30%
 [INFO GRT-0018] Total wirelength: 4695703 um
+
+## Detailed routing
+violations per iteration: (none yet)
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -124,28 +128,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2908
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-                    'runs/wokwi/46-project-repairrouting/probe/runs             
-                    /wokwi/08-openroad-rcx/nom/rcx.log'…                        
-[04:25:21] INFO     Finished RCX for corners matching nom_*.    openroad.py:2360
-────────────────────── Static Timing Analysis (Post-PnR) ───────────────────────
-[04:25:21] VERBOSE  Running 'OpenROAD.STAPostPNR' at                step.py:1128
-                    'runs/wokwi/46-project-repairrouting/probe/runs             
-                    /wokwi/09-openroad-stapostpnr'…                             
-[04:25:21] INFO     Starting STA for the nom_fast_1p32V_m40C     openroad.py:804
-                    timing corner…                                              
-[04:25:21] INFO     Starting STA for the nom_slow_1p08V_125C     openroad.py:804
-                    timing corner…                                              
-[04:25:21] INFO     Starting STA for the nom_typ_1p20V_25C       openroad.py:804
-                    timing corner…                                              
-[04:25:21] VERBOSE  Logging subprocess to                           step.py:1322
-                    'runs/wokwi/46-project-repairrouting/probe/runs             
-                    /wokwi/09-openroad-stapostpnr/nom_fast_1p32V_m4             
-                    0C/sta.log'…                                                
-[04:25:21] VERBOSE  Logging subprocess to                           step.py:1322
-                    'runs/wokwi/46-project-repairrouting/probe/runs             
-                    /wokwi/09-openroad-stapostpnr/nom_typ_1p20V_25C             
-                    /sta.log'…                                                  
-[04:25:21] VERBOSE  Logging subprocess to                           step.py:1322
-                    'runs/wokwi/46-project-repairrouting/probe/runs             
-                    /wokwi/09-openroad-stapostpnr/nom_slow_1p08V_12             
-                    5C/sta.log'…
+Total wire length on LAYER Metal1 = 67806 um.                                   
+Total wire length on LAYER Metal2 = 894146 um.                                  
+Total wire length on LAYER Metal3 = 1558241 um.                                 
+Total wire length on LAYER Metal4 = 691156 um.                                  
+Total wire length on LAYER TopMetal1 = 0 um.                                    
+Total number of vias = 404393.                                                  
+Up-via summary (total 404393):                                                  
+                                                                                
+------------------                                                              
+ GatPoly         0                                                              
+  Metal1    170891                                                              
+  Metal2    180323                                                              
+  Metal3     53179                                                              
+  Metal4         0                                                              
+------------------                                                              
+        404393                                                                  
+                                                                                
+                                                                                
+[INFO DRT-0195] Start 1st optimization iteration.                               
+    Completing 10% with 1580 violations.                                        
+    elapsed time = 00:00:06, memory = 2323.28 (MB).                             
+    Completing 20% with 1580 violations.                                        
+    elapsed time = 00:00:14, memory = 2292.50 (MB).                             
+    Completing 30% with 1435 violations.                                        
+    elapsed time = 00:00:22, memory = 2236.11 (MB).
