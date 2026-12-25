@@ -20,7 +20,7 @@ and a 4-word RX FIFO and a fractional clock divider.
 A PIO normally has a processor beside it. This chip has none, so it also
 contains what such programs borrow from one: FIFO links that pass data from
 one machine to the next, a stall watchdog that gets a program off a dead
-bus, a CRC unit, a line coder (NRZI, bit stuffing, Manchester) and a
+bus, two CRC units, a line coder (NRZI, bit stuffing, Manchester) and a
 Manchester receiver for 10 Mbit Ethernet. With them it has been shown, in
 simulation, as a low-speed USB device, a CAN node, and an Ethernet station
 whose host composes ping replies for the chip to transmit, besides the usual UART, SPI, I2C and LED-strip

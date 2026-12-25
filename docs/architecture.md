@@ -464,10 +464,13 @@ A program sees 32 pin numbers:
 | 24, 25 | CRC unit: `CRC_OK`, `CRC_BIT` | CRC unit: `CRC_EN`, `CRC_SEND`, for a machine attached to it; otherwise ignored |
 | 26 | "the pads match": every pad named in `PIN_MATCH` had its level, a clock ago (0 while none is named) | CRC unit: `CRC_SET`, likewise |
 | 27 | Zero unless `PAIR_EN` is set. Then frame arriving with `MANCH`, otherwise pair driven | Page bit 0 with `EXTCTRL.PAGES` |
-| 28 to 31 | 0 | Page bits 1 to 4 with `EXTCTRL.PAGES` |
+| 28, 29 | Second CRC unit: `CRC_OK`, `CRC_BIT` | Page bits 1 and 2 with `EXTCTRL.PAGES` |
+| 30 | "The pads match" for the second comparison, `PIN_MATCH_B` | Page bit 3 with `EXTCTRL.PAGES` |
+| 31 | 0 | Page bit 4 with `EXTCTRL.PAGES` |
 
 With SET or side-set based at 27 these writes request a page swap.
 Without paging they are ignored. See [the store](registers.md#the-store).
+With `PIO_COMPAT` bit 3, pins 16 to 31 all read 0, as on a Pico.
 
 Four of the real pads are needed for the host's SPI link: pins 8 to 10 as
 inputs are the host's three SPI inputs (chip select, clock and data-in),
@@ -1373,7 +1376,9 @@ corrupted its register ends at a known constant (the *residue*).
 
 In Verilog terms: `fb = reg[31] ^ bit; reg = (reg << 1) ^ (fb ? POLY : 0)`.
 
-**One unit, shared, one bit at a time.** A program that puts a CRC on a
+**Shared units, one bit at a time.** The chip has two. This section
+describes one, and [registers.md](registers.md#two-crc-units) says how a
+machine is given the other. A program that puts a CRC on a
 wire already handles one bit per instruction, so the unit takes one bit per
 instruction.
 
@@ -1462,9 +1467,9 @@ packet whose CRC is never in a FIFO, on the model and through the chip's
 pins; and in lockstep, where the unit's register and controls are compared
 with the model on every clock.
 
-**Limit.** There is one register, so one CRC can be in progress at a time.
+**Limit.** Each unit has one register, so it computes one CRC at a time.
 That suits any bus where only one side talks at once (USB, 1-Wire, CAN, SD
-card commands). Ethernet ping keeps the unit on receive and has
+card commands). Ethernet ping keeps one unit on receive and has
 the host compute the outgoing CRC before transmission.
 
 ### Staying in step with the sender (`EXTCTRL.EDGESYNC`)

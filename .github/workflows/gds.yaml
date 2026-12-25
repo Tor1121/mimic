@@ -144,6 +144,7 @@ jobs:
       - name: The four checks
         run: |
           mkdir -p runs/wokwi
+          cp flow/librelane_plugin_recheck.py .
           python3 -m librelane --docker-no-tty --dockerized --pdk $PDK --run-tag wokwi \
               --force-run-dir runs/wokwi --hide-progress-bar \
               --with-initial-state recheck/state.json src/config_recheck.json

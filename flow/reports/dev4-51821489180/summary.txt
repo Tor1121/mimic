@@ -1,0 +1,32 @@
+24 overlap entries, on 17 stretches of supply stripe over a macro's blockage where its layout is empty
+steps done: 1-mimic-loadlayout 2-mimic-checkpowergrid 3-openroad-irdropreport 4-magic-spiceextraction 5-netgen-lvs 6-checker-lvs
+  design__lvs_device_difference__count                                        0
+  design__lvs_error__count                                                    0
+  design__lvs_net_difference__count                                           0
+  design__lvs_property_fail__count                                            0
+  design__lvs_unmatched_device__count                                         0
+  design__lvs_unmatched_net__count                                            0
+  design__lvs_unmatched_pin__count                                            0
+  design__power_grid_violation__count                                         0
+  design__power_grid_violation__count__net:VGND                               0
+  design__power_grid_violation__count__net:VPWR                               0
+  design_powergrid__drop__average__net:VGND__corner:nom_typ_1p20V_25C         2.09517e-05
+  design_powergrid__drop__average__net:VPWR__corner:nom_typ_1p20V_25C         1.19998
+  design_powergrid__drop__worst                                               0.000299866
+  design_powergrid__drop__worst__net:VGND                                     0.000299866
+  design_powergrid__drop__worst__net:VGND__corner:nom_typ_1p20V_25C           0.000299866
+  design_powergrid__drop__worst__net:VPWR                                     0.000156011
+  design_powergrid__drop__worst__net:VPWR__corner:nom_typ_1p20V_25C           0.000156011
+  design_powergrid__voltage__worst                                            0.000299866
+  design_powergrid__voltage__worst__net:VGND                                  0.000299866
+  design_powergrid__voltage__worst__net:VGND__corner:nom_typ_1p20V_25C        0.000299866
+  design_powergrid__voltage__worst__net:VPWR                                  1.19984
+  design_powergrid__voltage__worst__net:VPWR__corner:nom_typ_1p20V_25C        1.19984
+  magic__illegal_overlap__count                                               24
+voltage-drop report, all VPWR shapes connected: True
+voltage-drop report, all VGND shapes connected: True
+outline read: /home/runner/.ciel/ciel/ihp-sg13/versions/89d42ee6d2fd9b50b86a1aada6fee6673c3e6008/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_1024x32_c2_bm_bist.lef
+checked with: 3.1.0.dev4
+reports kept: 2-mimic-checkpowergrid--VGND-grid-errors.rpt 2-mimic-checkpowergrid--VPWR-grid-errors.rpt 3-openroad-irdropreport--irdrop.rpt 3-openroad-irdropreport--openroad-irdropreport.log 4-magic-spiceextraction--feedback.txt 5-netgen-lvs--lvs.netgen.rpt summary.txt
+
+RESULT: PASS

@@ -3,6 +3,9 @@
 The power-grid and voltage-drop checks need a database. One written by a
 newer OpenROAD cannot be read by an older one, so this step makes it again
 from the final DEF and the foundry's own LEF files. It changes nothing.
+
+LibreLane finds a plugin only in the directory it runs in. The `dev4` job
+copies this file there, so the build itself never loads it.
 """
 from pathlib import Path
 

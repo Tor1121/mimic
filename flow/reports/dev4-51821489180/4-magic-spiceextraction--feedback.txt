@@ -1,0 +1,48 @@
+box 1524 59007 2086 60231
+feedback add "Illegal overlap between obsm4 and metal4 (types do not connect)" medium
+box 6020 59007 6582 60231
+feedback add "Illegal overlap between obsm4 and metal4 (types do not connect)" medium
+box 10516 59007 11078 60231
+feedback add "Illegal overlap between obsm4 and metal4 (types do not connect)" medium
+box 15012 59007 15468 60231
+feedback add "Illegal overlap between obsm4 and metal4 (types do not connect)" medium
+box 15466 59007 15574 60231
+feedback add "Illegal overlap between obsm4 and metal4 (types do not connect)" medium
+box 19508 59007 19668 60231
+feedback add "Illegal overlap between obsm4 and metal4 (types do not connect)" medium
+box 19666 59007 20070 60231
+feedback add "Illegal overlap between obsm4 and metal4 (types do not connect)" medium
+box 24004 59007 24566 60231
+feedback add "Illegal overlap between obsm4 and metal4 (types do not connect)" medium
+box 28500 59007 29062 60231
+feedback add "Illegal overlap between obsm4 and metal4 (types do not connect)" medium
+box 32996 59007 33558 60231
+feedback add "Illegal overlap between obsm4 and metal4 (types do not connect)" medium
+box 48866 59007 49068 60231
+feedback add "Illegal overlap between obsm4 and metal4 (types do not connect)" medium
+box 49066 59007 49428 60231
+feedback add "Illegal overlap between obsm4 and metal4 (types do not connect)" medium
+box 51114 59007 51676 60231
+feedback add "Illegal overlap between obsm4 and metal4 (types do not connect)" medium
+box 55610 59007 56068 60231
+feedback add "Illegal overlap between obsm4 and metal4 (types do not connect)" medium
+box 56066 59007 56172 60231
+feedback add "Illegal overlap between obsm4 and metal4 (types do not connect)" medium
+box 60106 59007 60268 60231
+feedback add "Illegal overlap between obsm4 and metal4 (types do not connect)" medium
+box 60266 59007 60668 60231
+feedback add "Illegal overlap between obsm4 and metal4 (types do not connect)" medium
+box 64602 59007 65164 60231
+feedback add "Illegal overlap between obsm4 and metal4 (types do not connect)" medium
+box 69098 59007 69660 60231
+feedback add "Illegal overlap between obsm4 and metal4 (types do not connect)" medium
+box 73594 59007 74156 60231
+feedback add "Illegal overlap between obsm4 and metal4 (types do not connect)" medium
+box 78090 59007 78468 60231
+feedback add "Illegal overlap between obsm4 and metal4 (types do not connect)" medium
+box 78466 59007 78652 60231
+feedback add "Illegal overlap between obsm4 and metal4 (types do not connect)" medium
+box 82586 59007 82668 60231
+feedback add "Illegal overlap between obsm4 and metal4 (types do not connect)" medium
+box 82666 59007 83148 60231
+feedback add "Illegal overlap between obsm4 and metal4 (types do not connect)" medium

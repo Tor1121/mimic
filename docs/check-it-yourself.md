@@ -118,6 +118,7 @@ The script tries `sudo -n true` first. It must work without a password prompt.
 Run these commands in Bash. For the complete software suite below,
 stop after the replay build to avoid running the software group twice.
 The last line starts the multi-hour check, including local gates.
+If you gave `setup_env.sh` another directory, source `env.sh` from there.
 
 ```bash
 tools/setup_env.sh

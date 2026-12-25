@@ -69,13 +69,13 @@ moved by 5 nm and one with two stripes exchanged. It must refuse both.
 | The hosted `ttihp27a` precheck passes on the submitted GDS | Checked by hand at submission. The `precheck` job runs Tiny Tapeout's precheck in every build |
 | The power pins in our LEF match that GDS | `pins` job |
 | The method and the check-only LEF are explained | This page |
-| The dev4 reports are in the repository | `dev4_reports` of the build we submit, to be copied to `flow/reports/` |
+| The dev4 reports are in the repository | [The reports](../flow/reports/dev4-51821489180) of this build |
 | Overlaps lie only in the empty Metal4 gaps | `dev4` and `supply` jobs |
 
-## First results
+## The result
 
-Both jobs were tried on a [complete build of the chip with a 1,024 x 16
-memory](https://github.com/Tor1121/mimic/actions/runs/51600228384) and
-[passed](https://github.com/Tor1121/mimic/actions/runs/51834467106): no
-violation, no LVS difference, 13 overlap entries, all over empty space. The
-worst voltage drop was 0.27 mV.
+For the [build of this source](https://github.com/Tor1121/mimic/actions/runs/51821489180)
+both jobs [passed](https://github.com/Tor1121/mimic/actions/runs/51855436394).
+They ran on its finished layout, after the build. There was no violation and
+no LVS difference. The extraction listed 24 overlaps, all over empty space.
+The worst voltage drop was 0.30 mV. The jobs run in every build from here on.

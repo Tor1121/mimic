@@ -40,7 +40,7 @@ check what instructions do, and the Linux kernel to test Ethernet.
 The [build flow](#8-from-verilog-to-a-chip) checks the layout and timing.
 
 - [Debugger](debugger.md) — Stop one machine and watch its registers change as you step through the program.
-- [Program limits](program-limits.md) — Programs and host drivers lifted **25 of 101** limits without changing the hardware. Another **29** need hardware.
+- [Program limits](program-limits.md) — Programs and host drivers lifted **25 of 101** limits without changing the hardware. Another **29** needed hardware. This chip has three of them.
 - [VGA picture](../flow/fpga/de10_standard/vga/README.md#what-the-pins-draw) — See what the simulated pins draw from the store, the chip’s memory.
 - [Ethernet](../flow/reports/ping-second-reply-2026-12-17.md) — Catch one more frame during a ping reply, then read it and restart reception.
 
@@ -301,8 +301,9 @@ protocols append to a message so the receiver can detect corruption. The
 sender runs every data bit through a small shift-and-XOR circuit and sends
 what is left in it at the end; the receiver does the same and compares. USB,
 CAN, SD cards and Ethernet all use one. Computing it takes one step per data
-bit, and a PIO program has no instruction for it. Mimic has one CRC circuit
-that a program switches on and off through pins: while it is on, every bit
+bit, and a PIO program has no instruction for it. Mimic has two CRC circuits,
+so two protocols can check their messages at the same time. A program
+switches its circuit on and off through pins: while it is on, every bit
 the program shifts also passes through the CRC, and the program can ask "was
 the CRC right?" with a single jump instruction.
 

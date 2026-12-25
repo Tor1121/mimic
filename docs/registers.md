@@ -88,6 +88,7 @@ value, low byte first ([SPI framing](#spi-framing), at the end).
 | 0x62 | `CRC_INIT_B` | [31:0] Set B start value, left-aligned (write only) |
 | 0x63 | `CRC_ROUTE` | [3:0] the machines that use the [second CRC unit](#two-crc-units). Read only: [18:16] that unit's control pins 26..24 |
 | 0x64 | `CRC_AUX` | [31:0] the second unit's register, as `CRC_REG` (read only; reads zero while `CRC_ROUTE` is zero) |
+| 0x66 | `STORE_BANK` | [3:0] which [half of the store](#two-halves) each user has: bit 0 the host, 1 streams out, 2 streams in and look-up, 3 pages. Zero after reset. A write with any higher bit set is ignored |
 | 0x67 | `PIN_MATCH_B` | As 0x60, independent input 30, empty mask reads false |
 | 0x69 | `MRX_CLOCK` | 0 for 40 MHz, 1 fixed 48 MHz, exactly 2 tracking 48 MHz. Other words use bit 0. Writes ignored during reception mode |
 | 0x6A | `PIO_COMPAT` | [Block-wide options](#pio_compat), writable mask 0xDF |
@@ -295,7 +296,7 @@ one sent inverted (USB: 0x800D for CRC16, 0x0C for CRC5, left-aligned).
 **Sending**: enable, shift the data out one bit at a time, raise `CRC_SEND`
 and execute W more `out pins, 1`. `sw/examples/crc.pio` has both.
 
-There is one register, so one CRC is in progress at a time: enough for a
+A unit has one register, so it has one CRC in progress at a time: enough for a
 half-duplex bus, where a packet is either coming or going.
 
 ### Two CRC units
@@ -444,10 +445,11 @@ clock ticks, while another sends on it.
 
 ### The store
 
-The store is a memory of 1,024 words of 16 bits beside the four machines
-(one SRAM macro from the process's library). It holds two kinds of thing: **pages**, which are
+The store is a memory of 4 KB beside the four machines: 2,048 words of 16
+bits, in [two halves](#two-halves) of 1,024 (one SRAM macro from the
+process's library). It holds two kinds of thing: **pages**, which are
 programs waiting to be loaded, and **streams**, which are data on its way
-to a machine or from one. Nothing divides it up: page *p* is the 32 words
+to a machine or from one. Nothing divides a half up: page *p* is the 32 words
 from address 32 x *p*, and a stream is wherever its two addresses say.
 
 Everything the store does to a machine is something the host could have
@@ -455,6 +457,23 @@ done over SPI, done by the chip instead: it writes `IMEM_DATA`, writes a
 `TXF`, reads an `RXF`, in a clock in which the host does none of those. If
 both want the bus in the same clock, the host goes first and the store
 waits.
+
+#### Two halves
+
+An address reaches 1,024 words. `STORE_BANK` says in which
+half, separately for four users: the host, streams out, streams in (with
+look-up), and pages. All four use the lower half after reset, so a program
+that does not know of the second half works as before. The two halves
+together hold 64 pages, and a program can name the 32 of the half that is
+selected.
+
+`StoreHost.store_banks(host=0, tx=0, rx=0, pages=0)` writes the register and
+returns what the chip accepted. A user that is busy keeps its half: a
+running stream, a look-up that is switched on, or a page swap. The host's own bit always
+changes. The chip then fetches the word at `STORE_PTR` again from the new
+half, which is done before the next SPI access.
+
+#### What the store does
 
 **The host's access.** Write an address to `STORE_PTR`, then write or read
 `STORE_DATA` word after word; the address counts up by itself.

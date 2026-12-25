@@ -159,7 +159,7 @@ above as a test on the reference model.
 | Stall watchdog | none | `EXTCTRL.WDT_*` |
 | Staying in step with a transmitter that has its own clock | resynchronise in the program (`wait` on an edge, then count), per bit or per byte | `EXTCTRL.EDGESYNC`: an external edge on the first IN pin realigns the divider. Self-driven edges are ignored and a simultaneous host divider restart wins. [A two-instruction loop](../sw/tests/test_edgesync.py) tracks a sender over hundreds of bits at the tested offsets |
 | NRZI and bit stuffing | in the program (Pico-PIO-USB: 15 instructions to decode) or on the CPU before sending | `EXTCTRL.CODER`: done on the machine's one-bit shifts; a stuff bit is one uncounted turn of the bit loop |
-| CRC of what a program shifts | computed by the CPU, before or after | `EXTCTRL.CRC`: one shared bit-serial unit, any width to 32, controlled through outputs 24..26 and read through inputs 24 and 25 (`docs/registers.md`) |
+| CRC of what a program shifts | computed by the CPU, before or after | `EXTCTRL.CRC`: two bit-serial units the machines share, any width to 32, controlled through outputs 24..26 and read through inputs 24 and 25 (`docs/registers.md`) |
 | Moving words from one machine to another | a loop on the CPU | `EXTCTRL.TXLINK`: the TX FIFO is fed by the RX FIFO of the machine before |
 | Reading X, Y, ISR, OSR | by injecting instructions | `SMx_DBG_*` registers |
 | `OUT_STICKY`, `INLINE_OUT_EN`, `OUT_EN_SEL` | supported | enabled by PIO_COMPAT bit 0, otherwise read zero |

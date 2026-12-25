@@ -39,12 +39,13 @@ The Linux kernel exchanges packets with the model. The build flow checks
 the layout and timing.
 
 - [Debugger](debugger.md) — Stop before a machine puts a word in a queue, then step once to see it arrive.
-- [Program limits](program-limits.md) — Programs and host drivers lifted **25 of 101** limits without changing the hardware. Another **29** need hardware.
+- [Program limits](program-limits.md) — Programs and host drivers lifted **25 of 101** limits without changing the hardware. Another **29** needed hardware. This chip has three of them.
 - [VGA picture](../flow/fpga/de10_standard/vga/README.md#what-the-pins-draw) — Compare the bars and lettering drawn from the store in simulation.
 - [Ethernet](../flow/reports/ping-second-reply-2026-12-17.md) — One frame can arrive during a ping reply. The host must then read it and rearm.
 
-The two held-out rounds registered for December 22, [infrared](held-out-4.md)
-and [other wire protocols](held-out-4b.md), have no results yet.
+Two more blind rounds were drawn on December 22 and are counted apart from
+the 39: [infrared remotes](held-out-4.md), **1 of 4** in full, and
+[other wire protocols](held-out-4b.md), **3 of 4** in full.
 
 ## 2. Five minutes at a keyboard
 
@@ -108,7 +109,10 @@ phases and three clock rates.
 - A [simulated computer](../sw/tests/test_usb_device.py) resets the device,
   reads its descriptors and sets its address and configuration. This
   still works at the [signal limits](../sw/tests/usb_margins.py) in the
-  USB tables and with the driver checking only every 4 ms.
+  USB tables for the width of the first and the last bit and for jitter,
+  and with the driver checking only every 4 ms. The two wires change
+  together in that test. What happens when they do not is in
+  [STATUS](../STATUS.md).
 - A [panel test](../sw/tests/test_usb_panel.py) reads switches and sets
   lights through the device. A laptop did all of this over real wires
   on the FPGA board on December 8. One request also ran on the Verilog
@@ -198,9 +202,10 @@ records each experimental build on the way to one that did.
 | A program memory per machine | Four protocols at once, 32 resident instructions each. Longer programs can swap pages |
 | Stall watchdog | A program waiting on a dead bus recovers by itself |
 | FIFO links | Machines pass data directly to one another for bridges and long frames |
-| CRC unit | The chip checks the checksum before the reply is due. SPI is too slow for that |
+| Two CRC units | The chip checks the checksum before the reply is due. SPI is too slow for that |
 | Edge-following clock divider, line coder | Follow the sender’s clock for USB and CAN. Handle NRZI, both kinds of bit stuffing and Manchester coding |
-| Manchester receiver | For reception the board clocks the whole chip at 40 MHz. Each bit lasts four clocks. A fixed circuit finds the edges and a program takes the bits |
+| Store, 4 KB | Holds 64 pages of program, or long messages such as two full-size Ethernet frames. Feeds and empties a machine's queue without the controller |
+| Manchester receiver | For reception the board clocks the whole chip at 40 or 48 MHz. A fixed circuit finds the edges and a program takes the bits |
 | Loopback, pad inverts, readable state | The chip can be tested with nothing connected |
 
 ### Who did what

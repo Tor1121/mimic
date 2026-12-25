@@ -46,8 +46,8 @@ see [six demonstrations](docs/demo.md) in five minutes, or take the
 
 | Claim | Proof |
 | --- | --- |
-| **It runs existing Raspberry Pi Pico programs unchanged.** 56 so far: all 34 official examples and 22 by other people | [What was compared](docs/tour.md#do-existing-pio-programs-run-unchanged) |
-| **It answers faster than its controller could.** A low-speed USB device must begin its answer within 6.5 bit times. The chip checks the packet by itself and begins after 3.2 | [The wires, in simulation](docs/demo.md#2-usb-an-answer-that-cannot-wait-for-the-host) |
+| **It runs existing PIO programs for the Raspberry Pi Pico unchanged.** 56 so far: all 34 official examples and 22 by other people. Some of the 22 were compared instruction by instruction only, not as a protocol at the pins | [What was compared](docs/tour.md#do-existing-pio-programs-run-unchanged) |
+| **It answers without waiting for its controller.** A low-speed USB device must begin its answer within 6.5 bit times. The chip checks the packet by itself and begins after 2.9 to 4.2, while its controller looks only every 40 bit times | [The wires, in simulation](docs/demo.md#2-usb-an-answer-that-cannot-wait-for-the-host) |
 | **It runs full-speed USB, 12 Mbit/s, on real wires.** On an FPGA board at 48 MHz it was a USB keyboard that typed on a Windows laptop | [The bench record](flow/fpga/de10_standard/README.md#december-21-2026) |
 | **It answers over a real Ethernet cable.** On the same board at 40 MHz it sent that laptop 299 of 300 ping replies, each prepared by the controller | [The same record](flow/fpga/de10_standard/README.md#december-21-2026) |
 | **It reads recordings made from real devices.** We played a public collection into the simulated chip. It read 372 of 556 hardware files in full, and every miss is listed | [The replay](docs/receiver-fixes.md) |
@@ -88,8 +88,8 @@ beside it. This chip has only a slow serial link, so the urgent work moved
 into the chip:
 
 - **Checksums and bit coding** as the bits arrive, for USB, CAN and Ethernet
-- **A 1,024-word store** that streams data, looks up answers and holds
-  further pages of program
+- **A 4 KB store** (2,048 words of 16 bits) that streams data, looks up
+  answers and holds further pages of program
 - **Links between machines,** so one can feed the next without the controller
 - **A watchdog** that gets a program off a dead bus
 
@@ -258,11 +258,11 @@ does on the wire from the work that remains on the host.
 | **Receives a full Ethernet frame, checks its checksum and takes in another frame while sending a ping reply.** At 40 MHz it samples both clock edges and stores one unread frame up to 1,518 bytes including the frame check sequence (FCS). Replies fit 100 bytes before FCS. | Reads and rearms, then composes the reply and supplies its FCS. | [Full-size reception](sw/tests/test_ethernet_store_rx.py) and [reception during transmission](flow/reports/ping-second-reply-2026-12-17.md). On the FPGA it answered [299 of 300 pings](flow/fpga/de10_standard/README.md#december-21-2026) over a real cable |
 | **Sends a full 1,518-byte Ethernet frame from the store on one machine.** The chip adds the four-byte FCS. | Loads 1,514 bytes and starts transmission. | [Full-size transmission](sw/tests/test_store.py) |
 | **Sends an Ethernet frame in one burst from linked queues.** Send-only mode at 20 MHz carries 144 bytes before FCS (148 with it), plus preamble. While listening at 40 MHz the limit is 104 bytes before FCS. | Fills the queues. | [Send only](sw/tests/test_ethernet.py) and [both directions](sw/tests/test_ethernet_rx.py) |
-| **Starts a low-speed USB reply within 6.5 bit times.** Four machines check the address and CRC and send ACK, NAK or data. | Prepares the response data. | [Enumeration](sw/tests/test_usb_device.py) and [switches and lights](sw/tests/test_usb_panel.py). At 48 MHz the FPGA version was a [full-speed USB keyboard](flow/fpga/de10_standard/README.md#december-21-2026) on a real computer. That is a separate clock setting from Ethernet reception. |
+| **Starts a low-speed USB reply within 6.5 bit times.** Four machines check the address and CRC and send ACK, NAK or data. | Prepares the response data. | [Enumeration](sw/tests/test_usb_device.py) and [switches and lights](sw/tests/test_usb_panel.py). At 48 MHz the FPGA version was a [full-speed USB keyboard](flow/fpga/de10_standard/README.md#december-21-2026) on a real computer. Ethernet reception runs at the same 48 MHz if [MRX_CLOCK](docs/registers.md#line-coder) says so, so far without a board test of both together. |
 | **Acknowledges a valid CAN frame and yields to a winning sender.** Three machines check the CRC, wait one delimiter bit and drive the ACK slot. | Supplies outgoing frames. | [72 tests against a second node](sw/tests/test_can.py) |
 | **Checks CRCs and inserts or removes stuff bits as data flows.** Modbus and HDLC reuse the USB circuits. CAN adds a setting for runs of either bit value. | Configures the CRC unit and line coder. | [Modbus and HDLC](docs/tour.md) and [CAN](docs/can-notes.md) |
 | **Recovers when a bus goes silent.** The watchdog redirects a machine stalled on a pin wait to its recovery instruction. | Sets the timeout and recovery address. | [Discarding a partial PS/2 frame](sw/tests/test_own_protocols.py), timing [Ethernet link pulses](sw/tests/test_ethernet.py#L148-L195) and detecting silence in [Modbus](sw/tests/test_modbus.py), [LIN](sw/tests/test_lin.py) and [DALI](sw/tests/test_dali_rx.py) |
-| **Switches from listening to replying on low-speed USB by loading another 32-instruction page.** A machine can run longer programs from the 1,024-word store. An uncontended swap takes 100 clocks (2.0833 µs at 48 MHz). Simultaneous requests take turns. | Preloads pages and replies with their CRCs. | [Three-machine exchange at 48 MHz](docs/running-together.md#can-pages-save-a-machine) and [page swaps](docs/store-study.md) |
+| **Switches from listening to replying on low-speed USB by loading another 32-instruction page.** A machine can run longer programs from the store. An uncontended swap takes 100 clocks (2.0833 µs at 48 MHz). Simultaneous requests take turns. | Preloads pages and replies with their CRCs. | [Three-machine exchange at 48 MHz](docs/running-together.md#can-pages-save-a-machine) and [page swaps](docs/store-study.md) |
 | **Records its own pins at up to one sample per clock.** The sampling loop takes one instruction. An edge trigger adds two waits and each relay uses two instructions. | Arms capture and reads the samples. | [Logic analyser and limits](docs/logic-analyser.md) |
 
 [docs/tour.md](docs/tour.md), section 4, has the list of additions;
@@ -282,8 +282,10 @@ its rate, run unbroken at the full rate
 [filter limits](verif/formal/spi.sby), [write tests](sw/tests/test_spi_fast_writes.py)
 and [four-line tests](sw/tests/test_spi_four_lines.py)).
 
-**What a program can still change**\n\n- [Debugger](docs/debugger.md) — Stop one machine, inspect its registers and step through a program.
-- [Program limits](docs/program-limits.md) — Programs and host drivers lifted **25 of 101** limits without changing the hardware. Another **29** need hardware.
+**What a program can still change**
+
+- [Debugger](docs/debugger.md) — Stop one machine, inspect its registers and step through a program.
+- [Program limits](docs/program-limits.md) — Programs and host drivers lifted **25 of 101** limits without changing the hardware. Another **29** needed hardware. This chip has three of them.
 - [VGA picture](flow/fpga/de10_standard/vga/README.md#what-the-pins-draw) — In simulation, three programs draw from the store while the host sits idle.
 - [Ethernet](flow/reports/ping-second-reply-2026-12-17.md) — Receive one frame during a ping reply, then read it and rearm the receiver.
 
@@ -322,7 +324,7 @@ and what they do not show.
 | [Third round, with a different AI writer](docs/held-out-3.md) | Nineteen full, three partial, one unfinished |
 | Unchanged PIO programs | [56 run unchanged](docs/tour.md#do-existing-pio-programs-run-unchanged), all 34 official examples and 22 others. Some of the 22 have only an instruction comparison |
 | At once | [Four protocols at once](sw/tests/test_together.py), or four machines sharing one protocol |
-| Memory | 1,024 words. A program can continue on the next 32-instruction page by itself. One machine can send a full-size Ethernet frame |
+| Memory | 4 KB: 2,048 words of 16 bits, in two halves. It can keep two full-size Ethernet frames. A program can continue on the next 32-instruction page by itself. One machine can send a full-size Ethernet frame |
 | Clock | 48 MHz in the worst case, with 0.833579 ns to spare. We chose 48 MHz because our [full-speed USB implementation](sw/tests/test_usb_full_speed.py) uses four clock cycles per bit at 12 Mbit/s. The competition sets no clock target. |
 | [Protocol emulator ASIC entry](https://blog.janestreet.com/protocol-emulator-asic-competition/) | Designed for [130 nm manufacture](https://tinytapeout.com). 602,818 µm² of cells occupy 49.90% of the core (49.20% of the die). Memory takes another 79,673.7 µm² (6.59% of the core). [area report](https://github.com/Tor1121/mimic/actions/runs/50190708259/job/154787012471) |
 | Build | Passes the complete flow and precheck with a [separate check of every layout marker](docs/memory-waiver.md) |
@@ -351,7 +353,8 @@ of a decision, not an oversight.
   more. (A real PIO shares 32 among its four machines; here each has its
   own.) The program memories are built from latches, not an SRAM macro: a
   machine reads and evaluates its instruction in the same clock. Delays
-  and stalls add ticks. The shared store holds up to 32 further pages.
+  and stalls add ticks. The shared store has room for 64 further
+  pages. Programs reach 32 of them at a time and the controller chooses which half.
   A swap takes 100 clocks without contention, or 2.0833 microseconds at
   48 MHz and 2.5 at 40 MHz. Simultaneous requests take turns. Each machine
   still holds only 32 instructions at one moment, and the original USB

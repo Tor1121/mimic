@@ -14,9 +14,10 @@ Each row has one verdict. Of **101 entries**, **25 are lifted here**,
 [the second batch](#ten-more-limits-in-priority-order) and
 [the latest ten](#third-batch-in-priority-order).
 The 47 proposals and 29 hardware judgments are engineering assessments.
-The 25 changes have targeted tests. These counts use the original baseline. Two of the 29 have since been
+The 25 changes have targeted tests. These counts use the original baseline. Three of the 29 have since been
 added to the chip and are marked *Selectable*: receiving Ethernet on the
-48 MHz clock that full-speed USB needs, and a second live CRC. The first Ethernet change also
+48 MHz clock that full-speed USB needs, a second live CRC, and room for two
+full-size Ethernet frames. The first Ethernet change also
 landed on `main` in [the ping fix](../flow/reports/ping-second-reply-2026-12-17.md).
 It counts once. Both receive modes now use that transmitter.
 
@@ -297,7 +298,7 @@ buffering another whole frame are separate requirements.
 | 100 bytes in before FCS, 144 out or 104 out while listening | Could be lifted by a program | Use the store for RX or TX. Store RX already captures 1,518 bytes including FCS. Keep the small queue for the other direction and budget shared resources. |
 | No address filtering or collision handling | Could be lifted by a program | Reject unwanted destinations during header capture. For half duplex monitor receive activity while driving, abort, jam and schedule randomized retries. The interface must expose collision information. |
 | Empty TX queue mid-frame corrupts the frame and leaves drive asserted | Could be lifted by a program | The driver already prequeues. Add a bounded stall exit that releases the pins and restores link pulses. |
-| Two full 1,518-byte captures resident together, or indefinite reception above host bandwidth | Needs hardware | Two frames exceed the 2,048-byte store. A ring only absorbs finite bursts. A deeper buffer or faster drain is needed. |
+| Two full 1,518-byte captures resident together | Selectable | The store has two halves of 2,048 bytes. After the first frame the host selects the other half with STORE_BANK and arms the receiver again. A frame that arrives in between is missed. [Tested on the model](../sw/tests/test_store_banks.py). Indefinite reception above host bandwidth still needs a faster way out. |
 | Long or noisy cable, isolation and true line levels | Needs hardware | Use suitable magnetics and a line interface. One short cable and one adapter on the FPGA establish no wider electrical margin. |
 
 ### USB
@@ -388,7 +389,7 @@ See [the instruction differences](isa.md#differences-from-the-rp2040),
 | Faster worst-case clock, routing capacity and pad timing margin | Needs hardware | These depend on cells, wires, process, voltage and temperature. A typical-corner estimate cannot raise the 48 MHz target. |
 | 16 output signals, eight releasable. Dedicated outputs start low and cannot float. Inputs cannot take 5 V | Needs hardware | Choose a bidirectional pad and pull-up where possible. Otherwise use isolation, inversion, latching or level translation outside the chip. Software cannot run before reset releases. |
 | Multiple writers can contend and pin assignment checks are static | Could be lifted by a program | Reserve complete coder pairs, direction and side-set windows, IRQ and host lanes. Stop writers before remapping and recheck every owner. Hardware enforcement would need an interlock. |
-| 1,024 × 16 volatile store, unknown power-up data, reset retains contents. One port, one stream each way, one lookup in flight | Needs hardware | More capacity, automatic reset clearing, byte write strobes, simultaneous clients or independent lookup FIFOs need hardware. Initialize explicitly and schedule access. |
+| 2,048 × 16 volatile store, unknown power-up data, reset retains contents. One port, one stream each way, one lookup in flight | Needs hardware | More capacity, automatic reset clearing, byte write strobes, simultaneous clients or independent lookup FIFOs need hardware. Initialize explicitly and schedule access. |
 | Byte lookups cannot be written directly. TX is normally 16 bits, RX stores one half. Equal endpoints give no narrow stream | Could be lifted by a program | Use one byte per word or merge a read and write. Pair words for up to 512 wide TX entries with matching endpoint parity. Split longer RX records and divide a full narrow ring into nonempty ranges. |
 | Four clocks for lookup, two for an addressed write, one narrow TX word per two clocks, one RX word per free clock. Lookup occupies both queues | Needs hardware | The native latencies and port widths are fixed. Use another machine for host messages. Some timing budgets, including the 8049 memory example, leave no room for host traffic. |
 | A busy host starves the store. A narrow TX stream can clear RUN before its last FIFO write. Restarting RX can lose pending words or strand a lookup | Could be lifted by a program | Leave idle clocks between polls, wait for FIFO space and the final transfer after RUN falls, stop producers and drain outstanding work before restarting. Respect the two-clock store access spacing and wait for sequenced writes. |
