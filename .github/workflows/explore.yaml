@@ -6,28 +6,10 @@ on:
       to: {type: string, default: ''}
 permissions: {contents: read, actions: read}
 jobs:
-  magic:
+  pins:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/checkout@v6
-        with: {repository: TinyTapeout/tt-support-tools, path: tt}
-      - uses: actions/setup-python@v6
-        with: {python-version: '3.11'}
       - uses: actions/download-artifact@v7
-        with:
-          name: GDS_logs
-          path: .
-          run-id: ${{ inputs.cases }}
-          github-token: ${{ github.token }}
-      - name: Keep the build's own report
-        run: |
-          ls; ls runs/wokwi | tail -20
-          cp "$(find runs/wokwi -name drc.magic.rpt)" "$RUNNER_TEMP/first.rpt"
-      - name: Magic, apart
-        run: time verif/layout/magic.sh runs/wokwi
-      - name: The two reports are the same
-        run: |
-          new=$(find runs/wokwi -name drc.magic.rpt)
-          sha256sum "$RUNNER_TEMP/first.rpt" "$new"
-          cmp "$RUNNER_TEMP/first.rpt" "$new"
+        with: {name: tt_submission, path: sub, run-id: '${{ inputs.cases }}', github-token: '${{ github.token }}'}
+      - run: pip install -q klayout && cd sub && ls -la tt_submission && python3 ../tools3/lefgds.py
