@@ -132,16 +132,19 @@ index 7efb060c..8f462367 100644
  
  if __name__ == "__main__":
 diff --git a/verif/layout/minimum.py b/verif/layout/minimum.py
-index fe1705da..b67336c1 100644
+index fe1705da..302c353b 100644
 --- a/verif/layout/minimum.py
 +++ b/verif/layout/minimum.py
-@@ -10,21 +10,33 @@ else:
+@@ -10,21 +10,47 @@ else:
      from electrical import cells, report
  
  DELAY = "sg13cmos5l_dlygate4sd3_1"
 +# Routing again moves short paths by some tens of picoseconds. Delay every
 +# register input with less slack than this once one repair is needed.
 +MARGIN = .180
++# A delay cell costs about 0.75 ns in the slow corner. Leave an input alone
++# that could not spare it and still have our 0.50 ns of setup slack.
++SPARE = 1.5
 +
 +
 +def delayable(port, kind):
@@ -172,10 +175,21 @@ index fe1705da..b67336c1 100644
              continue
 -        yield endpoint[1] + "/D", result[2] == "VIOLATED"
 +        yield "/".join(last[-1][:2]), result[2] == "VIOLATED"
++
++
++def tight_endpoints(checks):
++    """Cells that some path reaches with less than SPARE of setup slack."""
++    tight = set()
++    for path in checks.split("Startpoint: ")[1:]:
++        endpoint = re.search(r"^Endpoint: (\S+)", path, re.M)
++        slack = re.search(r"^\s*([-+.\d]+)\s+slack \(", path, re.M)
++        if endpoint and (not slack or float(slack[1]) < SPARE):
++            tight.add(endpoint[1])
++    return tight
  
  
  def group_receivers(netlist, pins):
-@@ -32,12 +44,13 @@ def group_receivers(netlist, pins):
+@@ -32,12 +58,13 @@ def group_receivers(netlist, pins):
      groups = defaultdict(list)
      todo = set(pins)
      for name, kind, ports in cells(netlist):
@@ -195,7 +209,7 @@ index fe1705da..b67336c1 100644
      if todo:
          raise ValueError(f"Missing data pins: {sorted(todo)}")
      return dict(sorted(groups.items()))
-@@ -47,17 +60,22 @@ def choose_delays(build):
+@@ -47,17 +74,22 @@ def choose_delays(build):
      run = build / "runs/wokwi"
      stage, = run.glob("*-openroad-stapostpnr")
      metrics = json.loads((stage / "state_out.json").read_text())["metrics"]
@@ -203,12 +217,13 @@ index fe1705da..b67336c1 100644
 +    if not metrics["timing__hold_vio__count"] and metrics.get("timing__hold__ws", MARGIN) >= MARGIN:
          return {}
      selected = set()
-     for folder in sorted(stage.glob("nom_*")):
+-    for folder in sorted(stage.glob("nom_*")):
++    corners = sorted(stage.glob("nom_*"))
++    tight = set().union(*(tight_endpoints(report(folder / "max.rpt")) for folder in corners))
++    for folder in corners:
          pairs = list(short_paths(report(folder / "min.rpt")))
          failures = {pin for pin, bad in pairs if bad}
-+        # Do not slow down an input that is already on a long path.
-+        long = set(re.findall(r"^Endpoint: (\S+) ", report(folder / "max.rpt"), re.M))
-+        pairs = [(pin, bad) for pin, bad in pairs if bad or pin.rpartition("/")[0] not in long]
++        pairs = [(pin, bad) for pin, bad in pairs if bad or pin.rpartition("/")[0] not in tight]
          count = metrics[f"timing__hold_vio__count__corner:{folder.name}"]
          if count != len(failures):
              raise ValueError(f"Expected {count} failing endpoints at {folder.name}")
@@ -262,10 +277,19 @@ index cf2bc743..8384c282 100644
          rows = list(failures("""
  max slew
 diff --git a/verif/layout/test_minimum.py b/verif/layout/test_minimum.py
-index 43d46fe4..05fb5053 100644
+index 43d46fe4..3f9113b0 100644
 --- a/verif/layout/test_minimum.py
 +++ b/verif/layout/test_minimum.py
-@@ -23,12 +23,35 @@ Endpoint: _80_ (rising edge-triggered flip-flop clocked by clk)
+@@ -4,7 +4,7 @@ from pathlib import Path
+ import subprocess
+ import unittest
+ 
+-from minimum import DELAY, group_receivers, short_paths
++from minimum import DELAY, group_receivers, short_paths, tight_endpoints
+ from repair import configuration, verify_buffers
+ 
+ 
+@@ -23,12 +23,44 @@ Endpoint: _80_ (rising edge-triggered flip-flop clocked by clk)
    0.2 data arrival time
   -0.030 slack (VIOLATED)
  """
@@ -277,6 +301,15 @@ index 43d46fe4..05fb5053 100644
          with self.assertRaisesRegex(ValueError, "register D"):
              list(short_paths(sample.replace("/D ", "/CLK ")))
  
++    def test_only_little_setup_slack_makes_an_input_tight(self):
++        path = """Startpoint: _1_ (rising edge-triggered flip-flop clocked by clk)
++Endpoint: %s (rising edge-triggered flip-flop clocked by clk)
++  0.2 data arrival time
++  %s slack (MET)
++"""
++        report = path % ("_80_", "1.499") + path % ("_81_", "1.500") + path % ("_82_", "9.1") + path % ("_82_", "0.9")
++        self.assertEqual(tight_endpoints(report), {"_80_", "_82_"})
++
 +    def test_a_latch_and_the_memory_can_be_the_endpoint(self):
 +        path = """Startpoint: _1_ (rising edge-triggered flip-flop clocked by clk)
 +Endpoint: %s (positive level-sensitive latch clocked by clk)
