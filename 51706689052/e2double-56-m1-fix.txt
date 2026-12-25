@@ -128,28 +128,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2908
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO DRT-0035]   Complete Metal2 (guide).                                      
-[INFO DRT-0035]   Complete Via2 (guide).                                        
-[INFO DRT-0035]   Complete Metal3 (guide).                                      
-[INFO DRT-0035]   Complete Via3 (guide).                                        
-[INFO DRT-0035]   Complete Metal4 (guide).                                      
-[INFO DRT-0035]   Complete TopVia1 (guide).                                     
-[INFO DRT-0035]   Complete TopMetal1 (guide).                                   
-[INFO DRT-0036] GatPoly guide region query size = 0.                            
-[INFO DRT-0036] Cont guide region query size = 0.                               
-[INFO DRT-0036] Metal1 guide region query size = 134048.                        
-[INFO DRT-0036] Via1 guide region query size = 0.                               
-[INFO DRT-0036] Metal2 guide region query size = 132674.                        
-[INFO DRT-0036] Via2 guide region query size = 0.                               
-[INFO DRT-0036] Metal3 guide region query size = 81938.                         
-[INFO DRT-0036] Via3 guide region query size = 0.                               
-[INFO DRT-0036] Metal4 guide region query size = 14393.                         
-[INFO DRT-0036] TopVia1 guide region query size = 0.                            
-[INFO DRT-0036] TopMetal1 guide region query size = 0.                          
-[INFO DRT-0179] Init gr pin query.                                              
-[INFO DRT-0267] cpu time = 00:00:03, elapsed time = 00:00:01, memory = 692.68   
-(MB), peak = 727.59 (MB)                                                        
-[INFO DRT-0245] skipped writing guide updates to database.                      
-[INFO DRT-0181] Start track assignment.                                         
-[INFO DRT-0184] Done with 147067 vertical wires in 5 frboxes and 215986         
-horizontal wires in 2 frboxes.
+Total wire length on LAYER Metal3 = 1566193 um.                                 
+Total wire length on LAYER Metal4 = 689799 um.                                  
+Total wire length on LAYER TopMetal1 = 0 um.                                    
+Total number of vias = 405974.                                                  
+Up-via summary (total 405974):                                                  
+                                                                                
+------------------                                                              
+ GatPoly         0                                                              
+  Metal1    171950                                                              
+  Metal2    180710                                                              
+  Metal3     53314                                                              
+  Metal4         0                                                              
+------------------                                                              
+        405974                                                                  
+                                                                                
+                                                                                
+[INFO DRT-0195] Start 1st optimization iteration.                               
+    Completing 10% with 2228 violations.                                        
+    elapsed time = 00:00:14, memory = 2287.58 (MB).                             
+    Completing 20% with 2228 violations.                                        
+    elapsed time = 00:00:32, memory = 2220.04 (MB).                             
+    Completing 30% with 2001 violations.                                        
+    elapsed time = 00:00:47, memory = 2230.69 (MB).                             
+    Completing 40% with 2001 violations.                                        
+    elapsed time = 00:01:12, memory = 2309.02 (MB).
