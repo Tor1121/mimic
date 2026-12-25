@@ -23,8 +23,8 @@ Endpoint: _80_ (rising edge-triggered flip-flop clocked by clk)
   0.2 data arrival time
  -0.030 slack (VIOLATED)
 """
-        edge = sample.replace("_80_", "_81_").replace("-0.030", "0.179").replace("VIOLATED", "MET")
-        spare = edge.replace("_81_", "_82_").replace("0.179", "0.180")
+        edge = sample.replace("_80_", "_81_").replace("-0.030", "0.119").replace("VIOLATED", "MET")
+        spare = edge.replace("_81_", "_82_").replace("0.119", "0.120")
         self.assertEqual(list(short_paths(sample + edge + spare)), [("_80_/D", True), ("_81_/D", False)])
         with self.assertRaisesRegex(ValueError, "register D"):
             list(short_paths(sample.replace("/D ", "/CLK ")))

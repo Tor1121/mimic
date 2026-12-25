@@ -77,18 +77,9 @@ proc hold_branch {loads selected} {
     return [list $pins [expr {$sx/double($n)}] [expr {$sy/double($n)}]]
 }
 
-proc only_output_ports {net} {
-    foreach port [$net getBTerms] {
-        if {[$port getIoType] ne "OUTPUT"} { return 0 }
-    }
-    return 1
-}
-
 proc split_signal {net} {
     set name [$net getName]
-    # A net may also end at an output pin of the chip. The pin stays on the
-    # source and only cells inside move to the new branch.
-    if {[$net getSigType] ne "SIGNAL" || ![only_output_ports $net] ||
+    if {[$net getSigType] ne "SIGNAL" || [llength [$net getBTerms]] ||
         [$net getWire] eq "NULL" || [$net isSpecial]} {
         error "expected a routed internal signal on $name"
     }
@@ -169,7 +160,7 @@ proc repair_signals {names sizes} {
             if {$net eq "NULL"} { continue }
             if {[$net getSigType] in {POWER GROUND}} { continue }
             if {[$net getSigType] ne "SIGNAL" || [$net isSpecial] ||
-                ![only_output_ports $net]} { error "non-internal signal at $name" }
+                [llength [$net getBTerms]]} { error "non-internal signal at $name" }
             if {[$net getWire] ne "NULL" && $net ni $ripup} { lappend ripup $net }
         }
     }

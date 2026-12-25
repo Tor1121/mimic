@@ -12,7 +12,7 @@ else:
 DELAY = "sg13cmos5l_dlygate4sd3_1"
 # Routing again moves short paths by some tens of picoseconds. Delay every
 # register input with less slack than this once one repair is needed.
-MARGIN = .180
+MARGIN = .120
 
 
 def delayable(port, kind):
