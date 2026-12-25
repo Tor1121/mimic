@@ -1,192 +1,31 @@
 name: explore
-
-# Physical-design experiments, several at once, without waiting for a full
-# build to learn the answer.  Started by hand:
-#
-#   gh workflow run explore.yaml -f cases='[
-#     {"name": "d45",  "config": {"PL_TARGET_DENSITY_PCT": 45}},
-#     {"name": "3sm",  "ref": "exp/sm3", "config": {"CLOCK_PERIOD": 40}}]'
-#
-# Each case is the same flow the `gds` workflow runs (same PDK, same Tiny
-# Tapeout configuration, and the LibreLane version read at run time from the
-# action that workflow uses), with the given keys laid over
-# src/config.json and, optionally, another branch checked out.  The flow runs
-# in the background and a report (flow/explore_report.py) is pushed to the
-# ci/explore-status branch every few minutes, so congestion is visible after
-# about 20 minutes and the detailed router's trend soon after:
-#
-#   git fetch origin ci/explore-status && git show FETCH_HEAD:<run id>/<name>.txt
-
 on:
   workflow_dispatch:
     inputs:
-      cases:
-        description: 'JSON list of {name, ref?, config?}'
-        required: true
-      to:
-        description: 'Last step to run (empty: the whole flow)'
-        default: ''
-      minutes:
-        description: 'Give up after this many minutes'
-        default: '150'
-      run_id:
-        description: 'Instead of building: print the report of this finished gds run (its GDS_logs artifact)'
-        default: ''
-
-permissions:
-  contents: write
-  actions: read
-
+      cases: {type: string, default: ''}
+      to: {type: string, default: ''}
+permissions: {contents: read, actions: read}
 jobs:
-  report:
-    if: ${{ inputs.run_id != '' }}
+  magic:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with: {python-version: '3.11'}
       - uses: actions/download-artifact@v7
         with:
           name: GDS_logs
-          path: build
-          run-id: ${{ inputs.run_id }}
+          path: .
+          run-id: ${{ inputs.cases }}
           github-token: ${{ github.token }}
-      - name: Report
+      - name: Keep the build's own report
         run: |
-          run=$(dirname "$(find build -maxdepth 5 -type d -name final | head -1)")
-          echo "run directory: $run"
-          python flow/explore_report.py "$run"
-          echo "## metrics.json, timing and checks"
-          python - "$run" <<'PY'
-          import json, sys
-          m = json.load(open(sys.argv[1] + "/final/metrics.json"))
-          for k in sorted(m):
-              if any(t in k for t in ("slew", "max_cap", "fanout", "__ws", "wns", "vio__count", "antenna", "drc", "lvs", "instance__area", "utilization", "wirelength", "power__total")):
-                  print(f"{k:70s} {m[k]}")
-          PY
-          echo "## design rule check reports"
-          find "$run" -ipath "*magic-drc*" -type f | sort | while read f; do
-            echo "---- $f ($(wc -c < "$f") bytes)"
-            case "$f" in *.json) ;; *) head -c 20000 "$f" | head -300 ;; esac
-          done
-          find build -type f \( -iname "*drc*rpt*" -o -iname "*drc*.rdb" -o -iname "*.drc.mag" -o -iname "drc*.txt" \) | sort | while read f; do
-            echo "---- $f ($(wc -c < "$f") bytes)"
-            head -c 20000 "$f" | head -300
-          done
-
-  case:
-    if: ${{ inputs.run_id == '' }}
-    name: ${{ matrix.case.name }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 350
-    strategy:
-      fail-fast: false
-      matrix:
-        case: ${{ fromJSON(inputs.cases) }}
-    env:
-      PDK: ihp-sg13cmos5l
-      # Only the fallback: the install step reads the version from
-      # tt-gds-action.  Until Dec 5 this was a fixed 3.1.0.dev4 while the gds
-      # workflow had moved to dev8, so experiment builds and sign-off builds
-      # of one commit were different layouts.
-      LIBRELANE_VERSION: 3.1.0.dev8
-      GDS_ACTION_REF: ttihp27a
-      LIMIT_MIN: ${{ inputs.minutes }}
-      GITHUB_TOKEN: ${{ github.token }}
-      CASE: ${{ matrix.case.name }}
-    steps:
-      - name: Check out the design
-        uses: actions/checkout@v6
-        with:
-          ref: ${{ matrix.case.ref || github.ref }}
-          submodules: recursive
-
-      - name: Check out the report script
-        uses: actions/checkout@v6
-        with:
-          path: _wf
-          sparse-checkout: flow
-
-      - name: Check out tt-support-tools
-        uses: actions/checkout@v6
-        with:
-          repository: TinyTapeout/tt-support-tools
-          ref: main
-          path: tt
-
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.11'
-          cache: pip
-
-      - name: Install the tools
+          ls; ls runs/wokwi | tail -20
+          cp "$(find runs/wokwi -name drc.magic.rpt)" "$RUNNER_TEMP/first.rpt"
+      - name: Magic, apart
+        run: time verif/layout/magic.sh runs/wokwi
+      - name: The two reports are the same
         run: |
-          pip install -r tt/requirements.txt
-          ./tt/tt_tool.py --create-user-config --pdk $PDK
-          want=$(curl -fsSL --retry 3 --retry-delay 5 --retry-all-errors -o "$RUNNER_TEMP/action.yml" "https://raw.githubusercontent.com/TinyTapeout/tt-gds-action/$GDS_ACTION_REF/action.yml" \
-                 && grep -A4 '"$PDK" == "ihp-sg13cmos5l"' "$RUNNER_TEMP/action.yml" \
-                 | grep -o 'LIBRELANE_VERSION="[^"]*"' | head -1 | cut -d'"' -f2 || true)
-          if [ -z "$want" ]; then
-            echo "::warning::could not read the LibreLane version from tt-gds-action@$GDS_ACTION_REF; using $LIBRELANE_VERSION"
-          elif [ "$want" != "$LIBRELANE_VERSION" ]; then
-            echo "::warning::tt-gds-action@$GDS_ACTION_REF installs LibreLane $want, not $LIBRELANE_VERSION; using $want"
-            LIBRELANE_VERSION=$want
-            echo "LIBRELANE_VERSION=$want" >> "$GITHUB_ENV"
-          fi
-          echo "LibreLane version: $LIBRELANE_VERSION"
-          pip install librelane==$LIBRELANE_VERSION --retries 3
-
-      - name: Lay the case over the configuration
-        env:
-          CASE_CONFIG: ${{ toJSON(matrix.case.config) }}
-        run: |
-          python - <<'EOF'
-          import json, os
-          over = json.loads(os.environ.get("CASE_CONFIG") or "null") or {}
-          with open("src/config_merged.json") as f:
-              cfg = json.load(f)
-          cfg.update(over)
-          with open("src/config_merged.json", "w") as f:
-              json.dump(cfg, f, indent=2)
-          print(json.dumps(over, indent=2))
-          EOF
-
-      - name: Run the flow, publishing a report every few minutes
-        run: |
-          TO="${{ inputs.to }}"
-          mkdir -p runs/wokwi
-          python -m librelane --docker-no-tty --dockerized --pdk $PDK \
-              --run-tag wokwi --force-run-dir runs/wokwi --hide-progress-bar \
-              src/config_merged.json ${TO:+--to $TO} > flow.log 2>&1 &
-          echo $! > flow.pid
-          date +%s > flow.start
-          last=""
-          while kill -0 $(cat flow.pid) 2>/dev/null \
-                && [ $(( ($(date +%s) - $(cat flow.start)) / 60 )) -lt $LIMIT_MIN ]; do
-            sleep 240
-            python _wf/flow/explore_report.py runs/wokwi flow.log > report.txt 2>&1 || true
-            now="$(grep -vE '^\s*[0-9]+ .* min$' report.txt | md5sum)"
-            if [ "$now" != "$last" ]; then _wf/flow/explore_publish.sh "$CASE" report.txt; last="$now"; fi
-          done
-          if kill -0 $(cat flow.pid) 2>/dev/null; then
-            echo "gave up after $LIMIT_MIN minutes" | tee -a flow.log
-            docker ps -q | xargs -r docker kill
-            kill $(cat flow.pid) 2>/dev/null || true
-          fi
-          python _wf/flow/explore_report.py runs/wokwi flow.log | tee report.txt
-          _wf/flow/explore_publish.sh "$CASE" report.txt
-          { echo '```'; cat report.txt; echo '```'; } >> $GITHUB_STEP_SUMMARY
-
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: ${{ matrix.case.name }}
-          path: |
-            report.txt
-            flow.log
-            src/config_merged.json
-            runs/wokwi/**/*.log
-            runs/wokwi/**/*.rpt
-            runs/wokwi/**/state_out.json
-            runs/wokwi/final/metrics.json
-            runs/wokwi/final/gds/*
-            runs/wokwi/final/pnl/*
-            runs/wokwi/final/nl/*
+          new=$(find runs/wokwi -name drc.magic.rpt)
+          sha256sum "$RUNNER_TEMP/first.rpt" "$new"
+          cmp "$RUNNER_TEMP/first.rpt" "$new"
