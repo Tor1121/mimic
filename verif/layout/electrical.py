@@ -47,7 +47,18 @@ def cells(netlist):
                 for pin, signal in re.findall(r"\.(\w+)\s*\(([^)]*)\)", ports)}
         if len(pins) != ports.count("("):
             raise ValueError(f"Unknown connection format for {inst}")
-        yield inst, cell, pins
+        yield inst.lstrip("\\"), cell, dict(bits(pins))
+
+
+def bits(pins):
+    """One entry for each bit of a macro's buses, as the reports name them."""
+    for pin, signal in pins.items():
+        if not signal.startswith("{"):
+            yield pin, signal
+            continue
+        wires = [w.strip().lstrip("\\") for w in signal.strip("{}").split(",")]
+        for i, wire in enumerate(wires):
+            yield f"{pin}[{len(wires)-1-i}]", wire
 
 
 def connections(netlist):
@@ -95,7 +106,12 @@ def explain(build):
             where = ", ".join(h[2] for h in hits)
             print(f"  {kind} {net}  {lengths.get(net, '?')}  "
                   f"{actual:g}/{limit:g}{unit}  {diodes[net]} diodes  {where}")
-    return sorted(affected, key=lambda name: (affected[name], name))
+    # A signal buffer cannot repair the clock tree. Leave such a net to the
+    # final checks, which still report it.
+    clocks = [net for net in affected if net.startswith("clknet_")]
+    if clocks:
+        print("Not repairable here, clock nets:", *clocks)
+    return sorted(affected.keys() - set(clocks), key=lambda name: (affected[name], name))
 
 
 if __name__ == "__main__":

@@ -92,7 +92,7 @@ def unpack(z, dest, repo, key):
     check(f'*DESIGN "{TOP}"' in spef and spef.count("\n*D_NET ") > 0, "missing parasitics")
     for corner in CORNERS:
         for prefix, suffix in (("sg13cmos5l_stdcell", corner),
-                               ("RM_IHPSG13_1P_1024x16_c2_bm_bist", corner.replace("m40C", "m55C"))):
+                               ("RM_IHPSG13_1P_1024x32_c2_bm_bist", corner.replace("m40C", "m55C"))):
             check(f"/{prefix}_{suffix}.lib" in json.dumps(resolved), "different timing library")
     key.update(pdk=pdk["PDK_VERSION"], flow=pdk["FLOW_VERSION"],
                files={p.name: digest(p.read_bytes()) for p in dest.rglob("*") if p.is_file()})

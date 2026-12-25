@@ -29,10 +29,19 @@
   "//": "Dec 7, branch eth-rx: with the Manchester receiver (wired to machine 0 only) 42 has the least",
   "//": "overflow of all (67) and then stops in detailed routing (DRT-0218, one net's guide); 40 is clean:",
   "//": "overflow 285, hold slack 145 ps, wire 3.05 m (explore run 47732062755, b40full).",
-  "//": "Dec 24: with two CRC units and the other additions of E2 the cells need more room, so 50.",
-  "//": "That trial routed with 0.72 ns setup and 0.168 ns hold slack left at the worst corners, and passed",
-  "//": "precheck, LVS, equivalence and the pin tests on its gates (explore runs 51569496141, 51585267523).",
-  "PL_TARGET_DENSITY_PCT": 50,
+  "//": "Dec 25: with two CRC units and the 1,024 x 32 memory the cells need more room, so 58.",
+  "//": "That trial routed with 0.787 ns setup and 0.208 ns hold slack left at the worst corners, with no",
+  "//": "routing, antenna, LVS or load errors (explore run 51656932101).",
+  "PL_TARGET_DENSITY_PCT": 58,
+
+  "//": "Route signals on Metal1 as well. The filler comes after routing, and decap cells have Metal1",
+  "//": "between their rails that would short such wires, so only plain filler is used.",
+  "RT_MIN_LAYER": "Metal1",
+  "RT_CLOCK_MIN_LAYER": "Metal2",
+  "DECAP_CELLS": [],
+
+  "//": "Seven registers for each clock buffer leaves room for an antenna diode. The library allows eight.",
+  "CTS_SINK_CLUSTERING_SIZE": 7,
 
   "//": "SYNTH_STRATEGY - the flow default here (DELAY 4) buffers every net for fanout inside ABC,",
   "//": "which more than doubled this design (1.22 mm^2 of cells, 101% of the block). AREA 0 maps",
@@ -41,7 +50,7 @@
 
   "//": "MIMIC_IHP_CELLS - host-written state in the library's latch cell instead of flip-flops",
   "//": "(src/mimic_cfg.v). Without it the design is the same at every clock edge, and a quarter larger.",
-  "//": "MIMIC_SRAM_MACRO - the store's memory (src/mimic_store.v) is IHP's 1,024 x 16 SRAM macro. Without",
+  "//": "MIMIC_SRAM_MACRO - the store's memory (src/mimic_store.v) is IHP's 1,024 x 32 SRAM macro. Without",
   "//": "it the store keeps its words in a plain array, which is what simulation and the FPGA build use.",
   "VERILOG_DEFINES": ["MIMIC_IHP_CELLS", "MIMIC_SRAM_MACRO"],
 
@@ -161,28 +170,28 @@
   "//": "Only the checks below get a temporary copy with the empty gaps in the Metal4 supply",
   "//": "columns open. Placement, routing and stream-out use the foundry's outline throughout.",
   "MACROS": {
-    "RM_IHPSG13_1P_1024x16_c2_bm_bist": {
+    "RM_IHPSG13_1P_1024x32_c2_bm_bist": {
       "instances": {
         "u_core.u_store.u_sram": {"location": [3.36, 3.78], "orientation": "FS"}
       },
-      "gds": ["pdk_dir::libs.ref/sg13cmos5l_sram/gds/RM_IHPSG13_1P_1024x16_c2_bm_bist.gds"],
-      "lef": ["pdk_dir::libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_1024x16_c2_bm_bist.lef"],
+      "gds": ["pdk_dir::libs.ref/sg13cmos5l_sram/gds/RM_IHPSG13_1P_1024x32_c2_bm_bist.gds"],
+      "lef": ["pdk_dir::libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_1024x32_c2_bm_bist.lef"],
       "nl": [],
       "spef": {},
-      "spice": ["pdk_dir::libs.ref/sg13cmos5l_sram/cdl/RM_IHPSG13_1P_1024x16_c2_bm_bist.cdl"],
+      "spice": ["pdk_dir::libs.ref/sg13cmos5l_sram/cdl/RM_IHPSG13_1P_1024x32_c2_bm_bist.cdl"],
       "lib": {
-        "nom_typ_1p20V_25C": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x16_c2_bm_bist_typ_1p20V_25C.lib"],
-        "nom_fast_1p32V_m40C": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x16_c2_bm_bist_fast_1p32V_m55C.lib"],
-        "nom_slow_1p08V_125C": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x16_c2_bm_bist_slow_1p08V_125C.lib"]
+        "nom_typ_1p20V_25C": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x32_c2_bm_bist_typ_1p20V_25C.lib"],
+        "nom_fast_1p32V_m40C": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x32_c2_bm_bist_fast_1p32V_m55C.lib"],
+        "nom_slow_1p08V_125C": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x32_c2_bm_bist_slow_1p08V_125C.lib"]
       }
     }
   },
 
   "//": "The router keeps off the macro's area on Metal2, Metal3 and Metal4.",
   "ROUTING_OBSTRUCTIONS": [
-    "Metal2 3.36 3.78 240.16 340.24",
-    "Metal3 3.36 3.78 240.16 340.24",
-    "Metal4 3.36 3.78 240.16 340.24"
+    "Metal2 3.36 3.78 420.00 340.24",
+    "Metal3 3.36 3.78 420.00 340.24",
+    "Metal4 3.36 3.78 420.00 340.24"
   ],
 
   "//": "The macro's two supplies (logic and memory cells) and its ground are the chip's VPWR and VGND.",

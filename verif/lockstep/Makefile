@@ -22,7 +22,7 @@ VERILOG_SOURCES += $(wildcard $(PDK_CELLS)/sg13cmos5l_udp.v) $(PDK_CELLS)/sg13cm
 SIM_BUILD = sim_build_latch
 endif
 TOPLEVEL := tb_core
-COCOTB_TEST_MODULES := test_lockstep,test_isa_encodings,test_watchdog_pin,address_and_frame,mrx48,mrx_track,two_matches,dual_crc,order_lockstep,output_lockstep,measured_lockstep
+COCOTB_TEST_MODULES := test_lockstep,test_isa_encodings,test_watchdog_pin,address_and_frame,mrx48,mrx_track,two_matches,dual_crc,store_banks,order_lockstep,output_lockstep,measured_lockstep
 MODULE := $(COCOTB_TEST_MODULES)
 export PYTHONPATH := $(ROOT)/sw:$(CURDIR):$(PYTHONPATH)
 export SEEDS ?= 20

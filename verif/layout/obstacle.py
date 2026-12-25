@@ -27,10 +27,10 @@ def bridge(original, right, top, pitch, index):
     """
     up, across = [], []
     for g in original:
-        if g.low < 2 or g.high > 4:
+        if g.low < 1 or g.high > 4:
             raise ValueError("unexpected pin or layer")
         if g.X > right:
-            if g.low != 3 or g.high != 3 or g.Y != g.y + pitch:
+            if g.low not in (1, 3) or g.high != g.low or g.Y != g.y + pitch:
                 raise ValueError("wrong direction across right edge")
             across.append(g)
         elif g.Y > top:
@@ -54,7 +54,8 @@ def bridge(original, right, top, pitch, index):
         via(min(3, g.low), g.x, y)
     for g in across:
         paths.add(g._replace(x=right, X=max(x + pitch, g.X)))
-        via(3, x, g.y)
+        for layer in range(g.low, 4):
+            via(layer, x, g.y)
 
     paths.add(Guide(3, 3, min(g.x for g in up), y, x + pitch, y + pitch))
     paths.add(Guide(4, 4, x, min(g.y for g in across), x + pitch, y + pitch))
@@ -123,7 +124,7 @@ def detour(block):
         raise ValueError("expected a regular grid and one lower left SRAM")
 
     tech = block.getDb().getTech()
-    layers = {i: tech.findLayer("Metal" + str(i)) for i in (2, 3, 4)}
+    layers = {i: tech.findLayer("Metal" + str(i)) for i in (1, 2, 3, 4)}
     plans, near = {}, []
     for net in block.getNets():
         blocked = []

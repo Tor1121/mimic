@@ -50,7 +50,7 @@ class Obstacle(TestCase):
 
     def test_no_shortcut_through_an_edge_pin(self):
         with self.assertRaisesRegex(ValueError, "pin"):
-            bridge([Guide(1, 2, 0, 0, 1, 1)], 7, 6, 1, 0)
+            bridge([Guide(0, 2, 0, 0, 1, 1)], 7, 6, 1, 0)
         with self.assertRaisesRegex(ValueError, "both"):
             bridge([Guide(3, 3, 1, 3, 20, 4)], 7, 6, 1, 0)
         with self.assertRaisesRegex(ValueError, "direction"):

@@ -63,7 +63,9 @@ proc hold_branch {loads selected} {
     foreach load $loads {
         lassign $load pin u v diode
         if {$pin in $selected} {
-            if {$diode || ![string match "*/D" $pin]} { error "not a register data input" }
+            if {$diode || (![string match "*/D" $pin] && ![string match "*/A_*" $pin])} {
+                error "not a register data input"
+            }
             lappend pins $pin
             incr sx $u
             incr sy $v
@@ -75,23 +77,49 @@ proc hold_branch {loads selected} {
     return [list $pins [expr {$sx/double($n)}] [expr {$sy/double($n)}]]
 }
 
+proc only_output_ports {net} {
+    foreach port [$net getBTerms] {
+        if {[$port getIoType] ne "OUTPUT"} { return 0 }
+    }
+    return 1
+}
+
 proc split_signal {net} {
     set name [$net getName]
-    if {[$net getSigType] ne "SIGNAL" || [llength [$net getBTerms]] ||
+    # A net may also end at an output pin of the chip. The pin stays on the
+    # source and only cells inside move to the new branch.
+    if {[$net getSigType] ne "SIGNAL" || ![only_output_ports $net] ||
         [$net getWire] eq "NULL" || [$net isSpecial]} {
         error "expected a routed internal signal on $name"
     }
     set loads {}
     set drivers {}
+    set renamed {}
+    set hold {}
     foreach term [$net getITerms] {
         set inst [$term getInst]
         set master [[$inst getMaster] getName]
-        if {![string match sg13cmos5l_* $master]} { error "macro on $name" }
         lassign [$inst getLocation] u v
+        if {![string match sg13cmos5l_* $master]} {
+            # A macro is large. Measure from the pin, not from its corner.
+            if {[$term getIoType] ne "INPUT"} { error "macro drives $name" }
+            set box [$term getBBox]
+            set u [expr {([$box xMin]+[$box xMax])/2}]
+            set v [expr {([$box yMin]+[$box yMax])/2}]
+        }
         switch [$term getIoType] {
             OUTPUT { lappend drivers [list $u $v] }
             INPUT {
+                # The timer cannot find a name with escaped brackets. Lend
+                # such a cell a plain name until its buffer is placed.
+                set reported "[string map [list "\\" ""] [$inst getName]]/[[$term getMTerm] getName]"
+                if {[string first "\\" [$inst getName]] >= 0} {
+                    set plain "mimic_repair_[llength $renamed]"
+                    lappend renamed $inst [$inst getName]
+                    if {![$inst rename $plain]} { error "cannot rename a load of $name" }
+                }
                 set pin "[$inst getName]/[[$term getMTerm] getName]"
+                if {$reported in $::env(MIMIC_HOLD_PINS)} { lappend hold $pin }
                 lappend loads [list $pin $u $v [expr {$master eq "sg13cmos5l_antennanp"}]]
             }
             default { error "bidirectional pin on $name" }
@@ -99,7 +127,7 @@ proc split_signal {net} {
     }
     if {[llength $drivers] != 1} { error "expected one driver on $name" }
     lassign [lindex $drivers 0] x y
-    set delay [hold_branch $loads $::env(MIMIC_HOLD_PINS)]
+    set delay [hold_branch $loads $hold]
     set buffer sg13cmos5l_buf_4
     if {[llength $delay]} {
         lassign $delay pins bx by
@@ -111,6 +139,9 @@ proc split_signal {net} {
     puts "Splitting $name at $location for $pins"
     insert_buffer -buffer_cell $buffer -load_pins $pins -location $location \
         -buffer_name bridge -net_name split
+    foreach {inst old} $renamed {
+        if {![$inst rename $old]} { error "cannot restore $old" }
+    }
 }
 
 proc repair_signals {names sizes} {
@@ -138,7 +169,7 @@ proc repair_signals {names sizes} {
             if {$net eq "NULL"} { continue }
             if {[$net getSigType] in {POWER GROUND}} { continue }
             if {[$net getSigType] ne "SIGNAL" || [$net isSpecial] ||
-                [llength [$net getBTerms]]} { error "non-internal signal at $name" }
+                ![only_output_ports $net]} { error "non-internal signal at $name" }
             if {[$net getWire] ne "NULL" && $net ni $ripup} { lappend ripup $net }
         }
     }

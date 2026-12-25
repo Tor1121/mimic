@@ -13,6 +13,9 @@ done over SPI:
 
 The five store registers are
 
+    STORE_BANK  0x66  [0] host, [1] TX, [2] RX and look-up, [3] pages
+                     Bank zero after reset. Select a stream or page bank when
+                     idle. Allow one clock to refill after a host bank change.
     STORE_PTR   0x1B  [9:0] word address of the next host access
     STORE_DATA  0x1C  write: the word goes there; read: the word there;
                       the address then goes up by one
@@ -88,6 +91,9 @@ JMP_0 = 0x0000
 HOSTRX_TOP = getattr(R, "EXTCTRL_HOSTRX_TOP_LSB", 10)
 
 
+HOST_BANK, TX_BANK, RX_BANK, PAGE_BANK = range(4)
+
+
 def _mask(n):
     return (1 << n) - 1
 
@@ -157,6 +163,8 @@ class MimicStore:
         n = self.core.n_sm
         if "mem" not in self.__dict__:      # a reset does not clear the macro: what is in it stays
             self.mem = [0] * WORDS
+            self.upper = [0] * WORDS
+        self.bank = 0
         self.ptr = 0
         self.ahead = 0                  # the word at `ptr`, read ahead for the host
         self.refill = False             # ... is to be read again
@@ -179,13 +187,17 @@ class MimicStore:
         self.swaps = 0                  # swaps completed (for tests and the page)
         self.did = []                   # what the store did in the last clock (for coverage)
 
+    def _memory(self, selector):
+        return self.upper if self.bank & (1 << selector) else self.mem
+
     # ------------------------------------------------------------ one clock
     def _plan(self, bus):
         """What this clock will do, worked out from the state at its start
         and changing nothing: the host's access to the store's own
         registers, who gets the macro's port, and who gets the bus."""
         core, n = self.core, self.core.n_sm
-        own = bus is not None and STORE_PTR <= bus[1] <= STREAM_RX
+        bank_access = bus is not None and bus[1] == R.STORE_BANK
+        own = bank_access or (bus is not None and STORE_PTR <= bus[1] <= STREAM_RX)
         rdata = None
         port_free = True                # the macro does one thing a clock
         nxt = {}                        # the store's own registers at the next edge
@@ -194,7 +206,16 @@ class MimicStore:
         if own:
             kind, addr = bus[0], bus[1]
             data = bus[2] & 0xFFFFFFFF if kind == "w" else 0
-            if addr == STORE_PTR:
+            if bank_access:
+                rdata = self.bank
+                if kind == "w" and data < 16:
+                    # A busy engine keeps its bank even during a host change.
+                    busy = (int(self.tx.run or self.tx.have) << 1
+                            | int(self.rx.run) << 2 | int(bool(self.hold)) << 3)
+                    nxt["bank"] = (self.bank & busy) | (data & ~busy)
+                    if (data ^ self.bank) & 1:
+                        nxt["refill"] = True
+            elif addr == STORE_PTR:
                 rdata = self.ptr
                 if kind == "w":
                     nxt["ptr"], nxt["refill"] = data & (WORDS - 1), True
@@ -230,7 +251,7 @@ class MimicStore:
 
         # 2. the macro's port: the host's read-ahead, then the engine's fetches
         if port_free and self.refill:
-            nxt["ahead"], port_free = self.mem[self.ptr], False
+            nxt["ahead"], port_free = self._memory(HOST_BANK)[self.ptr], False
             nxt.setdefault("refill", False)
         fetch = None
         if port_free and self.pg_busy and not self.pg_have and self.pg_word < PAGE_WORDS:
@@ -246,7 +267,8 @@ class MimicStore:
         # 3. the bus: the host's access, or one of the engine's
         engine = None
         core_bus = host_bus
-        if host_bus is None and not waiting:
+        # Keep the former bus priority at this address, including on a read.
+        if host_bus is None and not waiting and not bank_access:
             if self.pg_busy and self.pg_have and core.sw_stage == 0:
                 engine = "page_word"
                 core_bus = ("w", R.IMEM_DATA, self.pg_data)
@@ -269,6 +291,8 @@ class MimicStore:
         """What one of the store's own registers shows (it is chosen by the
         address lines alone, access or not)."""
         n = self.core.n_sm
+        if addr == R.STORE_BANK:
+            return self.bank
         if addr == STORE_PTR:
             return self.ptr
         if addr == STORE_DATA:
@@ -282,7 +306,7 @@ class MimicStore:
         `addr` on its address lines, whoever has the bus. (The SPI port looks
         at it a clock before it says "read"; the lockstep test looks in every
         clock.)"""
-        if STORE_PTR <= addr <= STREAM_RX:
+        if STORE_PTR <= addr <= STREAM_RX or addr == R.STORE_BANK:
             return self.own_read(addr)
         if addr == R.PAGE_ORDER:
             return int(self.fair_pages)
@@ -417,9 +441,9 @@ class MimicStore:
         if fetch is not None:
             what, addr = fetch
             if what == "page":
-                self.pg_data, self.pg_have = self.mem[addr], True
+                self.pg_data, self.pg_have = self._memory(PAGE_BANK)[addr], True
             elif what == "look":
-                word = self.mem[addr >> 1]
+                word = self._memory(RX_BANK)[addr >> 1]
                 if self.rx.bytes:
                     self.rx.ans = (word >> 8 if addr & 1 else word) & 0xFF
                 else:
@@ -431,15 +455,15 @@ class MimicStore:
                 else:
                     self.tx.have = not self.tx.wide
                     self.tx.advance()
-                self.tx.word = self.mem[addr]
+                self.tx.word = self._memory(TX_BANK)[addr]
             elif self.rx.wr:                                # a write at an address: no next address, no end
-                self.mem[addr] = self.rx.word
+                self._memory(RX_BANK)[addr] = self.rx.word
                 self.rx.have = self.rx.wr = False
-                stale = addr == self.ptr
+                stale = addr == self.ptr and (self.bank ^ (self.bank >> 2)) & 1 == 0
             else:
-                self.mem[addr] = self.rx.word
+                self._memory(RX_BANK)[addr] = self.rx.word
                 self.rx.have = False
-                stale = addr == self.ptr
+                stale = addr == self.ptr and (self.bank ^ (self.bank >> 2)) & 1 == 0
                 self.rx.addr = (self.rx.addr + 1) % WORDS
                 if self.rx.addr == self.rx.end:
                     self.rx.run = False
@@ -458,7 +482,9 @@ class MimicStore:
         if bus is not None and bus[0] == "w" and bus[1] == R.PAGE_ORDER:
             self.fair_pages = bool(bus[2] & 1)
         if "mem" in nxt:
-            self.mem[nxt["mem"][0]] = nxt["mem"][1]
+            self._memory(HOST_BANK)[nxt["mem"][0]] = nxt["mem"][1]
+        if "bank" in nxt:
+            self.bank = nxt["bank"]
         if "ahead" in nxt:
             self.ahead = nxt["ahead"]
         if "ptr" in nxt:
@@ -535,7 +561,7 @@ class StoreBus(ModelBus):
             self._step(None)
             return
         super().write(addr, data)
-        if addr in (STORE_PTR, STORE_DATA):
+        if addr in (STORE_PTR, STORE_DATA, R.STORE_BANK):
             self.idle(1)
 
     def read(self, addr):
@@ -547,6 +573,15 @@ class StoreBus(ModelBus):
 
 class StoreHost(Host):
     """`Host` with the store's registers."""
+
+    def store_banks(self, *, host=0, tx=0, rx=0, pages=0):
+        """Set all four selectors. Read back the accepted mask. A busy
+        engine keeps its old bank and the host can still switch."""
+        for bit in (host, tx, rx, pages):
+            if bit not in (0, 1):
+                raise ValueError("a store bank must be 0 or 1")
+        self.bus.write(R.STORE_BANK, host | tx << 1 | rx << 2 | pages << 3)
+        return self.bus.read(R.STORE_BANK)
 
     def store_write(self, addr, words, wide=False):
         """At 16-bit address `addr`, store 16-bit words or 32-bit pairs, low half first."""

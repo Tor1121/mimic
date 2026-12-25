@@ -54,6 +54,7 @@ PAGE_ORDER = 0x6B        # bit 0 selects round-robin page grants. Reset to lowes
 MRX_CLOCK = 0x69         # 0 for 40 MHz, 1 for 48 MHz, 2 for 48 MHz with tracking. Bit 0 wins.
 CRC_ROUTE = 0x63          # machine mask for the second CRC. Read also its controls in bits 18..16
 CRC_AUX = 0x64            # second accumulator, left aligned, read only
+STORE_BANK = 0x66         # [3:0] page, RX/lookup, TX and host each select a bank of 1,024 words
 
 ID_VALUE = 0x4D494D43
 

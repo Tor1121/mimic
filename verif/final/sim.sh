@@ -9,7 +9,7 @@ cells=$REF/sg13cmos5l_stdcell/verilog
 ram=$REF/sg13cmos5l_sram/verilog
 sources=("$cells/sg13cmos5l_udp.v" "$cells/sg13cmos5l_stdcell.v"
          "$ram/RM_IHPSG13_1P_core_behavioral_bm_bist.v"
-         "$ram/RM_IHPSG13_1P_1024x16_c2_bm_bist.v")
+         "$ram/RM_IHPSG13_1P_1024x32_c2_bm_bist.v")
 case "$1" in
     fast) delay=min ;;
     slow) delay=max ;;

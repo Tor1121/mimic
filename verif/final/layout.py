@@ -10,7 +10,7 @@ import klayout.db as k
 
 METAL = (8, 10, 30, 50)
 VIAS = (19, 29, 49)
-RAM = "RM_IHPSG13_1P_1024x16_c2_bm_bist"
+RAM = "RM_IHPSG13_1P_1024x32_c2_bm_bist"
 TOP = "tt_um_tor1121_mimic"
 
 

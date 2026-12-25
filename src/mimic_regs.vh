@@ -47,6 +47,7 @@ localparam [6:0]  A_PAGE_ORDER = 7'h6B;
 localparam [6:0]  A_MRX_CLOCK = 7'h69;
 localparam [6:0]  A_CRC_ROUTE = 7'h63;
 localparam [6:0]  A_CRC_AUX = 7'h64;
+localparam [6:0]  A_STORE_BANK = 7'h66;
 localparam [31:0] ID_VALUE = 32'h4D494D43;
 localparam [6:0]  A_IMEM_WORDS = 7'h20;
 localparam integer IMEM_PTR_ADDR_LSB = 0;

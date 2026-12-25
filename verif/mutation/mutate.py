@@ -267,7 +267,7 @@ def chip_tests(file="test.py"):
 
 
 SRAM = os.environ.get("PDK_SRAM")
-SRAM_FILES = ["RM_IHPSG13_1P_core_behavioral_bm_bist.v", "RM_IHPSG13_1P_1024x16_c2_bm_bist.v"]
+SRAM_FILES = ["RM_IHPSG13_1P_core_behavioral_bm_bist.v", "RM_IHPSG13_1P_1024x32_c2_bm_bist.v"]
 
 
 def macro_stage(src, tmp, run_check, tests=None):

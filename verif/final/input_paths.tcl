@@ -2,7 +2,7 @@
 # use the settings below from resolved.json and the same base.sdc.
 set ref $::env(REF)
 read_liberty $ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_slow_1p08V_125C.lib
-read_liberty $ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x16_c2_bm_bist_slow_1p08V_125C.lib
+read_liberty $ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x32_c2_bm_bist_slow_1p08V_125C.lib
 read_verilog $::env(NL)
 link_design tt_um_tor1121_mimic
 read_spef [glob $::env(SUB)/*.spef]
