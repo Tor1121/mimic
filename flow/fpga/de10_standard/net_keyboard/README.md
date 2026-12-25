@@ -42,7 +42,7 @@ question has just been answered and changes everything before the next one,
 
 **Every state of the keys is sent twice.** A packet says which keys are
 down, not "type an a". Receiving it twice types nothing twice, and one lost
-packet loses nothing.
+Ethernet packet loses nothing.
 
 The board adds two things around the chip, both in
 [`net_keyboard.v`](net_keyboard.v):
@@ -205,6 +205,11 @@ Ethernet fails, the board's page has a USB keyboard that needs none.
   in it: whoever copies those fields could.
 - **One report at a time.** A packet that comes while the last one has not
   been collected is dropped. The laptop's program leaves 40 ms.
+- **A lost USB acknowledgement can cost a key.** The chip then offers the
+  same report again, 32 ms later, and may drop both copies of the next state
+  meanwhile. In simulation one lost acknowledgement cost one state at three
+  of four moments tried. The last state, "no key down", is sent once more for
+  this reason.
 - **About 20 characters a second**, because the computer is told to ask only
   every 32 ms. That is what gives the switch its time.
 

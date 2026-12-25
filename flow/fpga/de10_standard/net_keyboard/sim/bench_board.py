@@ -62,7 +62,8 @@ def led(dut, k):
 async def the_session_on_the_header(dut):
     import net_keyboard
     board, _, host, clk = await power_up(dut)
-    s = Session(strokes("Hi 1"), first=(1,), second=(2,), lose_ack=(3,), interval=130000)
+    s = Session(strokes("Hi 1"), first=(1,), second=(2,), lose_ack=(6,), interval=130000)
+    s.switched = 0, 0                                   # not measured here
     s.laptop.attach(Pins(dut, board))
     for pin, level in ((DM, 0), (DP, 1), (RD, 0)):
         board.resistor(pin, level)

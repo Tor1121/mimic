@@ -59,7 +59,7 @@ def test_the_pace():
         def send(self, keys):
             sent.append((now[0], keys))
     pc.play(Watch(), pc.strokes("ab"), wait=lambda t: now.__setitem__(0, t), clock=lambda: 0.0)
-    assert [k for _, k in sent[::2]] == [k for _, k in sent[1::2]] == pc.strokes("ab")
+    assert [k for _, k in sent[::2]] == [k for _, k in sent[1::2]] == pc.strokes("ab") + [pc.UP]
     first = [t for t, _ in sent[::2]]
     assert all(b - a > pc.INTERVAL + pc.SECOND for a, b in zip(first, first[1:]))
 

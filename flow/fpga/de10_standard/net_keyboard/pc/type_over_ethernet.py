@@ -88,8 +88,10 @@ def wait_until(when):
 
 def play(ether, states, wait=wait_until, clock=time.perf_counter):
     """Send each state twice. A state says which keys are down, so receiving
-    it twice types nothing twice, and one lost packet loses nothing."""
-    start = clock()
+    it twice types nothing twice, and one lost packet loses nothing. The last
+    one goes out as a state of its own once more: a key that stays down
+    repeats itself for ever."""
+    start, states = clock(), states + states[-1:]
     try:
         for i, keys in enumerate(states):
             wait(start + i * STATE)
