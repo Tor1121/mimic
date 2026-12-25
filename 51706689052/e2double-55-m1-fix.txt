@@ -123,28 +123,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2908
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
+Viol/Layer      Metal2                                                          
+Metal Spacing        1                                                          
+Short                7                                                          
+[INFO DRT-0267] cpu time = 00:00:07, elapsed time = 00:00:03, memory = 2280.71  
 (MB), peak = 2504.16 (MB)                                                       
-Total wire length = 3220231 um.                                                 
-Total wire length on LAYER Metal1 = 67898 um.                                   
-Total wire length on LAYER Metal2 = 900556 um.                                  
-Total wire length on LAYER Metal3 = 1558197 um.                                 
-Total wire length on LAYER Metal4 = 693578 um.                                  
+Total wire length = 3219982 um.                                                 
+Total wire length on LAYER Metal1 = 67852 um.                                   
+Total wire length on LAYER Metal2 = 895801 um.                                  
+Total wire length on LAYER Metal3 = 1558688 um.                                 
+Total wire length on LAYER Metal4 = 697639 um.                                  
 Total wire length on LAYER TopMetal1 = 0 um.                                    
-Total number of vias = 403865.                                                  
-Up-via summary (total 403865):                                                  
+Total number of vias = 404161.                                                  
+Up-via summary (total 404161):                                                  
                                                                                 
 ------------------                                                              
  GatPoly         0                                                              
-  Metal1    170822                                                              
-  Metal2    180344                                                              
-  Metal3     52699                                                              
+  Metal1    170764                                                              
+  Metal2    180214                                                              
+  Metal3     53183                                                              
   Metal4         0                                                              
 ------------------                                                              
-        403865                                                                  
+        404161                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 4th optimization iteration.                               
-    Completing 10% with 2861 violations.                                        
-    elapsed time = 00:00:09, memory = 2342.57 (MB).                             
-    Completing 20% with 2861 violations.                                        
-    elapsed time = 00:00:37, memory = 2320.09 (MB).
+[INFO DRT-0195] Start 13th stubborn tiles iteration.
