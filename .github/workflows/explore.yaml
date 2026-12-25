@@ -6,25 +6,16 @@ on:
       to: {type: string, default: ''}
 permissions: {contents: read, actions: read}
 jobs:
-  numbers:
-    # figures of a finished build, for the pages
+  reports:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v7
         with:
           run-id: ${{ inputs.cases }}
           github-token: ${{ github.token }}
-          name: tt_submission
-          path: submission
-      - uses: actions/download-artifact@v7
-        with:
-          run-id: ${{ inputs.cases }}
-          github-token: ${{ github.token }}
-          name: GDS_logs
-          path: build
+          name: dev4_reports
+          path: r
       - run: |
-          cd submission
-          sha256sum tt_submission/*.gds tt_submission/*.v tt_submission/*.lef
-          cat tt_submission/pdk.json; echo; cat tt_submission/commit_id.json; echo
-          echo METRICS; cat tt_submission/stats/metrics.csv
-          echo PATHS; cd ../build; for c in slow_1p08V_125C typ_1p20V_25C fast_1p32V_m40C; do for k in max min; do f=$(find . -path "*stapostpnr*nom_$c/$k.rpt" | head -1); echo "== $c $k $f"; awk '/^Startpoint/{n++} n==1' "$f" | head -90; done; done
+          cd r; ls -la; sha256sum *; wc -c *
+          tar cf - * | xz -9e > ../r.xz; wc -c ../r.xz
+          echo BEGIN; base64 -w 180 ../r.xz | head -60000; echo END
