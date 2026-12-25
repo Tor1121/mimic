@@ -46,7 +46,7 @@
  45 openroad-stamidpnr-3                   done            +  21.4 min
  46 project-repairrouting                  done            + 219.1 min
  47 openroad-detailedrouting               done            + 235.7 min
- 48 openroad-repairantennaspostdrt         RUNNING/FAILED  + 235.7 min
+ 48 openroad-repairantennaspostdrt         RUNNING/FAILED  + 281.6 min
 
 ## Area
 synthesis: 503,296 um^2
@@ -66,6 +66,7 @@ synthesis: 503,296 um^2
  44 openroad-repairantennaspostgrt           45657 cells      805,986 um^2
  46 project-repairrouting                   160827 cells    1,199,792 um^2
  47 openroad-detailedrouting                 45676 cells      806,320 um^2
+ 48 openroad-repairantennaspostdrt           45692 cells      806,407 um^2
 
 ## Global routing
 Metal2          183275        157818           86.11%             1 /  3 / 235
@@ -137,28 +138,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2908
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-                                                                                
-[INFO DRT-0180] Post processing.                                                
-[INFO DRT-0501] Runtime: 390.93s                                                
-[INFO] Running antenna repair iteration 5…                                      
-+ repair_antennas sg13cmos5l_antennanp -ratio_margin 15 -allow_congestion       
-[INFO GRT-0012] Found 0 antenna violations.                                     
-+ detailed_route -droute_end_iter 60 -or_seed 42 -verbose 1 -output_drc         
+typ_1p20V_25C.lib'…                                                             
++ read_liberty -corner nom_typ_1p20V_25C                                        
+/home/runner/work/mimic/mimic/trial/pdks/e73adb4045731ddec21634146d536380057f6a2
+6/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x32_c2_bm_bist_t
+yp_1p20V_25C.lib                                                                
+Reading OpenROAD database at                                                    
+'/home/runner/work/mimic/mimic/trial/chip/runs/wokwi/48-openroad-repairantennasp
+ostdrt/1-openroad-drtantennarepair/tt_um_tor1121_mimic.odb'…                    
++ read_db                                                                       
 /home/runner/work/mimic/mimic/trial/chip/runs/wokwi/48-openroad-repairantennaspo
-stdrt/1-openroad-drtantennarepair/drt-run-5/tt_um_tor1121_mimic.drc             
-[INFO DRT-0024]   Complete GatPoly.                                             
-[INFO DRT-0024]   Complete Cont.                                                
-[INFO DRT-0024]   Complete Metal1.                                              
-[INFO DRT-0024]   Complete Via1.                                                
-[INFO DRT-0024]   Complete Metal2.                                              
-[INFO DRT-0024]   Complete Via2.                                                
-[INFO DRT-0024]   Complete Metal3.                                              
-[INFO DRT-0024]   Complete Via3.                                                
-[INFO DRT-0024]   Complete Metal4.                                              
-[INFO DRT-0024]   Complete TopVia1.                                             
-[INFO DRT-0024]   Complete TopMetal1.                                           
-[INFO DRT-0165] Start pin access.                                               
-[INFO DRT-0076]   Complete 1000 pins.                                           
-[INFO DRT-0078]   Complete 1158 pins.                                           
-[INFO DRT-0079]   Complete 100 unique inst patterns.                            
-[INFO DRT-0081]   Complete 178 unique inst patterns.
+stdrt/1-openroad-drtantennarepair/tt_um_tor1121_mimic.odb                       
++ read_current_sdc                                                              
+Reading design constraints file at                                              
+'/nix/store/v89gwygkmm1rrb8pn8s5nalpc3by2n3c-python3-3.14.10-env/lib/python3.14/
+site-packages/librelane/scripts/base.sdc'…                                      
++ read_sdc                                                                      
+/nix/store/v89gwygkmm1rrb8pn8s5nalpc3by2n3c-python3-3.14.10-env/lib/python3.14/s
+ite-packages/librelane/scripts/base.sdc                                         
+[INFO] Using clock clk                                                          
+[INFO] Setting output delay to: 4.1666666                                       
+[INFO] Setting input delay to: 4.1666666                                        
+[INFO] Setting load to: 0.006                                                   
+[INFO] Setting clock uncertainty to: 0.25                                       
+[INFO] Setting clock transition to: 0.15                                        
+[INFO] Setting timing derate to: 5.0%
