@@ -1694,3 +1694,20 @@ list of what the AI got wrong with what caught each.
 The AI wrote the Verilog, the model, the tests and the documents, and
 proposed most of the design. That division is stated on the first page of
 [ai-usage.md](ai-usage.md) and is not changed by anything here.
+
+## December 26 — feature pairs in lockstep
+
+The owner requested an isolated verification branch, with the design and
+reference model left unchanged. Codex wrote ten bus scripts and expectations
+from the register and ISA descriptions before opening the implementations.
+It added mixed lockstep programs, full store comparisons and an action-pair
+table. It ran local simulations against pinned main and a separate IRQ-release
+variant, each with its corresponding model.
+
+The first simulator launch mixed incompatible Python and simulator libraries.
+The bundled toolchain worked. The first mixed bank choices put both streams
+in the same half. Codex corrected the choices. A planted fault that blocked
+lookups during page loads survived because the machine doing lookups was
+itself being paged. A new case kept the two machines independent and caught
+the fault on both variants. The [run notes and limits](../verif/lockstep/feature-pairs.md)
+record the checks and the remaining coverage gaps. No hardware was used.

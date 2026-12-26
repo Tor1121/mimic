@@ -133,4 +133,9 @@ module tb_core;
         $dumpvars(0, tb_core);
     end
 `endif
+    wire [16383:0] pair_lower, pair_upper;
+    for (g = 0; g < 1024; g = g + 1) begin : pair_words
+        assign pair_lower[16*g +: 16] = dut.u_store.mem[g];
+        assign pair_upper[16*g +: 16] = dut.u_store.upper[g];
+    end
 endmodule
