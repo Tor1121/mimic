@@ -1658,6 +1658,10 @@ agrees with the model on every clock. The fault is caught, and so are three
 like it. The first version failed on the correct chip: the test bench's model
 forgot the second half between two tests.
 
+Two more faults got tests: which level of a coded pair enables an output, and
+a checksum unit's result before its first bit. The chip is right in both. Yosys
+found no difference for two faults in the Ethernet receiver's time window.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second
