@@ -1,6 +1,6 @@
 # One small addition
 
-Keep main unchanged for January 4 because a seven-instruction program already handles the SPI case, and the benefit that remains is narrow.
+Keep main unchanged for January 4. A seven-instruction program already handles the SPI case. The best hardware idea saves one machine for two unattended watchpoints, at the cost of both comparators and two shared IRQ flags.
 
 | Idea | New ability and example | Existing programs at risk if enabled | `make synth` total (µm²) | Change (µm²) | Decision |
 | --- | --- | --- | ---: | ---: | --- |
@@ -32,18 +32,21 @@ The [comparison](../flow/reports/small-addition/compare.py) checked every combin
 
 ## What only the hardware did
 
-With every machine stopped, I put the low eight address bits on pads 0–7 and active-low I/O request, write and read on 11–13. The host was idle during the strobes. A write to port `42` hex left flag 0, a read left flag 1, and a write/read/write burst left both. Neighbouring ports left neither. On main all four traces left zero. This is a pair of sticky watchpoints. They cannot tell the order, count, data or time of the accesses. The model and Verilog agreed for **109,944 clocks per design** across the SPI and port cases.
+With every machine stopped, I put the low eight address bits on pads 0–7 and active-low I/O request, write and read on 11–13. The host was idle during the strobes. A write to port `42` hex left flag 0, a read left flag 1, and a write/read/write burst left both. Neighbouring ports left neither. On main all four traces left zero. These sticky flags cannot tell the order, count, data or time of the accesses.
+
+With one spare machine, a six-instruction loop on main matched the capture flags on the same traces. It waits for address and I/O request, branches on the write line, sets the corresponding flag and waits for release. This comparison used ordinary reads and writes with four sampled clocks per strobe and no interrupt acknowledge cycle. A program needing all four machines elsewhere could benefit from the hardware. The model and Verilog agreed for **110,100 clocks per design** across the SPI and port cases.
 
 The [register](registers.md#remembering-a-match-experiment) at `0x6C` resets to zero. Bit 0 arms entry into match A on IRQ 0, bit 1 arms B on IRQ 1. Set wins over a simultaneous clear. A held match does not retrigger. Reserve the flags before use. Changing a mask while armed can itself create an event. Only a direct host write of 1, 2 or 3 to this previously unused address enables capture.
 
 ## Checks so far
 
-- [Disabled comparison](../verif/formal/program/match_off.py) against main passed. Yosys checked equal resets and, given identical old state and inputs, equal outputs, inputs to every unchanged child instance and next state of all 157 shared core bits. It also checked how the two new bits can leave zero. The argument assumes the host does not deliberately enable the feature.
+- [Disabled comparison](../verif/formal/program/match_off.py) against main passed. Yosys checked equal resets and, given identical old state and inputs, equal outputs, inputs to every unchanged child instance and next state of all 157 shared core bits. It also checked how the two new bits can leave zero. An injected readback error made this proof fail. Compatibility assumes no old host writes 1–3 to the reserved address.
 - `python3 verif/formal/program/isolate.py --faults` passed seven proofs including IRQ priority and detected all 30 planted faults.
 - The Pico group and official assembler checks passed. The differential runner cycled through 34 official and 22 additional Pico programs, comparing 609,513 and 500,226 instructions respectively in 3,400 and 3,000 cases. No mismatching case. Some runs ended early at a known emulator difference, starvation or deadlock.
+- I also [rotated all 56 programs](../flow/reports/small-addition/pico.py) in groups of four so every program ran on each machine. I gave **both** Verilated cores the same traffic from the **old** Python model, with both matches configured and capture left off. Pin levels, enables and host reads agreed over 147,383 clocks on each. The stimuli are synthetic and programs can stall.
 - Full pin, lockstep, software and local physical comparisons are in progress. Detailed routing, sign-off and board testing are outside these results.
 
-To repeat the disabled comparison and the SPI and Z80 experiments, run from this branch with a detached main worktree at `$MAIN` on the revision above. The two Verilator builds are local.
+To repeat the disabled comparison and the SPI and Z80 experiments, run from this branch with a detached main worktree at `$MAIN` on the revision above. Set `PIO_EXAMPLES` and `PIO_THIRD_PARTY` as for the Pico tests. The two Verilator builds are local.
 
 ```sh
 python3 verif/formal/program/match_off.py "$MAIN"
@@ -51,7 +54,10 @@ for tree in "$MAIN" "$PWD"; do
     make -C "$tree/verif/replay"
     PYTHONPATH="$tree/sw:$tree/sw/tests:$tree/verif/replay" \
         python3 -m pytest -q -p recorder flow/reports/small-addition/compare.py
+    PYTHONPATH="$MAIN/sw:$MAIN/verif/oracle:$MAIN/verif/replay" \
+        REPLAY_SIM="$tree/verif/replay/obj_dir/Vreplay_top" \
+        python3 -m pytest -q -p recorder flow/reports/small-addition/pico.py
 done
 ```
 
-The test asserts the expected stale bytes and zero watchpoint flags on main. Its passing there means those failures were reproduced.
+The test asserts the expected stale bytes and, with all machines stopped, zero watchpoint flags on main. Its passing there means those failures were reproduced.
