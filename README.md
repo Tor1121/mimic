@@ -46,17 +46,18 @@ see [six demonstrations](docs/demo.md) in five minutes, or take the
 
 | Claim | Proof |
 | --- | --- |
-| **It runs existing Raspberry Pi Pico programs unchanged.** 56 so far: all 34 official examples and 22 by other people | [What was compared](docs/tour.md#do-existing-pio-programs-run-unchanged) |
-| **It answers faster than its controller could.** A low-speed USB device must begin its answer within 6.5 bit times. The chip checks the packet by itself and begins after 3.2 | [The wires, in simulation](docs/demo.md#2-usb-an-answer-that-cannot-wait-for-the-host) |
+| **It runs existing PIO programs for the Raspberry Pi Pico unchanged.** 56 so far: all 34 official examples and 22 by other people. Some of the 22 were compared instruction by instruction only, not as a protocol at the pins | [What was compared](docs/tour.md#do-existing-pio-programs-run-unchanged) |
+| **It answers without waiting for its controller.** A low-speed USB device must begin its answer within 6.5 bit times. The chip checks the packet by itself and begins after 2.9 to 4.2, while its controller looks only every 40 bit times | [The wires, in simulation](docs/demo.md#2-usb-an-answer-that-cannot-wait-for-the-host) |
 | **It runs full-speed USB, 12 Mbit/s, on real wires.** On an FPGA board at 48 MHz it was a USB keyboard that typed on a Windows laptop | [The bench record](flow/fpga/de10_standard/README.md#december-21-2026) |
 | **It answers over a real Ethernet cable.** On the same board at 40 MHz it sent that laptop 299 of 300 ping replies, each prepared by the controller | [The same record](flow/fpga/de10_standard/README.md#december-21-2026) |
 | **It reads recordings made from real devices.** We played a public collection into the simulated chip. It read 372 of 556 hardware files in full, and every miss is listed | [The replay](docs/receiver-fixes.md) |
 | **Four programs run at once,** or four machines share one protocol | [Four protocols together](sw/tests/test_together.py) |
-| **It fits and it is fast enough.** The layout passes Tiny Tapeout's complete flow at 48 MHz in the worst case | [The build](https://github.com/Tor1121/mimic/actions/runs/50136308829) |
+| **It fits and it is fast enough.** The layout passes Tiny Tapeout's complete flow at 48 MHz in the worst case | [The build](https://github.com/Tor1121/mimic/actions/runs/51821489180) |
 | **Its tests notice a broken chip.** We broke it on purpose, found ten faults that got through, and closed the gaps | [Every planted fault](verif/mutation/unnoticed/results.md) |
 
 **Not shown:** the chip has not been manufactured. The board is one FPGA,
-one laptop and one short cable. [STATUS.md](STATUS.md) lists the known gaps.
+one laptop and one short cable, and its runs used versions of the design
+before the current one. [STATUS.md](STATUS.md) lists the known gaps.
 
 ## The idea in one example
 
@@ -88,8 +89,8 @@ beside it. This chip has only a slow serial link, so the urgent work moved
 into the chip:
 
 - **Checksums and bit coding** as the bits arrive, for USB, CAN and Ethernet
-- **A 1,024-word store** that streams data, looks up answers and holds
-  further pages of program
+- **A 4 KB store** (2,048 words of 16 bits) that streams data, looks up
+  answers and holds further pages of program
 - **Links between machines,** so one can feed the next without the controller
 - **A watchdog** that gets a program off a dead bus
 
@@ -161,7 +162,7 @@ on manufactured silicon remains untested.
 ## What the competition asks, and where the answer is
 
 This table summarizes the [announcement and FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/).
-The [full rules check](flow/reports/rules-check-2026-12-20.md) has the evidence for each line and the submission steps.
+The [check before submission](flow/reports/submission-check-2026-12-25.md) has the evidence for each line and what is left to do.
 
 | Topic | Our answer | Where to look |
 | --- | --- | --- |
@@ -170,8 +171,8 @@ The [full rules check](flow/reports/rules-check-2026-12-20.md) has the evidence 
 | What does the architecture make possible? | Existing PIO programs as they are, machines that feed each other, and answers inside USB's and CAN's time limits with the controller on a slow link | [docs/tour.md](docs/tour.md), section 4 |
 | How was it designed? | Every decision with its reason and cost, the design that did not fit included | [docs/architecture.md](docs/architecture.md) |
 | How was it verified? | From the assembler to the routed chip | [docs/verification.md](docs/verification.md) |
-| A passing GDS and precheck | Passed on December 17, with one [memory check replaced](docs/memory-waiver.md) | [STATUS.md](STATUS.md) |
-| Gate-level simulation (strongly recommended) | [All 58 whole-chip pin tests pass](https://github.com/Tor1121/mimic/actions/runs/50136308829/job/154742780025) on the routed circuit | [docs/verification.md](docs/verification.md), layer 5 |
+| A passing GDS and precheck | Passed on December 25, with one [memory check replaced](docs/memory-waiver.md) | [STATUS.md](STATUS.md) |
+| Gate-level simulation (strongly recommended) | [All 66 whole-chip pin tests pass](https://github.com/Tor1121/mimic/actions/runs/51821489180/job/160295971650) on the routed circuit | [docs/verification.md](docs/verification.md), layer 5 |
 | Architecture and instruction set documentation | Three pages | [Architecture](docs/architecture.md), [instructions](docs/isa.md), [registers](docs/registers.md) |
 | Assembler and example programs | Our own, checked against the official one, which also works | `sw/mimic/asm.py`, `sw/examples/` |
 | Concurrent protocols and both roles (optional advantages) | Four independent machines. Both roles for nine buses, Ethernet both ways, USB as a device | [docs/protocols.md](docs/protocols.md), last table |
@@ -202,6 +203,16 @@ total to **34** device protocols.
 | To check our claims on your computer | [docs/check-it-yourself.md](docs/check-it-yourself.md) | 1–3 min and up |
 
 [docs/README.md](docs/README.md) lists every page.
+
+### How the memory's power is checked
+
+The layout was built with LibreLane 3.1.0. Its power-grid check mistakes
+empty gaps in the SRAM's outline for metal, so during the build three checks
+read a temporary copy of the outline with those gaps cut out. Placement and
+routing use the foundry's file. Afterwards the same checks, and LVS, are
+repeated on the finished layout with 3.1.0.dev4 and the foundry's file
+unmodified. [The two-step check](docs/two-step-check.md) explains both steps
+and what the check-only copy changes.
 
 ## Details
 
@@ -248,11 +259,11 @@ does on the wire from the work that remains on the host.
 | **Receives a full Ethernet frame, checks its checksum and takes in another frame while sending a ping reply.** At 40 MHz it samples both clock edges and stores one unread frame up to 1,518 bytes including the frame check sequence (FCS). Replies fit 100 bytes before FCS. | Reads and rearms, then composes the reply and supplies its FCS. | [Full-size reception](sw/tests/test_ethernet_store_rx.py) and [reception during transmission](flow/reports/ping-second-reply-2026-12-17.md). On the FPGA it answered [299 of 300 pings](flow/fpga/de10_standard/README.md#december-21-2026) over a real cable |
 | **Sends a full 1,518-byte Ethernet frame from the store on one machine.** The chip adds the four-byte FCS. | Loads 1,514 bytes and starts transmission. | [Full-size transmission](sw/tests/test_store.py) |
 | **Sends an Ethernet frame in one burst from linked queues.** Send-only mode at 20 MHz carries 144 bytes before FCS (148 with it), plus preamble. While listening at 40 MHz the limit is 104 bytes before FCS. | Fills the queues. | [Send only](sw/tests/test_ethernet.py) and [both directions](sw/tests/test_ethernet_rx.py) |
-| **Starts a low-speed USB reply within 6.5 bit times.** Four machines check the address and CRC and send ACK, NAK or data. | Prepares the response data. | [Enumeration](sw/tests/test_usb_device.py) and [switches and lights](sw/tests/test_usb_panel.py). At 48 MHz the FPGA version was a [full-speed USB keyboard](flow/fpga/de10_standard/README.md#december-21-2026) on a real computer. That is a separate clock setting from Ethernet reception. |
+| **Starts a low-speed USB reply within 6.5 bit times.** Four machines check the address and CRC and send ACK, NAK or data. | Prepares the response data. | [Enumeration](sw/tests/test_usb_device.py) and [switches and lights](sw/tests/test_usb_panel.py). At 48 MHz the FPGA version was a [full-speed USB keyboard](flow/fpga/de10_standard/README.md#december-21-2026) on a real computer. Ethernet reception runs at the same 48 MHz if [MRX_CLOCK](docs/registers.md#line-coder) says so, so far without a board test of both together. |
 | **Acknowledges a valid CAN frame and yields to a winning sender.** Three machines check the CRC, wait one delimiter bit and drive the ACK slot. | Supplies outgoing frames. | [72 tests against a second node](sw/tests/test_can.py) |
 | **Checks CRCs and inserts or removes stuff bits as data flows.** Modbus and HDLC reuse the USB circuits. CAN adds a setting for runs of either bit value. | Configures the CRC unit and line coder. | [Modbus and HDLC](docs/tour.md) and [CAN](docs/can-notes.md) |
 | **Recovers when a bus goes silent.** The watchdog redirects a machine stalled on a pin wait to its recovery instruction. | Sets the timeout and recovery address. | [Discarding a partial PS/2 frame](sw/tests/test_own_protocols.py), timing [Ethernet link pulses](sw/tests/test_ethernet.py#L148-L195) and detecting silence in [Modbus](sw/tests/test_modbus.py), [LIN](sw/tests/test_lin.py) and [DALI](sw/tests/test_dali_rx.py) |
-| **Switches from listening to replying on low-speed USB by loading another 32-instruction page.** A machine can run longer programs from the 1,024-word store. An uncontended swap takes 100 clocks (2.0833 µs at 48 MHz). Simultaneous requests take turns. | Preloads pages and replies with their CRCs. | [Three-machine exchange at 48 MHz](docs/running-together.md#can-pages-save-a-machine) and [page swaps](docs/store-study.md) |
+| **Switches from listening to replying on low-speed USB by loading another 32-instruction page.** A machine can run longer programs from the store. An uncontended swap takes 100 clocks (2.0833 µs at 48 MHz). Simultaneous requests take turns. | Preloads pages and replies with their CRCs. | [Three-machine exchange at 48 MHz](docs/running-together.md#can-pages-save-a-machine) and [page swaps](docs/store-study.md) |
 | **Records its own pins at up to one sample per clock.** The sampling loop takes one instruction. An edge trigger adds two waits and each relay uses two instructions. | Arms capture and reads the samples. | [Logic analyser and limits](docs/logic-analyser.md) |
 
 [docs/tour.md](docs/tour.md), section 4, has the list of additions;
@@ -272,8 +283,10 @@ its rate, run unbroken at the full rate
 [filter limits](verif/formal/spi.sby), [write tests](sw/tests/test_spi_fast_writes.py)
 and [four-line tests](sw/tests/test_spi_four_lines.py)).
 
-**What a program can still change**\n\n- [Debugger](docs/debugger.md) — Stop one machine, inspect its registers and step through a program.
-- [Program limits](docs/program-limits.md) — Programs and host drivers lifted **25 of 101** limits without changing the hardware. Another **29** need hardware.
+**What a program can still change**
+
+- [Debugger](docs/debugger.md) — Stop one machine, inspect its registers and step through a program.
+- [Program limits](docs/program-limits.md) — Programs and host drivers lifted **25 of 101** limits without changing the hardware. Another **29** needed hardware. This chip has three of them.
 - [VGA picture](flow/fpga/de10_standard/vga/README.md#what-the-pins-draw) — In simulation, three programs draw from the store while the host sits idle.
 - [Ethernet](flow/reports/ping-second-reply-2026-12-17.md) — Receive one frame during a ping reply, then read it and rearm the receiver.
 
@@ -294,8 +307,8 @@ the outside witnesses:
 | sigrok's protocol decoders | All device rows, from the first [19 distinct device protocols](docs/protocols.md#device-roles-and-replies) through the latest [device trials](docs/protocols.md#device-trials-on-december-18), and the wire families in the [decoder table](docs/protocols.md#read-by-a-decoder-nobody-here-wrote) | the [decoder table](docs/protocols.md#read-by-a-decoder-nobody-here-wrote) identifies the fields checked, including 22 of 24 samples for one audio stream |
 | The Linux kernel | Ethernet address resolution and ping | The register-bus check requires every reply. The SPI check also accepts loss of the first ping alone |
 | A tool that plants faults in the Verilog | Would the checks notice a broken chip? | **10 planted faults changed documented behaviour and went unnoticed until we added pin tests.** Time limits hid 9 of them. The old tool counted a timeout as a catch. The last fault passed every old check. Of 1,900 hardware faults, 14 do not build. Standing checks now catch 1,814. The other 72 cannot change behaviour. Machine-checked proofs cover 72 verdicts and 0 rely on reading the code. [Results](verif/mutation/unnoticed/results.md) |
-| A solver (SymbiYosys) | Ten parts of the chip, for every sequence of inputs their rules allow, however long: the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser, the store's engine, the configuration latches, the CRC unit, the Manchester receiver and a machine's control (program counter, jumps, delays, waits, the corners of its FIFOs) | [Proof job](https://github.com/Tor1121/mimic/actions/runs/50136308744/job/154651534896) |
-| Tiny Tapeout's own flow | Layout rules, circuit against layout, timing, precheck | [All eight jobs passed](https://github.com/Tor1121/mimic/actions/runs/50136308829) |
+| A solver (SymbiYosys) | Ten parts of the chip, for every sequence of inputs their rules allow, however long: the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser, the store's engine, the configuration latches, the CRC unit, the Manchester receiver and a machine's control (program counter, jumps, delays, waits, the corners of its FIFOs) | [Proof job](https://github.com/Tor1121/mimic/actions/runs/51772929832/job/160054381903) |
+| Tiny Tapeout's own flow | Layout rules, circuit against layout, timing, precheck | [All seven checking jobs passed](https://github.com/Tor1121/mimic/actions/runs/51821489180) |
 
 [docs/verification.md](docs/verification.md) has each of these in detail,
 and what they do not show.
@@ -312,16 +325,16 @@ and what they do not show.
 | [Third round, with a different AI writer](docs/held-out-3.md) | Nineteen full, three partial, one unfinished |
 | Unchanged PIO programs | [56 run unchanged](docs/tour.md#do-existing-pio-programs-run-unchanged), all 34 official examples and 22 others. Some of the 22 have only an instruction comparison |
 | At once | [Four protocols at once](sw/tests/test_together.py), or four machines sharing one protocol |
-| Memory | 1,024 words. A program can continue on the next 32-instruction page by itself. One machine can send a full-size Ethernet frame |
-| Clock | 48 MHz in the worst case, with 0.833579 ns to spare. We chose 48 MHz because our [full-speed USB implementation](sw/tests/test_usb_full_speed.py) uses four clock cycles per bit at 12 Mbit/s. The competition sets no clock target. |
-| [Protocol emulator ASIC entry](https://blog.janestreet.com/protocol-emulator-asic-competition/) | Designed for [130 nm manufacture](https://tinytapeout.com). 602,818 µm² of cells occupy 49.90% of the core (49.20% of the die). Memory takes another 79,673.7 µm² (6.59% of the core). [area report](https://github.com/Tor1121/mimic/actions/runs/50190708259/job/154787012471) |
+| Memory | 4 KB: 2,048 words of 16 bits, in two halves. It can keep two full-size Ethernet frames. A program can continue on the next 32-instruction page by itself. One machine can send a full-size Ethernet frame |
+| Clock | 48 MHz in the worst case, with 0.787452 ns to spare. We chose 48 MHz because our [full-speed USB implementation](sw/tests/test_usb_full_speed.py) uses four clock cycles per bit at 12 Mbit/s. The competition sets no clock target. |
+| [Protocol emulator ASIC entry](https://blog.janestreet.com/protocol-emulator-asic-competition/) | Designed for [130 nm manufacture](https://tinytapeout.com). 666,224 µm² of cells occupy 55.14% of the core (54.37% of the die). Memory takes another 140,183 µm² (11.60% of the core). [area report](https://github.com/Tor1121/mimic/actions/runs/51856007114/job/160319699265) |
 | Build | Passes the complete flow and precheck with a [separate check of every layout marker](docs/memory-waiver.md) |
 | [Evidence](docs/verification.md) | The guide distinguishes tests, proofs and board observations. We plant faults to see which ones the tests catch |
 
-`main`'s build of this source passed on December 17 (`gds` run 50136308829, commit `e8f5b9d`). The layout check covers the whole chip. Its automatic stop is disabled globally. The replacement check found all 115,239 boxes inside SRAM and none naming Metal4.
+The complete build of this source passed on December 25 (`gds` run 51821489180, commit `ab19b3b`). The layout check covers the whole chip. Its automatic stop is disabled globally. The replacement check found all 229,420 boxes inside SRAM and none naming Metal4.
 
 The live layout preview shows the roughly 1.7 mm by 0.7 mm die. It can change
-with deployment. Use the [dated build](https://github.com/Tor1121/mimic/actions/runs/50136308829) for measurements
+with deployment. Use the [dated build](https://github.com/Tor1121/mimic/actions/runs/51821489180) for measurements
 ([turn it in 3D](https://tor1121.github.io/mimic/)):
 
 [![The layout of the chip as it came out of place and route](https://tor1121.github.io/mimic/gds_render_small.png)](https://tor1121.github.io/mimic/gds_render.png)
@@ -341,29 +354,28 @@ of a decision, not an oversight.
   more. (A real PIO shares 32 among its four machines; here each has its
   own.) The program memories are built from latches, not an SRAM macro: a
   machine reads and evaluates its instruction in the same clock. Delays
-  and stalls add ticks. The shared store holds up to 32 further pages.
+  and stalls add ticks. The shared store has room for 64 further
+  pages. Programs reach 32 of them at a time and the controller chooses which half.
   A swap takes 100 clocks without contention, or 2.0833 microseconds at
   48 MHz and 2.5 at 40 MHz. Simultaneous requests take turns. Each machine
   still holds only 32 instructions at one moment, and the original USB
   and CAN demos use four and three machines respectively. See the
   [smaller variants and their limits](docs/running-together.md).
 - **The clock.** The chip is built for 48 MHz in the worst case (125 C,
-  1.08 V). In the current build (December 17) the slowest path takes
-  20.000 ns there, 0.833579 ns inside the 20.833333, and 15.727 ns under
-  ordinary conditions (63.6 MHz). The [December 10 attempt](docs/verification-log.md)
+  1.08 V). In the current build (December 25) the slowest path takes
+  20.046 ns there, 0.787452 ns inside the 20.833333, and 15.351 ns under
+  ordinary conditions (65.1 MHz). The [December 10 attempt](docs/verification-log.md)
   to reach 48 MHz by fetching instructions early made the chip slower.
   The [current design](docs/codex-experiment.md) shortened the path
   to the pins and shares more logic. The build also measures the routed
   wires and adds buffers or strengthens gates where needed.
 
-  Across three placements, the smallest margin for a late signal was
-  +0.6223 ns (slow setup at 47% requested density). For an early signal
-  it was +0.0291 ns (fast hold at 48%). The build requests 40% because
-  it gave the most hold margin. The [placement trials](docs/codex-experiment.md#three-placements-at-48-mhz)
-  gives all three results and the digital full-speed USB tests. These
-  tests do not establish whether the pads meet USB electrical limits.
-- **Cells occupy 49.90% of the core (49.20% of the die).** Memory takes
-  another 6.59% of the core. With only one horizontal signal layer, the
+  The margins depend on how tightly the tools pack the cells. This build
+  asks for 58%. The smaller design before it was tried at
+  [three densities](docs/codex-experiment.md#three-placements-at-48-mhz).
+  No timing result says whether the pads meet USB's electrical limits.
+- **Cells occupy 55.14% of the core (54.37% of the die).** Memory takes
+  another 11.60% of the core. With only one horizontal signal layer, the
   first design ran out of routing tracks.
   [docs/architecture.md](docs/architecture.md), section 6, has the
   experiments.
@@ -471,9 +483,15 @@ Apache-2.0. The example programs follow the well-known PIO idioms published in
 the Raspberry Pi pico-examples (BSD-3-Clause); they were written for this
 project. The pico-examples themselves are read from a pinned checkout by the
 tests (as an assembler corpus and as programs to run) and are not
-redistributed here. `sw/mimic/drivers/i2c.py` is a port of pico-examples'
-`pio_i2c.c` and carries its notice. `librelane_plugin_sram_pdn.py` and
-`odb_stripes.py`, the build step that lays the power stripes over the
-memory macro, are Tiny Tapeout's (Apache-2.0, from their CMOS5L SRAM
-example, adapted there from Ken Pettit's design), copied unchanged; their
-headers say so.
+redistributed here. Nor are the other people's programs that
+`tools/fetch_third_party.sh` downloads for the tests.
+
+These files come from elsewhere. Each says so in its first lines:
+
+| File | From | Licence |
+| --- | --- | --- |
+| `sw/mimic/drivers/i2c.py` | The driver is a port of pico-examples' `pio_i2c.c` | BSD-3-Clause |
+| `sw/examples/i2c_48.pio` | Adapted from pico-examples' `i2c.pio` | BSD-3-Clause |
+| `librelane_plugin_sram_pdn.py`, `odb_stripes.py` | The build step that lays the power stripes over the memory macro. Tiny Tapeout's CMOS5L SRAM example, adapted there from Ken Pettit's design. Copied unchanged | Apache-2.0 |
+| `src/pdn_cfg.tcl` | LibreLane's power-grid script, with the lines for macros left out | Apache-2.0 |
+| `src/RM_IHPSG13_1P_1024x16_c2_bm_bist.trimmed.lef` | IHP's open process kit, with pieces of one layer cut out. Kept for a test, not used by the build | Apache-2.0 |

@@ -167,6 +167,41 @@ jobs:
           make -C flow/fpga/de10_standard/sim
           python -m cocotb_tools.check_results flow/fpga/de10_standard/sim/results.xml
 
+  uncaught-faults:
+    # The planted faults nothing else noticed (verif/mutation/e2double). One of
+    # them lets the Ethernet receiver take noise for a frame: the pin test must
+    # pass on the chip and fail with that fault.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install iverilog
+        # 13.0: the IHP cell models need the delayed signals of timing checks
+        run: |
+          curl -fsSL --retry 3 --retry-delay 5 --retry-all-errors -O https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y && sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
+      - name: Yosys, beside the path
+        run: |
+          curl -fsSL --retry 3 --retry-delay 5 --retry-all-errors -o "$RUNNER_TEMP/suite.tgz" https://github.com/YosysHQ/oss-cad-suite-build/releases/download/2026-06-01/oss-cad-suite-linux-x64-20260601.tgz
+          tar xzf "$RUNNER_TEMP/suite.tgz" -C "$RUNNER_TEMP"
+          echo "MUTATE_YOSYS=$RUNNER_TEMP/oss-cad-suite/bin/yosys" >> "$GITHUB_ENV"
+      - name: The models of the latch cell and the memory
+        run: |
+          PDK=https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/89d42ee6d2fd9b50b86a1aada6fee6673c3e6008
+          mkdir -p "$RUNNER_TEMP/cells" "$RUNNER_TEMP/sram"
+          for f in sg13cmos5l_stdcell.v sg13cmos5l_udp.v; do
+            curl -fsSL --retry 3 --retry-delay 5 --retry-all-errors -o "$RUNNER_TEMP/cells/$f" $PDK/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/$f
+          done
+          for f in RM_IHPSG13_1P_core_behavioral_bm_bist.v RM_IHPSG13_1P_1024x32_c2_bm_bist.v; do
+            curl -fsSL --retry 3 --retry-delay 5 --retry-all-errors -o "$RUNNER_TEMP/sram/$f" $PDK/ihp-sg13g2/libs.ref/sg13g2_sram/verilog/$f
+          done
+          echo "PDK_CELLS=$RUNNER_TEMP/cells" >> "$GITHUB_ENV"
+          echo "PDK_SRAM=$RUNNER_TEMP/sram" >> "$GITHUB_ENV"
+      - name: Noise is no frame, through the pins
+        run: python3 -B verif/mutation/e2double/check.py
+      - name: The faults that cannot matter
+        run: python3 -B verif/mutation/e2double/prove.py
+
   linux:
     # The kernel of the machine this runs on talks to the model of the chip
     # through a network device made of software (verif/linux/tap_ping.py).

@@ -27,9 +27,11 @@ Three things to know before reading on:
 - **The pictures are not drawn by hand.** [The picture generator](img/make_waves.py) runs
   these same demonstrations and draws what was on the pins. An automatic
   test fails if a picture in this repository no longer matches a fresh run.
-- **The other end is not ours to bend.** The computer, the CAN node, the
+- **The other end is written separately.** The computer, the CAN node, the
   lighting desk and the I2C controller and device are models written from each protocol's specification,
   in files apart from the programs they talk to (`sw/mimic/peers*.py`).
+  They are still our own files. The last section names the checks made by
+  tools that nobody here wrote.
 - **A model is not a chip.** The last section says how far each of these
   has been taken towards the real circuit, and what has not been done.
 
@@ -267,7 +269,7 @@ target programs of `i2c_target.pio` unchanged. Driver:
 
 The demonstrations above run on the *model*: a Python description of the
 chip, clock by clock. The model is what the Verilog is checked against
-([architectural registers on each tested clock](../verif/lockstep/test_lockstep.py) at the core register bus), which checks agreement on those sequences. The [routed job](https://github.com/Tor1121/mimic/actions/runs/50136308829/job/154742780025)
+([architectural registers on each tested clock](../verif/lockstep/test_lockstep.py) at the core register bus), which checks agreement on those sequences. The [routed job](https://github.com/Tor1121/mimic/actions/runs/51821489180/job/160295971650)
 checks the named pin tests below. See also [decoder assertions](../sw/tests/test_sigrok.py)
 and [saved board observations](../sw/tests/test_witness.py).
 
@@ -276,7 +278,7 @@ and [saved board observations](../sw/tests/test_witness.py).
 | UART | yes (`uart_transmit`, `uart_loopback_two_machines`) | sigrok, for Raspberry Pi's own UART program | yes, on the FPGA board: one machine to another through the loopback |
 | USB device | yes, one control transfer (`usb_control_read`); an enumeration on the Verilog too, in the simulation of the FPGA version, after which a modelled computer reads the board's switches and sets its LEDs | sigrok, the whole enumeration | yes, on the FPGA board: a Windows laptop found the device, and a program on it read the switches and set the LEDs |
 | CAN node | yes (`can_node`) | sigrok, both directions | not yet |
-| Ethernet | yes, both ways (`ethernet_frame`, `ethernet_both_ways`) | the Linux kernel | yes, on the FPGA board, over a real cable to a laptop's network adapter: packets sent and read on the laptop, and its `ping` answered 299 times of 300 (December 13, earlier linked queues) |
+| Ethernet | yes, both ways (`ethernet_frame`, `ethernet_both_ways`) | the Linux kernel | yes, on the FPGA board, over a real cable to a laptop's network adapter: packets sent and read on the laptop, and its `ping` answered 299 times of 300, once on December 13 through linked queues and once on December 21 through the store. Receiving during a reply is shown in simulation only |
 | DMX512 to LED strip | yes (`dmx_to_led_strip`) | sigrok, for each of the two signals in tests of their own | DMX512 sent and received on the FPGA board; the bridge to the LED strip not yet |
 | Capture and clone | no dedicated pin test. See the [replay checks](verification.md) for the separate core comparison | sigrok, the transfer from the device and the same one from the chip | not yet |
 

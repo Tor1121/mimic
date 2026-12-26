@@ -92,7 +92,7 @@ def unpack(z, dest, repo, key):
     check(f'*DESIGN "{TOP}"' in spef and spef.count("\n*D_NET ") > 0, "missing parasitics")
     for corner in CORNERS:
         for prefix, suffix in (("sg13cmos5l_stdcell", corner),
-                               ("RM_IHPSG13_1P_1024x16_c2_bm_bist", corner.replace("m40C", "m55C"))):
+                               ("RM_IHPSG13_1P_1024x32_c2_bm_bist", corner.replace("m40C", "m55C"))):
             check(f"/{prefix}_{suffix}.lib" in json.dumps(resolved), "different timing library")
     key.update(pdk=pdk["PDK_VERSION"], flow=pdk["FLOW_VERSION"],
                files={p.name: digest(p.read_bytes()) for p in dest.rglob("*") if p.is_file()})
@@ -135,11 +135,11 @@ def metrics(path):
                           ("Flow LVS", "design__lvs_error__count"), ("Power grid", "design__power_grid_violation__count")):
         n = get(metric)
         result[label] = [n == 0, f"{n:g} violations"]
-    return result, get("magic__drc_error__count"), get("magic__illegal_overlap__count")
+    return result, get("magic__illegal_overlap__count")
 
 
 def build_checks(sub, key, logs, xml):
-    result, boxes, overlaps = metrics(sub / "stats/metrics.csv")
+    result, overlaps = metrics(sub / "stats/metrics.csv")
     cfg = json.loads((sub / "resolved.json").read_text())
     period = cfg["CLOCK_PERIOD"]
     uncertainty = cfg["CLOCK_UNCERTAINTY_CONSTRAINT"]
@@ -156,7 +156,10 @@ def build_checks(sub, key, logs, xml):
     stripes = capture(r"(\d+) supply stripes on its columns", supply)
     result["SRAM supply"] = ["map is what the process's files say" in supply and int(stripes) > 0,
                              f"{stripes} stripes on columns, {capture(r'([0-9]+) stretches of stripe over empty space', supply)} over gaps"]
-    report = capture(r"Magic's report: (.*)", supply)
+    # Magic's check has a job of its own, on the finished layout.
+    magic = logs["magic"]
+    report = capture(r"Magic's report: (.*)", magic)
+    boxes = int(capture(r"\[INFO\] COUNT: (\d+)", magic))
     counts = list(map(int, re.findall(r"\d+", report)))
     result["SRAM DRC containment"] = [len(counts) == 4 and counts[0] == boxes == counts[2]
                                       and counts[3] == 0, report]
@@ -189,7 +192,7 @@ def collect(number, repo, out, fetch):
     run = json.loads(fetch("run.json", ""))
     key = identity(run, repo, number)
     jobs = json.loads(fetch("jobs.json", "/jobs"))["jobs"]
-    for name in ("gds", "precheck", "gl_test", "supply", "equiv", "latches"):
+    for name in ("gds", "precheck", "gl_test", "supply", "magic", "equiv", "latches"):
         job, = [j for j in jobs if j["name"] == name]
         check(job["conclusion"] == "success" and job["run_id"] == number
               and job["head_sha"] == key["commit"] and job["run_attempt"] == key["attempt"], name)

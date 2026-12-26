@@ -46,7 +46,7 @@ def startup():
 
 def bist(pdk):
     model = (pdk / "RM_IHPSG13_1P_core_behavioral_bm_bist.v").read_text()
-    wrapper = (pdk / "RM_IHPSG13_1P_1024x16_c2_bm_bist.v").read_text()
+    wrapper = (pdk / "RM_IHPSG13_1P_1024x32_c2_bm_bist.v").read_text()
     for place in ("208:21", "209:61"):
         name, variant = planted("mimic_store.v", place)
         prove(name, {"store.v": variant, "wrapper.v": wrapper, "model.v": insert(model, "bist.vh")},

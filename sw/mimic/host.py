@@ -40,6 +40,13 @@ class SMConfig:
         self._field("pinctrl", R.PINCTRL_OUT_BASE_LSB, 5, base)
         return self._field("pinctrl", R.PINCTRL_OUT_COUNT_LSB, 6, count)
 
+    def set_out_special(self, sticky, has_enable_pin, enable_pin_index):
+        """As in the SDK, the index selects a data bit, not a pad number.
+        Call host.pio_compat() before installing this configuration."""
+        self._field("execctrl", R.EXECCTRL_OUT_EN_SEL_LSB, 5, enable_pin_index)
+        self._field("execctrl", R.EXECCTRL_INLINE_OUT_EN_LSB, 1, int(has_enable_pin))
+        return self._field("execctrl", R.EXECCTRL_OUT_STICKY_LSB, 1, int(sticky))
+
     def set_set_pins(self, base, count):
         self._field("pinctrl", R.PINCTRL_SET_BASE_LSB, 5, base)
         return self._field("pinctrl", R.PINCTRL_SET_COUNT_LSB, 3, count)
@@ -164,6 +171,38 @@ class Host:
         self.bus = bus
         self.n_sm = n_sm
         self._enable = 0
+        self._crc_routed = False
+        self._second_match = False
+        self._rx48 = False
+        self._pio_options = 0
+
+    def pio_compat(self, outputs=True, mov=False, ignore_delay=False, pad_inputs=False,
+                   input_stage=False, *, measured=False, v0=False):
+        """Choose the block-wide options before loading programs.
+
+        outputs enables EXECCTRL[23:17]. Turning it off clears those fields.
+        mov makes reserved MOV operation 3 both invert and reverse.
+        ignore_delay skips delay on an instruction forced by the host.
+        pad_inputs makes unavailable GPIO inputs read zero instead of virtual
+        signals. Leave this off for programs using the CRC or match inputs.
+        input_stage delays the PIO inputs by one more core clock for
+        RP2040 feedback timing. Leave it off for the original wire programs.
+        measured selects MOV PINS gating, ordinary FIFO transfers with
+        nonzero low bits (unless TX_PEEK), PC-based INSTR readback,
+        EXEC child status and the measured interrupt and delay rules.
+        v0 ignores MOV PINDIRS and WAIT JMPPIN. Leave this clear for
+        programs that use these extensions. Change modes at reset or
+        with every machine stopped and restarted.
+        """
+        value = (int(bool(outputs)) << R.PIO_COMPAT_OUTPUTS_LSB |
+                 int(bool(mov)) << R.PIO_COMPAT_MOV_LSB |
+                 int(bool(ignore_delay)) << R.PIO_COMPAT_IGNORE_DELAY_LSB |
+                 int(bool(pad_inputs)) << R.PIO_COMPAT_PAD_INPUTS_LSB |
+                 int(bool(input_stage)) << R.PIO_COMPAT_INPUT_STAGE_LSB |
+                 int(bool(measured)) << R.PIO_COMPAT_MEASURED_LSB |
+                 int(bool(v0)) << R.PIO_COMPAT_V0_LSB)
+        self.bus.write(R.PIO_COMPAT, value)
+        self._pio_options = value
 
     # ---- programs ---------------------------------------------------------
     def load_program(self, prog, sm=None, offset=0):
@@ -223,9 +262,24 @@ class Host:
         uses them until a script has loaded its own."""
         every = (1 << self.n_sm) - 1
         self.set_enabled(every, False)
+        if self._pio_options:
+            self.pio_compat(False)
+        if self._second_match:    # keep the old sequence of bus clocks until first use
+            self.pin_match(second=True)
+        if self._crc_routed:
+            # Only an owner can drop EN. Give each stopped machine one
+            # control write so that clearing a script also releases both lanes.
+            cfg = SMConfig().set_set_pins(R.VPIN_CRC_LSB, R.VPIN_CRC_COUNT).set_crc()
+            for sm in range(self.n_sm):
+                self.sm_init(sm, cfg)
+                self.sm_exec(sm, isa.encode_set(isa.SET_PINS, 0))
+            self.bus.idle(1)
+            self.crc_route(0)
         for reg in (R.SYSCFG, R.INTE, R.INPUT_SYNC_BYPASS, R.PAD_OUT_INV, R.PAD_OE_INV, R.PAD_IN_INV,
                     R.CODER_CTRL, R.CRC_CTRL, R.PIN_MATCH):
             self.bus.write(reg, 0)
+        if self._rx48:
+            self.manchester_rx_clock(40)
         self._crc_ctrl = 0
         for sm in range(self.n_sm):
             self.sm_init(sm, SMConfig())
@@ -267,6 +321,14 @@ class Host:
         at a time, the way the pico-sdk does it."""
         addr = R.sm_reg(sm, R.SM_PINCTRL)
         saved = self.bus.read(addr)
+        # A sticky SET would keep driving after the old pin map is
+        # restored. Match the SDK helper: release the old claim first,
+        # then restore the mode. No extra bus cycles on legacy images.
+        exec_addr = R.sm_reg(sm, R.SM_EXECCTRL)
+        sticky = 1 << R.EXECCTRL_OUT_STICKY_LSB
+        saved_exec = self.bus.read(exec_addr) if self._pio_options & 1 else 0
+        if saved_exec & sticky:
+            self.bus.write(exec_addr, saved_exec & ~sticky)
         dest = isa.SET_PINDIRS if dirs else isa.SET_PINS
         pin = 0
         while mask >> pin:
@@ -281,6 +343,8 @@ class Host:
             self.sm_exec(sm, isa.encode_set(dest, (values >> pin) & ((1 << count) - 1)))
             pin += count
         self.bus.write(addr, saved)
+        if saved_exec & sticky:
+            self.bus.write(exec_addr, saved_exec)
 
     def sm_set_pindirs(self, sm, dirs, mask):
         self.sm_set_pins(sm, dirs, mask, dirs=True)
@@ -304,17 +368,19 @@ class Host:
     def rx_empty(self, sm):
         return bool((self.fstat() >> (R.FSTAT_RXEMPTY_LSB + sm)) & 1)
 
-    def pin_match(self, levels=None):
-        """Pin 26 reads 1 when every pad named in `levels` (pad -> 0 or 1) had
+    def pin_match(self, levels=None, second=False):
+        """Pin 26 (30 for the second comparison) reads 1 when each named pad had
         its level a clock ago: a program can then `wait` or `jmp pin` on a
-        combination of pads. None or nothing named: pin 26 reads 0."""
+        combination of pads. An empty selection reads zero."""
         mask = value = 0
         for pad, level in (levels or {}).items():
             if not 0 <= pad < R.N_PADS:
                 raise ValueError("pad %r: the chip has pads 0 to %d" % (pad, R.N_PADS - 1))
             mask |= 1 << pad
             value |= (1 if level else 0) << pad
-        self.bus.write(R.PIN_MATCH, (mask << R.PIN_MATCH_MASK_LSB) | value)
+        self.bus.write(R.PIN_MATCH_B if second else R.PIN_MATCH, (mask << R.PIN_MATCH_MASK_LSB) | value)
+        if second:
+            self._second_match = bool(mask)
 
     def crc_config(self, which, width, poly, residue=0, init_ones=False, send_inverted=False, init=None):
         """Set up parameter set `which` (0 = A, 1 = B) of the CRC unit for a
@@ -337,6 +403,18 @@ class Host:
         self._crc_ctrl = (getattr(self, "_crc_ctrl", 0) & ~(7 << (8 * which))) | (flags << (8 * which))
         self.bus.write(R.CRC_CTRL, self._crc_ctrl)
 
+    def manchester_rx_clock(self, mhz, *, follow=False):
+        """Select the 10BASE-T receive window. Set the board clock separately."""
+        if mhz not in (40, 48):
+            raise ValueError("the receive clock must be 40 or 48 MHz")
+        if follow and mhz != 48:
+            raise ValueError("clock tracking is for 48 MHz")
+        flag = 2 if follow else int(mhz == 48)
+        self.bus.write(R.MRX_CLOCK, flag)
+        if self.bus.read(R.MRX_CLOCK) != flag:
+            raise RuntimeError("disable the receiver before changing its clock setting")
+        self._rx48 = bool(flag)
+
     def coder_config(self, nrzi=True, stuff=6, idle=0, pair=None, manchester=False, levels=False):
         """Settings of the machines' line coders: NRZI or plain levels, a
         stuff bit after `stuff` ones (0: none), the level of the first line
@@ -355,9 +433,18 @@ class Host:
             v |= (1 << R.CODER_PAIR_EN_LSB) | (pair << R.CODER_PAIR_LSB)
         self.bus.write(R.CODER_CTRL, v)
 
-    def crc_value(self, width=32):
+    def crc_route(self, mask):
+        """Move the selected machines to the second CRC while both units are idle."""
+        if not 0 <= mask < 1 << self.n_sm:
+            raise ValueError("invalid CRC machine mask")
+        self.bus.write(R.CRC_ROUTE, mask)
+        if self.bus.read(R.CRC_ROUTE) & 15 != mask:
+            raise ValueError("CRC route is busy")
+        self._crc_routed = bool(mask)
+
+    def crc_value(self, width=32, aux=False):
         """The CRC register, as a `width`-bit number."""
-        return self.bus.read(R.CRC_REG) >> (32 - width)
+        return self.bus.read(R.CRC_AUX if aux else R.CRC_REG) >> (32 - width)
 
     def tx_level(self, sm):
         return (self.bus.read(R.FLEVEL) >> (8 * sm)) & 0xF

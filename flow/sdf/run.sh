@@ -19,7 +19,7 @@ export PYTHONDONTWRITEBYTECODE=1
 export PYTHONPATH="$here:$root/test:$root/sw:${PYTHONPATH:-}"
 sources=("$cells/sg13cmos5l_udp.v" "$cells/sg13cmos5l_stdcell.v"
          "$ram/RM_IHPSG13_1P_core_behavioral_bm_bist.v"
-         "$ram/RM_IHPSG13_1P_1024x16_c2_bm_bist.v"
+         "$ram/RM_IHPSG13_1P_1024x32_c2_bm_bist.v"
          dut.v "$root/test/tb.v" "$here/observe.v")
 time make -f "$(cocotb-config --makefiles)/Makefile.sim" SIM=icarus TOPLEVEL_LANG=verilog \
     COCOTB_TOPLEVEL=tb COCOTB_TEST_MODULES=trial WAVES=0 \

@@ -16,6 +16,19 @@ class ElectricalReports(unittest.TestCase):
         self.assertEqual(diodes["sm[1].a"], 1)
         self.assertNotIn("branch", diodes)
 
+    def test_macro_buses_have_one_entry_per_bit(self):
+        pins, _ = connections(r"""
+ RM_IHPSG13_1P_1024x16_c2_bm_bist \u_core.u_sram (.A_CLK(clk),
+    .A_ADDR({\u_core.adr[2] ,
+    _17_,
+    net9}));
+ sg13cmos5l_dlhrq_1 \u_core.g_sm[0].u_latch (.D(_17_), .GATE(g), .Q(q));
+""")
+        self.assertEqual(pins["u_core.u_sram/A_ADDR[2]"], "u_core.adr[2]")
+        self.assertEqual(pins["u_core.u_sram/A_ADDR[1]"], "_17_")
+        self.assertEqual(pins["u_core.u_sram/A_ADDR[0]"], "net9")
+        self.assertEqual(pins["u_core.g_sm[0].u_latch/D"], "_17_")
+
     def test_fanout_slack_can_be_blank(self):
         rows = list(failures("""
 max slew

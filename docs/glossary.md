@@ -48,7 +48,7 @@ Words used in this repository, in plain language. If you are new, read
 
 | Term | Meaning |
 | --- | --- |
-| **Store** | Shared memory with 1,024 words of 16 bits. Machines can use it for instructions or data streams. |
+| **Store** | Shared memory of 4 KB: 2,048 words of 16 bits in two halves. Machines can use it for instructions or data streams. |
 | **Page** | A block of 32 instructions. Each machine holds one page at a time. Loading another takes 100 clocks with no competing request. |
 | **Virtual pin** | A numbered internal signal. Inputs 24 and 25 show CRC status, 26 reports pad match, 27 reads zero unless `PAIR_EN` enables frame arrival (`MANCH`) or pair activity. Outputs 24–26 control the CRC and 27–31 can request a page. |
 | **DLC** | Data length code. The four bits in a classical CAN frame that tell the receiver how many data bytes to expect, up to eight. |

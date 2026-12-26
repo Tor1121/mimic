@@ -39,12 +39,13 @@ The Linux kernel exchanges packets with the model. The build flow checks
 the layout and timing.
 
 - [Debugger](debugger.md) — Stop before a machine puts a word in a queue, then step once to see it arrive.
-- [Program limits](program-limits.md) — Programs and host drivers lifted **25 of 101** limits without changing the hardware. Another **29** need hardware.
+- [Program limits](program-limits.md) — Programs and host drivers lifted **25 of 101** limits without changing the hardware. Another **29** needed hardware. This chip has three of them.
 - [VGA picture](../flow/fpga/de10_standard/vga/README.md#what-the-pins-draw) — Compare the bars and lettering drawn from the store in simulation.
 - [Ethernet](../flow/reports/ping-second-reply-2026-12-17.md) — One frame can arrive during a ping reply. The host must then read it and rearm.
 
-The two held-out rounds registered for December 22, [infrared](held-out-4.md)
-and [other wire protocols](held-out-4b.md), have no results yet.
+Two more blind rounds were drawn on December 22 and are counted apart from
+the 39: [infrared remotes](held-out-4.md), **1 of 4** in full, and
+[other wire protocols](held-out-4b.md), **3 of 4** in full.
 
 ## 2. Five minutes at a keyboard
 
@@ -108,7 +109,10 @@ phases and three clock rates.
 - A [simulated computer](../sw/tests/test_usb_device.py) resets the device,
   reads its descriptors and sets its address and configuration. This
   still works at the [signal limits](../sw/tests/usb_margins.py) in the
-  USB tables and with the driver checking only every 4 ms.
+  USB tables for the width of the first and the last bit and for jitter,
+  and with the driver checking only every 4 ms. The two wires change
+  together in that test. What happens when they do not is in
+  [STATUS](../STATUS.md).
 - A [panel test](../sw/tests/test_usb_panel.py) reads switches and sets
   lights through the device. A laptop did all of this over real wires
   on the FPGA board on December 8. One request also ran on the Verilog
@@ -168,8 +172,8 @@ A writable register image is optional.
 | Layer | What it compares | Result |
 | --- | --- | --- |
 | Lockstep | [Architectural state of the RTL core against the model](../verif/lockstep/test_lockstep.py) on every clock under random programs and host traffic, once with flip-flops and once with the library’s real latch cell | No mismatch. The tests require specific coverage |
-| Whole chip | 58 pin tests over SPI | All 58 passed on RTL and the routed netlist. The [older local gate run](../flow/reports/gates-after-host-fix-2026-12-14.md) covered 38, with one simulator crash after a standalone pass |
-| Formal | The FIFO pair, write sequencer, SPI block, stall watchdog, reset synchroniser, store engine, configuration latches, CRC unit, Manchester receiver and a machine's control | [Proofs for ten blocks](https://github.com/Tor1121/mimic/actions/runs/50136308744/job/154651534896) cover all inputs their rules allow |
+| Whole chip | 66 pin tests over SPI | All 66 passed on RTL and the routed netlist. The [older local gate run](../flow/reports/gates-after-host-fix-2026-12-14.md) covered 38, with one simulator crash after a standalone pass |
+| Formal | The FIFO pair, write sequencer, SPI block, stall watchdog, reset synchroniser, store engine, configuration latches, CRC unit, Manchester receiver and a machine's control | [Proofs for ten blocks](https://github.com/Tor1121/mimic/actions/runs/51772929832/job/160054381903) cover all inputs their rules allow |
 | Planted faults | A tool changes one small thing in the Verilog at a time and runs the checks on each version | New pin tests catch changes the old checks missed. [See the counts and examples](../verif/mutation/unnoticed/results.md) |
 | Outside decoders | The device checks grew from [19 distinct device protocols](protocols.md#device-roles-and-replies) to **34** device protocols by December 17, before the [latest trials](protocols.md#device-trials-on-december-18) | sigrok read each back as sent |
 
@@ -184,9 +188,9 @@ The design passed precheck and the whole-chip tests on the resulting netlist.
 
 | | |
 | --- | --- |
-| Complete build | `main`'s build of this source passed on December 17 (`gds` run 50136308829, commit `e8f5b9d`). The layout check covers the whole chip. Its automatic stop is disabled globally. The replacement check found all 115,239 boxes inside SRAM and none naming Metal4. ([STATUS.md](../STATUS.md)) |
-| Clock | The chip meets 48 MHz in the slow corner (125 C, 1.08 V). The slowest path takes 20.000 ns there, leaving 0.833579 ns of the 20.833333 ns period, and 15.727 ns in typical conditions (63.6 MHz). We chose 48 MHz because our [full-speed USB implementation](../sw/tests/test_usb_full_speed.py) uses four clock cycles per bit at 12 Mbit/s. The competition sets no clock target. |
-| Area | 602,818 µm² of cells occupy 49.90% of the core (49.20% of the die). Memory takes another 79,673.7 µm² (6.59% of the core). [area report](https://github.com/Tor1121/mimic/actions/runs/50190708259/job/154787012471) |
+| Complete build | The complete build of this source passed on December 25 (`gds` run 51821489180, commit `ab19b3b`). The layout check covers the whole chip. Its automatic stop is disabled globally. The replacement check found all 229,420 boxes inside SRAM and none naming Metal4. ([STATUS.md](../STATUS.md)) |
+| Clock | The chip meets 48 MHz in the slow corner (125 C, 1.08 V). The slowest path takes 20.046 ns there, leaving 0.787452 ns of the 20.833333 ns period, and 15.351 ns in typical conditions (65.1 MHz). We chose 48 MHz because our [full-speed USB implementation](../sw/tests/test_usb_full_speed.py) uses four clock cycles per bit at 12 Mbit/s. The competition sets no clock target. |
+| Area | 666,224 µm² of cells occupy 55.14% of the core (54.37% of the die). Memory takes another 140,183 µm² (11.60% of the core). [area report](https://github.com/Tor1121/mimic/actions/runs/51856007114/job/160319699265) |
 
 The first design did not fit. [Section 6 of the architecture guide](architecture.md#6-size-speed-and-the-physical-build)
 records each experimental build on the way to one that did.
@@ -198,9 +202,10 @@ records each experimental build on the way to one that did.
 | A program memory per machine | Four protocols at once, 32 resident instructions each. Longer programs can swap pages |
 | Stall watchdog | A program waiting on a dead bus recovers by itself |
 | FIFO links | Machines pass data directly to one another for bridges and long frames |
-| CRC unit | The chip checks the checksum before the reply is due. SPI is too slow for that |
+| Two CRC units | The chip checks the checksum before the reply is due. SPI is too slow for that |
 | Edge-following clock divider, line coder | Follow the sender’s clock for USB and CAN. Handle NRZI, both kinds of bit stuffing and Manchester coding |
-| Manchester receiver | For reception the board clocks the whole chip at 40 MHz. Each bit lasts four clocks. A fixed circuit finds the edges and a program takes the bits |
+| Store, 4 KB | Holds 64 pages of program, or long messages such as two full-size Ethernet frames. Feeds and empties a machine's queue without the controller |
+| Manchester receiver | For reception the board clocks the whole chip at 40 or 48 MHz. A fixed circuit finds the edges and a program takes the bits |
 | Loopback, pad inverts, readable state | The chip can be tested with nothing connected |
 
 ### Who did what

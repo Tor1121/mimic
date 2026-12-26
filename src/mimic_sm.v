@@ -13,7 +13,7 @@
 
 module mimic_sm #(
     parameter [1:0] SM_ID = 2'd0,
-    parameter MRX = 0                  // this machine can take bits from the Manchester receiver
+    parameter MRX = 0, parameter SUPPORT_COMPAT = 0
 ) (
     input  wire        clk,
     input  wire        rst_n,
@@ -35,7 +35,7 @@ module mimic_sm #(
     output wire        mrx_take,       // a coded IN of this machine takes it
     input  wire        force_valid,
     input  wire [15:0] force_instr,
-
+    input  wire [3:0]  pio_options,     // {V0, MEASURED, IGNORE_DELAY, MOV}
     // configuration registers (RP2040 layouts; EXTCTRL is Mimic-specific)
     input  wire [31:0] cfg_clkdiv,
     input  wire [31:0] cfg_execctrl,
@@ -101,13 +101,13 @@ module mimic_sm #(
     reg [31:0] x, y, isr, osr;
     reg [5:0]  isr_cnt, osr_cnt;     // 0..32
     reg [4:0]  delay;
-    reg        exec_valid;
-    reg [15:0] exec_instr;
+    reg        exec_valid; reg [15:0] exec_instr;
     reg        forced;               // exec_instr was written by the host
-    reg        phase;                // first half of a two-phase instruction is done
+    reg        phase;                // IRQ raised, waiting for a clear
+    reg [2:0]  wait_index;           // resolved before PC advances
+    reg        child_blocked;        // the child actually tried to issue
     reg [23:0] wdt_cnt;
-    reg [15:0] div_cnt;
-    reg [7:0]  div_frac;
+    reg [15:0] div_cnt; reg [7:0] div_frac;
 
     // -------------------------------------------------------- configuration
     wire [3:0] status_n     = cfg_execctrl[3:0];
@@ -219,8 +219,11 @@ module mimic_sm #(
     // ------------------------------------------------- what runs this cycle
     wire tick     = (div_cnt == 16'd0);
     wire active   = forced | (en & tick);
-    wire do_delay = active & ~forced & (delay != 5'd0);
-    wire evaluate = active & ~do_delay;
+    wire measured = (SUPPORT_COMPAT != 0) && pio_options[2];
+    wire v0       = (SUPPORT_COMPAT != 0) && pio_options[3];
+    wire poll_irq = active & ~forced & measured & phase;
+    wire do_delay = active & ~forced & ~poll_irq & (delay != 5'd0);
+    wire evaluate = active & ~do_delay & ~poll_irq;
 
     wire [15:0] instr = exec_valid ? exec_instr : mem_instr;
     wire [2:0]  op  = instr[15:13];
@@ -228,10 +231,7 @@ module mimic_sm #(
     wire [7:0]  arg = instr[7:0];
     wire [4:0]  idx = arg[4:0];
     wire [2:0]  hi  = arg[7:5];
-    // Opt-in blocking PULL PEEK uses the existing head-to-OSR path.
-    // The instruction reads the FIFO head even when autopull has filled
-    // the OSR already. Later OUTs still obey the normal refill rule.
-    wire        peek = cfg_extctrl[31] && arg == 8'hA1;
+    wire        peek = cfg_extctrl[31] && arg == 8'hA1;  // PULL PEEK, even after autofill
 
     localparam [2:0] OP_JMP = 3'd0, OP_WAIT = 3'd1, OP_IN = 3'd2, OP_OUT = 3'd3,
                      OP_PUSHPULL = 3'd4, OP_MOV = 3'd5, OP_IRQ = 3'd6, OP_SET = 3'd7;
@@ -261,10 +261,10 @@ module mimic_sm #(
             default: src_val = 32'd0;       // NULL and reserved
         endcase
     end
-
-    wire [31:0] mov_val = (arg[4:3] == 2'd1) ? ~src_val :
-                          (arg[4:3] == 2'd2) ? bitrev(src_val) : src_val;
-
+    wire combine_mov = (SUPPORT_COMPAT != 0) & pio_options[0];
+    wire [31:0] mov_val = (arg[4] && (!arg[3] || combine_mov) ? bitrev(src_val) : src_val)
+                          ^ {32{arg[3] && (!arg[4] || combine_mov)}};
+    wire ignore_forced_delay = (SUPPORT_COMPAT != 0) & pio_options[1];
     // One rotator serves IN and OUT, in both directions. A shift left by n
     // is a rotation left by n with the bottom n bits replaced; a shift right
     // is a rotation right by n (left by 32 - n) with the top n bits replaced.
@@ -383,7 +383,7 @@ module mimic_sm #(
                                                     {31'd0, crc_send_bit}) :
                         (op == OP_MOV) ? mov_val : {27'd0, idx};
     wire [31:0] res = raw_out ? out_data : other;
-
+    wire allow_write;
     // ------------------------------------------------ instruction execution
     reg        load_x, load_y;
     reg [31:0] isr_n, osr_e;
@@ -395,8 +395,7 @@ module mimic_sm #(
     reg        cod_rearm;
     wire       fl_go = flip_due & ~cod_rearm & ~(wp | wd);
     wire [15:0] exec_new_instr = res[15:0];
-    reg        push, pop_instr;
-    reg [31:0] push_data;
+    reg        push, pop_instr; reg [31:0] push_data;
     reg        txstall_r, rxstall_r;
     reg        crc_step_r, crc_sent_r;
     reg        cod_rx_level_n, cod_tx_level_n, cod_tx_flip_n;
@@ -405,7 +404,7 @@ module mimic_sm #(
     always @* begin
         load_x = 1'b0;  load_y = 1'b0;  isr_n = isr;  isr_cnt_n = isr_cnt;
         osr_e = osr;  osr_cnt_e = osr_cnt;  osr_written = 1'b0;
-        stall = 1'b0;  phase_n = 1'b0;  wait_stall = 1'b0;
+        stall = 1'b0;  phase_n = measured & forced & phase;  wait_stall = 1'b0;
         jump = 1'b0;  jump_addr = 5'd0;  take = 1'b0;  lvl = 1'b0;
         exec_new = 1'b0;
         wp = 1'b0;  wd = 1'b0;  w_setmap = 1'b0;
@@ -416,8 +415,9 @@ module mimic_sm #(
         cod_rx_level_n = cod_rx_level;  cod_rx_run_n = cod_rx_run;
         cod_tx_level_n = cod_tx_level;  cod_tx_run_n = cod_tx_run;
         cod_tx_flip_n = cod_tx_flip;  cod_rearm = 1'b0;
-
-        if (evaluate) begin
+        if (poll_irq) begin
+            stall = 1'b1;  phase_n = irq[wait_index];  wait_stall = phase_n;
+        end else if (evaluate) begin
             case (op)
             OP_JMP: begin
                 case (hi)
@@ -439,7 +439,7 @@ module mimic_sm #(
                     2'd2:    lvl = irq[irqn];
                     default: lvl = pin_bit;
                 endcase
-                stall = (lvl != arg[7]);
+                stall = (lvl != arg[7]) && !(v0 && arg[6:5] == 2'd3);
                 wait_stall = stall;
                 // WAIT 1 IRQ clears the flag when it sees it
                 if (arg[6:5] == 2'd2 && lvl && arg[7])
@@ -479,7 +479,7 @@ module mimic_sm #(
                 end else begin
                     if (cod_out) begin
                         cod_tx_level_n = tx_lvl;
-                        cod_tx_flip_n = cod_manch;
+                        cod_tx_flip_n = cod_manch & allow_write;
                         cod_rearm = cod_manch;      // this bit's first half: no second half in this tick
                         cod_tx_run_n = tx_bit ? ((cod_tx_run == 3'd7) ? 3'd7 : cod_tx_run + 3'd1) : 3'd0;
                     end
@@ -506,8 +506,8 @@ module mimic_sm #(
             end
 
             OP_PUSHPULL: begin
-                if (idx != 5'd0 && !peek) begin
-                    // reserved encoding: no-op
+                if (idx != 5'd0 && !peek && (!measured || cfg_extctrl[31])) begin
+                    // With TX_PEEK enabled, only A1 adds a transfer.
                 end else if (arg[7]) begin                       // PULL
                     if ((arg[6] && osr_cnt < pull_thresh) || (autopull && osr_cnt == 6'd0 && !peek)) begin
                         // ifempty and not empty, or autopull and the OSR is untouched
@@ -545,7 +545,7 @@ module mimic_sm #(
                     3'd0: wp = 1'b1;
                     3'd1: load_x = 1'b1;
                     3'd2: load_y = 1'b1;
-                    3'd3: wd = 1'b1;
+                    3'd3: wd = !v0;
                     3'd4: exec_new = 1'b1;
                     3'd5: begin jump = 1'b1; jump_addr = res[4:0]; end
                     3'd6: begin isr_n = res; isr_cnt_n = 6'd0; end
@@ -558,7 +558,7 @@ module mimic_sm #(
                     // reserved encoding: no-op
                 end else if (arg[6]) begin
                     irq_clr[irqn] = 1'b1;
-                end else if (phase) begin
+                end else if (phase && !measured) begin
                     // flag was raised on the first cycle; wait until it is cleared
                     if (irq[irqn]) begin
                         stall = 1'b1;  phase_n = 1'b1;  wait_stall = 1'b1;
@@ -566,7 +566,7 @@ module mimic_sm #(
                 end else begin
                     irq_set[irqn] = 1'b1;
                     if (arg[5]) begin
-                        stall = 1'b1;  phase_n = 1'b1;  wait_stall = 1'b1;
+                        stall = !measured;  phase_n = 1'b1;  wait_stall = !measured;
                     end
                 end
             end
@@ -584,15 +584,15 @@ module mimic_sm #(
             endcase
         end
     end
-
+    reg [31:0] held_data; reg held_valid, held_dir, held_set;
     assign crc_step     = crc_step_r;
     assign crc_step_bit = is_in ? in_val[0] : out_data[0];
     assign crc_sent     = crc_sent_r;
     assign mrx_take     = evaluate & is_in & ~in_held & cod_in & cod_mrx & mrx_valid;
-
-    // -------------------------------------------- pin writes and side-set
-    wire [4:0]  w_base  = (w_setmap & ~fl_go) ? set_base : out_base;     // (SET X and SET Y also set w_setmap)
-    wire [5:0]  w_count = fl_go ? 6'd2 : w_setmap ? {3'd0, set_count} : out_count;
+    wire replay = cfg_execctrl[17] & held_valid & ~((wp | wd) & ~stall) & ~fl_go;
+    wire use_set = replay ? held_set : w_setmap;
+    wire [4:0]  w_base  = (use_set & ~fl_go) ? set_base : out_base;
+    wire [5:0]  w_count = fl_go ? 6'd2 : use_set ? {3'd0, set_count} : out_count;
     wire [31:0] w_mask32 = run32(w_base, w_count);
     // Bypass the shared shifter for OUT PINS and OUT PINDIRS.
     // On a left shift the field leaves from the top, so rotate the
@@ -601,8 +601,8 @@ module mimic_sm #(
     // Manchester half always uses the original mapping.
     wire [31:0] w_data = fl_go ? {30'd0, cod_tx_level, ~cod_tx_level} :
                          raw_out ? (osr & out_mask) : other;
-    wire [4:0]  align = (raw_out & ~out_shiftdir & ~fl_go) ? out_base + idx : w_base;
-    wire [31:0] w_val32 = rotate_to_pads(w_data, align);
+    wire [4:0]  align = (raw_out & ~out_shiftdir & ~fl_go & ~replay) ? out_base + idx : w_base;
+    wire [31:0] w_val32 = rotate_to_pads(replay ? held_data : w_data, align);
     wire        w_ok     = ~stall;
 
     wire [2:0]  delay_bits = 3'd5 - ss_count;
@@ -614,8 +614,8 @@ module mimic_sm #(
     wire [31:0] ss_mask32 = ss_active ? run32(sideset_base, {3'd0, ss_data_bits}) : 32'd0;
     wire [31:0] ss_val32  = rotl32({27'd0, ss_field}, sideset_base);
 
-    wire [31:0] ip_mask = ((wp & w_ok) | fl_go) ? w_mask32 : 32'd0;
-    wire [31:0] id_mask = (wd & w_ok) ? w_mask32 : 32'd0;
+    wire [31:0] ip_mask = ((wp & w_ok & allow_write) | fl_go | (replay & ~held_dir)) ? w_mask32 : 32'd0;
+    wire [31:0] id_mask = ((wd & w_ok & allow_write) | (replay & held_dir)) ? w_mask32 : 32'd0;
     wire [31:0] ss_pins = side_pindir ? 32'd0 : ss_mask32;
     wire [31:0] ss_dirs = side_pindir ? ss_mask32 : 32'd0;
 
@@ -654,6 +654,44 @@ module mimic_sm #(
     wire [4:0] px_m  = px_on ? px_m5 : 5'd0;
     assign page_mask = ps_m | px_m;
     assign page_val  = (idx & ps_m & ~px_m) | (ss_field & px_m);
+
+    // INLINE_OUT_EN selects a bit of the zero-extended, shifted word, even
+    // outside OUT_COUNT. Index the OSR directly to avoid a second shift in
+    // series. For OUT left the low bit of the field is at (32 - count) % 32.
+    wire [4:0] sel = cfg_execctrl[23:19];
+    wire [4:0] osr_sel = out_shiftdir ? sel : sel - idx;
+    wire raw_enable = osr[osr_sel] & ((idx == 0) || (sel < idx));
+    wire special_enable = (sel == 0) ? (cod_out ? tx_lvl : crc_send_bit)
+                                     : ((sel == 1) & cod_out & ~tx_lvl);
+    // MOV uses the post-operation value, before OUT_BASE alignment.
+    // MOV PINDIRS (when enabled) and side-set do not use this gate.
+    wire mov_pins = measured && op == OP_MOV && hi == 3'd0;
+    assign allow_write = !cfg_execctrl[18] ||
+                         (mov_pins ? mov_val[sel] : op != OP_OUT ||
+                          (raw_out ? raw_enable : special_enable));
+
+    // One retained main write per machine, before pin mapping and before
+    // either priority merge. A transparent OUT relinquishes the write on
+    // that same edge. Side-set is a separate, non-sticky write. Automatic
+    // second Manchester halves remain one-shot events.
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            held_valid <= 1'b0;
+            held_data <= 32'd0;
+            held_dir <= 1'b0;
+            held_set <= 1'b0;
+        end else begin
+            if (restart || !cfg_execctrl[17] || fl_go)
+                held_valid <= 1'b0;
+            else if ((wp | wd) && !stall)
+                held_valid <= allow_write;
+            if (cfg_execctrl[17] && (wp | wd) && !stall) begin
+                held_data <= res;
+                held_dir <= wd;
+                held_set <= w_setmap;
+            end
+        end
+    end
 
     // ------------------------------------------------ background autopull
     wire refill = active & autopull & ~osr_written & (osr_cnt_e >= pull_thresh)
@@ -726,7 +764,7 @@ module mimic_sm #(
     wire hi_late  = wdt_cnt[23:12] > cfg_wdt_limit[23:12];
     wire lo_due   = wdt_cnt[11:0] >= cfg_wdt_limit[11:0];
     wire wdt_due  = cfg_extctrl[30] ? (hi_equal ? lo_due : hi_late) : wdt_cnt[wdt_log2];
-    assign wdt_fire = evaluate & stall & wait_stall & wdt_en & wdt_due;
+    assign wdt_fire = (evaluate | poll_irq) & stall & wait_stall & wdt_en & wdt_due;
 
     // ------------------------------------------------------- state update
     wire [8:0]  frac_sum = {1'b0, div_frac} + {1'b0, div_fracval};
@@ -741,6 +779,24 @@ module mimic_sm #(
     reg         sync_prev;
     wire        in0_driven = (in_base[4:3] == 2'b00) & pad_oe[in_base[2:0]];
     wire        edge_sync  = edgesync & (in_pins[0] ^ sync_prev) & ~in0_driven;
+
+    // A single instruction slot serves host injection and both EXECs.
+    // In MEASURED mode IRQ WAIT retires on the raising edge. The wait
+    // and delay belong to the normal stream and survive a force. Even
+    // the final poll consumes a tick with no side-set or delay decrement.
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            wait_index <= 3'd0;
+            child_blocked <= 1'b0;
+        end else begin
+            if (measured && evaluate && op == OP_IRQ && hi == 3'd1)
+                wait_index <= irqn;
+            if (restart || force_valid)
+                child_blocked <= 1'b0;
+            else if (evaluate)
+                child_blocked <= exec_valid & stall & ~wdt_fire;
+        end
+    end
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
@@ -771,7 +827,7 @@ module mimic_sm #(
             if (do_delay)
                 delay <= delay - 5'd1;
 
-            if (evaluate) begin
+            if (evaluate || poll_irq) begin
                 isr <= isr_n;  isr_cnt <= isr_cnt_n;
                 cod_rx_level <= cod_rx_level_n;  cod_rx_run <= cod_rx_run_n;
                 cod_tx_level <= cod_tx_level_n;  cod_tx_run <= cod_tx_run_n;
@@ -795,15 +851,15 @@ module mimic_sm #(
                             wdt_cnt <= wdt_cnt + 24'd1;
                     end
                 end else begin
-                    phase <= 1'b0;
+                    phase <= phase_n;
                     wdt_cnt <= 24'd0;
                     exec_valid <= exec_new;
                     if (exec_new)
                         exec_instr <= exec_new_instr;
-                    forced <= 1'b0;
-                    // the delay of an instruction that EXECs another is ignored;
-                    // the executed instruction's own delay applies
-                    delay <= exec_new ? 5'd0 : delay_field;
+                    // A child of a forced parent inherits its issue permission.
+                    forced <= measured && forced && exec_new;
+                    if (!(measured && forced))
+                        delay <= (exec_new || (forced && ignore_forced_delay)) ? 5'd0 : delay_field;
                     if (jump)
                         pc <= jump_addr;
                     else if (!exec_valid)
@@ -837,15 +893,16 @@ module mimic_sm #(
             if (force_valid) begin
                 exec_instr <= force_instr;
                 exec_valid <= 1'b1;  forced <= 1'b1;
-                phase <= 1'b0;  delay <= 5'd0;  wdt_cnt <= 24'd0;
+                if (!measured) begin phase <= 1'b0; delay <= 5'd0; end
+                wdt_cnt <= 24'd0;
             end
         end
     end
 
     // ------------------------------------------------------------ outputs
     assign pc_o         = pc;
-    assign cur_instr    = instr;
-    assign exec_stalled = forced;
+    assign cur_instr    = measured ? mem_instr : instr;
+    assign exec_stalled = forced | (measured & child_blocked);
     assign dbg_x        = x;
     assign dbg_y        = y;
     assign dbg_isr      = isr;

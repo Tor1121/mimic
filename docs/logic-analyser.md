@@ -57,7 +57,7 @@ or 608 two-pin samples. The VCD file opens in GTKWave, Surfer or PulseView.
 "Pins" here are everything a program can read: the 16 pads, the eight IRQ
 flags (pins 16 to 23), CRC status (24 and 25), pad match (26) and
 frame arrival (27 with `PAIR_EN` and `MANCH`) or pair activity (27 with `PAIR_EN`
-and no `MANCH`). Otherwise 27 reads zero, as do pins 28 to 31.
+and no `MANCH`). Otherwise 27 reads zero, as does 31. Pins 28 and 29 read the second CRC unit and pin 30 reads PIN_MATCH_B.
 So a recording can start when another machine raises a flag, and
 can show the flags next to the pads.
 

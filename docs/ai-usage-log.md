@@ -1587,12 +1587,65 @@ The reading also changed the parts list: a display without a CS pin would
 not work with the program used here. No part was ordered or connected, and
 no board ran any of this.
 
+## December 24. The version called E2 gets a layout
+
+**Codex** had written the additions on experiment branches: two CRC units,
+a second pin match, Ethernet reception at 48 MHz and Pico timing on request.
+Its December 23 layouts did not meet our timing targets.
+
+**The owner** asked for the layouts to be tried again, with other tool
+versions and settings, when Claude first advised waiting. He was right to.
+
+**Claude** ran those layouts. One met every target and passed the checks
+listed in the pull request. Claude then moved the change onto `main` and
+rewrote the pages that describe registers and instructions. A proof script
+did not know the second CRC unit and failed. Claude added the unit to its
+list of shared parts, and the proof passed.
+
 ## December 24. Two more marks on the picture of the blind trials
 
 **The owner** asked for marks on the front page that show which misses were
 our own mistake and which worked later. **Claude** took both lists from the
 round pages, drew the marks and wrote a test that compares them with those
 pages. No verdict and no score changed.
+
+## December 25. The memory checks with a second tool version
+
+The owner asked the organisers whether a layout made with LibreLane 3.1.0
+can stay if the memory checks are repeated with 3.1.0.dev4. They agreed,
+with conditions. Claude wrote the `dev4` and `pins` jobs, the scripts
+behind them and [the page that explains them](two-step-check.md).
+
+What it got wrong: the first version of the pin check misread the list of
+supply wires and stopped with an error. Its first run on a real build
+showed it. What was run: both jobs on the finished build 51600228384, then
+on the build of the chip itself, 51821489180. In between, a trial with the
+settings of the wrong memory failed, as it should.
+
+## December 25. The planted faults no check noticed
+
+240 faults were planted in the version with the 4 KB memory, and 13 went
+unnoticed. **Claude** read the 13 and called all of them harmless. **Codex**
+was asked to prove that or to disprove it, and showed that one was not: with
+it, the Ethernet receiver takes noise for the start of a frame. It wrote the
+[test that catches it](../verif/mutation/e2double/README.md).
+
+Claude then repeated Codex's six comparisons and found a gap in them. They
+used the blocks' default settings, with which even the harmful fault looked
+harmless. With the chip's own settings the six verdicts stayed the same. The
+**owner** agreed to have the script corrected and the test run on GitHub.
+
+## December 25. A judge's reading and a check before submission
+
+**Codex** read the pages as a judge would, and later checked the entry against
+the competition's page. The owner asked for both. **Claude** checked every
+finding against the code, corrected the pages, and added the licence notices
+that were missing.
+
+What Claude got wrong: it added four tests that break the model on purpose and
+did not mark them so. The replay job compares every model with the Verilog,
+found them different and failed. What Codex got wrong: it took two paths in a
+file of Tiny Tapeout's template for the owner's.
 
 ## What does not rest on the AI
 

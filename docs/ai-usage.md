@@ -74,7 +74,7 @@ establish authorship or document each approval.
 | sigrok's decoders, the Linux kernel | [24 wire families and 39 device protocols](protocols.md), plus [network exchanges](../verif/linux/tap_ping.py) |
 | Formal checks and clock-by-clock comparisons | Proofs cover stated properties. Random runs compare core and model on the tested clocks |
 | A tool that plants faults | [Which planted changes were caught](../verif/mutation/unnoticed/results.md) |
-| Tiny Tapeout's flow | [Layout, timing, routed tests and precheck](https://github.com/Tor1121/mimic/actions/runs/50136308829) |
+| Tiny Tapeout's flow | [Layout, timing, routed tests and precheck](https://github.com/Tor1121/mimic/actions/runs/51821489180) |
 
 ## What the AI got wrong, and what caught it
 

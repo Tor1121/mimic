@@ -17,6 +17,15 @@ see the instructions at work first, read
 [start-here.md](start-here.md): it walks through a four-instruction
 program line by line.
 
+## Settings that change how instructions run
+
+[PIO_COMPAT](registers.md#pio_compat) changes execution for the whole
+block. It is zero after reset, and the rest of this page describes that
+setting. With bit 6 set, IRQ WAIT applies side-set once and retires before
+polling. The release poll occupies a tick. A force preserves the interrupted
+delay. Bit 7 disables MOV PINDIRS and WAIT JMPPIN separately. Bit 4 adds
+one input clock. Use the reset setting for the timing examples below.
+
 ## The nine instructions
 
 Every instruction has three parts:
@@ -145,20 +154,20 @@ above as a test on the reference model.
 | | RP2040 PIO | Mimic |
 | --- | --- | --- |
 | Instruction memory | 32 words shared by four machines | 32 words for each machine; a load can go to several machines at once |
-| Pins | 30 GPIOs | 0..7 bidirectional, 8..15 input/output pairs, 16..23 read the IRQ flags, 24 and 25 read CRC status, 26 reads pad match. Pin 27 reads zero unless `PAIR_EN` is set. It then reports an arriving frame with `MANCH` or pair activity without it. Pins 28..31 read zero. Written with `set pins` or side-set from base 27, pins 27..31 name a page of the store for a machine with `EXTCTRL.PAGES` (`docs/registers.md`, "The store") |
-| `mov pindirs, src`, `wait pol jmppin` | RP2350 only | supported |
+| Pins | 30 GPIOs | 0..7 bidirectional, 8..15 input/output pairs, 16..23 read the IRQ flags, 24 and 25 read CRC status, 26 reads pad match. Pin 27 reads zero unless `PAIR_EN` is set. It then reports an arriving frame with `MANCH` or pair activity without it. Pins 28 and 29 read the second CRC unit's status. Pin 30 reads the second match. Pin 31 reads zero. Written with `set pins` or side-set from base 27, pins 27..31 name a page of the store for a machine with `EXTCTRL.PAGES` (`docs/registers.md`, "The store") |
+| `mov pindirs, src`, `wait pol jmppin` | RP2350 only | supported unless PIO_COMPAT bit 7 is set |
 | Stall watchdog | none | `EXTCTRL.WDT_*` |
 | Staying in step with a transmitter that has its own clock | resynchronise in the program (`wait` on an edge, then count), per bit or per byte | `EXTCTRL.EDGESYNC`: an external edge on the first IN pin realigns the divider. Self-driven edges are ignored and a simultaneous host divider restart wins. [A two-instruction loop](../sw/tests/test_edgesync.py) tracks a sender over hundreds of bits at the tested offsets |
 | NRZI and bit stuffing | in the program (Pico-PIO-USB: 15 instructions to decode) or on the CPU before sending | `EXTCTRL.CODER`: done on the machine's one-bit shifts; a stuff bit is one uncounted turn of the bit loop |
-| CRC of what a program shifts | computed by the CPU, before or after | `EXTCTRL.CRC`: one shared bit-serial unit, any width to 32, controlled through outputs 24..26 and read through inputs 24 and 25 (`docs/registers.md`) |
+| CRC of what a program shifts | computed by the CPU, before or after | `EXTCTRL.CRC`: two bit-serial units the machines share, any width to 32, controlled through outputs 24..26 and read through inputs 24 and 25 (`docs/registers.md`) |
 | Moving words from one machine to another | a loop on the CPU | `EXTCTRL.TXLINK`: the TX FIFO is fed by the RX FIFO of the machine before |
 | Reading X, Y, ISR, OSR | by injecting instructions | `SMx_DBG_*` registers |
-| `OUT_STICKY`, `INLINE_OUT_EN`, `OUT_EN_SEL` | supported | not implemented (bits read 0) |
-| `irq prev/next`, `mov rxfifo[]` (RP2350) | n/a | not implemented. Mimic is one block and has no previous or next one. The words of `irq prev n` and `irq next n` are not no-ops, though: they act on this block's own flags by the RP2040's rule for the index (bit 4 adds the machine's number to the two low bits; bit 3 is not looked at), so `prev` reaches flag `n` itself and `next` the flag `rel` would, and `wait 1 irq prev/next n` waits on the same flags. The words of `mov rxfifo[]` (a PUSH or PULL with a non-zero index) execute as no-ops |
-| Instruction written to `SMx_INSTR` (HOST-LATENCY, HOST-DELAY) | The datasheet specifies immediate execution and ignores the forced word's own delay. | The word runs on the next clock regardless of enable or divider. Its own delay then counts in ticks. |
-| Side-set during `irq wait` (IRQ-WAIT-SIDE) | In [D3Y](proved-for-every-program.md#irq-wait-side-with-the-host-idle) the first issue writes once. A lower-priority write during the wait takes effect. Ordinary `wait` repeats side-set. | Both instructions repeat side-set, including the release evaluation. A higher-numbered machine can overwrite a lower one on [levels](../verif/formal/program/irq-wait-levels.vcd) or [directions](../verif/formal/program/irq-wait-dirs.vcd). |
+| `OUT_STICKY`, `INLINE_OUT_EN`, `OUT_EN_SEL` | supported | enabled by PIO_COMPAT bit 0, otherwise read zero |
+| `irq prev/next`, `mov rxfifo[]` (RP2350) | n/a | not implemented. Mimic is one block and has no previous or next one. The words of `irq prev n` and `irq next n` are not no-ops, though: they act on this block's own flags by the RP2040's rule for the index (bit 4 adds the machine's number to the two low bits; bit 3 is not looked at), so `prev` reaches flag `n` itself and `next` the flag `rel` would, and `wait 1 irq prev/next n` waits on the same flags. The words of `mov rxfifo[]` (a PUSH or PULL with a non-zero index) execute as no-ops by default. MEASURED with TX_PEEK clear performs ordinary FIFO transfers |
+| Instruction written to `SMx_INSTR` (HOST-LATENCY, HOST-DELAY) | The datasheet specifies immediate execution and ignores the forced word's own delay. | The word runs on the next clock regardless of enable or divider. Its own delay counts in ticks unless PIO_COMPAT bit 2 is set. |
+| Side-set during `irq wait` (IRQ-WAIT-SIDE) | In [D3Y](proved-for-every-program.md#irq-wait-side-with-the-host-idle) the first issue writes once. A lower-priority write during the wait takes effect. Ordinary `wait` repeats side-set. | With MEASURED clear both instructions repeat side-set, including the release evaluation. A higher-numbered machine can overwrite a lower one on [levels](../verif/formal/program/irq-wait-levels.vcd) or [directions](../verif/formal/program/irq-wait-dirs.vcd). |
 | SM restart on an enabled tick (RESTART-EDGE) | Restarting either machine in two synchronized PULL loops [left their PCs different](../verif/silicon/pio_restart_edge-2026-12-22.txt). The reference cancels the issue on that clock. | The instruction still runs before the selective restart. The [trace](../verif/formal/program/restart-edge.vcd) shows the PC advancing through wrap. |
-| Forced NOP during a program delay (INJECT-DELAY) | After a NOP forced while stopped, [the next pulse still spent a tick waiting](../verif/silicon/pio_inject_delay-2026-12-22.txt). | Loading the host word clears the old delay. The [trace](../verif/formal/program/inject-delay.vcd) shows the next pulse executing the program's second NOP. |
+| Forced NOP during a program delay (INJECT-DELAY) | After a NOP forced while stopped, [the next pulse still spent a tick waiting](../verif/silicon/pio_inject_delay-2026-12-22.txt). | With MEASURED clear, loading the host word clears the old delay. The [trace](../verif/formal/program/inject-delay.vcd) shows the next pulse executing the program's second NOP. |
 
 IRQ-WAIT-SIDE changes the request exactly when an `irq wait` already
 waiting for acknowledgement is evaluated with at least one enabled
@@ -192,8 +201,7 @@ So for the first two Mimic is the RP2040, and for the third it is not:
 on the RP2040 the two bits of the operation field each do their own
 thing (invert, reverse), and both set do both. No assembler produces any
 of these words, and the datasheets call all three fields reserved and say
-no more. The difference is not corrected; it would be a change to the
-chip. `verif/lockstep/test_isa_encodings.py` holds the model and the
+no more. PIO_COMPAT bit 1 selects the combined operation. `verif/lockstep/test_isa_encodings.py` holds the model and the
 Verilog to each other on these words and on the `irq prev/next` ones.
 
 These cases come from an audit of this page by a second AI tool, which

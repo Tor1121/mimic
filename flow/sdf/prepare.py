@@ -42,7 +42,7 @@ arc = f"    (IOPATH A_CLK A_DOUT ({envelope(rise)}) ({envelope(fall)}))"
 print(arc)
 sdf = memory.sub(lambda m: arc if m[1] == "0" else "", sdf)
 # Icarus also rejects bit selections in SRAM checks.
-start = sdf.index('  (CELLTYPE "RM_IHPSG13_1P_1024x16_c2_bm_bist")')
+start = sdf.index('  (CELLTYPE "RM_IHPSG13_1P_1024x32_c2_bm_bist")')
 end = sdf.index('\n )', start)
 ram = sdf[start:end]
 assert ram.count("(TIMINGCHECK") == 1

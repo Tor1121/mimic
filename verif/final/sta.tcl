@@ -9,7 +9,7 @@ set sub $::env(SUB)
 set cell [dict get {slow slow_1p08V_125C typ typ_1p20V_25C fast fast_1p32V_m40C} $corner]
 set ram [string map {m40C m55C} $cell]
 read_liberty $ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_${cell}.lib
-read_liberty $ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x16_c2_bm_bist_${ram}.lib
+read_liberty $ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x32_c2_bm_bist_${ram}.lib
 read_verilog $::env(NL)
 link_design tt_um_tor1121_mimic
 read_spef [glob $sub/*.spef]

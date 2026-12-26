@@ -92,7 +92,7 @@ def test_every_part_is_correct_on_the_model():
     ok, lines = go(desk())
     assert ok, lines
     said = [line for line in lines if not line.startswith(("store_demo:", "sha256"))]
-    assert [line.split(":")[0] for line in said] == ["memory", "streams", "look-up", "pages"]
+    assert [line.split(":")[0] for line in said] == ["memory", "streams", "look-up", "pages", "upper half"]
     assert all(line.endswith(": correct") for line in said)
 
 
@@ -145,14 +145,43 @@ def broken(fault):
             def __getitem__(self, k):
                 return list.__getitem__(self, k & ~0x200 if isinstance(k, int) else k)
         store.mem = Alias(mem)
+    elif fault == "a stuck bit in the second half":
+        class Stuck(list):
+            def __setitem__(self, k, v):
+                list.__setitem__(self, k, v | 0x0100 if k == 513 else v)
+        store.upper = Stuck(store.upper)
+        store.set_by_hand = True            # not the chip any more: verif/replay leaves it out
+    elif fault == "both halves on the same cells":
+        store.upper = mem
+        store.set_by_hand = True
     return sim
 
 
-@pytest.mark.parametrize("fault", ["a stuck bit", "two words on one address"])
+@pytest.mark.parametrize("fault", ["a stuck bit", "two words on one address",
+                                   "a stuck bit in the second half", "both halves on the same cells"])
 def test_a_broken_memory_is_named(fault):
     ok, lines = go(broken(fault), parts=("memory",))
     assert not ok
     assert "came back changed" in lines[-1] and "word " in lines[-1], lines
+
+
+def test_a_chip_without_a_second_half_is_named():
+    sim = desk()
+    inner = sim.bus.write
+    sim.bus.write = lambda addr, data: None if addr == store_demo.R.STORE_BANK else inner(addr, data)
+    for part in ("memory", "upper half"):
+        ok, lines = go(sim, parts=(part,))
+        assert not ok and "did not accept" in lines[-1], lines
+
+
+@pytest.mark.parametrize("user,name", [(2, "streams"), (3, "pages")])
+def test_one_user_left_in_the_lower_half_is_named(user, name):
+    """The host's selector works, and one of the other three does not."""
+    sim = desk()
+    sim.model.set_by_hand = True                # not the chip any more: verif/replay leaves it out
+    sim.model._memory = (lambda inner: lambda who: sim.model.mem if who == user else inner(who))(sim.model._memory)
+    ok, lines = go(sim, parts=("upper half",), tries=300)
+    assert not ok and lines[-1].startswith("upper half, " + name), lines
 
 
 def test_a_stream_that_stops_is_named():

@@ -455,11 +455,12 @@ otherwise (`host.bus.write(pio_port.R.SYSCFG, pio_port.FOUR_LINES)`).
 
 ### The store
 
-*Run on the board on December 11, 2026: all four parts correct ("On the
-board"). It also runs on the model behind its SPI port, with the script
+*Run on the board on December 11, 2026, when the store had one half: all
+four parts correct ("On the board"). The second half and the fifth line
+below have not been on the board. It also runs on the model behind its SPI port, with the script
 as slow as a Pico makes it (`sw/tests/test_store_demo.py`).*
 
-The store is the chip's memory of 1,024 words
+The store is the chip's memory: 2,048 words in two halves
 ([docs/registers.md](../../../docs/registers.md), "The store"). The FPGA
 must be built from a source that has it, so compile and load again if the
 board still holds an older build, and copy `sw/mimic/` to the Pico again
@@ -474,17 +475,18 @@ Copy the file (`mpremote cp board/store_demo.py :`) and run:
 >>> store_demo.run(host)
 ```
 
-It prints which files are on the Pico and then one line for each of four
+It prints which files are on the Pico and then one line for each of five
 things, each ending in "correct":
 
 | Line | What happened inside the chip |
 | --- | --- |
-| memory | every one of the 1,024 words was written and read back, twice, the second time with every bit the other way round |
+| memory | every one of the 2,048 words was written and read back, twice, the second time with every bit the other way round |
 | streams | 60 words went from the store into a machine's queue, through a three-instruction program, and from its other queue back into the store at another place, while the script did nothing |
 | look-up | a program asked the store for the word at an address, 24 times by the word and 24 by the byte, and got what the store holds |
 | pages | the script put a machine into one page of the store; the program there asked for another page by itself; the second page found X as the first had left it |
+| upper half | streams, look-up and pages again in the second half, and the first half kept its words |
 
-The memory part takes about four thousand register accesses, a few
+The memory part takes about eight thousand register accesses, a few
 seconds from a Pico. A line that does not end in "correct" says what was
 wrong: which word came back changed and how, how many words of a stream
 had not arrived, which address got which answer.

@@ -23,11 +23,34 @@ Endpoint: _80_ (rising edge-triggered flip-flop clocked by clk)
   0.2 data arrival time
  -0.030 slack (VIOLATED)
 """
-        edge = sample.replace("_80_", "_81_").replace("-0.030", "0.019").replace("VIOLATED", "MET")
-        spare = edge.replace("_81_", "_82_").replace("0.019", "0.020")
+        edge = sample.replace("_80_", "_81_").replace("-0.030", "0.119").replace("VIOLATED", "MET")
+        spare = edge.replace("_81_", "_82_").replace("0.119", "0.120")
         self.assertEqual(list(short_paths(sample + edge + spare)), [("_80_/D", True), ("_81_/D", False)])
         with self.assertRaisesRegex(ValueError, "register D"):
             list(short_paths(sample.replace("/D ", "/CLK ")))
+
+    def test_a_latch_and_the_memory_can_be_the_endpoint(self):
+        path = """Startpoint: _1_ (rising edge-triggered flip-flop clocked by clk)
+Endpoint: %s (positive level-sensitive latch clocked by clk)
+  0.1 0.1 0.1 ^ _9_/X (sg13cmos5l_buf_1)
+  0.1 0.1 0.1 ^ %s/%s (%s)
+  0.2 data arrival time
+ -0.030 slack (VIOLATED)
+"""
+        latch = "u_core.g_sm[0].u_latch"
+        sram = "u_core.u_store.u_sram", "A_DIN[3]", "RM_IHPSG13_1P_1024x16_c2_bm_bist"
+        self.assertEqual(list(short_paths(path % (latch, latch, "D", "sg13cmos5l_dlhrq_1"))),
+                         [(latch + "/D", True)])
+        self.assertEqual(list(short_paths(path % (sram[0], *sram))), [("/".join(sram[:2]), True)])
+        for wrong in ((latch, latch, "GATE", "sg13cmos5l_dlhrq_1"), (sram[0], sram[0], "A_CLK", sram[2]),
+                      (latch, "_7_", "D", "sg13cmos5l_dlhrq_1")):
+            with self.assertRaises(ValueError):
+                list(short_paths(path % wrong))
+        netlist = r"""sg13cmos5l_dlhrq_1 \u_core.g_sm[0].u_latch (.D(\d[1] ), .GATE(g), .Q(q));
+RM_IHPSG13_1P_1024x16_c2_bm_bist \u_core.u_store.u_sram (.A_CLK(clk), .A_DIN({a, b, c, e}));
+"""
+        self.assertEqual(group_receivers(netlist, [latch + "/D", "/".join(sram[:2])]),
+                         {"a": ["/".join(sram[:2])], "d[1]": [latch + "/D"]})
 
     def test_shared_delays_reach_only_selected_data_pins(self):
         pins = ["_80_/D", "_81_/D"]

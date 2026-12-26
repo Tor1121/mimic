@@ -99,8 +99,10 @@ def routed_netlist(run):
 def plan(build, strengthen, hold, follow):
     nets = explain(build)
     delays = choose_delays(build) if hold else {}
-    if delays.keys() & set(nets):
-        raise ValueError("A single net would need two types of repair")
+    for net in sorted(delays.keys() & set(nets)):
+        # The buffer for the electrical limit delays this input as well.
+        print(f"One buffer for both faults on {net}")
+        del delays[net]
     nets.extend(delays)
     sizes = {}
     if strengthen or follow:

@@ -12,18 +12,20 @@ def read(name):
 
 
 def test_area_percentages_use_the_two_build_denominators():
-    # Final metrics of the routed design, report job 154787012471.
-    cells, core, die = 602_818, 1_208_170, 1_225_260
+    # Final metrics of the routed design, report job 160319699265.
+    cells, core, die = 666_224, 1_208_170, 1_225_260
     architecture = read("docs/architecture.md")
     for area in (cells, core, die):
         assert f"{area:,} µm²" in architecture
-    pair = f"{cells / core:.2%} of the core ({cells / die:.2%} of the die)"
-    for path in ("README.md", "STATUS.md", "docs/architecture.md", "docs/tour.md",
-                 "docs/start-here.md", "docs/codex-experiment.md"):
-        page = read(path)
-        assert pair in page, path
-        assert page.count(pair) == page.count(f"{cells / core:.2%}"), path
-        assert "/job/154787012471" in page, path
+    pages = ("README.md", "STATUS.md", "docs/architecture.md", "docs/tour.md", "docs/start-here.md")
+    # The page about the design before this one keeps that design's figures.
+    for paths, area, job in ((pages, cells, "160319699265"), (("docs/codex-experiment.md",), 602_818, "154787012471")):
+        pair = f"{area / core:.2%} of the core ({area / die:.2%} of the die)"
+        for path in paths:
+            page = read(path)
+            assert pair in page, path
+            assert page.count(pair) == page.count(f"{area / core:.2%}"), path
+            assert "/job/" + job in page, path
 
 
 def test_encoder_sizes_match_the_catalogue_and_verification_guide():

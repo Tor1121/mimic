@@ -58,7 +58,7 @@ the chip, and has been corrected since
 ([what it was](../flow/reports/can-node-on-gates-2026-12-14.md)). With
 the correction all 38 tests pass on gates built on that machine in the
 [December 14 rerun](../flow/reports/gates-after-host-fix-2026-12-14.md).
-The [current 58 pin tests](verification.md) passed on RTL and on the
+The [current 66 pin tests](verification.md) passed on RTL and on the
 [routed build](#routed-circuit).
 
 ## Step by step
@@ -118,6 +118,7 @@ The script tries `sudo -n true` first. It must work without a password prompt.
 Run these commands in Bash. For the complete software suite below,
 stop after the replay build to avoid running the software group twice.
 The last line starts the multi-hour check, including local gates.
+If you gave `setup_env.sh` another directory, source `env.sh` from there.
 
 ```bash
 tools/setup_env.sh
@@ -206,8 +207,8 @@ Give names in the last column to `check.py`, for example
 | The whole chip passes the pin tests through its SPI port | [`test`](https://github.com/Tor1121/mimic/actions/workflows/test.yaml?query=branch%3Amain) | `chip` |
 | **64 wire families**, 24 of them also read by sigrok's decoders. Sigrok also reads all **39** [device protocols](protocols.md#device-trials-on-december-18). We chose these devices and the [latest wire trials](protocols.md#wire-trials-on-december-19) here, unlike the held-out rounds. Try the [original wire tables](protocols.md#the-first-35-families-through-december-14). | `verify`, jobs software and replay | `software` and [the pinned decoder run](protocols.md#repeat-the-device-tests) |
 | The host composes Ethernet replies. The register-bus test requires all pings. The SPI test allows only the first to be lost. A separate check receives UDP datagrams | `verify`, job linux | `linux` runs five ordinary pings. [Run the other three cases](#network-checks) separately |
-| The routed design passed layout rules, layout against circuit, timing at three corners and Tiny Tapeout's precheck. The layout check covers the whole chip. Its automatic stop is disabled globally. The [replacement check](memory-waiver.md) found all 115,239 boxes inside SRAM and none naming Metal4. Only power connectivity, voltage drop and extraction use a temporary outline. | [`gds`](https://github.com/Tor1121/mimic/actions/workflows/gds.yaml?query=branch%3Amain), jobs gds, supply and precheck | not in one command: it takes hours and Tiny Tapeout's flow. The link in the middle column has every build and its reports |
-| The placed and routed chip passes the 58 whole-chip pin tests, cell by cell, and [the structural check](../verif/netlist/check_latches.py) covers all 2,931 latch enables | `gds`, jobs gl_test and latches | `gates` (on a netlist your machine synthesises, not the routed one) |
+| The routed design passed layout rules, layout against circuit, timing at three corners and Tiny Tapeout's precheck. The layout check covers the whole chip. Its automatic stop is disabled globally. The [replacement check](memory-waiver.md) found all 229,420 boxes inside SRAM and none naming Metal4. Only power connectivity, voltage drop and extraction use a temporary outline. | [`gds`](https://github.com/Tor1121/mimic/actions/workflows/gds.yaml?query=branch%3Amain), jobs gds, supply, magic, dev4, pins and precheck | not in one command: it takes hours and Tiny Tapeout's flow. The link in the middle column has every build and its reports |
+| The placed and routed chip passes the 66 whole-chip pin tests, cell by cell, and [the structural check](../verif/netlist/check_latches.py) covers the enables of all 3,161 latches | `gds`, jobs gl_test and latches | `gates` (on a netlist your machine synthesises, not the routed one) |
 | The cut circuits agree for every input and every state under [the comparison rules](verification.md). Changing one gate makes the comparison fail | `gds`, job equiv | [comparison and control](#routed-circuit) on the routed netlist of a build |
 | The FPGA wrapper passes the board scripts in simulation | `verify`, job fpga | `fpga` |
 | [The six demonstrations](../sw/tests/test_demos.py) print what [demo.md](demo.md) shows, and their pictures are drawn from those runs | `verify`, job software | `demos`, `docs` |
@@ -264,20 +265,20 @@ sudo env "PATH=$PATH" python3 verif/linux/tap_ping.py --count 5 --udp
 
 ### Routed circuit
 
-`main`'s build of this source passed on December 17
-([`gds` run 50136308829, commit `e8f5b9d`](https://github.com/Tor1121/mimic/actions/runs/50136308829)).
+The complete build of this source passed on December 25
+([`gds` run 51821489180, commit `ab19b3b`](https://github.com/Tor1121/mimic/actions/runs/51821489180)).
 To check your copy, run `git rev-parse HEAD:src`. The source tree used
-for this build is `63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb`.
+for this build is `b0841dcb7fb8258fb819c07806b8d01dd1a71741`.
 
 Get the netlist, the file listing the cells and their connections.
-Download `GDS_logs` from the linked December 17 build. Extract the archive
+Download `GDS_logs` from the linked December 25 build. Extract the archive
 outside the checkout. Find the file matching `final/nl/*.nl.v` within it
 and copy it to an unused `/tmp/routed.v`. Check its digest against
-[the build log](https://github.com/Tor1121/mimic/actions/runs/50136308829/job/154742780003) with `sha256sum /tmp/routed.v`. If the download fails, this check is blocked.
+[the build log](https://github.com/Tor1121/mimic/actions/runs/51821489180/job/160295971679) with `sha256sum /tmp/routed.v`. If the download fails, this check is blocked.
 Local gates come from a different synthesis. The December 14 report cites
 49179121327 and `tt_submission/` as history only.
 
-For the 58 routed pin tests, see [the pin job](https://github.com/Tor1121/mimic/actions/runs/50136308829/job/154742780025).
+For the 66 routed pin tests, see [the pin job](https://github.com/Tor1121/mimic/actions/runs/51821489180/job/160295971650).
 To run them locally, use a clean checkout of the build revision with the
 [test dependencies](../test/requirements.txt), simulator and complete
 process kit including I/O, standard cell and memory models. Set `PDK_ROOT`
@@ -285,7 +286,7 @@ to the parent of `ihp-sg13cmos5l`. From that checkout's root run
 `(cd test && cp -n /tmp/routed.v gate_level_netlist.v && make GATES=yes)`
 with no existing netlist or simulation cache. See [the gate inputs](../test/Makefile).
 The run writes `results.xml` in the `test` directory. From the repository
-root, run the following command and confirm 58 passes with zero skips.
+root, run the following command and confirm 66 passes with zero skips.
 
 ```sh
 python3 -m cocotb_tools.check_results test/results.xml
@@ -310,7 +311,7 @@ in the new log. A tool error or an old log cannot establish a catch.
   curl -fsSL --retry 3 -o "$PDK_LIB" https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib
   test -s "$PDK_LIB"
   echo "34163f3e7de9f854afac57332ba06f1739b78e7ac35660a8a5ddd39c570124ad  $PDK_LIB" | sha256sum -c -
-  echo "7ab2068a74899718942b8e8e1afea06298339c79c871d1ae9240031b08699bf7  /tmp/routed.v" | sha256sum -c -
+  echo "02f5f9c89f6ba0c453fef33c07c8fdcb6e960e1bb58d4d16a804eb9dc21ff8ef  /tmp/routed.v" | sha256sum -c -
   test ! -e /tmp/wrong14
   test ! -e /tmp/wrong14.v
   verif/equiv/run.sh /tmp/routed.v "$PDK_LIB" "$(mktemp -d)"

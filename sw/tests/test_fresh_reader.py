@@ -61,7 +61,14 @@ def test_random_run_sizes_follow_the_workflow_and_local_defaults():
 
 def test_layout_marker_scope_matches_the_build_and_waiver():
     config = json.loads(read("src/config.json"))
-    assert config.get("RUN_MAGIC_DRC", True) and config["ERROR_ON_MAGIC_DRC"] is False
+    # Magic's check runs in a job of its own, on every build, and may not be skipped.
+    assert config["RUN_MAGIC_DRC"] is False and config["ERROR_ON_MAGIC_DRC"] is False
+    job = read(".github/workflows/gds.yaml").partition("\n  magic:\n")[2].partition("\n  equiv:\n")[0]
+    assert "needs: gds" in job and "run: verif/layout/magic.sh runs/wokwi" in job
+    assert "continue-on-error" not in job and "    if: " not in job.replace("        if: always()", "")
+    script = read("verif/layout/magic.sh")
+    assert "-c RUN_MAGIC_DRC=1" in script and "--from Magic.DRC --to Checker.MagicDRC" in script
+    assert "macro_supply.py drc" in script.splitlines()[-1]
     waiver = read("docs/memory-waiver.md")
     count = re.search(r"All ([\d,]+) boxes", waiver).group(1)
     for name in ("README.md", "docs/tour.md", "docs/start-here.md",

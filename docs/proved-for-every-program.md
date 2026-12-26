@@ -1,7 +1,7 @@
 # Which programs match the written PIO rules?
 
 **Even with the host idle, IRQ WAIT can change a shared pin differently.**
-On the Pico W it writes side-set once. Mimic repeats the write while
+On the Pico W it writes side-set once. With MEASURED off, Mimic repeats the write while
 waiting. Ordinary WAIT repeats on both. The proof below compares Mimic
 with a written specification. It cannot establish equivalence to
 Raspberry Pi's silicon.
@@ -10,7 +10,7 @@ Raspberry Pi's silicon.
 | --- | --- |
 | **No word exclusions for decoding.** First issue, automatic transfers off, no pending IRQ acknowledgement. | **Proved** for all 65,536 words, every valid side-set layout, pin base and direction, and all four machine numbers. |
 | **Word exceptions for portability** are WAIT-JMPPIN, IN-4, IN-STATUS, INDEXED-FIFO, MOV-DIRS, MOV-4, MOV-3, IRQ-7 and SET-DEST. They apply to fetched, forced and EXEC words alike. | **Exhaustive partition** into 41,824 ordinary and 23,712 exceptional words. The tick checker also checks the specified Mimic behaviour of the exceptional words. |
-| **Missing settings** are OUT_STICKY, INLINE_OUT_EN and OUT_EN_SEL. **Interface differences** are PRIVATE-IMEM, PAD-MAP, DEBUG-READ, HOSTW, HOSTRX_TOP, HOST-LATENCY and HOST-DELAY. | **Proved at the machine boundary** with those settings clear, equal fetched words and equal logical inputs. A separate core check covers the configuration masks, force selection, memory writes, fetch and pin mapping. |
+| **Settings outside this proof** are OUT_STICKY, INLINE_OUT_EN and OUT_EN_SEL. **Interface differences** are PRIVATE-IMEM, PAD-MAP, DEBUG-READ, HOSTW, HOSTRX_TOP, HOST-LATENCY and HOST-DELAY. | **Proved at the machine boundary** with those settings clear, equal fetched words and equal logical inputs. A separate core check covers the configuration masks, force selection, memory writes, fetch and pin mapping. |
 | **IRQ-WAIT-SIDE** adds exactly the [retry writes below](#when-is-a-program-unaffected). **RESTART-EDGE** and **INJECT-DELAY** are host exceptions. No SM restart or host instruction during the program. **Extensions off** means no WDT, EDGESYNC, CODER, CRC, TXLINK, STATIRQ, PAGES, STREAM-TX, STREAM-RX or TX-PEEK. | **Theorem 1, unbounded.** On each of the four machines, every clock from reset matches the written step apart from those extra writes, given the same inputs and the settings above. Program-generated EXEC, stalls, delay and debug events including TXSTALL-EMPTY are covered. |
 | **IRQ-WAIT-SIDE** with two writers, no host intervention. | **Equality fails.** The [level trace](../verif/formal/program/irq-wait-levels.vcd) and [direction trace](../verif/formal/program/irq-wait-dirs.vcd) select opposite next latch values at depth 3. Both require ordinary WAIT to agree. |
 | **RESTART-EDGE** on an enabled PULL, **INJECT-DELAY** on a stopped machine with a pending delay. | **Equality fails.** See the [restart trace](../verif/formal/program/restart-edge.vcd) at depth 4 and [delay trace](../verif/formal/program/inject-delay.vcd) at depth 6. Each reaches a different PC. |
@@ -155,9 +155,9 @@ side-set. The full step adds automatic transfers, retries and later clocks.
 | INDEXED-FIFO | Nonzero PUSH or PULL index has no main action with peek off. |
 | MOV-DIRS, MOV-4, MOV-3 | Destination 3 writes directions. Source 4 is zero. Operation 3 leaves data unchanged. [The device measurement](../verif/silicon/pio_reserved-2026-12-13.txt) inverted and reversed it. Tags can overlap. |
 | IRQ-7, SET-DEST | IRQ bit 7 or SET destination 3, 5, 6 or 7 suppresses the main action. Side-set and delay remain. IRQ and WAIT IRQ ignore index bit 3. Bit 4 adds the machine number to the low two bits modulo four, including the later prev/next aliases. |
-| OUT_STICKY, INLINE_OUT_EN, OUT_EN_SEL | The [boundary check](../verif/formal/program/boundary.sv) checks each absent bit is zero and checks the entire implemented write mask. There is no promise of persistent writes or inline output enables. |
+| OUT_STICKY, INLINE_OUT_EN, OUT_EN_SEL | The [boundary check](../verif/formal/program/boundary.sv) checks each optional bit is zero in the legacy profile and checks the entire implemented write mask. There is no promise of persistent writes or inline output enables. |
 | PRIVATE-IMEM | Each machine fetches from its own 32 words. A sequenced write changes exactly the addressed words selected by the broadcast mask. |
-| PAD-MAP | Pins 0–7 are bidirectional, 8–15 paired inputs and outputs, 16–23 IRQ flags, 24–27 CRC status, match and line activity, 28–31 zero on read. Equal inputs mean the same logical vector after this mapping. |
+| PAD-MAP | Pins 0–7 are bidirectional, 8–15 paired inputs and outputs, 16–23 IRQ flags, 24–27 CRC status, match and line activity, 28–31 zero on read with the second comparator disabled. Equal inputs mean the same logical vector after this mapping. |
 | DEBUG-READ, HOSTW, HOSTRX_TOP | Direct register reads and host word width or byte selection are local interfaces. The comparison starts with whole words. The core comparison includes private register read data and the boundary check verifies the width controls. |
 | HOST-LATENCY, HOST-DELAY | Mimic schedules a host word on the next system clock even when disabled and keeps the forced word’s delay. The datasheet describes immediate issue with the forced word's delay ignored. EXEC producers lose their delay. The supplied EXEC word has its own delay. |
 | WDT, EDGESYNC, CODER, CRC | No stall vector, edge realignment, line coding or checksum intervention. |
@@ -310,7 +310,7 @@ decreases every held clock. The two largest budgets have one-frame
 witnesses in the abstract starting states. These are upper bounds, with
 no claim that a program reaches the full budgets.
 
-For machines 2 and 3 the [bus setup](../verif/formal/program/starvation.sv)
+With PAGE_ORDER clear, for machines 2 and 3 the [bus setup](../verif/formal/program/starvation.sv)
 puts SET PINS, 0 at address zero and on page zero. All four request it.
 Machines 0 and 1 keep requesting it again. The [cycle check](../verif/formal/program/starvation.py)
 finds identical register values 198 clocks apart while 2 and 3 remain

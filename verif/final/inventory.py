@@ -17,6 +17,9 @@ FIGURES = re.compile(
     r"2[,_]?931|2[,_]?559|5[,_]?572|19[,_]?265|535 distinct|2[,_]?566|"
     r"5 register bits in 2 recoded states|3 absent|13(?= \| Compare)|"
     r"58(?= (?:routed|pin|tests|whole-chip|passes|passed|/ 58))|"
+    r"666[,_]?224|140[,_]?183|55\.14%|54\.37%|11\.60%|3[,_]?212[,_]?410|3\.21241\d*|229[,_]?420|"
+    r"20\.046|15\.351|65\.1 MHz|3[,_]?161|2[,_]?819|6[,_]?079|21[,_]?059|571 distinct|4 absent|"
+    r"66(?= (?:routed|pin|tests|whole-chip|passes|passed|/ 66))|121,936,245|8,150 chips|"
     r"90,588,066|5,323 chips|43 exclusions|3\.1\.0rc1|(?<=Yosys )0\.71|"
     r"3\.36, 3\.78|240\.16, 340\.24|40%(?= (?:placement|requested))|"
     r"0\.25(?:0+)?(?= ns (?:of )?clock)|48 MHz build)(?!\d)")

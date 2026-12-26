@@ -4,14 +4,14 @@
     >>> host = pico_fpga.connect()
     >>> store_demo.run(host)
 
-The store is the chip's memory of 1,024 words of 16 bits (docs/registers.md,
-"The store"). This script tries each thing it does, on the chip itself, and
-prints one line for each that ends in "correct" or says what was wrong. The
-result is True if all four were correct.
+The store is the chip's memory: 2,048 words of 16 bits in two halves of
+1,024 (docs/registers.md, "The store"). This script tries each thing it does,
+on the chip itself, and prints one line for each that ends in "correct" or
+says what was wrong. The result is True if all five were correct.
 
-  memory    every word is written and read back, twice: once with a
-            pattern in which no two neighbours are alike, once with every
-            bit the other way round
+  memory    every word of both halves is written, and only then read back,
+            twice: once with a pattern in which no two neighbours are alike
+            and the halves differ, once with every bit the other way round
   streams   60 words go from the store through a machine and back into the
             store at another place, with the host doing nothing in between:
             the store feeds the machine's queue, a three-instruction
@@ -23,14 +23,16 @@ result is True if all four were correct.
   pages     a machine is put into a page by the host; the program in that
             page asks for another page by itself; the second page finds X
             as the first left it
+  upper half  streams, look-up and pages again, all in the second half
 
 Everything is inside the chip: no pad moves, and the script works with any
 wiring that passes the self-test. The first lines printed name the files on
 the board by their SHA-256 (witness.py), so that the printout can be kept
 as a record.
 
-Ran on a DE10-Standard on December 11 and 13, 2026, all four parts correct
-(flow/fpga/de10_standard/README.md, "On the board"). It also runs on the
+The first four parts ran on a DE10-Standard on December 11 and 13, 2026, all
+correct, when the store had one half (flow/fpga/de10_standard/README.md, "On
+the board"). The second half has not been on a board. The script also runs on the
 reference model behind its SPI port, with the script as slow as a Pico makes it, and MicroPython reads it
 (sw/tests/test_store_demo.py).
 """
@@ -94,16 +96,29 @@ def differences(want, got, base=0, most=4):
     return len(bad), ", ".join("word %d: wrote %04x, read %04x" % b for b in bad[:most])
 
 
+def choose_half(bus, half):
+    """All four users of the store, the host included, go to one half."""
+    bus.write(R.STORE_BANK, 15 * half)
+    return bus.read(R.STORE_BANK) == 15 * half
+
+
 def memory(host, log, seed):
     bus = host.bus
-    first = pattern(seed)
-    for name, words in (("a pattern", first), ("the same with every bit turned round", [w ^ 0xFFFF for w in first])):
-        store_write(bus, 0, words)
-        n, which = differences(words, store_read(bus, 0, WORDS))
-        if n:
-            log("memory, %s: %d of %d words came back changed (%s)" % (name, n, WORDS, which))
-            return False
-    log("memory: 1,024 words written and read back, then again with every bit turned round: correct")
+    for name, flip in (("a pattern", 0), ("the same with every bit turned round", 0xFFFF)):
+        # Both halves are full before either is read. Two halves that share
+        # their cells would show here.
+        for half in (0, 1):
+            if not choose_half(bus, half):
+                log("memory: the chip did not accept half %d of the store" % half)
+                return False
+            store_write(bus, 0, [w ^ flip for w in pattern(seed + 9 * half)])
+        for half in (0, 1):
+            choose_half(bus, half)
+            n, which = differences([w ^ flip for w in pattern(seed + 9 * half)], store_read(bus, 0, WORDS))
+            if n:
+                log("memory, half %d, %s: %d of %d words came back changed (%s)" % (half, name, n, WORDS, which))
+                return False
+    log("memory: 2,048 words in two halves written and read back, then again with every bit turned round: correct")
     return True
 
 
@@ -212,19 +227,49 @@ def pages(host, log, tries, sm=2, first=5, second=2):       # (FIRST_PAGE says `
     return True
 
 
-def run(host, log=print, seed=1, tries=2000, parts=("memory", "streams", "look-up", "pages")):
+def upper_half(host, log, seed, tries):
+    """The three uses again with every selector on the second half. First the
+    lower half gets other contents, which must still be there afterwards."""
+    bus = host.bus
+    below = [w ^ 0xFFFF for w in pattern(seed + 4)]
+    choose_half(bus, 0)
+    store_write(bus, 0, below)
+    if not choose_half(bus, 1):
+        log("upper half: the chip did not accept it")
+        return False
+
+    def quiet(line):
+        if not line.endswith("correct"):
+            log("upper half, " + line)
+    for part in (lambda: streams(host, quiet, seed + 3, tries), lambda: look_up(host, quiet, seed + 3, tries),
+                 lambda: pages(host, quiet, tries)):
+        if not part():
+            return False
+    choose_half(bus, 0)
+    n, which = differences(below, store_read(bus, 0, WORDS))
+    if n:
+        log("upper half: %d words of the lower half have changed (%s)" % (n, which))
+        return False
+    log("upper half: streams, look-up and pages work there too, and the lower half kept its words: correct")
+    return True
+
+
+def run(host, log=print, seed=1, tries=2000, parts=("memory", "streams", "look-up", "pages", "upper half")):
     """seed: another number gives other contents and other addresses.
     tries: how many times the script asks the chip before it says that
     something did not happen."""
     log("store_demo: the chip's memory, its streams, looking up and pages")
     witness.files(FILES, log)
     todo = {"memory": lambda: memory(host, log, seed), "streams": lambda: streams(host, log, seed, tries),
-            "look-up": lambda: look_up(host, log, seed, tries), "pages": lambda: pages(host, log, tries)}
+            "look-up": lambda: look_up(host, log, seed, tries), "pages": lambda: pages(host, log, tries),
+            "upper half": lambda: upper_half(host, log, seed, tries)}
     ok = True
     for part in parts:
         host.clear()
         host.bus.write(R.STREAM_TX, 0)
         host.bus.write(R.STREAM_RX, 0)
+        choose_half(host.bus, 0)
         ok = todo[part]() and ok
     host.clear()
+    choose_half(host.bus, 0)
     return ok

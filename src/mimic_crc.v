@@ -129,23 +129,23 @@ module mimic_crc #(
     wire        init_ones = setb ? ctrl[8] : ctrl[0];
     wire        send_inv  = setb ? ctrl[9] : ctrl[1];
 
-    // ones from the polynomial's lowest term upward
-    reg [31:0] span;
+    // Fill from the lowest term upwards, doubling the reach on each pass.
+    reg [30:0] span;
     integer i;
     always @* begin
-        span[0] = poly[0];
-        for (i = 1; i < 32; i = i + 1)
-            span[i] = span[i-1] | poly[i];
+        span = poly[30:0];
+        for (i = 0; i <= 4; i = i + 1)
+            span = span | (span << (1 << i));
     end
     wire        use_init = setb ? ctrl[10] : ctrl[2];
-    wire [31:0] init = use_init ? (setb ? seed_b : seed_a)
-                                : init_ones ? span : 32'd0;
+    wire [30:0] init = use_init ? (setb ? seed_b[30:0] : seed_a[30:0])
+                                : init_ones ? span : 31'd0;
 
     // ----------------------------------------------------------- register
     reg [31:0] crc;
     reg        was_en;
-    wire [31:0] now = (en & was_en) ? crc : init;
-
+    wire [31:0] now;
+    assign now[30:0] = (en & was_en) ? crc[30:0] : init;
     // only the owner's shifts count; in send mode only the bits it takes from the unit
     wire        data_bit = step_bit[owner];
     wire        shift = snd ? sent[owner] : step[owner];
@@ -168,8 +168,22 @@ module mimic_crc #(
     end
 
     assign send     = (en & snd) ? ({{(N_SM-1){1'b0}}, 1'b1} << owner) : {N_SM{1'b0}};
+
+    // On the first clock the initial top bit only depends on whether
+    // the polynomial has a term anywhere or the custom seed sets it.
+    wire first_a = ctrl[2] ? seed_a[31] : ctrl[0] && |poly_a;
+    wire first_b = ctrl[10] ? seed_b[31] : ctrl[8] && |poly_b;
+    assign now[31] = (en && was_en) ? crc[31] : setb ? first_b : first_a;
+
     assign send_bit = en & (now[31] ^ send_inv);
-    assign ok       = en & (now == residue);
+
+    // To match the ones mask, residue[0] must equal poly[0]. Then
+    // each next bit must equal the previous residue bit OR the new
+    // polynomial bit. These comparisons can all run at the same time.
+    wire [31:0] check_fill = {residue[30:0], 1'b0} | poly;
+    wire [31:0] check_init = use_init ? (setb ? seed_b : seed_a)
+                                      : init_ones ? check_fill : 32'd0;
+    assign ok = en & (was_en ? crc == residue : check_init == residue);
     // the host reads the stored register: what a run left there stays
     // readable after EN falls, until the next run begins
     assign value    = crc;

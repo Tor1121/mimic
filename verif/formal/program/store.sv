@@ -8,7 +8,7 @@ module progress(input clk, input [15:0] m_dout, input [19:0] page_mask, page_val
     wire [3:0] hold, pend, pages_en;
     wire [1:0] owner;
     wire [5:0] word;
-    wire we, setup, go, busy, have, jump, wait_q, refill;
+    wire we, setup, go, busy, have, jump, wait_q, refill, fair_pages;
     wire idle = !setup && !go;
     wire load = we && addr == 16;
     mimic_seq seq(.clk(clk), .rst_n(1'b1), .req(load), .req_imem(load),
@@ -22,7 +22,7 @@ module progress(input clk, input [15:0] m_dout, input [19:0] page_mask, page_val
         .rx_top(rx_top), .rx_head(rx_head), .sm_enable(sm_enable),
         .page_mask(page_mask), .page_val(page_val), .hold(hold), .pages_en(pages_en),
         .pg_busy(busy), .pg_have(have), .pg_jump(jump), .pg_sm(owner),
-        .pg_word(word), .pend(pend), .wait_q(wait_q), .refill(refill));
+        .pg_word(word), .pend(pend), .wait_q(wait_q), .refill(refill), .fair_pages(fair_pages));
 
     wire [3:0] serving = busy ? 4'b1 << owner : 0;
     wire legal = !wait_q && !(setup && go) &&
@@ -39,8 +39,12 @@ module progress(input clk, input [15:0] m_dout, input [19:0] page_mask, page_val
     // before the first fetch. Later read-aheads fit into setup/go.
     wire [8:0] left = jump ? 1 : word == 0 && !have ? 99 + refill :
                       98 - 3*word + (setup ? 2 : go ? 1 : 0);
-    wire [8:0] rank0 = !hold[0] ? 0 : left + (owner == 0 ? 0 : 100);
-    wire [8:0] rank1 = !hold[1] ? 0 : left + (owner == 1 ? 0 : owner == 0 ? 100 : 200);
+    // Fixed priority retains the two original bounds. In rotating mode
+    // count the maximum number of loads until our turn, modulo four.
+    wire [1:0] dist0 = 2'd0 - owner;
+    wire [1:0] dist1 = 2'd1 - owner;
+    wire [8:0] rank0 = !hold[0] ? 0 : left + (fair_pages ? 100*dist0 : owner == 0 ? 0 : 100);
+    wire [8:0] rank1 = !hold[1] ? 0 : left + (fair_pages ? 100*dist1 : owner == 1 ? 0 : owner == 0 ? 100 : 200);
     reg second = 0;
     reg [8:0] last0, last1;
     reg [3:0] requested;
@@ -57,7 +61,10 @@ module progress(input clk, input [15:0] m_dout, input [19:0] page_mask, page_val
             assume (legal);
             assert (!we || addr == 16 || (addr >= 32 && addr < 96 &&
                     (addr[3:0] == 4 || addr[3:0] == 6)));
-            assert (rank0 <= 200 && rank1 <= 300);
+            if (fair_pages)
+                assert (rank0 <= 400 && rank1 <= 400);
+            else
+                assert (rank0 <= 200 && rank1 <= 300);
             assert (!busy || (left >= 1 && left <= 100));
         end else begin
             assert (legal);

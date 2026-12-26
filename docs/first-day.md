@@ -144,25 +144,26 @@ output driver. Stop with `host.set_enabled(1, False)`.
 ## 3. Test the shared memory
 
 Remove the probe. Keep the board powered. The **store** is a separate
-memory of 1,024 words of 16 bits each. This test overwrites it.
+memory of 2,048 words of 16 bits each, in two halves. This test overwrites it.
 
 ```python
 import store_demo
 print(store_demo.run(host))
 ```
 
-**Pass.** Look for four lines ending in `correct` and a final `True`, as in
-the [store record](../flow/fpga/de10_standard/witness/2026-12-13-store.txt).
-It checks every word twice with opposite bits, moves 60 words through a
-machine, looks up 48 addresses and switches pages (blocks of program
-words) while preserving X.
+**Pass.** Look for five lines ending in `correct` and a final `True`. The
+[store record](../flow/fpga/de10_standard/witness/2026-12-13-store.txt) of
+December 13 has four, because the store then had one half. The test checks
+every word twice with opposite bits, moves 60 words through a machine, looks
+up 48 addresses and switches pages (blocks of program words) while
+preserving X. The fifth line repeats the last three in the second half.
 
 **If it fails.** Run `store_demo.run(host, parts=("memory",))`. If that
 fails, suspect the store's address or data path. Try just word zero with
 `store_demo.store_write(host.bus, 0, [21])` then
 `store_demo.store_read(host.bus, 0, 1)` and expect `[21]`. If memory passes,
 repeat only the failing part using `"streams"`, `"look-up"` or `"pages"` in
-place of `"memory"` to isolate queue transfers, addressing or program loading.
+place of `"memory"`, or `"upper half"`, to isolate queue transfers, addressing or program loading.
 
 ## 4. Send eight bytes inside the chip
 
@@ -278,7 +279,8 @@ board controller. For tight accuracy such as ±100 ppm for 10BASE-T, the
 pin from a dedicated oscillator. Its +92 ppm measurement was on one board
 at 60 MHz. Check your own source. For step 9, the
 [40 MHz oscillator option](external-parts.md#optional-40-mhz-oscillator-for-ethernet)
-explains how to release the line before enabling an external clock.
+explains how to release the line before enabling an external clock. It also
+covers the 20 MHz source for step 8.
 Never drive the pin from both sources.
 
 The [send record](../flow/fpga/de10_standard/witness/2026-12-13-ethernet-send.txt)

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// mimic_store: a memory of 1,024 words of 16 bits beside the machines, and
+// mimic_store: two banks of 1,024 words of 16 bits beside the machines, and
 // an engine that uses it. A STUDY (docs/store-study.md).
 //
 // The store has no path of its own into a machine. It sits on the register
@@ -37,7 +37,7 @@
 // step: one block works out the next state in the order the model does.
 // The lockstep test compares the two after every clock.
 //
-// The memory is the process's macro RM_IHPSG13_1P_1024x16_c2_bm_bist when
+// The memory is the process's macro RM_IHPSG13_1P_1024x32_c2_bm_bist when
 // MIMIC_SRAM_MACRO is defined, and an array that behaves like it otherwise
 // (simulation, the FPGA).
 
@@ -86,13 +86,14 @@ module mimic_store #(
     localparam [2:0] E_NONE = 3'd0, E_WORD = 3'd1, E_JUMP = 3'd2, E_TX = 3'd3, E_RX = 3'd4, E_LOOK = 3'd5;
 
     // ---------------------------------------------------------------- state
+    reg [3:0]        bank;                // {page, RX or look-up, TX, host}
     reg [9:0]        ptr;
     reg              refill;
     reg [15:0]       ahead_q, pg_data_q, tx_word_q, rx_word, ans_q;
     reg [2:0]        last_rd;                 // whose word the memory is giving out in this clock
     reg [N_SM*5-1:0] page_pins, pend_page;
     reg [N_SM-1:0]   pend;
-    reg              pg_busy, pg_have, pg_jump;
+    reg              pg_busy, pg_have, pg_jump, fair_pages;
     reg [1:0]        pg_sm;
     reg [4:0]        pg_page;
     reg [5:0]        pg_word;
@@ -105,30 +106,28 @@ module mimic_store #(
     reg              tx_wide;
     reg [15:0]       tx_low;
     wire             tx_high = tx_wide && (tx_addr[0] != tx_end[0]);
-    // Looking up (STREAM_RX bit 30): the words machine rx_sm pushes are not
-    // kept one after another. Each is an address, and what the store has
-    // there goes to the same machine's TX queue. With bit 27 the address
-    // counts bytes: its low bit picks the half of the word.
+    // STREAM_RX bit 30 sends the word at each pushed address to TX.
+    // With bit 27 the low address bit chooses a byte in that word.
     reg              rx_look, rx_bytes;
-    // Writing at an address (STREAM_RX bit 26, with bit 30 and without bit
-    // 27): a pushed word with bit 26 set is {address [25:16], data [15:0]}
-    // and is written there. rx_addr holds the address meanwhile; a look-up
-    // has no use for it.
+    // In word lookup mode, bit 26 lets a push request a write.
+    // Bit 26 of the pushed word selects a write of [15:0] at [25:16].
     reg              rx_poke, rx_wr;          // switched on; the word in hand is such a write
     reg              ans_have, ans_odd;       // an answer on its way; the half it is
-
+    wire [N_SM-1:0] higher = ({N_SM{1'b1}} << pg_sm) << 1;
     // the memory gives a word out in the clock after it was asked for
+    wire [31:0] both;
+    wire        m_bank, bank_addr, bank_write;
     wire [15:0] m_dout;
     wire [15:0] ahead   = (last_rd == F_AHEAD) ? m_dout : ahead_q;
     wire [15:0] pg_data = (last_rd == F_PAGE)  ? m_dout : pg_data_q;
     wire [15:0] tx_word = (last_rd == F_TX)    ? m_dout : tx_word_q;
     wire [15:0] ans     = (last_rd == F_LOOK)  ? m_dout : ans_q;
 
-    // ------------------------------------------------ this clock's decisions
+    wire window = (h_addr >= A_STORE_PTR) && (h_addr <= A_STREAM_RX);
     reg  wait_q;                              // a write of the host's waits for the sequencer
     reg [1:0] ew;                             // the sequencer is busy with a page word: {its second clock, its first}
-    wire mine  = (h_addr >= A_STORE_PTR) && (h_addr <= A_STREAM_RX);
-    wire own   = (h_we | h_re) && mine;
+    wire mine  = window || h_addr == A_PAGE_ORDER || bank_addr;
+    wire own   = (h_we | h_re) && (window || bank_addr);
     wire waiting = wait_q && !(h_we | h_re);  // (a new access by the host takes its place)
     wire again = waiting && seq_idle;         // the waiting write is made again in this clock
     wire h_bus = ((h_we | h_re) && !own) || waiting;
@@ -151,7 +150,7 @@ module mimic_store #(
     reg [2:0] eng;
     always @* begin
         eng = E_NONE;
-        if (!h_bus) begin
+        if (!h_bus && !(own && bank_addr)) begin  // retain the host's bus priority
             if (pg_busy && pg_have && seq_idle)                                  eng = E_WORD;
             else if (pg_busy && pg_word == 6'd32 && !pg_jump && seq_idle)        eng = E_JUMP;
             else if (tx_have && !tx_full[tx_sm])                                 eng = E_TX;
@@ -179,12 +178,13 @@ module mimic_store #(
     assign eng_ptr  = pg_word[4:0];
     assign eng_mask = {{(N_SM-1){1'b0}}, 1'b1} << pg_sm;
 
-    // what the host reads: chosen by its address lines alone, as in the core
-    // (c_rdata follows the host's address too, whoever has the bus)
+    // Read data follows the host's address even when the engine has the bus.
     always @* begin
         h_rdata = c_rdata;
         if (mine) begin
             case (h_addr)
+                A_PAGE_ORDER: h_rdata = fair_pages ? 32'd1 : c_rdata;
+                A_STORE_BANK: h_rdata = {28'd0, bank};
                 A_STORE_PTR:  h_rdata = {22'd0, ptr};
                 A_STORE_DATA: h_rdata = {16'd0, ahead};
                 A_PAGE_LOAD:  h_rdata = {{(32-N_SM){1'b0}}, pend | hold};
@@ -202,21 +202,21 @@ module mimic_store #(
                          f_look ? look_addr : tx_addr;
     wire [15:0] m_din  = h_mem_wr ? h_wdata[15:0] : rx_word;
 `ifdef MIMIC_SRAM_MACRO
-    RM_IHPSG13_1P_1024x16_c2_bm_bist u_sram (
+    RM_IHPSG13_1P_1024x32_c2_bm_bist u_sram (
         .A_CLK(clk), .A_MEN(m_wen | m_ren), .A_WEN(m_wen), .A_REN(m_ren),
-        .A_ADDR(m_addr), .A_DIN(m_din), .A_DLY(1'b1), .A_DOUT(m_dout), .A_BM(16'hFFFF),
+        .A_ADDR(m_addr), .A_DIN({m_din, m_din}), .A_DLY(1'b1), .A_DOUT(both), .A_BM({{16{m_bank}}, {16{~m_bank}}}),
         .A_BIST_CLK(1'b0), .A_BIST_EN(1'b0), .A_BIST_MEN(1'b0), .A_BIST_WEN(1'b0), .A_BIST_REN(1'b0),
-        .A_BIST_ADDR(10'd0), .A_BIST_DIN(16'd0), .A_BIST_BM(16'd0));
+        .A_BIST_ADDR(10'd0), .A_BIST_DIN(32'd0), .A_BIST_BM(32'd0));
 `else
-    reg [15:0] mem [0:1023];
-    reg [15:0] m_dout_q;
-    integer k;
-    initial for (k = 0; k < 1024; k = k + 1) mem[k] = 16'd0;
+    reg [15:0] mem [0:1023], upper [0:1023];
+    reg [31:0] m_dout_q;  integer k;
+    initial for (k = 0; k < 1024; k = k + 1) {upper[k], mem[k]} = 32'd0;
     always @(posedge clk) begin
-        if (m_wen)      mem[m_addr] <= m_din;
-        else if (m_ren) m_dout_q <= mem[m_addr];
+        if (m_wen && !m_bank) mem[m_addr] <= m_din;
+        if (m_wen &&  m_bank) upper[m_addr] <= m_din;
+        if (m_ren && !m_wen) m_dout_q <= {upper[m_addr], mem[m_addr]};
     end
-    assign m_dout = m_dout_q;
+    assign both = m_dout_q;
 `endif
 
     // ------------------------------------------------------- the next state
@@ -224,7 +224,7 @@ module mimic_store #(
     integer i;
     reg [N_SM*5-1:0] n_page_pins, n_pend_page;
     reg [N_SM-1:0]   n_pend, n_hold, n_pages_en;
-    reg              n_pg_busy, n_pg_have, n_pg_jump, n_picked;
+    reg              n_pg_busy, n_pg_have, n_pg_jump, n_picked, prefer_higher;
     reg [1:0]        n_pg_sm;
     reg [4:0]        n_pg_page, w5;
     reg [5:0]        n_pg_word;
@@ -255,8 +255,8 @@ module mimic_store #(
         if (own && h_we && h_addr == A_PAGE_LOAD) begin
             n_pend[h_wdata[9:8]] = 1'b1;  n_pend_page[5*h_wdata[9:8] +: 5] = h_wdata[4:0];  n_hold[h_wdata[9:8]] = 1'b1;
         end
-
-        // the engine
+        // At retirement start after the owner, wrapping if necessary.
+        prefer_higher = fair_pages && pg_busy && |(n_pend & higher);
         if (eng == E_WORD) begin n_pg_have = 1'b0;  n_pg_word = pg_word + 6'd1; end
         if (eng == E_JUMP) n_pg_jump = 1'b1;
         if (eng == E_TX)   n_tx_have = 1'b0;
@@ -266,8 +266,8 @@ module mimic_store #(
             n_pg_busy = 1'b0;  n_pg_jump = 1'b0;
         end
         if (!n_pg_busy) begin
-            for (i = 0; i < N_SM; i = i + 1) begin    // the lowest machine first
-                if (n_pend[i] && !n_picked) begin
+            for (i = 0; i < N_SM; i = i + 1) begin    // low first within the chosen set
+                if (n_pend[i] && !n_picked && (!prefer_higher || higher[i])) begin
                     n_picked = 1'b1;  n_pend[i] = 1'b0;  n_hold[i] = 1'b1;
                     n_pg_busy = 1'b1;  n_pg_sm = i[1:0];  n_pg_page = n_pend_page[5*i +: 5];
                     n_pg_word = 6'd0;  n_pg_have = 1'b0;  n_pg_jump = 1'b0;
@@ -280,9 +280,9 @@ module mimic_store #(
             n_tx_addr = tx_addr + 10'd1;
             if (tx_addr + 10'd1 == tx_end) n_tx_run = 1'b0;
         end
-        // a machine's word goes to the address the host's pointer is at: the
-        // word read ahead for the host is stale, and is read again
-        if (f_rx && rx_addr == ptr) n_refill = 1'b1;
+        // A host bank change or a write to the prefetched word makes that read stale.
+        if (bank_write && h_wdata[0] != bank[0]) n_refill = 1'b1;
+        if (f_rx && bank[2] == bank[0] && rx_addr == ptr) n_refill = 1'b1;
         if (f_rx && rx_wr) begin                      // a write at an address: no next address, no end
             n_rx_have = 1'b0;  n_rx_wr = 1'b0;
         end else if (f_rx) begin
@@ -338,9 +338,18 @@ module mimic_store #(
             tx_wide <= 1'b0;  tx_low <= 16'd0;
             ans_q <= 16'd0;  rx_look <= 1'b0;  rx_bytes <= 1'b0;  ans_have <= 1'b0;  ans_odd <= 1'b0;
             rx_poke <= 1'b0;  rx_wr <= 1'b0;
+            bank <= 4'd0;
         end else begin
             wait_q <= (h_we && !own && seq_target && |ew) || (waiting && !seq_idle);
             ew     <= {ew[0], eng == E_WORD};
+            // A busy engine cannot switch halfway through a transfer.
+            // A new page request on this edge starts in the selected bank.
+            if (bank_write) begin
+                bank[0] <= h_wdata[0];
+                if (!tx_run && !tx_have) bank[1] <= h_wdata[1];
+                if (!rx_run) bank[2] <= h_wdata[2];
+                if (hold == 0) bank[3] <= h_wdata[3];
+            end
             ptr <= n_ptr;  refill <= n_refill;
             ahead_q <= ahead;  pg_data_q <= pg_data;  tx_word_q <= tx_word;  rx_word <= n_rx_word;
             if (load_tx) tx_wide <= h_wdata[STREAM_WIDE_LSB];
@@ -360,6 +369,24 @@ module mimic_store #(
             tx_run <= n_tx_run;  tx_have <= n_tx_have;  rx_run <= n_rx_run;  rx_have <= n_rx_have;
         end
     end
+
+    // Only a host strobe can change policy. The old setting applies
+    // to a simultaneous grant, and the current service always finishes.
+    always @(posedge clk or negedge rst_n)
+        if (!rst_n) fair_pages <= 1'b0;
+        else if (h_we && h_addr == A_PAGE_ORDER) fair_pages <= h_wdata[0];
+    // -------------------------------------------------------- bank selection
+    // Each client sees 1,024 words in the low or high half of one row.
+    // The four clients still take turns on one memory port.
+    assign bank_addr = h_addr == A_STORE_BANK;
+    assign bank_write = h_we && bank_addr && h_wdata[31:4] == 28'd0;
+    assign m_bank = (h_mem_wr || f_ahead) ? bank[0] : f_page ? bank[3] :
+                    (f_rx || f_look) ? bank[2] : bank[1];
+    // Remember the selector used by this read. A host bank change can
+    // coincide with the last read of the old bank.
+    reg         read_bank;
+    always @(posedge clk) read_bank <= m_bank;
+    assign m_dout = read_bank ? both[31:16] : both[15:0];
 
     wire _unused = &{sm_enable, seq_rel[6], 1'b0};
 

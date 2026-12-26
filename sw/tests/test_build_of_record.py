@@ -6,9 +6,9 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-BUILD_RUN = "50136308829"
-BUILD_COMMIT = "e8f5b9d"
-SOURCE_TREE = "63bf4aca2ea9a696501b229ed4ec8ed08d2f5cdb"
+BUILD_RUN = "51821489180"
+BUILD_COMMIT = "ab19b3b"
+SOURCE_TREE = "b0841dcb7fb8258fb819c07806b8d01dd1a71741"
 DECEMBER_14_RUN = "49392918203"
 
 
@@ -22,7 +22,7 @@ def test_the_front_pages_name_one_build():
                  "docs/info.md", "docs/verification.md", "docs/architecture.md",
                  "docs/check-it-yourself.md"):
         page = " ".join(read(path).split())
-        assert reference in page and "`main`'s build of this source" in page, path
+        assert reference in page and "he complete build of this source" in page, path
         assert "exp/codex-design" not in page, path
         if path in ("README.md", "STATUS.md", "docs/start-here.md", "docs/tour.md"):
             assert set(re.findall(r"[Rr]un (\d{11})", page)) == {BUILD_RUN}, path
@@ -37,7 +37,7 @@ def test_the_front_pages_name_one_build():
     architecture = read("docs/architecture.md")
     for path in ("docs/architecture.md", "docs/store-study.md", "docs/verification-log.md"):
         assert "`gds` run " + DECEMBER_14_RUN in read(path), path
-    for figure in ("602,818", "2.993470 m", "0.833579", "177.135 ps", "115,239", "58 / 58"):
+    for figure in ("666,224", "3.212410 m", "0.787452", "208.042 ps", "229,420", "66 / 66"):
         assert figure in architecture, figure
 
 
@@ -51,7 +51,7 @@ def test_the_build_reads_the_foundrys_outline_and_only_three_checks_a_copy():
     assert ours == ["Mimic.Magic.SpiceExtraction", "Mimic.OpenROAD.IRDropReport", "Mimic.SRAMCheckPowerGrid"]
     status = " ".join(read("STATUS.md").split())
     assert "with the foundry's outline file of the memory block as it comes" in status
-    assert "For those three checks only" in status and "sixteen" in status
+    assert "For those three checks only" in status and "docs/two-step-check.md" in read("STATUS.md")
     assert "The foundry's outline throughout the build" in status
     assert "## The foundry's outline throughout the build (December 14)" in read("docs/store-study.md")
     # the figures the record gives for this build are those the study gives for both builds

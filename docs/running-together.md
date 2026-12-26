@@ -8,8 +8,10 @@ The two trials below use fewer machines for a limited set of messages.
 ## How to count
 
 Each machine runs up to 32 instructions locally. The separate **store**
-has 1,024 words of 16 bits. A saved program page takes 32 words. The
-**CRC unit** computes a running check on one bit stream at a time.
+has 2,048 words of 16 bits in two halves. A saved program page takes 32
+words. Each of the two **CRC units** computes a running check on one bit
+stream at a time. The counts below were made with one half of the store
+and one CRC unit.
 The tables count [shipped roles](protocols.md) and [drivers](../sw/mimic/drivers)
 on one chip. Read “each” as one choice per named role.
 
@@ -60,7 +62,7 @@ Host calculations cost no hardware CRC. The [wire trials](../sw/mimic/drivers/wi
 and [later links](../sw/mimic/drivers/wire_links.py) start on machine 0.
 Two such drivers need remapping before they can share the chip.
 For [capture](../sw/mimic/drivers/logic_analyser.py), the logic analyser
-uses 1–4 machines and no store, or one machine and all 1,024 words.
+uses 1–4 machines and no store, or one machine and 1,024 words, half of the store.
 Neither version uses CRC.
 
 </details>

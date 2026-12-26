@@ -85,8 +85,13 @@ For 10BASE-T reception and ping, choose a **40 MHz, 3.3 V logic
 oscillator** with 50% nominal duty and total frequency error within
 ±100 ppm (±4 kHz), including temperature and aging. The
 [competition FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/#faq) advises a dedicated source for tight accuracy.
+
 The [20 MHz send-only example](first-day.md#8-send-ethernet-packets-to-a-computer)
-uses a different clock.
+needs a source of its own for the same accuracy: a **20 MHz** oscillator of
+the same kind, within ±2 kHz. Follow the steps below with `clk_hz=20000000`
+in step 1, and after step 3 run `eth_demo.run(host)` instead of step 9.
+Without it the board's controller makes the clock, and its accuracy has to
+be measured at the pin.
 
 On the [ETR revision 3.3 layout](https://github.com/TinyTapeout/tt-demo-pcb/blob/bbf3dd1f771d5aed249b07ddf130b3ddc8261d60/tinytapeout-demo.kicad_pcb#L10-L13),
 [J9 pin 3](https://github.com/TinyTapeout/tt-demo-pcb/blob/bbf3dd1f771d5aed249b07ddf130b3ddc8261d60/tinytapeout-demo.kicad_pcb#L24128-L24138)
