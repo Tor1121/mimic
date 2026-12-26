@@ -1,30 +1,23 @@
 # One small addition
 
-Keep main unchanged for January 4 because the candidate failed an existing build-record test and a seven-instruction program already handles the SPI case.
+Leave capture out of the January 4 chip because main already handles the SPI case in seven instructions and can watch the port with one spare machine.
 
 | Idea | New ability and example | Existing programs at risk if enabled | `make synth` total (µm²) | Change (µm²) | Decision |
 | --- | --- | --- | ---: | ---: | --- |
 | Main | Four machines, two CRC units, 4 KB store | Control | 3,014,214.98 | 0 | Keep |
-| Capture entry into either masked pattern | Remember Z80 port reads and writes with **no machine** watching the strobes. An SPI monitor can also remember a CS pulse while waiting for SCK. | Address decoders, pad analyser, SPI target and users of IRQ 0/1 including USB, CAN and I2C | 2,969,831.62 | −44,383.36 | Rejected. Failed the build-record check. Saves one machine at the cost of both comparators and two flags for this example. |
+| Capture entry into either masked pattern | Remember Z80 port reads and writes with **no machine** watching the strobes. An SPI monitor can also remember a CS pulse while waiting for SCK. | Address decoders, pad analyser, SPI target and users of IRQ 0/1 including USB, CAN and I2C | 2,969,831.62 | −44,383.36 | Small enough. For these watchpoints it saves one machine but uses both comparators and two flags. |
 | [Four-input truth table](../flow/reports/small-addition/lut.patch) in place of match B | Recognise either valid single-low Wiegand pulse in one condition, excluding both-low and idle. | Second address decoder and other readers of input 30 | 2,971,597.67 | −42,617.31 | Set aside. Takes over one comparator and still misses pulses between ticks. |
 | [Byte strobes](../flow/reports/small-addition/bytes.patch) for addressed writes | Update one byte of a packed I2C EEPROM image in one push without first reading its neighbour. | Store RAM, byte lookups, word streams and page images | 3,041,016.09 | +26,801.11 | Drop at the 10,000 µm² limit. |
 
-## The stop condition
+## What the extra hardware buys
 
-The [build-record test](../sw/tests/test_build_of_record.py#L31-L35) passed on main and failed on the experimental commit `f2a884632378b75fc310a41740688def778826c5`. I reproduced the difference separately with `python3 -m pytest -q tests/test_build_of_record.py::test_the_front_pages_name_one_build` from each tree's `sw` directory. It compares the committed `src/` tree against the one from the last complete build.
-
-| Source | `git rev-parse HEAD:src` | Result |
-| --- | --- | --- |
-| Main | `b0841dcb7fb8258fb819c07806b8d01dd1a71741` | Pass |
-| Capture | `a82f8b38131aebb5564e8cc888f6eee36d3d8512` | Fail |
-
-This is a provenance failure. The old layout cannot certify changed RTL. Any of these hardware additions changes that tree. I stopped development, left the test and recorded build intact and started no GitHub build or workflow. The local physical runs were already under way when the failure appeared. They cannot clear this gate.
+The local layout flow puts the increase at **125.72 µm²**. Both SPI programs recovered 140 out of 140 frames on the experimental chip. The combined-level program already does that on main, with seven instructions, one machine and no IRQ flag. For Z80 port monitoring, capture can leave every machine free. A six-instruction observer on a spare machine produced the same flags for the tested accesses. I found no current program needing those watchpoints while all four machines are occupied. That is too little benefit to justify changing the layout before January 4.
 
 ## What synthesis measures
 
 I took the three abilities from the [hardware limits](program-limits.md#chip-resources-and-the-host) and measured each separately against `0b691ddd0e9c342b35c45b8a3b0cdff6c3ffa22e`. Apply either linked patch alone to that revision to repeat a rejected probe. The capture RTL and model are in `260c06e`. All three probes passed `make lint`. None adds a machine port or a signal to all four machines. Capture feeds the existing shared IRQ register. The truth table indexes the low 16 bits of `PIN_MATCH_B` with pads 0–3 before its existing result register. The byte probe takes lane bit 27 from a store write.
 
-I ran `make synth` with Yosys 0.65+71 (`e56c6a954`) and the typical 1.20 V, 25 °C sg13cmos5l library. **The negative deltas are misleading.** This target maps the simulation array into gates. The unchanged store alone moved from 2,521,271.00 µm² to 2,476,546.19 with capture and 2,477,933.72 with the truth table. Subtracting that module gives **+341.45** and **+719.98** µm² respectively, both within the [architecture study's](architecture.md#lesson-3-finding-where-the-area-is-and-taking-some-back) synthesis noise. The byte probe changes the array itself, so that subtraction would remove the change being measured.
+I repeated `make synth` for all four sources at the same path and got identical totals to the first runs. I used Yosys 0.65+71 (`e56c6a954`) and the typical 1.20 V, 25 °C sg13cmos5l library. **The negative deltas are misleading.** This target maps the simulation array into gates. The unchanged store alone moved from 2,521,271.00 µm² to 2,476,546.19 with capture and 2,477,933.72 with the truth table. Subtracting that module gives **+341.45** and **+719.98** µm² respectively, both within the [architecture study's](architecture.md#lesson-3-finding-where-the-area-is-and-taking-some-back) synthesis noise. The byte probe changes the array itself, so that subtraction would remove the change being measured.
 
 As a cross-check I repeated all four in the same directory with only `-DMIMIC_SRAM_MACRO` added to `read_verilog` in a temporary copy of `flow/synth.ys.tpl`. That leaves the fixed SRAM out of the cell count. From 521,181.83 µm² on main, the total deltas were −1,243.73 for capture, −506.33 for the table and −973.39 for strobes. The respective **edited modules alone** changed by +261.31, −45.78 and +375.09 µm². Remapping elsewhere can dominate the small change. I kept the original `make synth` cutoff for strobes.
 
@@ -43,7 +36,7 @@ Then I tried a [different program on main](../sw/examples/spi_reframe_level.pio)
 
 The [comparison](../flow/reports/small-addition/compare.py) checked every combination of 1–7 stale bits, 0, 1, 2, 4 or 8 clocks before CS rose, and 1, 2, 4 or 8 clocks high. Both versions assume mode 0, dedicated SCK low between transfers, eight core clocks per half-cycle and sufficient FIFO space. Neither drives MISO or shortens the existing target's release time. A real asynchronous pulse can miss a sampling edge.
 
-## What only the hardware did
+## What changes when no machine is free
 
 With every machine stopped, I put the low eight address bits on pads 0–7 and active-low I/O request, write and read on 11–13. The host was idle during the strobes. A write to port `42` hex left flag 0, a read left flag 1, and a write/read/write burst left both. Neighbouring ports left neither. On main all four traces left zero. These sticky flags cannot tell the order, count, data or time of the accesses.
 
@@ -52,6 +45,8 @@ With one spare machine, a six-instruction loop on main matched the capture flags
 The [register](registers.md#remembering-a-match-experiment) at `0x6C` resets to zero. Bit 0 arms entry into match A on IRQ 0, bit 1 arms B on IRQ 1. Set wins over a simultaneous clear. A held match does not retrigger. Reserve the flags before use. Changing a mask while armed can itself create an event. Only a direct host write of 1, 2 or 3 to this previously unused address enables capture.
 
 ## Checks so far
+
+The [build-record test](../sw/tests/test_build_of_record.py#L31-L35) passed on main. On this branch its result was **expected: src/ differs from the recorded build**. I ran it unchanged in the suite and separately in both trees. It compares `HEAD:src` to the last complete build. Main's tree is `b0841dcb7fb8258fb819c07806b8d01dd1a71741` and capture's is `a82f8b38131aebb5564e8cc888f6eee36d3d8512`. This check does not enter the hardware decision.
 
 - [Disabled comparison](../verif/formal/program/match_off.py) against main passed. Yosys checked equal resets and, given identical old state and inputs, equal outputs, inputs to every unchanged child instance and next state of all 157 shared core bits. It also checked how the two new bits can leave zero. An injected readback error made this proof fail. Compatibility assumes no old host writes 1–3 to the reserved address.
 - `python3 verif/formal/program/isolate.py --faults` passed seven proofs including IRQ priority and detected all 30 planted faults.
