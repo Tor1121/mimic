@@ -1699,6 +1699,13 @@ the chip before. The
 script that repairs short paths after routing learned about clock gates. It
 had stopped a build.
 
+## December 26. The trial build stopped in our own script
+
+The repair after routing may delay the enable of a clock gate since last
+night. It stopped there all the same: the script lends some cells another name
+while it works, and **Claude's** check looked for the old one. Its test had
+used only the real name. A new test runs the whole step.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second

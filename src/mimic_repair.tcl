@@ -63,7 +63,7 @@ proc hold_branch {loads selected} {
     foreach load $loads {
         lassign $load pin u v diode
         if {$pin in $selected} {
-            if {$diode || (![string match "*/D" $pin] && ![string match "*/A_*" $pin] && ![string match "*.u_gate/GATE" $pin])} {
+            if {$diode || (![string match "*/D" $pin] && ![string match "*/A_*" $pin] && ![string match "*/GATE" $pin])} {
                 error "not a register data input"
             }
             lappend pins $pin
@@ -110,7 +110,14 @@ proc split_signal {net} {
                     if {![$inst rename $plain]} { error "cannot rename a load of $name" }
                 }
                 set pin "[$inst getName]/[[$term getMTerm] getName]"
-                if {$reported in $::env(MIMIC_HOLD_PINS)} { lappend hold $pin }
+                if {$reported in $::env(MIMIC_HOLD_PINS)} {
+                    # Only here is the cell still known. A clock gate may wait
+                    # for its enable, a latch may not.
+                    if {[string match "*/GATE" $pin] && $master ne "sg13cmos5l_lgcp_1"} {
+                        error "not the enable of a clock gate: $reported"
+                    }
+                    lappend hold $pin
+                }
                 lappend loads [list $pin $u $v [expr {$master eq "sg13cmos5l_antennanp"}]]
             }
             default { error "bidirectional pin on $name" }
