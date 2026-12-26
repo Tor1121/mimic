@@ -136,15 +136,28 @@ def references(device, ranges):
 
 def review(devices, hits):
     rules = {}
-    for num, name, step, reason, lines, field, bounds in rows(HERE / "review5.tsv"):
+    for num, name, step, family, lines, field, bounds, reason in rows(HERE / "review5.tsv"):
         n = int(num)
-        if n in rules or name != devices[n][0] or not reason or step not in (
-                "safety", "prior", "layout", "family"):
+        if n in rules or n not in devices or name != devices[n][0] or not reason.strip("- ") or step not in (
+                "safety", "prior", "layout", "reference", "pass"):
             raise ValueError(f"invalid review: {name}")
-        rules[n] = step, reason, lines, field, bounds
+        if step in ("reference", "pass") and not family.strip("- "):
+            raise ValueError(f"missing family: {name}")
+        if step == "pass":
+            if "-" in (lines, field, bounds):
+                raise ValueError(f"missing profile: {name}")
+        elif (lines, field, bounds) != ("-", "-", "-"):
+            raise ValueError(f"profile for exclusion: {name}")
+        rules[n] = step, family, lines, field, bounds, reason
     if rules.keys() != {n for n in hits if len(hits[n]) >= 3}:
         raise ValueError("review must cover exactly the three-recording set")
+    # Apply the reference rule before choosing the lowest number, even
+    # when multiple declarations for the family live in the same file.
     first = {}
+    for n in sorted(rules):
+        step, family, *_ = rules[n]
+        if step == "pass":
+            first.setdefault(family, n)
     decisions = {}
     for n, (name, enabled, modulation, *_) in devices.items():
         if not enabled:
@@ -154,18 +167,11 @@ def review(devices, hits):
         elif n not in rules:
             decision = "fewer than three"
         else:
-            step, reason, lines, field, bounds = rules[n]
+            step, family, _, _, _, reason = rules[n]
             decision = f"{step}: {reason}"
-            if step == "family":
-                winner = first.setdefault(reason, n)
-                if n == winner:
-                    decision = "keep"
-                    if "-" in (lines, field, bounds):
-                        raise ValueError(f"missing profile: {name}")
-                else:
-                    decision = f"family: {reason}, kept {winner}"
-            if decision != "keep" and (lines, field, bounds) != ("-", "-", "-"):
-                raise ValueError(f"profile for exclusion: {name}")
+            if step == "pass":
+                winner = first[family]
+                decision = "keep" if n == winner else f"family: {family}, kept {winner}"
         decisions[n] = decision
     if not decisions[CONTROL].startswith("prior:"):
         raise ValueError("adapter control is no longer excluded")

@@ -20,14 +20,20 @@ is `{comment_hash}` and of the timing table is `{timings_hash}`.
 ~~~~
 {timings}~~~~
 
-If the reference does not settle a required detail, identify the gap and
-stop that claim. Do not guess, tune from judge feedback or silently change
-the profile. Retain all failures. Still attempt the other direction.
+The excerpt and pulse table alone must specify at least one complete
+message the decoder accepts. Check the bit coding, framing, repeats,
+field and bit order, every checked constant and the exact calculation
+and coverage of every checksum, CRC and parity check. If a required
+detail is missing, identify the reference gap and stop that claim.
+Do not guess, tune from judge feedback or silently change the profile.
+Retain all failures. Still attempt the other direction.
 
 ## Bench contract
 
 Use the project assembler and mimic.sim.Sim with the store, four machines
-of 32 instructions and 1,024 store words. Only additions under
+of 32 instructions and 2,048 16-bit store words. STORE_BANK selects
+one of two halves of 1,024 words independently for the host, TX, RX
+with look-up, and pages. Report the bank selections. Only additions under
 verif/heldout/runs5/{name}/ are allowed. No modification or bypass of
 model, assembler, instruction set, storage or Verilog. Use pad 0, high
 for mark and low for space, pulled low when released. Choose one fixed
@@ -85,10 +91,9 @@ Record commands and versions, clock and pad evidence, seed inputs,
 mutations, machine and instruction counts, store use, streams, addressed
 accesses, pages, CRC, PIN_MATCH, four-line FIFO use, host traffic,
 fastest demonstrated rate and any 40 MHz check, elapsed time, messages
-verbatim, omissions
-and real hardware needs. Report each direction separately. Full success
-requires three complete matches and three rejected controls. Declare any partial
-claim before judging. It needs the same evidence for a named subset
-and the full failure retained.
+verbatim, omissions and real hardware needs. Report each direction
+separately. Full success requires three complete matches and three
+rejected controls. Declare any partial claim before judging. It needs
+the same evidence for a named subset and the full failure retained.
 A hardware limit needs a necessary bound. Otherwise report Not done.
 All claims await independent judging.

@@ -1657,6 +1657,14 @@ recordings from an excluded family passed through both adapters. All
 three failed with the deliberately wrong clock. Codex did not choose
 a beacon round, draw names, write protocol programs or try the chip.
 
+The first draft counted only one half of the store and accepted layouts
+that omitted required checks. **Codex** corrected the store description,
+excluded utility meters and heating controls, and read the pinned decoders
+to audit the written references, including alternatives in each family.
+The owner required at least 16 families. Only three passed, so registration
+stopped with the round blank. No decoder implementation was added to
+the writer's reference.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second

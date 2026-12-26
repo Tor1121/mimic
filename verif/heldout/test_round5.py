@@ -11,13 +11,13 @@ from round4 import HERE, rows
 
 
 def test_fixture_order_and_no_replacement():
-    fixtures = [f"fixture{i}" for i in reversed(range(10))]
-    order = [2, 6, 1, 3, 0, 9, 5, 4]
+    fixtures = [f"fixture{i}" for i in reversed(range(16))]
+    order = [11, 2, 6, 10, 13, 1, 14, 3]
     assert round5.draw("0" * 64, fixtures) == [f"fixture{i}" for i in order]
     for bad in ["0" * 63, "0" * 65, "A" * 64, "g" * 64, "0" * 64 + "\n"]:
         with pytest.raises(ValueError):
             round5.draw(bad, fixtures)
-    for bad in [fixtures[:7], fixtures + fixtures[:1]]:
+    for bad in [fixtures[:7], fixtures[:8], fixtures[:15], fixtures + fixtures[:1]]:
         with pytest.raises(ValueError):
             round5.draw("0" * 64, bad)
 
@@ -67,11 +67,19 @@ def test_full_inventory_and_review():
     assert set(devices) == set(range(1, 428)) - {5, 9, 27, 28, 65, 66}
     assert Counter(d.split(":")[0] for d in decisions.values()) == {
         "disabled": 56, "other modulation": 160, "fewer than three": 85,
-        "safety": 35, "prior": 9, "layout": 6, "family": 33, "keep": 37}
+        "safety": 41, "prior": 13, "layout": 6, "reference": 57, "keep": 3}
     rebuilt, rules = pool5.review(devices, hits)
     assert rebuilt == decisions
     assert len(rules) == 120
-    assert len({rules[n][1] for n in rules if decisions[n] == "keep"}) == 37
+    assert len({rules[n][1] for n in rules if decisions[n] == "keep"}) == 3
+    assert len({r[1] for r in rules.values() if r[0] in ("pass", "reference")}) == 31
+    assert sum(len(matches) for matches in hits.values()) == 1963
+    for n in (77, 139, 160, 228, 253, 348):
+        assert decisions[n].startswith("safety:")
+    for n in (8, 11, 16, 18, 31):
+        assert decisions[n].startswith("reference:")
+    for n in (32, 69, 79, 152):
+        assert decisions[n].startswith("prior:")
     assert decisions[pool5.CONTROL].startswith("prior:")
     hits[2] = range(2)
     with pytest.raises(ValueError, match="review"):
@@ -80,7 +88,7 @@ def test_full_inventory_and_review():
 
 def test_reference_and_record_coverage():
     names = round5.pool()
-    assert len(names) == len(set(names)) == 37
+    assert names == ["companion_wtr001", "prologue", "ts_ft002"]
     refs = rows(HERE / "refs5.tsv")
     assert sorted(r[0] for r in refs) == names
     for _, path, *hashes in refs:
@@ -95,7 +103,8 @@ def test_reference_and_record_coverage():
     assert records.keys() == set(names) | {"oregon_scientific_sl109h"}
     for digests in records.values():
         assert len(digests) == 3 and sorted(set(digests)) == digests
-    for _, name, _, _, lines, field, bounds in rows(HERE / "review5.tsv"):
+    for _, name, _, _, lines, field, bounds, reason in rows(HERE / "review5.tsv"):
+        assert reason.strip("- ")
         if name in names:
             lo, hi = map(int, bounds.split("-"))
             assert hi - lo >= 2 and field != "-" and lines != "-"
@@ -133,8 +142,8 @@ def test_verdicts_use_one_comparison_for_good_and_wrong():
 def test_brief_only_contains_approved_reference(monkeypatch):
     name = "fixture"
     ref = [name, "private.c", "private-source-hash", "comment-hash", "table-hash"]
-    review = ["17", name, "family", name, "3-4", "id", "1-5"]
-    monkeypatch.setattr(round5, "pool", lambda: [name])
+    review = ["17", name, "pass", name, "3-4", "id", "1-5", "complete"]
+    monkeypatch.setattr(round5, "pool", lambda: [name] + [str(i) for i in range(15)])
     monkeypatch.setattr(round5, "rows", lambda p: [ref if p.name == "refs5.tsv" else review])
     monkeypatch.setattr(pool5, "catalogue", lambda work: {17: "private-code"})
     monkeypatch.setattr(pool5, "references", lambda device, lines: (ref, "layout\n", "widths\n"))
@@ -142,3 +151,41 @@ def test_brief_only_contains_approved_reference(monkeypatch):
     assert "layout\n~~~~" in prompt and "widths\n~~~~" in prompt
     assert all(s in prompt for s in [round5.BASE, "comment-hash", "table-hash"])
     assert not any(s in prompt for s in ["private", "records5.tsv", ".cu8", ".json"])
+
+
+def test_reference_before_family_minimum(monkeypatch):
+    # Deliberately unordered. The lowest number fails, the next two pass.
+    rules = [
+        ["8", "later", "pass", "group", "3-4", "id", "1-5", "complete"],
+        ["2", "first", "reference", "group", "-", "-", "-", "no bit order"],
+        ["6", "next", "pass", "group", "5-6", "id", "1-5", "complete"],
+        ["9", "alone", "reference", "other", "-", "-", "-", "no CRC rule"],
+        [str(pool5.CONTROL), "control", "prior", "-", "-", "-", "-", "reviewed"],
+    ]
+    devices = {int(r[0]): (r[1], True, "OOK_TEST") for r in rules}
+    hits = {n: range(3) for n in devices}
+    monkeypatch.setattr(pool5, "rows", lambda _: rules)
+    decisions, _ = pool5.review(devices, hits)
+    assert [n for n in decisions if decisions[n] == "keep"] == [6]
+    assert decisions[8] == "family: group, kept 6"
+    rules[2][-1] = ""
+    with pytest.raises(ValueError, match="invalid review"):
+        pool5.review(devices, hits)
+
+
+@pytest.mark.parametrize("args", [["round"], ["draw", "absent"], ["task", "absent", "fixture", "."]])
+def test_small_pool_stops_before_beacon_or_task(monkeypatch, capsys, args):
+    monkeypatch.setattr(round5, "ROUND", 1)
+    monkeypatch.setattr(round5, "pool", lambda: [f"fixture{i}" for i in range(15)])
+    monkeypatch.setattr("sys.argv", ["round5.py", *args])
+    with pytest.raises(SystemExit) as error:
+        round5.main()
+    assert error.value.code == 2
+    result = capsys.readouterr()
+    assert not result.out and "at least 16 distinct families" in result.err
+
+
+def test_store_description_matches_frozen_registers():
+    for path in [HERE / "BRIEF5.md", round5.ROOT / "docs/held-out-5.md"]:
+        text = path.read_text()
+        assert all(term in text for term in ("2,048", "two halves", "1,024", "STORE_BANK"))

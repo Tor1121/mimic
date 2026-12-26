@@ -14,6 +14,7 @@ from round4 import CHAIN, HERE, ROOT, digest, rank, rows
 BASE = "0b691ddd0e9c342b35c45b8a3b0cdff6c3ffa22e"
 ROUND = None  # FILL BEFORE MERGE: one future quicknet round
 N = 8
+MIN_FAMILIES = 16
 RTL = "add7a0d0efbe9383acf696980bf14e5dc9498521ea193e6df8f26d55d0a9f355"
 MODEL = "b9684ab40d2aba817fbcb7150fa8f9d2ffbb133387114d1e5954bd2728222272"
 TABLES = ["inventory5.tsv", "records5.tsv", "refs5.tsv", "review5.tsv"]
@@ -29,7 +30,7 @@ def verify_chip():
 
 
 def pool():
-    if digest([HERE / f for f in TABLES]) != "bc40d2dc785a9d22b8eea37d35b85c742385a1e6da6dca9d13635def7122ed3d":
+    if digest([HERE / f for f in TABLES]) != "f3b905c9e8976cdc178c7af80a565cacc4f462529c7f4c2b375ff54227350243":
         raise ValueError("registration tables changed")
     return sorted(name for _, name, _, _, decision in rows(HERE / "inventory5.tsv")
                   if decision == "keep")
@@ -56,9 +57,13 @@ def beacon(response):
     return randomness
 
 
+def require_pool(names):
+    if len(names) != len(set(names)) or len(names) < MIN_FAMILIES:
+        raise ValueError("registration stopped: need at least 16 distinct families")
+
+
 def draw(randomness, names):
-    if len(names) != len(set(names)) or len(names) < N:
-        raise ValueError("need at least eight unique names")
+    require_pool(names)
     return rank(randomness, names)[:N]
 
 
@@ -77,9 +82,11 @@ def seeds(name, low, high):
 
 
 def task(name, work):
-    if name not in pool():
+    names = pool()
+    require_pool(names)
+    if name not in names:
         raise ValueError("unknown profile")
-    (number, _, _, _, lines, field, bounds), = [
+    (number, _, _, _, lines, field, bounds, _), = [
         r for r in rows(HERE / "review5.tsv") if r[1] == name]
     device = pool5.catalogue(work)[int(number)]
     ref, comment, timings = pool5.references(device, lines)
@@ -107,7 +114,9 @@ def main():
         names = pool()
         if not args.command:
             print(*names, sep="\n")
-        elif args.command == "round":
+            return
+        require_pool(names)
+        if args.command == "round":
             print("drand quicknet", ROUND, when().isoformat())
             print(f"https://api.drand.sh/{CHAIN}/public/{ROUND}")
         else:

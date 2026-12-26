@@ -1,15 +1,18 @@
 # Held-out round 5 · pulses on one wire
 
-**Registration only.** Eight of 37 families will be drawn. Each writer
-gets one task with two directions. Can the chip send three messages that
+**Stopped before registration.** Three families meet the reference rule.
+The minimum for drawing eight is **16**. Leave the round blank. Do not
+merge this draft as a registration, draw names or dispatch writers.
+
+The proposed task has two directions. Can the chip send three messages that
 an outside decoder reads correctly? Can it read three real recordings
 that the writer has never seen?
 
 This measures **one kind of signal**, on-off keyed pulses on one wire,
 in simulation, without a radio. The recording has already passed through
 a receiver. We do no tuning, transmission or test of RF performance.
-The pool includes many weather sensors. It cannot tell us how the chip
-would fare across arbitrary protocols. Publish **send out of eight** and
+This narrow pool cannot tell us how the chip would fare across arbitrary
+protocols. If the round qualifies, publish **send out of eight** and
 **receive out of eight** separately. Never add either to any earlier score.
 
 ## The frozen chip
@@ -60,7 +63,7 @@ append `--output "$work/snapshot"` to its invocation. The
 [inventory](../verif/heldout/inventory5.tsv) lists every decoder by
 protocol number and exact registration symbol, with its first removal
 reason or `keep`. The [review](../verif/heldout/review5.tsv) is our
-written judgement about use, exposure, layout and family. The script
+written judgement about use, exposure, layout, reference and family. The script
 requires one review row for every decoder reaching that step.
 
 | Step in order | Removed | Left |
@@ -69,10 +72,22 @@ requires one review row for every decoder reaching that step.
 | Default enabled | 56 | 365 |
 | OOK modulation | 160 | 205 |
 | At least three distinct recordings with matching published answers | 85 | 120 |
-| Exclude sensitive uses | 35 | 85 |
-| Exclude families already tried or reviewed | 9 | 76 |
-| Require a written message layout usable without the examples | 6 | 70 |
-| Keep the lowest protocol number in each family | 33 | **37** |
+| Exclude sensitive uses, including utility meters and heating controls | 41 | 79 |
+| Exclude families already tried or reviewed | 13 | 66 |
+| Require a written message layout usable without the examples | 6 | 60 |
+| Require enough information to construct a complete accepted message | 57 | 3 |
+| Keep the lowest passing protocol number per family | 0 | **3** |
+
+The 60 layout candidates cover 31 families. The audit found no passing
+member in 28 families. The three survivors are `prologue`, `ts_ft002`
+and `companion_wtr001`. This is the complete pool in protocol number
+order. No task has been selected.
+
+Two limits matter when reading the three passes. For Prologue we count
+only the first documented type. The other type's binary and decimal
+labels disagree. For Companion the component timings and repeat count
+specify the message despite a multiplication error in the printed total.
+The passes are reference judgements only.
 
 ### What qualifies as a recording
 
@@ -104,14 +119,17 @@ For each survivor take the first three recording hashes in ascending
 hex order, breaking duplicate paths by sorted path order. This choice
 is fixed before the draw, regardless of content or difficulty.
 [records5.tsv](../verif/heldout/records5.tsv) pins both paths and both
-SHA-256s for each of these 111 IQ files and the three excluded controls.
+SHA-256s for each of these nine IQ files and the three excluded controls.
 Verify both hashes before every use. Even file names can disclose answers.
 
 ### Exclusions and family boundaries
 
 * Remove car keys and starters, garage and gate remotes, alarms, motion
-  and door sensors, rolling or hopping codes and tyre sensors. Remove
-  mixed decoders that include alarms, even for leaks. Conservatively
+  and door sensors, rolling or hopping codes, tyre sensors, utility meters
+  and heating controls. This excludes energy pulse counters, interval
+  meters, water consumption meters and thermostats. The TS-FT002 measures
+  stored liquid depth and temperature. It does not meter utility usage.
+  Remove mixed decoders that include alarms, even for leaks. Conservatively
   include explicit rolling labels and changing remote counters. A sensor
   ID set at power-up or an ordinary measurement index alone does not
   establish a rolling code.
@@ -122,27 +140,66 @@ Verify both hashes before every use. Even file names can disclose answers.
   [recording plan](../verif/real/plan.tsv). Exclude PT2262 and related
   226x/1527 remotes from [round three](held-out-3.md), Oregon including
   the v3-style relative, the NEC-like inverse-pair frame, the
-  [DCF77](held-out-2.md) relay and the UART-framed station. These are
-  conservative boundaries. Sharing only PPM, PWM, Manchester coding or
-  a checksum does not make two message formats one family.
+  [DCF77](held-out-2.md) relays and the UART-framed station. Checking
+  the other variants exposed four more DCF77 paths in protocols 32,
+  69, 79 and 152. Count a mixed decoder even if one mode only reports
+  weather. Sharing only PPM, PWM, Manchester coding or a checksum
+  does not make two message formats one family.
 * Require a decoder-specific comment mapping named fields to positions
   or order in a message. Pulse timing, unlabeled samples and field offsets
-  available only from a sample or implementation do not qualify. A layout
-  can still lack a checksum rule, constant, repeat count or variant. Keep
-  those risks. No filter for ease, chip capacity or likely score.
+  available only from a sample or implementation do not qualify.
+  Then apply the complete-message rule below to every remaining decoder.
 * Use the family column as the fixed partition. Group product lines under
   the primary decoder brand and merge aliases and close formats across
   brands. For example the Rubicson and Nexus layouts share most fields
   and timings, with inFactory, Auriol and Baldr relatives. The WH group
   includes Ecowitt and the overlapping probe. Esperanza, S3318P, Kedsum
   and Vauno describe closely related frames. A retailer selling unrelated
-  sensors, or a false decode alone, does not join two lines. The inventory
-  gives the retained number for every duplicate.
+  sensors, or a false decode alone, does not join two lines.
+
+### Can a writer construct one complete message?
+
+For at least one message type the allowed excerpt and timing table alone
+must let a writer build a complete message the exact decoder accepts.
+Check the following before choosing a family representative.
+
+1. The writer can determine how each bit maps to pulses, including
+   polarity, synchronisation, separators and the necessary repeats.
+   Naming a modulation and listing two widths without assigning bit
+   values is insufficient.
+2. The field order, lengths and bit order are clear. A numbered bit map,
+   an explicit order or a layout with binary values and significance
+   marked can establish this. A sequence of byte labels or hex values
+   alone does not say which bit goes first. Do not assume MSB first.
+3. Every checked constant is specified. Every checked checksum, CRC
+   and parity has an exact calculation, including coverage, padding,
+   ordering, initial state, updates and final operation where applicable.
+   Include checks that reject lookalike packets. A missing table or an
+   unexplained digest label fails this rule.
+
+This is a reading of the reference against the pinned implementation.
+The reviewer may read the decoder to identify checks. Never supply
+missing details from the implementation, samples, answers, other
+decoders or trial and error. Only descriptive comment lines and the
+extracted timing table reach the writer. The [registration error in
+round 4B](held-out-4b.md#where-our-pxx1-reference-set-failed) is why a
+missing definition now excludes the reference before dispatch. No
+decision uses chip capacity, difficulty or expected score.
+
+Each review row gives a reason. A single missing requirement suffices.
+For example, the Rubicson CRC parameters omit the treatment of the
+partial byte. The Nexus alternative checks a second format's CRC that
+its own reference never mentions. Review every alternative and take
+the **lowest passing protocol number**, even if an earlier member
+failed. If none passes, remove the family. No reference has been
+supplemented and no test message has been generated for this audit.
 
 ## The draw stays closed
 
-The **only field to fill** is the marked `ROUND` in
-[round5.py](../verif/heldout/round5.py). Set it just before merge to a
+[round5.py](../verif/heldout/round5.py) blocks the round, draw and task
+commands below 16 distinct families, even if the beacon field is set.
+The remaining procedure applies only to a future qualifying registration.
+Only then, just before merge, set the single marked `ROUND` field to a
 future [quicknet](../verif/heldout/draw4/quicknet-info.json) round.
 Round 1 is Unix second 1692803367, with a three-second period. Pin chain
 `52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971`.
@@ -204,9 +261,11 @@ and redaction notes.
 
 Use [pads5.py](../verif/heldout/pads5.py) and [score5.py](../verif/heldout/score5.py).
 Use a fresh chip per case. The assembler and model at the base implement
-four machines of 32 instructions and the 1,024-word store. The host can
-supply logical fields and read results. No host-timed edges, prepared
-wire images or software decoding of the pad stream. Fix clocks, setup,
+four machines of 32 instructions and a store of 2,048 16-bit words.
+[STORE_BANK](registers.md#two-halves) selects one of two halves of
+1,024 words independently for the host, TX, RX with look-up, and pages.
+The host can supply logical fields and read results. No host-timed edges,
+prepared wire images or software decoding of the pad stream. Fix clocks, setup,
 service, drain time, field names, units, message type and both wrong
 programs before judging. No advice or adjustments after submission.
 
@@ -276,5 +335,5 @@ hardware, skips and failures. No second attempt alters these scores.
 
 ## Results
 
-At draft registration the beacon field is blank. No names have been drawn,
-no protocol program written and no candidate tried on the chip.
+Registration stopped below the minimum. The beacon field is blank.
+No draw, protocol program or candidate trial took place.
