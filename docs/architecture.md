@@ -76,7 +76,7 @@ lists the supported encodings and exceptions.
 | Feeds FIFOs with DMA, one bus cycle per word; writes bytes and half-words that the bus repeats across the 32-bit word | Streamed SPI transactions with 1, 2 or 4 bytes per FIFO word, repeated the same way; narrow reads from either end of the word. Built. |
 | Inverts a pad's level or output enable in the GPIO override muxes (open-drain I2C, SPI clock polarity, inverted UART) | Per-pad invert of level, output enable and input. Built. |
 | Takes what one machine received and hands it to another (a protocol bridge is a loop in C) | FIFO links: a machine's TX FIFO can be fed by the RX FIFO of the machine before it, a word a clock, with no host in the path. Built. |
-| Computes checksums (CRCs), inserts stuff bits, does NRZI coding | A CRC unit and a line coder, controlled and read through pin numbers 24 to 27 (section 7). Built. |
+| Computes checksums (CRCs), inserts stuff bits, does NRZI coding | Two CRC units and a line coder, controlled and read through pin numbers 24 to 27 (section 7). Built. |
 | Combines pins in software (USB's "both lines low") | One dedicated pin number for that case (section 7). Built. General lookup tables on the pins were considered and postponed: USB turned out not to need them. |
 | Captures traces with DMA into RAM | The [logic analyser](logic-analyser.md) fills linked queues. The store variant also captures samples before the trigger |
 
@@ -91,7 +91,8 @@ signals (section 4). The assembler never needs to know.
 > messages into reads and writes of numbered registers. Behind it are four
 > identical state machines, each with its own program memory and its own
 > pair of queues (FIFOs). At the bottom, the machines share the pins: if two
-> write the same pin at once, the higher-numbered machine wins.
+> write the same pin at once, the higher-numbered machine wins. A shared
+> 4 KB memory (the store) feeds the queues and holds more program.
 
 ```
                  +------------------------------------------------------------+
@@ -112,7 +113,11 @@ signals (section 4). The assembler never needs to know.
                  |   |      \       \      /       /                       |  |
                  |   |    pin write merge (highest machine wins)           |  |
                  |   |    8 IRQ flags (set wins over clear)                |  |
-                 |   |    input synchronisers, loopback                    |  |
+                 |   |    input synchronisers, loopback, 2 pin matches     |  |
+                 |   |                                                     |  |
+                 |   |  2 CRC units | line coder | Manchester receiver     |  |
+                 |   |  store: 2,048 words x 16, streams <-> FIFOs,        |  |
+                 |   |         look-up, pages -> program memories          |  |
                  |   +-----------------------------------------------------+  |
                  +---------|---------------------|----------------|-----------+
                     GPIO0..7 (uio)        GPIO8..15 out (uo)   GPIO8..15 in (ui)
@@ -122,7 +127,8 @@ Reading the diagram from the top: the host's SPI signals enter `mimic_spi`,
 which turns each transaction into one access on an internal *register bus*
 (an address of 7 bits, a data word of 32 bits, at most one access per
 clock). Everything else, `mimic_core`, hangs off that bus: the four program
-memories, the four state machines with their FIFOs, and a few registers
+memories, the four state machines with their FIFOs, the shared units
+(section 7), the [store](registers.md#the-store), and a few registers
 that belong to no machine in particular. At the bottom the machines' pin
 writes are merged and go out to the pads, and the pads' values come back in
 through synchronisers.
@@ -134,6 +140,10 @@ Where each part lives in the source:
 | `src/mimic_sm.v` | One state machine |
 | `src/mimic_fifo.v` | One pair of queues (TX and RX) |
 | `src/mimic_core.v` | Everything behind the register bus |
+| `src/mimic_store.v` | The store: its memory block, streams, look-up and page swaps |
+| `src/mimic_crc.v` | One CRC unit (the chip has two) |
+| `src/mimic_mrx.v` | The Manchester receiver for Ethernet |
+| `src/mimic_cfg.v`, `src/mimic_seq.v` | The latches that hold programs and settings, and the controller that writes them |
 | `src/mimic_spi.v` | The host interface |
 | `src/tt_um_tor1121_mimic.v` | The top level: which signal is on which pin |
 
@@ -1290,7 +1300,7 @@ lengths are 40 ns minus the reported slack.
 > missing. A PIO program can wiggle the USB lines, but on a Pico the
 > processor does the hard parts. We moved four of them into the chip:
 >
-> - **A CRC unit.** USB packets end in a checksum (a CRC). The unit
+> - **A CRC unit** (since December 25 there are two). USB packets end in a checksum (a CRC). The unit
 >   computes it on the bits as a program shifts them, and the program asks
 >   "was it right?" by testing a pin.
 > - **A line coder.** USB sends a 0 as a change of level and a 1 as no

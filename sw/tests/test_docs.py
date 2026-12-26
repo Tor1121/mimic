@@ -192,3 +192,16 @@ def test_tests_counted_in_a_document_are_that_many():
                 seen += 1
                 assert int(n) == have[name], "%s says %s has %s tests; it has %d" % (doc.name, name, n, have[name])
     assert seen >= 2
+
+
+def test_the_block_diagram_shows_this_chip():
+    """The picture on the front page once stayed as it was while the chip got
+    a memory and a second CRC unit."""
+    root = pathlib.Path(__file__).resolve().parents[2]
+    picture = (root / "docs/img/architecture.svg").read_text()
+    core = (root / "src/mimic_core.v").read_text()
+    units = len(re.findall(r"^\s*mimic_crc\b", core, re.M))
+    assert {1: ">CRC unit<", 2: ">Two CRC units<"}[units] in picture
+    words, bits = map(int, re.search(r"RM_IHPSG13_1P_(\d+)x(\d+)_\w+ u_sram",
+                                     (root / "src/mimic_store.v").read_text()).groups())
+    assert f"Store: {words * bits // 8192} KB of memory" in picture

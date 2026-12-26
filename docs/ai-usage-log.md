@@ -1647,6 +1647,16 @@ did not mark them so. The replay job compares every model with the Verilog,
 found them different and failed. What Codex got wrong: it took two paths in a
 file of Tiny Tapeout's template for the owner's.
 
+## December 25. The front page was behind the chip
+
+The owner noticed that the front page still told the 40 MHz story of
+Ethernet, and that its diagram showed one CRC unit and no memory. The first
+AI tool had updated the numbers on that page when the chip changed, but
+not the picture, which was from December 8. It searched the pages for
+the CRC units, the memory's size, the pin matches and the Ethernet clock,
+redrew the picture and corrected nine files. A test now compares the
+picture's CRC units and memory size with the Verilog.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second
