@@ -57,6 +57,12 @@ MEASURED_FAULTS = [
     ("sample only on divider ticks", "c024", "measured & ~active", "measured", "measured & tick"),
     ("sample only while enabled", "c024", "~active & ~irq[wait_index]", "~active", "~active & en"),
     ("sample neighbouring flag", "c024", "~irq[wait_index]", "wait_index", "wait_index ^ 3'd1"),
+    ("discard EXEC delay", "a180", "exec_new && !measured", "!measured", "1'b1"),
+    ("use carry immediately", "a042", "measured ? div_late : frac_sum[8]", "div_late", "frac_sum[8]"),
+    ("lose saved carry", "a042", "div_late <= frac_sum[8];", "frac_sum[8]", "1'b0"),
+    ("direct tests use old pins", "00c2", "? pads_now : pins[15:0]", "pads_now", "pins[15:0]"),
+    ("WAIT PIN uses new pads", "20a0", "&& !by_in_base)", "!by_in_base", "1'b1"),
+    ("IN and MOV use new pads", "4001", "rotr32(pins, in_base)", "pins", "{pins[31:16], pads_now}"),
 ]
 
 
@@ -77,7 +83,7 @@ if __name__ == "__main__":
     measured = parser.parse_args().measured
     faults = FAULTS + MEASURED_FAULTS if measured else FAULTS
     params = "-set SUPPORT_COMPAT 1" if measured else ""
-    expose = ("mimic_sm/w:instr mimic_sm/w:child_blocked mimic_sm/w:wait_index mimic_sm/w:poll_irq"
+    expose = ("mimic_sm/w:div_late mimic_sm/w:instr mimic_sm/w:child_blocked mimic_sm/w:wait_index mimic_sm/w:poll_irq"
               if measured else "")
     step = "-DMEASURED program/measured_step.sv" if measured else ""
     with tempfile.TemporaryDirectory() as tmp:
@@ -95,14 +101,17 @@ opt -full
 check -assert"""]
         trials = []
 
-        def trial(i, depth, settings, caught=True):
-            label, word, *_ = faults[i - 1]
+        def trial(i, depth, settings, caught=True, word=None):
+            label, first, *_ = faults[i - 1]
+            word = word or first
             trials.append((i, label, word, depth, caught))
             require = "-falsify" if caught else "-verify"
             commands.append(f"sat -seq {depth} -set-assumes {settings} -set dut.fault {i} "
                             f"-set-at 2 fetched 16'h{word} -prove-asserts {require} "
                             "-show dut.fault -show fetched")
 
+        # Exercise both consumers of each shared expression.
+        other = {45: "61f0", 48: "2080", 50: "a020"}  # OUT EXEC, WAIT GPIO, MOV X
         for i, (label, *_) in enumerate(faults, 1):
             # Preserve all 32 original depth-3 stimuli, including the
             # stopped NOP for fault 29 and the flag-high retry for 32.
@@ -138,7 +147,18 @@ check -assert"""]
                          f" -set-at 3 enabled {enabled} -set-at 4 enabled {enabled}"
                          " -set-at 2 irq 0 -set-at 3 irq 16 -set-at 4 irq 0")
                 depth = 5
+            if label == "discard EXEC delay":
+                host += " -set enabled 1 -set pinctrl 0 -set shiftctrl 0"
+            if label in ("use carry immediately", "lose saved carry"):
+                # At 1.5 the second pulse produces the first carry.
+                host += " -set enabled 1 -set restart_div 0 -set clkdiv 98304"
+                depth = 4
+            if i in (48, 49, 50):
+                host += (" -set enabled 1 -set pins 0 -set pads_now 1"
+                         " -set pinctrl 0 -set execctrl 126976 -set shiftctrl 0")
             trial(i, depth, host, caught=not (measured and i in (20, 32)))
+            if i in other:
+                trial(i, depth, host, word=other[i])
             if measured and i == 20:
                 # The stalled update first runs on the poll, one edge later.
                 trial(i, 4, host + " -set enabled 1 -set clkdiv 65536 -set-at 3 irq 1")

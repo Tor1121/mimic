@@ -10,8 +10,9 @@ datasheet, our ISA notes and four measurements. The [same proofs ran on the fina
 Pico writes its side-set once and Mimic repeats it. That matters only if
 another machine writes the same pin meanwhile. `MEASURED` in
 [PIO_COMPAT](registers.md#pio_compat) makes Mimic do as the Pico does. The
-proofs are for that setting off. With it on, the evidence is the comparison
-with the model on every clock.
+first theorem below uses the reset settings. A [second unbounded
+comparison](#the-measured-comparison-at-0x40) proves the four timing
+rules on the trial chip against a separate written step.
 
 The proof compares Mimic with a written specification. It cannot establish
 equivalence to Raspberry Pi's silicon. The table has every condition.
@@ -334,7 +335,7 @@ can be denied the bus on every clock.
 
 From the repository root, with Python 3.10 or newer and the tools in the
 [hour-limited workflow](../.github/workflows/every-program.yaml) on the
-path, run all parts or give the [runner](../verif/formal/program/run.sh)
+path, run the original suite or give the [runner](../verif/formal/program/run.sh)
 just the parts you want.
 
 ```sh
@@ -353,7 +354,7 @@ and the WAIT control at step 2 (depth 3). A successful cover finds an
 example. The instruction covers assume
 allowed queue levels and do not show how a host set up the queues.
 
-All 32 tick faults and all 30 wiring faults produced counterexamples.
+At zero, all 32 tick faults and all 30 wiring faults produced counterexamples.
 The [fault results](../verif/formal/program/faults.txt) list the individual
 outcomes. The [tick mutations](../verif/formal/program/tick_faults.py)
 use a temporary source copy and depth 3 from reset. Thirty-one have injection
@@ -380,11 +381,14 @@ The tick comparison checks queue requests and data at the machine interface.
 
 **SM0, SM1, SM2 and SM3 match the [MEASURED step](../verif/formal/program/measured_step.sv)
 on every system clock from reset, without a depth limit**, with only
-[bit 6](registers.md#pio_compat) set and the trial fix included.
+[MEASURED](registers.md#pio_compat) set at the trial chip's machine
+interface. Commit `474d35d` records the reference before comparison.
 The [comparison](../verif/formal/program/compare.sv) checks the state
 and actions of Theorem 1, including both pin masks and every written bit.
 **There is no allowance for extra IRQ WAIT writes.** The original proof
-at zero still passes on all four machines.
+at zero still passes on all four machines. We also checked zero with the
+core's compatibility logic present and every option off. Both zero runs
+connect `pads_now` to `pins[15:0]` and use the original written step.
 
 * **IRQ WAIT** raises the resolved flag, applies side-set once and retires
   on first issue. A fetched word advances or wraps the PC. The machine
@@ -395,6 +399,19 @@ at zero still passes on all four machines.
   If the flag was already sampled low between ticks, the next enabled
   tick counts down the delay or, when it is zero, issues immediately.
   Ordinary WAIT still repeats side-set.
+* **MOV EXEC and OUT EXEC** queue a child on successful issue. In a
+  program, the parent spends its delay before the child runs. During
+  countdown the child stays latched. Its own delay applies after it
+  succeeds. A stalled OUT has yet to supply a child.
+* **Fractional divider.** On a divider pulse, add the fraction and save
+  its overflow in `div_late`. The previous pulse's overflow lengthens the
+  period starting now. A divider restart clears the saved carry. At 1.5
+  the first pulses are at clocks 0, 1, 2, 4, 5 and 7.
+* **Pin selection.** JMP PIN and WAIT GPIO use `pads_now` for physical
+  pads. IN, MOV from pins and WAIT PIN use `pins` through IN_BASE.
+  The two inputs are independent on every clock. The proof checks which
+  sample each instruction uses even when the two disagree. Virtual pins
+  16–31 have only one input, the upper half of `pins`.
 * **Forcing** a word into a stopped machine with no pending word or IRQ
   wait is included, even during a delay and with arbitrary timing bits.
   The word runs in the next system-clock slot, bypasses the divider and
@@ -407,15 +424,31 @@ at zero still passes on all four machines.
   a forced slot or a pending child that has tried to execute and blocked.
 
 The [induction](../verif/formal/program/tick.sh) checks reset and one
-arbitrary transition, including the saved three-bit flag index and the
-blocked-child bit. A forced or blocked word must be pending. An ordinary
-pending word has no old delay. An IRQ wait has no pending word. Reset
-establishes these facts and the step proves them again, together with the
-count and coder bounds. There is no assumption that a child never blocks.
+arbitrary transition, including the saved flag index, `div_late` and the
+blocked-child bit. A forced or blocked word must be pending. A pending
+program child may still owe delay. **A blocked, non-forced child has
+zero delay** because it already tried to issue. An IRQ wait has no
+pending word. Reset establishes these facts and the step proves them
+again, together with the count and coder bounds. There is no assumption
+that a child never blocks.
 
 ### What the Pico W measured
 
-The [probe](../verif/silicon/pio_irq_release.py) recorded [127 rows at
+The [first 2,048 pairs](../verif/silicon/machines.md) revealed the MOV EXEC
+delay and the fractional startup pattern. Their [samples](../verif/silicon/machines-2026-12-26.txt)
+left two divider rules possible. The [second 2,048 pairs](../verif/silicon/second.md)
+tested both rules with and without OUT EXEC delay. Against the
+[readings](../verif/silicon/second-2026-12-26.txt), late carry with
+delay gave [361 differences](../verif/silicon/second-summary-2026-12-26.txt),
+compared with 939 ignoring OUT delay and 1,870 or 1,946 using a strict
+threshold. All 361 involved waits for GPIO3.
+
+The [input-age probe](../verif/silicon/pio_input_age.py) raised GPIO6
+at clocks 5, 6 and 11. In [all three cases](../verif/silicon/pio_input_age-2026-12-26.txt)
+JMP PIN saw high three clocks later. IN and MOV saw it four clocks later.
+The marker after WAIT GPIO rose one clock before the marker after WAIT PIN.
+
+The [IRQ probe](../verif/silicon/pio_irq_release.py) recorded [127 rows at
 125 MHz](../verif/silicon/pio_irq_release-2026-12-25.txt). The two
 release tests used IRQ 4. The internal sampling rule above is inferred
 from the PC and pin timings.
@@ -451,11 +484,21 @@ while stopped.
 
 ### What is still assumed
 
-The proof compares two written designs. The release measurements do
+The proof compares two written designs. It stops at the machine inputs.
+In the core, bit 4 (`INPUT_STAGE`) supplies the extra clock on the
+IN_BASE path. Bit 6 alone leaves the samples tied there. The independent
+inputs exercise both equal and unequal values without assuming a pipeline
+relationship. The proof does not establish the pad latency or the core's
+sampling circuit. WAIT JMPPIN uses the direct sample by local convention.
+The RP2040 lacks that instruction.
+
+The records do not establish the effect of every mid-period divider
+change, nested EXEC sequence or forced EXEC timing. The release measurements
+do
 not settle every divider phase, fractional divider, flag index or rapid
 reassertion. Extending B and C to other instructions, delay counts, FIFO
 settings and simultaneous events is a prediction. So are the precise
-intermediate busy clocks and the timing of nested forced EXEC.
+intermediate busy clocks.
 
 Theorem 1's machine boundary, equal inputs, configuration limits and
 no-restart rule still apply. The host may inject only as described above.
@@ -512,23 +555,40 @@ test passed before the comparison was run again.
 
 ```sh
 sh verif/formal/program/run.sh measured
+sh verif/formal/program/run.sh sm0 sm1 sm2 sm3
 ```
 
-All eight covers reached witnesses from reset on each machine by step 4.
-They include high-flag polls after level and direction side-set, a wait
-with delay, release followed by countdown, a force interrupting delay,
-and a blocked EXEC child with different readback and decoder words.
-Two more follow IRQ WAIT 4 at divider 3. The flag goes low between ticks
-on an enabled or a stopped machine. Both show SET driving pin 6 high
-on the next tick without restarting the divider.
+**All 16 covers reached on each machine** by step 5 from reset.
+The saved SM0 traces below retain the relevant signals. The full VCDs
+are generated under `verif/formal/` as `measured-cover-<machine>-<number>.vcd`.
 
-The [fault run](../verif/formal/program/tick_faults.py) caught 30 of the
-32 original faults at depth 3 on SM0. Fault 20 affects the stalled phase
-update, now on a poll. It was caught at depth 4. **Only fault 32 escaped.**
-It flips retry data when no write is requested. All 12 MEASURED faults
-were caught, including a repeated write. Faults 42–44 restrict sampling
-to divider pulses, restrict sampling to enabled clocks, or consult flag 5
-instead of flag 4 on an idle clock. See the
+| Timing rule | Cover witnesses | Planted RTL faults caught |
+| --- | --- | --- |
+| IRQ WAIT | IRQ 4 falls between ticks [while enabled](../verif/formal/program/timing/irq-enabled.vcd) or [while stopped](../verif/formal/program/timing/irq-stopped.vcd). SET drives pin 6 on the next tick. | 42–44 sample only on ticks, only when enabled or at the wrong index. |
+| EXEC delay | [MOV](../verif/formal/program/timing/mov-exec.vcd) and [OUT](../verif/formal/program/timing/out-exec.vcd) queue SET X, 1, spend a tick, then issue it. | 45 discards the delay, tested with each parent. |
+| Fractional carry | [Divider 1.5](../verif/formal/program/timing/carry.vcd) gives three pulses, a gap, then a pulse. | 46–47 use the carry immediately or lose it. |
+| Input age | Pad 6 is high only in the newer sample. [JMP PIN](../verif/formal/program/timing/jmp-pin.vcd) takes the branch and [WAIT GPIO](../verif/formal/program/timing/wait-gpio.vcd) completes. [WAIT PIN](../verif/formal/program/timing/wait-pin.vcd) stalls. [IN](../verif/formal/program/timing/in.vcd) and [MOV](../verif/formal/program/timing/mov-pins.vcd) read a low bit. | 48–50 select the other sample for each of these five instructions. |
+
+Six further covers reach level and direction side-set followed by high
+polls, a wait with delay, countdown after release, a force during delay
+and a blocked child with different readback and decoder words.
+
+**Removing one reference rule at a time also failed**, with unmodified
+SM0 and the same assertions. The [runner](../verif/formal/program/tick.sh)
+requires a counterexample for each control. Depth includes reset.
+
+| Omitted rule | First difference |
+| --- | --- |
+| [EXEC delay](../verif/formal/program/timing/without-exec-0.vcd) | At depth 3 after `0xa180`, the reference predicts delay 0 and the machine holds 1. |
+| [Late carry](../verif/formal/program/timing/without-carry-0.vcd) | At depth 4 after two pulses at 1.5, the reference predicts divider count 1 and the machine holds 0. |
+| [Separate samples](../verif/formal/program/timing/without-split-0.vcd) | At depth 3 after `JMP PIN 2` with pad 0 high only on `pads_now`, the reference predicts PC 1 and the machine reaches 2. |
+
+The [fault run](../verif/formal/program/tick_faults.py) caught **49 of
+50** distinct mutations on SM0, including every timing fault above.
+Of the 32 original faults, 30 were caught at depth 3. Fault 20 affects
+the stalled phase update on a poll and was caught at depth 4.
+**Only fault 32 escaped.** It flips retry data when the write mask is
+zero. Fault 35 actually repeats the write and was caught. See the
 [individual results](../verif/formal/program/measured-faults.txt).
 
 [measured-raw]: https://github.com/Tor1121/mimic/blob/881dd3ad9399d93e8ec04030a3b3f2be54c75a4b/experiments/design3/pico/measured/2026-12-22/raw.txt

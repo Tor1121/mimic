@@ -120,7 +120,7 @@ module decode(
         .isr_cnt(shifted_in), .osr_cnt(shifted_out),
         .cfg_extctrl(32'b0), .cfg_pinctrl(pin_config),
         .cfg_execctrl(exec_config), .cfg_shiftctrl(shift_config),
-        .rx_full(full), .tx_empty(empty), .irq(flags), .pins(pins),
+        .rx_full(full), .tx_empty(empty), .irq(flags), .pins(pins), .pads_now(pins[15:0]),
         .op(op), .hi(hi), .idx(idx), .arg(arg), .ds(ds), .n(n),
         .src_sel(src_sel), .irqn(irqn), .pin_idx(pin_idx), .delay_field(delay_field),
         .ss_field(ss_field), .ss_active(ss_active), .ss_pins(ss_pins), .ss_dirs(ss_dirs),

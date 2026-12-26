@@ -1739,6 +1739,16 @@ added covers and planted three faults in temporary copies. It ran the
 probe on both models and used the recorded hardware results. It did not
 operate a Pico.
 
+## December 26. Four timing rules in the MEASURED proof
+
+**Codex** read the two sets of Pico W pairs and the pin and IRQ probes.
+It committed the extended reference before inspecting the trial state
+machine. It proved the [step comparison](proved-for-every-program.md#the-measured-comparison-at-0x40)
+at all four positions, saved cover traces, planted faults in temporary
+copies and repeated the comparison with each new reference rule removed
+separately. The timing of the pad samples comes from the records. The
+proof checks their selection at the machine boundary.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second

@@ -16,11 +16,15 @@ for part in "$@"; do
         sm[0123])
             MACHINES=${part#sm} sh program/decode.sh
             MACHINES=${part#sm} sh program/tick.sh
+            MACHINES=${part#sm} sh program/tick.sh off
             ;;
         measured)
             yosys -Q -T -s program/measured_idle.ys
             sh program/tick.sh measured
             sh program/tick.sh measured-cover
+            for rule in exec carry split; do
+                MACHINES=0 sh program/tick.sh "without-$rule"
+            done
             python3 program/tick_faults.py --measured
             ;;
         core)

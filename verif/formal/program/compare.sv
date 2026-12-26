@@ -53,15 +53,22 @@ module compare(input clk);
     wire flip, exec_stalled, active, evaluate;
 `ifdef MEASURED
     localparam [7:0] PIO_COMPAT = 8'h40;
+    // Independent physical samples. Virtual inputs 16..31 have one age.
+    (* anyseq *) wire [15:0] pads_now;
+    wire div_late, new_div_late;
     wire [15:0] selected, readback;
     wire [2:0] wait_flag, new_wait_flag;
     wire blocked, new_blocked, poll, dut_poll, exec_status, indexed_unmeasured;
+`else
+    localparam [7:0] PIO_COMPAT = 8'h00;
+    wire [15:0] pads_now = pins[15:0];
 `endif
     mimic_sm dut (
 `ifdef MEASURED
         .wait_index(wait_flag), .child_blocked(blocked), .poll_irq(dut_poll),
-        .pio_options({PIO_COMPAT[7:6], PIO_COMPAT[2:1]}), .instr(selected),
+        .instr(selected), .div_late(div_late),
 `endif
+        .pio_options({PIO_COMPAT[7:6], PIO_COMPAT[2:1]}), .pads_now(pads_now),
         .cod_tx_flip(flip), .exec_stalled(exec_stalled), .active(active), .evaluate(evaluate),
         .clk(clk), .rst_n(run), .en(enabled), .restart(restart), .clkdiv_restart(restart_div),
         .cfg_clkdiv(clkdiv), .cfg_execctrl(execctrl), .cfg_shiftctrl(shiftctrl),
@@ -92,6 +99,7 @@ module compare(input clk);
     wire new_waiting, new_pending, new_forced, push, pop, stall, rx_stall, tx_stall, tick, issue;
 `ifdef MEASURED
     measured_step spec (
+        .pads_now({pins[31:16], pads_now}),
 `else
     pio_step spec (
 `endif
@@ -202,6 +210,28 @@ module compare(input clk);
         forced_delay <= run && forced && issue && !stall && delay != 0 &&
                         !enabled && cur_instr != selected && instruction[12:8] != 0;
     end
+    // Each parent queues SET X, 1 with one tick to spend. Require
+    // the same live word during countdown and at the child's issue.
+    wire parent = run && issue && !pending && !stall && new_pending &&
+                  new_delay == 1 && new_latch == 16'he021;
+    wire child = run && pending && !forced && !blocked && instruction == 16'he021;
+    wire countdown = child && tick && !issue && delay == 1;
+    wire executed = child && issue && !stall && delay == 0 && new_x == 1;
+    reg [1:0] queued = 0, spent = 0;
+    // At 1.5, see three pulses, a gap and a pulse. Start at reset.
+    wire half = run && enabled && !restart_div && clkdiv == 32'h00018000;
+    reg [3:0] pulses = 0;
+    always @(posedge clk) begin
+        queued <= {parent && opcode == 5, parent && opcode == 3};
+        spent <= countdown ? queued : 2'b0;
+        pulses[0] <= half && !was_running && tick;
+        pulses[1] <= half && pulses[0] && tick && !div_late && new_div_late;
+        pulses[2] <= half && pulses[1] && tick && div_late && new_remaining == 1;
+        pulses[3] <= half && pulses[2] && !tick && div_cnt == 1;
+    end
+    // Like the input-age probe, test pad 6 on a rising transition.
+    wire rising = issue && !pending && pads_now[6] && !pins[6] &&
+                  execctrl[28:24] == 6 && pinctrl[19:15] == 6;
     always @* if (valid && run) begin
         cover (high_poll && wrote_level);
         cover (high_poll && wrote_dir);
@@ -211,12 +241,24 @@ module compare(input clk);
         cover (blocked && !forced && exec_stalled && cur_instr != selected);
         cover (gap_clear && next_set);
         cover (stopped_clear && next_set);
+        cover (spent[1] && executed);
+        cover (spent[0] && executed);
+        cover (pulses[3] && half && tick);
+        cover (rising && instruction == 16'h00c2 && pc == 0 &&
+               execctrl[16:12] == 31 && new_pc == 2);
+        cover (rising && instruction == 16'h2086 && !stall);
+        cover (rising && instruction == 16'h20a0 && stall);
+        cover (rising && instruction == 16'h4001 && !shiftctrl[18] &&
+               !shiftctrl[16] && !new_isr[0]);
+        cover (rising && instruction == 16'ha020 && !new_x[0]);
     end
 `endif
     wire invariant = !flip && ni <= 32 && no <= 32 &&
 `ifdef MEASURED
         (!forced || pending) && (!blocked || pending) &&
-        (!pending || forced || delay == 0) && (!waiting || !pending);
+        // A queued program child can still owe its parent's delay.
+        // Only a child that has already tried and blocked has spent it.
+        (!blocked || forced || delay == 0) && (!waiting || !pending);
 `else
         (!forced || (pending && exec_instr[12:8] == 0)) && (!pending || delay == 0) &&
         (!waiting || (delay == 0 && opcode == 6 && instruction[7:5] == 1));
@@ -266,10 +308,10 @@ module compare(input clk);
     // Check the history bits themselves on every edge, including idle
     // clocks. The induction hypothesis above also has a reset base and
     // a preservation assertion, like the counter bounds.
-    reg [3:0] history;
-    always @(posedge clk) history <= {new_blocked,new_wait_flag};
+    reg [4:0] history;
+    always @(posedge clk) history <= {new_div_late,new_blocked,new_wait_flag};
     always @* if (valid)
-        assert ({blocked,wait_flag} == (was_running ? history : 4'b0));
+        assert ({div_late,blocked,wait_flag} == (was_running ? history : 5'b0));
 `endif
     reg [192:0] prediction;
     always @(posedge clk)

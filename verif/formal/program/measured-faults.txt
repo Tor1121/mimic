@@ -1,4 +1,4 @@
-PIO_COMPAT = 0x40, SM0, reference at 2b83342, trial fix at ade5675
+PIO_COMPAT = 0x40, SM0, reference at 474d35d, trial chip at 48ad5bf
 python3 verif/formal/program/tick_faults.py --measured
 
 FAIL means a counterexample from reset with that mutation alone.
@@ -10,6 +10,11 @@ words because identical NOPs cannot distinguish the two read paths.
 42-44 use divider 3. IRQ 4 is high on the first gap clock and low on
 the second. For 43 the machine is stopped on both. For 44, IRQ 5 is
 already low on the first, so the wrong index releases the wait early.
+
+45 exercises MOV and OUT. 46-47 exercise the second pulse at 1.5.
+48-50 put a high on pads_now[0] and a low on pins[0], testing JMP PIN,
+WAIT GPIO, WAIT PIN, IN and MOV separately. Each repeated ID is one
+mutation with a second stimulus.
 
 ID Word Mutation and result
 01 0001 JMP unconditional: FAIL (depth 3)
@@ -57,3 +62,12 @@ ID Word Mutation and result
 42 c024 sample only on divider ticks: FAIL (depth 5)
 43 c024 sample only while enabled: FAIL (depth 5)
 44 c024 sample neighbouring flag: FAIL (depth 5)
+45 a180 discard EXEC delay: FAIL (depth 3)
+45 61f0 discard EXEC delay: FAIL (depth 3)
+46 a042 use carry immediately: FAIL (depth 4)
+47 a042 lose saved carry: FAIL (depth 4)
+48 00c2 direct tests use old pins: FAIL (depth 3)
+48 2080 direct tests use old pins: FAIL (depth 3)
+49 20a0 WAIT PIN uses new pads: FAIL (depth 3)
+50 4001 IN and MOV use new pads: FAIL (depth 3)
+50 a020 IN and MOV use new pads: FAIL (depth 3)
