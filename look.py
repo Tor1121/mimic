@@ -6,11 +6,13 @@ from pathlib import Path
 root = Path(sys.argv[1])
 steps = sorted({p.parent for p in root.rglob("*") if p.is_file()})
 print("\n".join(str(s) for s in steps if "rout" in s.name or "split" in s.name.lower() or "repair" in s.name)[:3000])
-drcs = [p for p in root.rglob("*.drc") if "etailed" in str(p)]
+for p in sorted(root.rglob("46-*/**/*")):
+    print(p.relative_to(root), p.stat().st_size)
+drcs = [p for p in root.rglob("46-*/**/*") if p.is_file() and "drc" in p.name.lower()]
 for p in drcs:
     print("=====", p, p.stat().st_size)
     print(p.read_text()[:3000])
-defs = sorted(root.rglob("*detailedrouting*/*.def")) + sorted(root.rglob("*globalrouting*/*.def"))
+defs = sorted(root.rglob("46-*/**/*.def")) + sorted(root.rglob("*globalrouting*/*.def"))
 print("defs", defs)
 boxes = [tuple(map(float, m)) for p in drcs for m in
          re.findall(r"bbox = \(([\d.]+), ([\d.]+)\) - \(([\d.]+), ([\d.]+)\)", p.read_text())]
