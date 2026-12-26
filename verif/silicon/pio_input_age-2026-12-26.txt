@@ -1,0 +1,17 @@
+# clock 125000000
+read in 5 0 0 0 0 1 1 1 1 1 1
+read mov-pins 5 0 0 0 0 1 1 1 1 1 1
+read jmp-pin 5 0 0 0 1 1 1 1 1 1 1
+wait gpio 5 9 13
+wait pin 5 9 14
+read in 6 0 0 0 0 1 1 1 1 1 1
+read mov-pins 6 0 0 0 0 1 1 1 1 1 1
+read jmp-pin 6 0 0 0 1 1 1 1 1 1 1
+wait gpio 6 10 14
+wait pin 6 10 15
+read in 11 0 0 0 0 1 1 1 1 1 1
+read mov-pins 11 0 0 0 0 1 1 1 1 1 1
+read jmp-pin 11 0 0 0 1 1 1 1 1 1 1
+wait gpio 11 15 19
+wait pin 11 15 20
+# done
