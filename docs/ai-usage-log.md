@@ -1649,7 +1649,7 @@ file of Tiny Tapeout's template for the owner's.
 
 ## December 25. A fault in choosing the memory half that no test saw
 
-Claude planted faults in the lines new since December 23. One sent a
+Claude planted faults in the lines that the last hardware merge changed. One sent a
 machine's look-ups and writes to the half chosen for the stream out, and no
 test noticed. **Claude** wrote a
 [lockstep test](../verif/lockstep/store_banks.py) that runs that traffic with
