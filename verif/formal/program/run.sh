@@ -17,6 +17,12 @@ for part in "$@"; do
             MACHINES=${part#sm} sh program/decode.sh
             MACHINES=${part#sm} sh program/tick.sh
             ;;
+        measured)
+            yosys -Q -T -s program/measured_idle.ys
+            sh program/tick.sh measured
+            sh program/tick.sh measured-cover
+            python3 program/tick_faults.py --measured
+            ;;
         core)
             yosys -Q -T -s program/store.ys
             python3 program/starvation.py
