@@ -8,6 +8,10 @@ For colour bars followed by stored text on the board's VGA connector,
 see the [48 MHz VGA demonstration](vga/README.md). It has its own revision,
 `de10_mimic_vga`. It has only been tried in simulation.
 
+For text that goes in on Ethernet and is typed by the chip as a USB
+keyboard, with the Pico unplugged, see
+[net_keyboard](net_keyboard/README.md). It has only been tried in simulation.
+
 **Status: the five original steps have run on the board. Steps 1 to 3 on
 December 8, 2026: the self-test and both demonstrations pass, and a
 Windows laptop found the USB device and talked to it. Steps 4 and 5 on
