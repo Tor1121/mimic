@@ -1,0 +1,16 @@
+; Passive mode-0 monitor on main. Dedicated SCK stays low when idle.
+; MOSI, SCK, CS on pads 0, 1, 2. Configure match A for SCK = CS = 0.
+; IN base 0, shift left, autopush at 8. JMP pin 1 reads SCK directly.
+; Allow eight core clocks per half period and drain the RX queue.
+.program spi_reframe_level
+.wrap_target
+nextbit:
+    wait 0 gpio 26      ; either SCK rose or CS went high
+    jmp pin sample      ; SCK still high means a data bit
+    mov isr, null       ; otherwise abandon the partial byte
+    wait 0 gpio 2
+    jmp nextbit
+sample:
+    in pins, 1
+    wait 0 pin 1
+.wrap
