@@ -34,3 +34,21 @@ Each command ran at the pinned root with a three-hour limit. Counts here refer t
 | `timeout 3h python3 check.py demos` | 41.10 | 1 / 0 / 0 | All six printed ok. Estimate 45 s. |
 | `timeout 3h python3 check.py pico` | 8.37 | 1 / 0 / 0 | 117 passed, 0 failed, 0 skipped. Estimate 8 s. |
 | `timeout 3h python3 check.py emulator` | 101.65 | 1 / 0 / 0 | Seed 1, 3,000 cases, 352,268 instructions compared, 0 mismatching cases. Estimate 111 s. |
+| `timeout 3h python3 check.py lockstep` | 1,071.21 | 1 / 0 / 0 | 24 passed, no failures or skips. 20 seeds, 89,379 cycles compared in random lockstep. Estimate 13 min. |
+| `timeout 3h python3 check.py formal` | 1,878.66 | 1 / 0 / 0 | 53 explicit SBY passes and six expected counterexamples. Estimate 21 min. |
+| `timeout 3h python3 check.py fpga` | 3,665.15 | 1 / 0 / 0 | XML and logs agree. Six tests at 24 MHz and three at 48 MHz, all passed without skips. Estimate 37 min. |
+
+## Additional commands from the two pages
+
+| Command | Seconds | Passed / failed / skipped | Evidence |
+| --- | ---: | --- | --- |
+| `make synth` | 229.92 | — | Core area 3,014,214.978599 in the tool report. This regenerated tracked flow/reports/core.stat in the test clone. Restored it after inspection. |
+| `(cd sw && python3 -m pytest -q tests/test_i2c.py)` | 21.11 | 9 / 0 / 0 | Separate controller tests. |
+| `(cd sw && PIO_EXAMPLES="$PIO_THIRD_PARTY" python3 -m pytest -q tests/test_asm_vs_pioasm.py)` | 3.16 | 72 / 0 / 0 | Assembler word comparison. |
+| `(cd verif/oracle && python3 differential.py --examples "$PIO_EXAMPLES" --cases 3400)` | 137.72 | — | 34 programs from 24 files, 609,513 instructions compared, zero mismatching cases. |
+| `(cd verif/oracle && python3 differential.py --examples "$PIO_THIRD_PARTY" --cases 3000)` | 81.89 | — | 22 programs from 11 files, 500,226 instructions compared, zero mismatching cases. |
+| `timeout 3h make -C verif/lockstep STORAGE=latch` | 636.97 | 24 / 0 / 0 | XML and log agree. Same 20 seeds and 89,379 random cycles as flip-flops. |
+
+Emulator counts apply only to compared steps. In the random, official and third-party runs respectively, 1,666 / 2,840 / 2,443 cases reached the limit, 1,257 / 274 / 536 stopped at known differences, 49 / 102 / 1 ended in deadlock and 28 / 184 / 20 were starved. The harness reported its built-in out32 and exec16 corrections in all three runs.
+
+Formal's six FAIL summaries were expected. The three injected output faults, the receiver and state machine boundary tasks, and the store comparison with a planted fault at 263:17 all produced counterexamples. The host control printed PASS before seven altered copies printed FATAL. The runner's final table reported one pass.
