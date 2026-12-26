@@ -1647,6 +1647,21 @@ did not mark them so. The replay job compares every model with the Verilog,
 found them different and failed. What Codex got wrong: it took two paths in a
 file of Tiny Tapeout's template for the owner's.
 
+## December 25. A fault in choosing the memory half that no test saw
+
+Claude planted faults in the lines that the last hardware merge changed. One sent a
+machine's look-ups and writes to the half chosen for the stream out, and no
+test noticed. **Claude** wrote a
+[lockstep test](../verif/lockstep/store_banks.py) that runs that traffic with
+all 16 values of `STORE_BANK` and different words in the two halves. The chip
+agrees with the model on every clock. The fault is caught, and so are three
+like it. The first version failed on the correct chip: the test bench's model
+forgot the second half between two tests.
+
+Two more faults got tests: which level of a coded pair enables an output, and
+a checksum unit's result before its first bit. The chip is right in both. Yosys
+found no difference for two faults in the Ethernet receiver's time window.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second
