@@ -5,6 +5,8 @@
 // at 881dd3ad9399d93e8ec04030a3b3f2be54c75a4b. D3, D3E, D3T and D3X
 // refer to pico/measured/2026-12-22/raw.txt, D3Y to the adjacent
 // pico-2026-12-22-d3y.txt. See interruption/README.md for ambiguities.
+// A-D below refer to verif/silicon/pio_irq_release-2026-12-25.txt and
+// pio_irq_release.py at ade5675e4563482ad4ec5eeb72da3027f0c44895.
 // All inputs are pre-edge state or environment, never implementation decode.
 module measured_step (
     input [1:0] id,
@@ -67,14 +69,23 @@ module measured_step (
     wire start_wait = issue && irq_wait(instruction);
     wire [1:0] low = instruction[1:0] + (instruction[4] ? id : 2'd0);
     assign new_wait_flag = start_wait ? {instruction[2], low} : wait_flag;
-    assign poll = tick && waiting && !forced;
-    assign new_waiting = !restart && (start_wait || (waiting && (!poll || irq[wait_flag])));
+    // A: clearing IRQ4 while stopped leaves delay + 1 pulses to PC 2.
+    // D: with zero delay, clear marker 5 gives SET at 7 for divisors
+    // 1 and 3. At divisor 3, marker 6 gives SET at 10. Model this by
+    // sampling the saved flag on every system clock, even when stopped.
+    // This is inferred from timing, not a reading of the internal bit.
+    // First issue starts the wait regardless of the previous flag value.
+    assign new_waiting = !restart && (start_wait || (waiting && irq[wait_flag]));
 
-    // ASSUMPTION (interruption/README.md, "What the evidence leaves open"):
-    // even the first poll seeing a clear flag consumes a tick, holding
-    // the stream and its full delay. The stationary samples do not time
-    // the next issue. Use the ordinary non-issuing tick for background
-    // refill (3.5.4.2) and divider progress, discarding its countdown.
+    // Only a tick that starts waiting is spent on the wait. A low
+    // sample between ticks frees the next tick for delay or issue.
+    // D tests divisors 1 and 3, delays 0, 1 and 7. Generalising to
+    // other phases, flags and fractional dividers is a prediction.
+    assign poll = tick && waiting && !forced;
+
+    // C: with autopull, TX levels 0,1,0,0 around the write and two
+    // isolated ticks show refill on the first waiting tick. Use the
+    // ordinary non-issuing tick for refill (3.5.4.2), holding the delay.
     wire [4:0] ordinary_delay;
     wire word_stall;
     assign stall = poll || word_stall;
@@ -83,7 +94,9 @@ module measured_step (
     // D3X 033/047: forced MOV/OUT EXEC children run while stopped.
     // Extend the same permission through nested EXEC (unmeasured).
     // 3.5.7 and D3X 057-062: the underlying step ignores a forced
-    // delay. Freezing the interrupted count exactly is an assumption.
+    // delay. B: after 0,1,4,8 ticks of NOP [9], forcing NOP, NOP [5]
+    // or three NOPs left exactly as many ticks as the control. Other
+    // forced words and counts remain an extrapolation.
     assign new_forced = !restart && (inject || (forced && new_pending));
 
     // D3X 001-014, 019-021, 029-032, 043-046: distinguish a blocked
