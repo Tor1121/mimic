@@ -34,3 +34,39 @@ async def shared_address(dut):
             assert int(dut.uio_oe.value) == 3
             answer = sum(1 << i for i, pattern in enumerate(addresses) if pattern == addr)
             assert int(dut.uio_out.value) & 3 == (0 if cs else answer)
+
+
+@cocotb.test()
+async def spi_reframe(dut):
+    """Deselect between SCK edges without waiting for a poll."""
+    _, bus, host = await chip.start(dut)
+
+    def setup():
+        host.pin_match({2: 1})
+        bus.write(0x6C, 1)
+        prog = chip.example("spi_reframe")
+        host.load_program(prog, 0)
+        cfg = SMConfig.for_program(prog)
+        cfg.set_in_pins(0).set_in_shift(False, True, 8).set_jmp_pin(16)
+        host.sm_init(0, cfg)
+        host.set_enabled(1)
+
+    await chip.bridge(setup)()
+    for bits in ("101", "0011100111000011"):
+        for bit in bits:
+            for sck in (0, 2):
+                dut.uio_in.value = int(bit) | sck
+                await chip.cycles(dut, 8)
+        dut.uio_in.value = 0
+        await chip.cycles(dut, 8)
+        dut.uio_in.value = 4
+        await chip.cycles(dut, 2)
+
+    def check():
+        assert not host.rx_empty(0)
+        assert host.get(0) == 0x39
+        assert not host.rx_empty(0)
+        assert host.get(0) == 0xC3
+        assert host.rx_empty(0)
+
+    await chip.bridge(check)()
