@@ -1668,6 +1668,21 @@ the rule. Codex saved the trace and committed the correction before
 repeating the comparison. The [proof and its limits](proved-for-every-program.md#the-measured-comparison-at-0x40)
 record which timing choices the observations leave open.
 
+## December 25. A timing question for a real Pico
+
+The proof with MEASURED assumes when a program goes on after `irq wait`.
+**Claude** wrote [a script](../verif/silicon/pio_irq_release.py) that measures it
+on an RP2040, tick by tick and at full speed, with an ordinary `wait` as the
+control. It was rehearsed on the model, and [the model's
+answers](../verif/silicon/pio_irq_release_expected.txt) were written down before
+the first run on a Pico.
+
+The owner ran it on a Pico W the same evening. 100 of 127 readings were as
+predicted. The other 27 showed that the Pico looks at the flag on every clock,
+not only on the machine's ticks. **Claude** changed the model and one condition
+in `src/mimic_sm.v`, for MEASURED only. The model then gave [all 127
+readings](../verif/silicon/pio_irq_release-2026-12-25.txt).
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second
