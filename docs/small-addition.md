@@ -12,7 +12,7 @@ Keep main unchanged for January 4. Seven instructions already solve the SPI case
 
 ## Why leave capture out
 
-The local layout flow puts the increase at **125.72 µm²**. Both SPI programs recovered 140 out of 140 frames on the experimental chip. The combined-level program already does that on main, with seven instructions, one machine and no IRQ flag. For Z80 port monitoring, capture can leave every machine free. A six-instruction observer on a spare machine produced the same flags for the tested accesses. I found no current program needing those watchpoints while all four machines are occupied. That is too little benefit to justify changing the layout before January 4.
+With the 1,024 × 32 SRAM macro fixed, capture adds **125.72 µm²** of standard cells (0.025%) in the local layout flow. Both SPI programs recovered 140 out of 140 frames on the experimental chip. The combined-level program already does that on main, with seven instructions, one machine and no IRQ flag. For Z80 port monitoring, capture can leave every machine free. A six-instruction observer on a spare machine produced the same flags for the tested accesses. I found no current program needing those watchpoints while all four machines are occupied. That is too little benefit to justify changing the layout before January 4.
 
 ## What synthesis measures
 
@@ -29,8 +29,6 @@ I used the same directory for all five `make synth` runs, with Yosys 0.65+71 (`e
 | Voter | 2,531,951.77 | +30.73 | +168.29 | +486.37 |
 
 For the cross-check I added only `-DMIMIC_SRAM_MACRO` to `read_verilog` in a temporary `flow/synth.ys.tpl`. This excludes the fixed SRAM and gives 521,181.83 µm² for main. The edited modules are the core for capture and the table, the store for strobes, and the core and Manchester receiver for the voter. The unchanged store accounts for **10,680.77 µm²** of the voter's stock increase. These differences illustrate the [mapping variation](architecture.md#lesson-3-finding-where-the-area-is-and-taking-some-back). I applied the 10,000 µm² cutoff to the requested stock command in both cases.
-
-The local layout flow synthesised the whole chip with the 1,024 × 32 macro. Excluding the same fixed macro, standard-cell area rose from 503,296.23 to 503,421.95 µm², **+125.72 µm²** (0.025%). This is the most relevant size estimate for capture.
 
 ## What failed, and how main recovered
 
@@ -69,7 +67,40 @@ The unmodified receiver recovered **8/8** noisy frames with correct payloads and
 
 The [patch](../flow/reports/small-addition/vote.patch) includes the model, host API and tests. Nine model tests passed, covering all 32 sample windows on four source pads with both input-stage settings, enable, inversion and clear. The targeted pin test and 2,000 random clocks in each of the flip-flop and latch lockstep runs passed. The area result ended this idea before full regression or placement.
 
-## Checks so far
+## Local layout at 48 MHz
+
+Both runs use main's unmodified floorplan, SRAM and settings. I generated the same merged configuration in both copies and stopped the local flow at `OpenROAD.STAMidPNR-3`. The clock period is 20.833333 ns. Placement targets 58% density with timing and routability enabled. The router uses Metal1–4, 30% adjustment, 50 overflow iterations per pass and allows congestion. I used an offline local container with LibreLane 3.1.0rc1, Yosys 0.71 and the sg13cmos5l process kit at `e73adb4`. The comparison is against a fresh control with those tools. The recorded build used LibreLane 3.1.0 and Yosys 0.72.
+
+| Local measurement | Main | Capture |
+| --- | ---: | ---: |
+| Standard-cell area before placement (µm²) | 503,296.23 | 503,421.95 |
+| Placement half-perimeter wire length (µm) | 2,259,145 | 2,332,004 |
+| Final placement congestion score | 1.7540 | 1.7637 |
+| Core used after clock-tree repair | 66.681% | 66.651% |
+| Setup / hold slack before routing (ns) | +5.297 / +0.561 | +5.052 / +0.569 |
+| Global routing demand / resources | 460,123 / 613,902 | Running |
+| Overflow, Metal1 / 2 / 3 / 4 | 966 / 235 / 5,394 / 118 | Running |
+| Total overflow | 6,713 | Running |
+| Global wire length (µm) | 4,744,735 | Running |
+| Estimated setup / hold slack after global routing (ns) | +5.440 / +0.418 | Running |
+
+Overflow comes from step 41's final congestion report. Timing is worst slack at 1.20 V, 25 °C, using placement estimates in step 40 and global-route parasitics in step 45. Main finished with congestion, mostly on Metal3. Both runs reported disconnected power before the SRAM power stripes were extended. Both grids passed after that step.
+
+## Regression checks
+
+| Check | Main | Capture |
+| --- | --- | --- |
+| `make lint` | Passed | Passed |
+| RTL pin suite, `make chip` | Running | Running |
+| New pin checks through SPI | Seven-instruction workaround passed on RTL and gates | Both monitors and the port watchpoints passed on RTL |
+| Whole-chip pin tests on the local synthesis netlist with the SRAM model | Running | Running |
+| Flip-flop / latch lockstep | Running | 25/25 in each mode |
+| Software tests | Running | Running. Only the expected build-record difference so far |
+| Device tests with pinned decoders | Waiting for software run | 123 passed |
+| Verilator replay checks after building the simulator | 6 passed | 6 passed |
+| 56 Pico programs replayed against the main model | 56/56 | 56/56 |
+
+I ran `make lockstep SEEDS=20 CYCLES=5000` with `STORAGE=ff` and `STORAGE=latch`. Each capture run compared 109,379 clocks in its random-program test before the rest of the suite. In the host-port noise test, both chips handled all transactions despite 78,840 injected spikes.
 
 The [build-record test](../sw/tests/test_build_of_record.py#L31-L35) passed on main. On this branch its result was **expected: src/ differs from the recorded build**. I ran it unchanged in the suite and separately in both trees. It compares `HEAD:src` to the last complete build. Main's tree is `b0841dcb7fb8258fb819c07806b8d01dd1a71741` and capture's is `a82f8b38131aebb5564e8cc888f6eee36d3d8512`. This check does not enter the hardware decision.
 
@@ -77,7 +108,12 @@ The [build-record test](../sw/tests/test_build_of_record.py#L31-L35) passed on m
 - `python3 verif/formal/program/isolate.py --faults` passed seven proofs including IRQ priority and detected all 30 planted faults.
 - The Pico group and official assembler checks passed. The differential runner cycled through 34 official and 22 additional Pico programs, comparing 609,513 and 500,226 instructions respectively in 3,400 and 3,000 cases. No mismatching case. Some runs ended early at a known emulator difference, starvation or deadlock.
 - I also [rotated all 56 programs](../flow/reports/small-addition/pico.py) in groups of four so every program ran on each machine. I gave **both** Verilated cores the same traffic from the **old** Python model, with both matches configured and capture left off. Pin levels, enables and host reads agreed over 147,383 clocks on each. The stimuli are synthetic and programs can stall.
-- Full pin, lockstep, software and local physical comparisons are in progress. Detailed routing, sign-off and board testing are outside these results.
+
+## What was not checked
+
+No detailed route, extracted timing, sign-off, hardware or board measurements. The gate tests use the local synthesis netlists without delay annotation. The truth table and byte strobes were size probes only. I did not place either of them or the voter. No GitHub build was requested.
+
+## Repeating the comparisons
 
 To repeat the disabled comparison and the SPI and Z80 experiments, run from this branch with a detached main worktree at `$MAIN` on the revision above. Set `PIO_EXAMPLES` and `PIO_THIRD_PARTY` as for the Pico tests. The two Verilator builds are local.
 
