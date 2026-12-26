@@ -51,7 +51,14 @@ module compare(input clk);
     wire [4:0] page_mask;
     wire [2:0] crc_pins_mask;
     wire flip, exec_stalled, active, evaluate;
+`ifdef MEASURED
+    localparam [7:0] PIO_COMPAT = 8'h40;
+    wire [15:0] selected;
+`endif
     mimic_sm dut (
+`ifdef MEASURED
+        .pio_options({PIO_COMPAT[7:6], PIO_COMPAT[2:1]}), .instr(selected),
+`endif
         .cod_tx_flip(flip), .exec_stalled(exec_stalled), .active(active), .evaluate(evaluate),
         .clk(clk), .rst_n(run), .en(enabled), .restart(restart), .clkdiv_restart(restart_div),
         .cfg_clkdiv(clkdiv), .cfg_execctrl(execctrl), .cfg_shiftctrl(shiftctrl),
@@ -87,6 +94,7 @@ module compare(input clk);
 
     wire [2:0] opcode = instruction[15:13];
 
+`ifndef MEASURED
     // IRQ-WAIT-SIDE. Independently locate the extra writes, one data
     // bit at a time. The invariant identifies waiting as IRQ WAIT only.
     // Index 12 is the enable instead of data when SIDE_EN is set.
@@ -105,6 +113,7 @@ module compare(input clk);
     end
     wire [31:0] extra_levels = execctrl[29] ? 0 : extra;
     wire [31:0] extra_dirs = execctrl[29] ? extra : 0;
+`endif
 
     // All uninterrupted programs. Also check the force latch on a stopped,
     // quiescent machine, in the common slot convention of the two models.
@@ -162,7 +171,13 @@ module compare(input clk);
 `endif
     ) begin
         assert ({active,evaluate,exec_stalled} == {tick,issue,forced});
+`ifdef MEASURED
+        // SM_INSTR reports memory even when the decoder takes a latched word.
+        assert (cur_instr == fetched);
+        assert (selected == instruction);
+`else
         assert (cur_instr == instruction);
+`endif
         assert (dut_stall == stall);
         assert (txstall == tx_stall);
         assert (rxstall == rx_stall);
@@ -171,9 +186,14 @@ module compare(input clk);
         assert ({irq_set,irq_clr} == {raise_irq,clear_irq});
         // Exact difference, no unconstrained bits on either write plane.
         if (waiting) assert ({level_mask,dir_mask} == 0);
+`ifdef MEASURED
+        assert (pins_mask == level_mask);
+        assert (dirs_mask == dir_mask);
+`else
         assert (pins_mask == (level_mask | extra_levels));
         assert (dirs_mask == (dir_mask | extra_dirs));
         assert (((pins_val & extra_levels) | (dirs_val & extra_dirs)) == repeated);
+`endif
         assert ((pins_val & level_mask) == (levels & level_mask));
         assert ((dirs_val & dir_mask) == (directions & dir_mask));
         assert ({crc_step,crc_sent,mrx_take,wdt_fire,page_mask,crc_pins_mask} == 0);

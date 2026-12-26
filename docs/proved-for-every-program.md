@@ -363,3 +363,62 @@ of the silicon, physical latch or pad timing, external host protocol,
 correctness of enabled extensions, isolation through shared resources,
 or end-to-end FIFO storage correctness against an independent queue model.
 The tick comparison checks queue requests and data at the machine interface.
+
+## The MEASURED comparison fails on the first tick
+
+**Theorem 1 does not carry over to `PIO_COMPAT = 0x40`.** The unbounded
+step check failed on all four machines. It still passed on all four at
+zero. The [runner](../verif/formal/program/tick.sh) enables
+`SUPPORT_COMPAT` for the new check and supplies `pio_options = 4'b0100` in
+the core's bit order. The [comparison](../verif/formal/program/compare.sv)
+requires exact level and direction masks and all written data. It allows
+no extra IRQ WAIT write. The reference and the assumptions are unchanged.
+
+The induction failure alone would not show a program reaching a difference.
+The solver started with `child_blocked` set and no pending word. This
+makes `EXEC_STALLED` high even though `forced` is low. The original invariant
+does not track that bit. So we also ran the first-instruction check from
+reset, with empty queues and the other settings at their reset values.
+
+**The shortest trace has two frames.** Step 0 is reset. At step 1 the
+machine issues its first word at PC 0, with the host idle. The requests
+already differ before the edge. The table includes the state after that
+edge from the [Python](../verif/formal/program/measured.py) and
+[full-core Verilog](../verif/formal/program/measured.sv) replays.
+
+| First word and saved trace | Written step | Python model and Verilog |
+| --- | --- | --- |
+| [`0xdf21`](../verif/formal/program/measured-irq.vcd), `irq wait 1 [31]` on SM2 and SM3 | Raises flag 1 and stalls. PC 0, delay 0. | Raises flag 1 and retires. PC 1, delay 31, waiting for the flag to clear. |
+| [`0x9f30`](../verif/formal/program/measured-push.vcd), indexed PUSH on SM0 and SM1 | No RX push. PC 1, delay 31. | Pushes zero to RX. PC 1, delay 31. |
+
+The first difference on IRQ WAIT comes **before any retry**. With optional
+side-set on pin 0, the replay of `0xd924` (`irq wait 4 side 1 [1]`) raises
+flag 4 and writes pin 0 high on both sides. The written step stalls at
+PC 0 with delay 0. Both implementations advance to PC 1 with delay 1.
+This agrees with [retirement before polling](isa.md#settings-that-change-how-instructions-run).
+The replay also checks `0x9fa8` with empty TX. The indexed PULL stalls
+and sets TXSTALL in both implementations. The reference skips the transfer.
+[MEASURED treats indexed words as ordinary transfers](isa.md#differences-from-the-rp2040)
+with TX_PEEK off. Excluding those words would still leave the ordinary
+IRQ WAIT counterexample.
+
+The comparison checks the word selected for execution separately from
+`cur_instr`, which must report the fetched word at PC even with a word
+pending. This stops at the machine port, before the host read mux.
+The only host force admitted is on a disabled machine with no pending
+word, IRQ wait or delay, and with bits 12 through 8 of the host word
+zero. That exercises the latch and next-clock issue rule but cannot test
+preservation of an interrupted delay. The failed proof establishes no
+general MEASURED guarantee for either forcing or readback.
+
+To repeat from the repository root, run each formal command separately
+for `MACHINES=0` through `3`. Both MEASURED commands report failure.
+The replay checks that the differences reproduce. We stopped there,
+before the mutation and cover runs.
+
+```sh
+sh verif/formal/program/tick.sh
+MACHINES=2 sh verif/formal/program/tick.sh measured
+MACHINES=2 sh verif/formal/program/tick.sh measured-first
+python3 verif/formal/program/measured.py
+```

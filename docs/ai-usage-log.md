@@ -1647,6 +1647,15 @@ did not mark them so. The replay job compares every model with the Verilog,
 found them different and failed. What Codex got wrong: it took two paths in a
 file of Tiny Tapeout's template for the owner's.
 
+## December 25. Checking the PIO proof with MEASURED set
+
+**Codex** ran the unbounded step comparison on all four machines at zero
+and with bit 6 set. Zero passed. With bit 6 set, the written step disagreed
+with both the Python model and the Verilog on the first tick of IRQ WAIT
+and on indexed FIFO transfers. Codex saved the [shortest traces and
+replays](proved-for-every-program.md#the-measured-comparison-fails-on-the-first-tick)
+and stopped there as requested. The chip and the written step are unchanged.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second
