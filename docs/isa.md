@@ -22,9 +22,11 @@ program line by line.
 [PIO_COMPAT](registers.md#pio_compat) changes execution for the whole
 block. It is zero after reset, and the rest of this page describes that
 setting. With bit 6 set, IRQ WAIT applies side-set once and retires before
-polling. The release poll occupies a tick. A force preserves the interrupted
-delay. Bit 7 disables MOV PINDIRS and WAIT JMPPIN separately. Bit 4 adds
-one input clock. Use the reset setting for the timing examples below.
+polling. A cleared flag frees the next tick. A force preserves the interrupted
+delay. A delay on MOV EXEC or OUT EXEC is spent before the child runs, and a
+fractional divider applies its carry one tick later. Bit 7 disables MOV
+PINDIRS and WAIT JMPPIN separately. Bit 4 adds one input clock for IN, MOV
+from pins and WAIT PIN. Use the reset setting for the timing examples below.
 
 ## The nine instructions
 

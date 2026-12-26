@@ -16,7 +16,10 @@ MARGIN = .120
 
 
 def delayable(port, kind):
-    """Data inputs that may wait: of a flip-flop, a latch or the memory."""
+    """Inputs that may wait: the data of a flip-flop, a latch or the memory, and
+    the enable of a clock gate, which must also hold until the clock has moved."""
+    if kind == "sg13cmos5l_lgcp_1":
+        return port == "GATE"
     if re.fullmatch(r"sg13cmos5l_(dfrbpq_[12]|dlhr?q_1)", kind):
         return port == "D"
     return kind.startswith("RM_IHPSG13_") and bool(re.fullmatch(r"A_(ADDR|DIN|BM)\[\d+\]", port))

@@ -78,6 +78,7 @@ class SM:
     # clock divider
     div_cnt: int = 0
     div_frac: int = 0
+    div_late: int = 0           # the carry of the tick before (MEASURED uses this one)
     sync_prev: int = 0          # the first IN pin as it was a clock ago (EDGESYNC)
     cod_rx_level: int = 0       # line coder, receiving: the level at the last bit ...
     cod_rx_run: int = 0         # ... and ones in a row
@@ -464,6 +465,9 @@ class Mimic(_Accumulator):
         mrx_pair = (self.cod_ctrl >> R.CODER_PAIR_LSB) & 15      # the receiver's pad, whether it is on or not
         mrx_on = self.cod_pair is not None and self.cod_manch
         pins = self.pin_vector(pads_in)
+        # what JMP PIN and WAIT GPIO see: INPUT_STAGE's extra clock is only on
+        # the way through IN_BASE (measured: verif/silicon/pio_input_age.py)
+        self.pins_now = pins & ~0xFFFF | sampled
         # pin 26 of the next clock: the pads as the machines see them in this one
         # (through the synchronisers and PAD_IN_INV), against PIN_MATCH as it is now
         def matches(config):
@@ -603,7 +607,8 @@ class Mimic(_Accumulator):
             if sm.div_cnt == 0:
                 total = sm.div_frac + sm.div_fracval
                 sm.div_frac = total & 0xFF
-                sm.div_cnt = (sm.div_int - 1 + (total >> 8)) & 0xFFFF
+                carry, sm.div_late = sm.div_late if self.measured else total >> 8, total >> 8
+                sm.div_cnt = (sm.div_int - 1 + carry) & 0xFFFF
             else:
                 sm.div_cnt -= 1
             # EDGESYNC: a change of the machine's first IN pin puts the divider
@@ -612,12 +617,12 @@ class Mimic(_Accumulator):
             driven = sm.in_base < 8 and (oe_start >> sm.in_base) & 1        # not on the chip's own edges
             if sm.edgesync and in0 != sm.sync_prev and not driven:
                 sm.div_cnt = ((sm.div_int - 1) & 0xFFFF) >> 1
-                sm.div_frac = 0
+                sm.div_frac = sm.div_late = 0
                 self.edge_synced.append(i)
             sm.sync_prev = in0
             if (div_restart >> i) & 1:
                 sm.div_cnt = 0
-                sm.div_frac = 0
+                sm.div_frac = sm.div_late = 0
             if (restart >> i) & 1:
                 sm.isr = 0
                 sm.isr_cnt = 0
@@ -737,6 +742,10 @@ class Mimic(_Accumulator):
         e = _Effects()
         active = sm.forced or (enabled and tick)
         if not active:
+            # The flag is looked at on every clock, between ticks and on a
+            # stopped machine too (measured 2026-12-25, pio_irq_release.py).
+            if self.measured and sm.phase and not irq & (1 << sm.wait_index):
+                e.nxt["phase"] = False
             return e
 
         osr, osr_cnt = sm.osr, sm.osr_cnt
@@ -838,7 +847,7 @@ class Mimic(_Accumulator):
             elif hi == isa.JMP_X_NE_Y:
                 take = x != y
             elif hi == isa.JMP_PIN:
-                take = bool((pins >> sm.jmp_pin) & 1)
+                take = bool((self.pins_now >> sm.jmp_pin) & 1)
             else:
                 take = osr_cnt < sm.pull_thresh
             if take:
@@ -859,7 +868,7 @@ class Mimic(_Accumulator):
                     n = (idx + sm.in_base) & 31
                 else:
                     n = (sm.jmp_pin + (idx & 3)) & 31
-                level = (pins >> n) & 1
+                level = ((pins if src == isa.WAIT_PIN else self.pins_now) >> n) & 1
             stall = wait_stall = level != pol and not (self.v0 and src == 3)
 
         elif op == isa.OP_IN:
@@ -1166,12 +1175,13 @@ class Mimic(_Accumulator):
             else:
                 nxt["exec_valid"] = False
             nxt["forced"] = self.measured and sm.forced and exec_new is not None
-            # the delay of an instruction that EXECs another is ignored; the
-            # executed instruction's own delay applies. Host forcing has a
+            # the delay of an instruction that EXECs another is ignored, says
+            # the datasheet. An RP2040 spends it before the child (MEASURED;
+            # verif/silicon/machines.md). The child's own delay applies. Host forcing has a
             # separate opt-in rule (RP2040 datasheet, section 3.5.7).
             skip = sm.forced and self.pio_compat & (1 << R.PIO_COMPAT_IGNORE_DELAY_LSB)
             if not (self.measured and sm.forced):
-                nxt["delay"] = 0 if exec_new is not None or skip else delay
+                nxt["delay"] = 0 if (exec_new is not None and not self.measured) or skip else delay
             if jump is not None:
                 nxt["pc"] = jump
             elif not was_exec:

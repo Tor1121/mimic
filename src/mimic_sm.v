@@ -50,6 +50,7 @@ module mimic_sm #(
 
     // environment
     input  wire [31:0] pins,
+    input  wire [15:0] pads_now,       // the pads without INPUT_STAGE's extra clock
     input  wire [7:0]  irq,
 
     // FIFOs
@@ -107,7 +108,7 @@ module mimic_sm #(
     reg [2:0]  wait_index;           // resolved before PC advances
     reg        child_blocked;        // the child actually tried to issue
     reg [23:0] wdt_cnt;
-    reg [15:0] div_cnt; reg [7:0] div_frac;
+    reg [15:0] div_cnt; reg [7:0] div_frac; reg div_late;
 
     // -------------------------------------------------------- configuration
     wire [3:0] status_n     = cfg_execctrl[3:0];
@@ -367,7 +368,11 @@ module mimic_sm #(
     wire [4:0] pin_idx = (op == OP_JMP)      ? jmp_pin :
                          (arg[6:5] == 2'd0)  ? idx :
                          (arg[6:5] == 2'd1)  ? wait_pin_idx : wait_jmppin_idx;
-    wire       pin_bit = pins[pin_idx];
+    // An RP2040 reads the pins of IN_BASE one clock later than a pin that an
+    // instruction names itself (verif/silicon/pio_input_age.py).
+    wire        by_in_base = op != OP_JMP && arg[6:5] == 2'd1;
+    wire [31:0] one_pin = {pins[31:16], (SUPPORT_COMPAT != 0 && !by_in_base) ? pads_now : pins[15:0]};
+    wire       pin_bit = one_pin[pin_idx];
 
     // JMP tests and decrements X or Y, never both: one zero test and one
     // decrementer, on whichever the condition names
@@ -803,25 +808,28 @@ module mimic_sm #(
             pc <= 5'd0;  isr <= 32'd0;  osr <= 32'd0;
             isr_cnt <= 6'd0;  osr_cnt <= 6'd32;  delay <= 5'd0;
             exec_valid <= 1'b0;  exec_instr <= 16'd0;  forced <= 1'b0;  phase <= 1'b0;
-            wdt_cnt <= 24'd0;  div_cnt <= 16'd0;  div_frac <= 8'd0;  sync_prev <= 1'b0;
+            wdt_cnt <= 24'd0;  div_cnt <= 16'd0;  div_frac <= 8'd0;  div_late <= 1'b0;  sync_prev <= 1'b0;
             cod_rx_level <= 1'b0;  cod_rx_run <= 3'd0;  cod_tx_level <= 1'b0;  cod_tx_run <= 3'd0;
             cod_tx_flip <= 1'b0;
         end else begin
             // free-running fractional clock divider
             if (tick) begin
                 div_frac <= frac_sum[7:0];
-                div_cnt  <= div_m1 + {15'd0, frac_sum[8]};
+                // An RP2040 makes a period longer one tick after the carry
+                // (verif/silicon/machines.md).
+                div_late <= frac_sum[8];
+                div_cnt  <= div_m1 + {15'd0, measured ? div_late : frac_sum[8]};
             end else begin
                 div_cnt <= div_cnt - 16'd1;
             end
             sync_prev <= in_pins[0];
             if (edge_sync) begin
                 div_cnt <= {1'b0, div_m1[15:1]};
-                div_frac <= 8'd0;
+                div_frac <= 8'd0;  div_late <= 1'b0;
             end
             if (clkdiv_restart) begin
                 div_cnt <= 16'd0;
-                div_frac <= 8'd0;
+                div_frac <= 8'd0;  div_late <= 1'b0;
             end
 
             if (do_delay)
@@ -858,14 +866,21 @@ module mimic_sm #(
                         exec_instr <= exec_new_instr;
                     // A child of a forced parent inherits its issue permission.
                     forced <= measured && forced && exec_new;
+                    // An RP2040 spends the delay of MOV EXEC and OUT EXEC
+                    // before the child runs. Its datasheet says it does not.
                     if (!(measured && forced))
-                        delay <= (exec_new || (forced && ignore_forced_delay)) ? 5'd0 : delay_field;
+                        delay <= ((exec_new && !measured) || (forced && ignore_forced_delay)) ? 5'd0 : delay_field;
                     if (jump)
                         pc <= jump_addr;
                     else if (!exec_valid)
                         pc <= (pc == wrap_top) ? wrap_bottom : pc + 5'd1;
                 end
             end
+
+            // An RP2040 looks at the flag on every clock, between ticks and
+            // stopped too (verif/silicon/pio_irq_release.py).
+            if (measured & ~active & ~irq[wait_index])
+                phase <= 1'b0;
 
             if (active) begin
                 osr <= osr_final;

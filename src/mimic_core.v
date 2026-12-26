@@ -276,7 +276,7 @@ module mimic_core #(
                 .cfg_shiftctrl(r_shiftctrl), .cfg_pinctrl(r_pinctrl),
                 .cfg_extctrl(r_extctrl), .cfg_wdt_limit(r_wdt_limit),
                 .pc_o(pc), .mem_instr(mem_instr),
-                .pins(pins), .irq(irq),
+                .pins(pins), .pads_now(sampled), .irq(irq),
                 .tx_empty(tx_empty[g]), .tx_data(tx_rdata), .tx_level(txl),
                 .tx_pop(sm_pop),
                 .rx_full(rx_full[g]), .rx_level(rxl),

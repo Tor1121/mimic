@@ -42,6 +42,12 @@ Endpoint: %s (positive level-sensitive latch clocked by clk)
         self.assertEqual(list(short_paths(path % (latch, latch, "D", "sg13cmos5l_dlhrq_1"))),
                          [(latch + "/D", True)])
         self.assertEqual(list(short_paths(path % (sram[0], *sram))), [("/".join(sram[:2]), True)])
+        # The enable of a FIFO word's clock gate was the shortest path of one
+        # build (run 51910762425). Its clock pin may never wait.
+        gate = "u_core.g_sm[1].u_fifo.g_word[6].u_gate"
+        self.assertEqual(list(short_paths(path % (gate, gate, "GATE", "sg13cmos5l_lgcp_1"))), [(gate + "/GATE", True)])
+        with self.assertRaises(ValueError):
+            list(short_paths(path % (gate, gate, "CLK", "sg13cmos5l_lgcp_1")))
         for wrong in ((latch, latch, "GATE", "sg13cmos5l_dlhrq_1"), (sram[0], sram[0], "A_CLK", sram[2]),
                       (latch, "_7_", "D", "sg13cmos5l_dlhrq_1")):
             with self.assertRaises(ValueError):
@@ -78,6 +84,64 @@ puts [catch {hold_branch $loads {diode/A}}]
         proc = subprocess.run(["tclsh"], input=script, capture_output=True, text=True,
                               check=True, cwd=Path(__file__).resolve().parents[2])
         self.assertEqual(proc.stdout.splitlines(), ["{x/D y/D} 40.0 25.0", "0", "1"])
+
+    def split(self, pins, hold):
+        """Run split_signal on a net that drives `pins`, (cell, port, kind) each.
+        Small stand-ins answer for OpenROAD's database."""
+        script = r"""
+source src/mimic_repair.tcl
+proc object {name fields} {
+    proc $name {method args} [string map [list %N [list $name] %F [list $fields]] {
+        if {$method eq "rename"} { set ::names(%N) [lindex $args 0]; return 1 }
+        if {$method eq "getName" && [info exists ::names(%N)]} { return $::names(%N) }
+        dict get %F $method
+    }]
+    return $name
+}
+proc insert_buffer {args} {
+    puts "insert $args"
+    foreach pin [dict get $args -load_pins] {
+        if {[string first "\\" $pin] >= 0} { error "the timer cannot find $pin" }
+    }
+}
+set dbu 1000
+set terms {}
+proc load_pin {n cell port kind way} {
+    set ::names(inst$n) $cell
+    object master$n [list getName $kind]
+    object inst$n [list getMaster master$n getLocation [list [expr {1000*$n}] 0]]
+    object mterm$n [list getName $port]
+    lappend ::terms [object term$n [list getInst inst$n getIoType $way getMTerm mterm$n]]
+}
+load_pin 0 _1_ X sg13cmos5l_inv_1 OUTPUT
+"""
+        for n, (cell, port, kind) in enumerate(pins, 1):
+            script += f"load_pin {n} {{{cell}}} {port} {kind} INPUT\n"
+        script += f"set env(MIMIC_HOLD_PINS) {{{' '.join('{%s}' % p for p in hold)}}}\n"
+        script += """
+object net [list getName we getSigType SIGNAL getBTerms {} getWire w isSpecial 0 getITerms $terms]
+if {[catch {split_signal net} why]} { puts "refused: $why" }
+"""
+        script += "".join(f"puts $names(inst{n})\n" for n in range(1, len(pins) + 1))
+        return subprocess.run(["tclsh"], input=script, capture_output=True, text=True, check=True,
+                              cwd=Path(__file__).resolve().parents[2]).stdout.splitlines()
+
+    def test_delay_the_enable_of_a_clock_gate_under_its_lent_name(self):
+        # The script lends a cell whose name has brackets a plain one. The check
+        # then no longer saw the clock gate, and run 51938820320 stopped.
+        word = r"u_core.g_sm\[1\].u_fifo.g_word\[6\]."
+        plain = word.replace("\\", "")
+        gate = (word + "u_gate", "GATE", "sg13cmos5l_lgcp_1")
+        out = self.split([("_7_", "A", "sg13cmos5l_inv_1"), gate], [plain + "u_gate/GATE"])
+        self.assertIn("sg13cmos5l_dlygate4sd3_1", out[1])
+        self.assertIn("-load_pins mimic_repair_0/GATE ", out[1])
+        self.assertEqual(out[2:], ["_7_", word + "u_gate"])
+        # Without a short path it is an ordinary long wire.
+        self.assertIn("sg13cmos5l_buf_4", self.split([gate], [])[1])
+        # A latch may not wait for its enable, nor any cell for its clock.
+        for port, kind in (("GATE", "sg13cmos5l_dlhrq_1"), ("CLK", "sg13cmos5l_lgcp_1")):
+            out = self.split([(word + "u_x", port, kind)], [plain + "u_x/" + port])
+            self.assertTrue(out[0].startswith("refused: not "), out)
 
     def test_retain_the_constraint(self):
         config = '{"meta":{"substituting_steps":{}},"CLOCK_PERIOD":25,"CLOCK_UNCERTAINTY":0.25}'

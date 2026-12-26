@@ -1647,6 +1647,24 @@ did not mark them so. The replay job compares every model with the Verilog,
 found them different and failed. What Codex got wrong: it took two paths in a
 file of Tiny Tapeout's template for the owner's.
 
+## December 25. A timing question for a real Pico
+
+The proof with MEASURED assumes when a program goes on after `irq wait`.
+**Claude** wrote [a script](../verif/silicon/pio_irq_release.py) that measures it
+on an RP2040, tick by tick and at full speed, with an ordinary `wait` as the
+control. It was rehearsed on the model, and [the model's
+answers](../verif/silicon/pio_irq_release_expected.txt) were written down before
+the first run on a Pico.
+
+The owner ran it on a Pico W the same evening. 100 of 127 readings were as
+predicted. The other 27 showed that the Pico looks at the flag on every clock,
+not only on the machine's ticks. **Claude** changed the model and one condition
+in `src/mimic_sm.v`, for MEASURED only. The model then gave [all 127
+readings](../verif/silicon/pio_irq_release-2026-12-25.txt).
+One of the proofs had the old rule in its specification and failed on the
+changed chip. **Claude** corrected that line to what the Pico does, for
+MEASURED only, and added three planted faults, all found.
+
 ## December 25. The front page was behind the chip
 
 The owner noticed that the front page still told the 40 MHz story of
@@ -1656,6 +1674,37 @@ not the picture, which was from December 8. It searched the pages for
 the CRC units, the memory's size, the pin matches and the Ethernet clock,
 redrew the picture and corrected nine files. A test now compares the
 picture's CRC units and memory size with the Verilog.
+
+## December 26. 2,048 random pairs on a real Pico
+
+The owner ran Codex's random programs on a Pico W. 1,669 of 2,048 differed
+from the predictions. **Claude** traced all of them to [two
+rules](../verif/silicon/machines.md): a delay on `mov exec`, and where a
+fractional divider puts its longer periods. The model had neither then.
+
+## December 26. The second set of random pairs
+
+The owner ran Codex's second set. One of four predictions was right in 1,687
+of 2,048 new pairs. **Claude** traced the other 361 to programs that wait for
+a pin, and wrote [a short test](../verif/silicon/pio_input_age.py) of when
+each instruction sees one.
+
+## December 26. The chip takes the Pico's timing
+
+**Claude** put the measured rules into the Verilog and the model, for
+PIO_COMPAT's MEASURED and INPUT_STAGE only: the delay of an EXEC parent, the
+late carry of the divider and the later clock of pins found through IN_BASE.
+With both settings off, Yosys finds no difference in the state machines from
+the chip before. The
+script that repairs short paths after routing learned about clock gates. It
+had stopped a build.
+
+## December 26. The trial build stopped in our own script
+
+The repair after routing may delay the enable of a clock gate since last
+night. It stopped there all the same: the script lends some cells another name
+while it works, and **Claude's** check looked for the old one. Its test had
+used only the real name. A new test runs the whole step.
 
 ## What does not rest on the AI
 
@@ -1689,3 +1738,24 @@ list of what the AI got wrong with what caught each.
 The AI wrote the Verilog, the model, the tests and the documents, and
 proposed most of the design. That division is stated on the first page of
 [ai-usage.md](ai-usage.md) and is not changed by anything here.
+
+## Two-machine Pico W experiment, before measurement
+
+Codex read the earlier random and IRQ-release experiments, predictions,
+recorded readings and model rehearsal. It wrote a paired-program generator,
+board runner, host comparison and reduction tool, tests and run notes.
+It generated MEASURED model predictions for a control and 2,048 pairs,
+rehearsed both trials, compiled the runner with mpy-cross and checked
+the generator on desktop MicroPython. It also tried four disposable
+model mutations and replayed model output through an offline stand-in
+for mpremote. No Pico was used. Board readings and runtime remain open.
+
+## Second paired Pico W experiment, before measurement
+
+Codex read the fitted rules and first experiment notes and checked the
+first readings against the original predictions. It wrote new programs,
+a windowed sampler, host tools and tests. It generated four predictions
+using in-memory model changes, checked the sampled transitions against
+the writer outputs, tested rule sensitivity, compiled the assembled script
+with mpy-cross and rehearsed the host command with offline replay. It did
+not run hardware. The new measurements and board runtime remain open.
