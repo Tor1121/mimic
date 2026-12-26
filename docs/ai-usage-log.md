@@ -1609,6 +1609,26 @@ our own mistake and which worked later. **Claude** took both lists from the
 round pages, drew the marks and wrote a test that compares them with those
 pages. No verdict and no score changed.
 
+## December 24. A keyboard that is typed on over Ethernet
+
+**Claude** proposed a demonstration that uses both networks at once, and
+**the owner** said yes. An earlier branch, written by Codex, already carried
+eight bytes from an Ethernet packet to a USB device with no host. Claude
+turned that device into a keyboard: the chip's programs now change between
+two of the computer's questions. Claude also wrote the laptop's program and
+[the steps for the bench](../flow/fpga/de10_standard/net_keyboard/README.md).
+
+Two mistakes came out in the rehearsal:
+
+- The first packet after the change was always lost. One page of the earlier
+  program was loaded with an example address, not the laptop's. The earlier
+  test had allowed one repeat there, which hid it.
+- Claude had switched off MicroPython's memory clearing. With a Pico's
+  amount of memory the script stopped with an error. It now clears the
+  memory once, just before the change.
+
+No board has run it.
+
 ## December 25. The memory checks with a second tool version
 
 The owner asked the organisers whether a layout made with LibreLane 3.1.0
@@ -1634,26 +1654,6 @@ Claude then repeated Codex's six comparisons and found a gap in them. They
 used the blocks' default settings, with which even the harmful fault looked
 harmless. With the chip's own settings the six verdicts stayed the same. The
 **owner** agreed to have the script corrected and the test run on GitHub.
-
-## December 24. A keyboard that is typed on over Ethernet
-
-**Claude** proposed a demonstration that uses both networks at once, and
-**the owner** said yes. An earlier branch, written by Codex, already carried
-eight bytes from an Ethernet packet to a USB device with no host. Claude
-turned that device into a keyboard: the chip's programs now change between
-two of the computer's questions. Claude also wrote the laptop's program and
-[the steps for the bench](../flow/fpga/de10_standard/net_keyboard/README.md).
-
-Two mistakes came out in the rehearsal:
-
-- The first packet after the change was always lost. One page of the earlier
-  program was loaded with an example address, not the laptop's. The earlier
-  test had allowed one repeat there, which hid it.
-- Claude had switched off MicroPython's memory clearing. With a Pico's
-  amount of memory the script stopped with an error. It now clears the
-  memory once, just before the change.
-
-No board has run it.
 
 ## What does not rest on the AI
 
