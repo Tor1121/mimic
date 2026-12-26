@@ -150,8 +150,10 @@ def broken(fault):
             def __setitem__(self, k, v):
                 list.__setitem__(self, k, v | 0x0100 if k == 513 else v)
         store.upper = Stuck(store.upper)
+        store.set_by_hand = True            # not the chip any more: verif/replay leaves it out
     elif fault == "both halves on the same cells":
         store.upper = mem
+        store.set_by_hand = True
     return sim
 
 
@@ -176,6 +178,7 @@ def test_a_chip_without_a_second_half_is_named():
 def test_one_user_left_in_the_lower_half_is_named(user, name):
     """The host's selector works, and one of the other three does not."""
     sim = desk()
+    sim.model.set_by_hand = True                # not the chip any more: verif/replay leaves it out
     sim.model._memory = (lambda inner: lambda who: sim.model.mem if who == user else inner(who))(sim.model._memory)
     ok, lines = go(sim, parts=("upper half",), tries=300)
     assert not ok and lines[-1].startswith("upper half, " + name), lines
