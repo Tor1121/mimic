@@ -1161,7 +1161,11 @@ slack. Over the same wires it answered 5 pings of 5 and then **300 of
 300**. One lost ping in 300 is too few to call either version better.
 The USB keyboard has not been tried on the trial.
 This is [a separate record](witness/2026-12-21-trial-ethernet-fast-clock.txt) and
-says nothing about the chip in `main`.
+says nothing about the chip that was in `main` that day.
+
+*Since December 25 the chip in `main` has this receiver, chosen with
+[MRX_CLOCK](../../../docs/registers.md#line-coder). It has run in simulation
+only, not on a board.*
 
 *Not run that evening:* I2C at 400 kbit/s, the debugger and the VGA picture.
 

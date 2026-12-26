@@ -62,3 +62,20 @@ def test_the_pins_of_a_lef_are_read_in_full():
     assert lef_pins.read_lef(LEF) == {
         "VPWR": [("Metal4", (1.0, 2.0, 3.0, 4.0)), ("TopMetal1", (5.0, 6.0, 7.0, 8.0))],
         "uo_out[0]": [("Metal4", (9.0, 0.0, 9.3, 1.0))]}
+
+
+def test_the_outline_is_compared_with_that_of_the_same_memory(tmp_path, monkeypatch):
+    # The first of the two hashes a machine happened to list used to decide.
+    monkeypatch.chdir(recheck.__file__.rsplit("/flow/", 1)[0])
+    hashes = {p.name.removesuffix(".supply.json"): json.loads(p.read_text())["lef_sha256"]
+              for p in Path("verif/layout").glob("*.supply.json")}
+    assert len(hashes) == 2
+    for name, other in zip(hashes, reversed(hashes)):
+        (tmp_path / (name + ".lef")).write_text("not the foundry's file")
+        assert not recheck.foundry_outline(tmp_path / (name + ".lef"))
+        for claimed, right in ((hashes[name], True), (hashes[other], False)):
+            monkeypatch.setattr(recheck, "sha", lambda path, claimed=claimed: claimed)
+            assert recheck.foundry_outline(tmp_path / (name + ".lef")) == right
+        monkeypatch.undo()
+        monkeypatch.chdir(recheck.__file__.rsplit("/flow/", 1)[0])
+    assert not recheck.foundry_outline(tmp_path / "another_memory.lef")

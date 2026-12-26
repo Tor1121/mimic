@@ -1662,6 +1662,41 @@ Two more faults got tests: which level of a coded pair enables an output, and
 a checksum unit's result before its first bit. The chip is right in both. Yosys
 found no difference for two faults in the Ethernet receiver's time window.
 
+## December 25. The front page was behind the chip
+
+The owner noticed that the front page still told the 40 MHz story of
+Ethernet, and that its diagram showed one CRC unit and no memory. The first
+AI tool had updated the numbers on that page when the chip changed, but
+not the picture, which was from December 8. It searched the pages for
+the CRC units, the memory's size, the pin matches and the Ethernet clock,
+redrew the picture and corrected nine files. A test now compares the
+picture's CRC units and memory size with the Verilog.
+
+## December 26. Two features at once
+
+The owner requested an isolated verification branch, with the design and
+reference model left unchanged. Codex wrote ten bus scripts and expectations
+from the register and ISA descriptions before opening the implementations.
+It added mixed lockstep programs, full store comparisons and an action-pair
+table. It ran local simulations against pinned main and a separate IRQ-release
+variant, each with its corresponding model.
+
+The first simulator launch mixed incompatible Python and simulator libraries.
+The bundled toolchain worked. The first mixed bank choices put both streams
+in the same half. Codex corrected the choices. A planted fault that blocked
+lookups during page loads survived because the machine doing lookups was
+itself being paged. A new case kept the two machines independent and caught
+the fault on both variants. The [run notes and limits](../verif/lockstep/feature-pairs.md)
+record the checks and the remaining coverage gaps. No hardware was used.
+
+## December 26. Five faults that cannot matter
+
+Five planted faults changed only a reset value, and no check had noticed.
+**Claude** had called them harmless from reading. It then wrote
+[a proof](../verif/mutation/e2double/after_reset.py) for the whole chip. Its
+first version also held the reset's own two flip-flops at zero, which could
+have hidden a difference. They are free now.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second
@@ -1694,20 +1729,3 @@ list of what the AI got wrong with what caught each.
 The AI wrote the Verilog, the model, the tests and the documents, and
 proposed most of the design. That division is stated on the first page of
 [ai-usage.md](ai-usage.md) and is not changed by anything here.
-
-## December 26 — feature pairs in lockstep
-
-The owner requested an isolated verification branch, with the design and
-reference model left unchanged. Codex wrote ten bus scripts and expectations
-from the register and ISA descriptions before opening the implementations.
-It added mixed lockstep programs, full store comparisons and an action-pair
-table. It ran local simulations against pinned main and a separate IRQ-release
-variant, each with its corresponding model.
-
-The first simulator launch mixed incompatible Python and simulator libraries.
-The bundled toolchain worked. The first mixed bank choices put both streams
-in the same half. Codex corrected the choices. A planted fault that blocked
-lookups during page loads survived because the machine doing lookups was
-itself being paged. A new case kept the two machines independent and caught
-the fault on both variants. The [run notes and limits](../verif/lockstep/feature-pairs.md)
-record the checks and the remaining coverage gaps. No hardware was used.
