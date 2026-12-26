@@ -24,7 +24,7 @@ case ${1:-legacy} in
                 defines="-DMEASURED -DMEASURED_COVERS"
                 depth=5
                 cover=-c
-                cover_check='select -assert-count 6 t:$cover'
+                cover_check='select -assert-count 8 t:$cover'
                 ;;
         esac
         ;;

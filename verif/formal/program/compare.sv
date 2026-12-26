@@ -182,7 +182,18 @@ module compare(input clk);
     wire high_poll = run && waiting && dut_poll && irq[wait_flag] &&
                      !evaluate && !pins_mask && !dirs_mask;
     reg wrote_level, wrote_dir, delayed, held, released, forced_delay;
+    // Follow the probe's IRQ WAIT 4 and SET on pin 6 at divider 3.
+    // Both gap clocks are visible. Only the second sees the flag low.
+    wire div3 = run && clkdiv == 32'h00030000 && !restart_div;
+    reg started = 0, flag_high = 0, gap_clear = 0, stopped_clear = 0;
+    wire idle_clear = flag_high && div3 && waiting && !irq[4] && !tick;
+    wire next_set = div3 && !waiting && !pending && issue && !stall &&
+                    instruction == 16'he001 && pins_mask[6] && pins_val[6];
     always @(posedge clk) begin
+        started <= div3 && first_irq && instruction == 16'hc024;
+        flag_high <= started && div3 && waiting && irq[4] && !tick && enabled;
+        gap_clear <= idle_clear && enabled;
+        stopped_clear <= idle_clear && !enabled;
         wrote_level <= first_irq && |pins_mask;
         wrote_dir <= first_irq && |dirs_mask;
         delayed <= first_irq && new_delay != 0;
@@ -198,6 +209,8 @@ module compare(input clk);
         cover (released && tick && !issue && !waiting && delay != 0 && new_delay < delay);
         cover (forced_delay && !pending && tick && !issue && !waiting && new_delay < delay);
         cover (blocked && !forced && exec_stalled && cur_instr != selected);
+        cover (gap_clear && next_set);
+        cover (stopped_clear && next_set);
     end
 `endif
     wire invariant = !flip && ni <= 32 && no <= 32 &&

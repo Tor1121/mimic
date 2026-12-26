@@ -1,4 +1,4 @@
-PIO_COMPAT = 0x40, SM0, reference at 5666ce9
+PIO_COMPAT = 0x40, SM0, reference at 2b83342, trial fix at ade5675
 python3 verif/formal/program/tick_faults.py --measured
 
 FAIL means a counterexample from reset with that mutation alone.
@@ -7,6 +7,9 @@ Each depth includes reset. Trials 01-32 repeat the legacy stimuli.
 a flag-high poll. 32 flips data only while the side-set mask is zero.
 35 tests a spurious write instead. 36 uses different memory and slot
 words because identical NOPs cannot distinguish the two read paths.
+42-44 use divider 3. IRQ 4 is high on the first gap clock and low on
+the second. For 43 the machine is stopped on both. For 44, IRQ 5 is
+already low on the first, so the wrong index releases the wait early.
 
 ID Word Mutation and result
 01 0001 JMP unconditional: FAIL (depth 3)
@@ -51,3 +54,6 @@ ID Word Mutation and result
 39 a042 drop forced EXEC permission: FAIL (depth 4)
 40 c224 spend delay on release: FAIL (depth 4)
 41 8001 skip nonblocking indexed PUSH: FAIL (depth 3)
+42 c024 sample only on divider ticks: FAIL (depth 5)
+43 c024 sample only while enabled: FAIL (depth 5)
+44 c024 sample neighbouring flag: FAIL (depth 5)

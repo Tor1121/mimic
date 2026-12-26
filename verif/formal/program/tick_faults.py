@@ -54,6 +54,9 @@ MEASURED_FAULTS = [
     ("drop forced EXEC permission", "a042", "forced <= measured && forced && exec_new", "measured", "1'b0"),
     ("spend delay on release", "c224", "if (do_delay)", "do_delay", "do_delay || (poll_irq && !phase_n)"),
     ("skip nonblocking indexed PUSH", "8001", "(!measured || cfg_extctrl[31])", "measured", "1'b0"),
+    ("sample only on divider ticks", "c024", "measured & ~active", "measured", "measured & tick"),
+    ("sample only while enabled", "c024", "~active & ~irq[wait_index]", "~active", "~active & en"),
+    ("sample neighbouring flag", "c024", "~irq[wait_index]", "wait_index", "wait_index ^ 3'd1"),
 ]
 
 
@@ -127,6 +130,14 @@ check -assert"""]
             if label == "spend delay on release":
                 host += " -set enabled 1 -set clkdiv 65536 -set pinctrl 0 -set irq 0"
                 depth = 4
+            if label.startswith("sample "):
+                # IRQ WAIT 4 at divider 3. Keep flag 4 high (flag 5 low)
+                # on the first gap clock, then clear it on the second.
+                enabled = int(label != "sample only while enabled")
+                host += (" -set clkdiv 196608 -set restart_div 0 -set-at 2 enabled 1"
+                         f" -set-at 3 enabled {enabled} -set-at 4 enabled {enabled}"
+                         " -set-at 2 irq 0 -set-at 3 irq 16 -set-at 4 irq 0")
+                depth = 5
             trial(i, depth, host, caught=not (measured and i in (20, 32)))
             if measured and i == 20:
                 # The stalled update first runs on the poll, one edge later.

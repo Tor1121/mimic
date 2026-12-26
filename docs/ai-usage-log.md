@@ -1683,6 +1683,18 @@ not only on the machine's ticks. **Claude** changed the model and one condition
 in `src/mimic_sm.v`, for MEASURED only. The model then gave [all 127
 readings](../verif/silicon/pio_irq_release-2026-12-25.txt).
 
+## December 25. Proving IRQ WAIT release
+
+**Codex** used the Pico W readings and probe to correct its assumption
+that a wait could end only on a machine tick. It committed the reference
+before reading the trial changes to the chip and model or comparing with
+main. The [shortest traces](proved-for-every-program.md#what-failed-before-this-proof)
+show the wait lasting too long between ticks and while stopped. After
+merging the trial branch, Codex repeated the proof with the same reference,
+added covers and planted three faults in temporary copies. It ran the
+probe on both models and used the recorded hardware results. It did not
+operate a Pico.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second
