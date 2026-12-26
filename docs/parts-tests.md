@@ -309,7 +309,7 @@ stick.
 | Machines | 4 | 4 |
 | Program words | 2, 4, 3 and 24, together 33 of the 128 | 32 for each machine |
 | Pads for parts | 9 (display 5, stick 2, knob 2) | 20, besides the host's four |
-| Store words | 768 for eight colours | 1,024 |
+| Store words | 768 for eight colours | 2,048, in two halves of 1,024 |
 
 It fits, with all four machines busy. On an RP2040 the same four programs
 would not go into one PIO block, which holds 32 words for all its machines.

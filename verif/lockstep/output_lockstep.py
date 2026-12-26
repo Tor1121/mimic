@@ -71,3 +71,37 @@ async def live_changes(dut):
     dut._log.info("output modes %d clocks, %s", ls.cycles, counters)
     for key in ("claim", "direction", "set", "release"):
         assert counters[key] > 0, key
+
+
+@cocotb.test()
+async def line_coder_enables(dut):
+    """OUT_EN_SEL 0 and 1 with the line coder sending: the enable bit is the
+    level on the first line for 0 and on the second for 1. A fault that took
+    the first level for both went unnoticed before this test."""
+    ls = await start(dut)
+    rng = random.Random(665)
+    seen = Counter()
+
+    async def write(reg, value):
+        await ls.write(reg, value)
+        await ls.step()
+        await ls.step()
+
+    await write(R.PIO_COMPAT, 1 << R.PIO_COMPAT_OUTPUTS_LSB)
+    for select in (0, 1):
+        for nrzi in (0, 1):
+            await write(R.CODER_CTRL, nrzi)
+            await write(R.sm_reg(1, R.SM_EXTCTRL), 1 << R.EXTCTRL_CODER_LSB)
+            await write(R.sm_reg(1, R.SM_PINCTRL), 2 << R.PINCTRL_OUT_COUNT_LSB | 2 << R.PINCTRL_OUT_BASE_LSB
+                        | 2 << R.PINCTRL_SET_COUNT_LSB | 2 << R.PINCTRL_SET_BASE_LSB)
+            await write(R.sm_reg(1, R.SM_INSTR), 0xE083)             # drive both lines
+            await write(R.sm_reg(1, R.SM_EXECCTRL), R.EXECCTRL_RESET | 1 << R.EXECCTRL_INLINE_OUT_EN_LSB
+                        | select << R.EXECCTRL_OUT_EN_SEL_LSB)
+            for _ in range(60):
+                await write(R.sm_reg(1, R.SM_INSTR), 0xE000 | rng.randrange(4))   # any level first
+                await write(R.sm_reg(1, R.SM_INSTR), 0xA0E0 | rng.choice((3, 0xB)))  # OSR all zeros or ones
+                await write(R.sm_reg(1, R.SM_INSTR), 0x6001)         # one coded bit
+                seen[select, ls.model.pads_out >> 2 & 3] += 1
+    dut._log.info("line coder enables %s", dict(sorted(seen.items())))
+    assert all(sum(n for (s, _), n in seen.items() if s == select) == 120 for select in (0, 1))
+    assert len(seen) >= 6

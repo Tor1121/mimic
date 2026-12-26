@@ -279,7 +279,8 @@ board controller. For tight accuracy such as ±100 ppm for 10BASE-T, the
 pin from a dedicated oscillator. Its +92 ppm measurement was on one board
 at 60 MHz. Check your own source. For step 9, the
 [40 MHz oscillator option](external-parts.md#optional-40-mhz-oscillator-for-ethernet)
-explains how to release the line before enabling an external clock.
+explains how to release the line before enabling an external clock. It also
+covers the 20 MHz source for step 8.
 Never drive the pin from both sources.
 
 The [send record](../flow/fpga/de10_standard/witness/2026-12-13-ethernet-send.txt)

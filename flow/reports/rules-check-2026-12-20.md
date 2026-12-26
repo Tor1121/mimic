@@ -1,5 +1,9 @@
 # Competition rules check · 20 December 2026
 
+*This page is about the chip of December 17 and the rules as they stood on
+December 20. [The check of December 25](submission-check-2026-12-25.md) is about
+the current chip.*
+
 **The design has a passing build. The owner still needs to submit the public link by 11:59pm AoE on January 18, 2027.** The sign-up form only gets updates. The fetched page promises a separate final form later. The main technical uncertainty is board timing, especially Ethernet clock accuracy. The page gives no approval for this entry's temporary SRAM outline. Its narrow warning and the actual build are compared below.
 
 I read the full [competition page](https://blog.janestreet.com/protocol-emulator-asic-competition/) including the latest update, rules and all three FAQ sections. It is the sole authority for competition rules. The HTML returned HTTP 200, 48,648 bytes, SHA-256 `44bfd72327094748b1e53a88dfd5132afebcc45d11346b9d5bb465588345b242`. Line numbers in Parts 1 and 2 refer to `adcfebca886b4cbf9a88561787ac9d0c98909390`, before corrections. Read them with `git show adcfebc:path | nl -ba`. Paths below are relative to the repository root.

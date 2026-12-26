@@ -136,7 +136,7 @@ PYTHON
   separate writes, so the pad drives one level in between. The number of
   clocks depends on how fast the host writes. In these runs the gap was
   five clocks (125 ns at 40 MHz).
-  * The [restored driver](../../sw/mimic/drivers/i2c.py#L68-L72) from
+  * The [restored driver](../../sw/mimic/drivers/i2c.py#L90-L94) from
     `5ec9e49` drove SDA and SCL high for five clocks. It sets the latches
     high, sets direction, inverts the enables to release the pads, then
     clears the latches. Driving high preserves the idle bus level but
