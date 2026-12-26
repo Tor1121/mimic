@@ -671,8 +671,8 @@ configuration code written for a Pico carries over almost line for line.
 > **In short.** This is the story of getting the design to fit on the
 > silicon, and it did not go the way we expected.
 >
-> - **Area was never the problem; wires were.** The cells fill under half
->   of the block. But this manufacturing process gives us only *one* layer
+> - **Area was never the problem; wires were.** The cells and the memory fill two
+>   thirds of the block. But this manufacturing process gives us only *one* layer
 >   of metal for horizontal wires, in a block that is two and a half times
 >   wider than tall. Early versions fitted easily and could not be wired.
 > - **What fixed it.** (1) Giving each machine its own small program
