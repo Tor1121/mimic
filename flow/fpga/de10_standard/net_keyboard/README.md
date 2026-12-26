@@ -30,7 +30,10 @@ eight bytes on.
 
 The programs are in [`resident.pio`](resident.pio), 32 pages of up to 32
 instructions in the chip's own memory. The machines change pages by
-themselves.
+themselves. On the 4 KB chip those 32 pages occupy all 1,024 words of the
+lower half. Reset selects that half for the host, transmit, receive and
+page loads. The demo leaves those selections alone. It assumes a fresh
+reset if another program has changed `STORE_BANK` (`0x66`).
 
 **The Pico introduces the keyboard.** When a keyboard is plugged in, the
 computer asks what it is, some fifteen questions. The Pico answers those,
@@ -205,17 +208,27 @@ Ethernet fails, the board's page has a USB keyboard that needs none.
   in it: whoever copies those fields could.
 - **One report at a time.** A packet that comes while the last one has not
   been collected is dropped. The laptop's program leaves 40 ms.
-- **A lost USB acknowledgement can cost a key.** The chip then offers the
-  same report again, 32 ms later, and may drop both copies of the next state
-  meanwhile. In simulation one lost acknowledgement cost one state at three
-  of four moments tried. The last state, "no key down", is sent once more for
-  this reason.
+- **A single lost USB acknowledgement can cost a key.** The keyboard may
+  still be waiting for the previous report to be accepted when the next
+  key arrives.
 - **About 20 characters a second**, because the computer is told to ask only
   every 32 ms. That is what gives the switch its time.
 
 ## What was tried
 
-All of it in simulation, with the files in this directory:
+In the main 4 KB simulation, the keyboard answered all 121 questions
+at endpoint 1. The switch took 94,563 clocks, with no question during
+the switch. The script reported 20 ms of the 28 ms allowed on its scaled
+clock. “3 of 3” in the log marks the last setup step of that session.
+
+A separate run filled the upper half with 1,024 unrelated words and
+restored the reset bank selections. The simulated laptop received `Hi 1`
+and all 1,024 words read back unchanged. The Verilog replay includes
+the writes and reads.
+
+The header-pin test checks the signals and the text received. Its script
+clock advances by 1 ms every 24 chip clocks, so its log warns that the
+switch took 3,967 ms. This artificial clock cannot verify the 28 ms limit.
 
 | Test | What it does |
 | --- | --- |

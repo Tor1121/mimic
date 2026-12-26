@@ -207,9 +207,15 @@ class Session:
         while True:
             yield from h.idle(40)
 
-    def play(self):
+    def play(self, upper=None):
         self.sim = Sim(pads=self.laptop.pads, mid=self.laptop.mid)
         self.laptop.attach(self.sim)
+        if upper is not None:
+            # Use the host bus so the Verilog replay sees the same contents.
+            host = self.sim.host
+            assert host.store_banks(host=1) == 1
+            host.store_write(0, upper)
+            assert host.store_banks() == 0
         spi, used = SpiModel(self.sim.bus, clk_per_bit=self.spi_clocks), [0, 0]
 
         def xfer(tx):
@@ -270,3 +276,12 @@ def test_a_state_that_is_lost_twice_is_the_only_one_missing():
     states = strokes("abcd")
     s = Session(states, first=(1,), second=(1,), noise=False).play()
     assert s.check() == "acd"
+
+
+def test_session_leaves_upper_bank_intact():
+    upper = [0xA500 ^ i for i in range(1024)]
+    s = Session(strokes("Hi 1")).play(upper=upper)
+    assert s.check() == "Hi 1"
+    host = s.sim.host
+    assert host.store_banks(host=1) == 1
+    assert host.store_read(0, len(upper)) == upper
