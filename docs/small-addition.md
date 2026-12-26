@@ -1,18 +1,21 @@
 # One small addition
 
-Keep main unchanged while testing whether a program can remember a brief bus event without dedicating a machine to watching it.
+Test match-triggered IRQs first because they let a single machine recover a byte boundary it missed while waiting for another signal.
 
-| Addition | New capability and example | Existing users to protect | Added cell area (µm²) |
-| --- | --- | --- | ---: |
-| Capture entry into either masked pin pattern | Remember an SPI chip-select release even when it ends before the target's next check, without a polling loop. Use the existing IRQ flags 0 and 1. | SPI target, address decoders and programs sharing IRQs, including USB | pending |
-| Four-input truth table in place of match B | Test either valid single-low Wiegand pulse in one registered condition, rejecting both-low and idle. Use pads 0–3 and existing input 30. | Second address decoder and programs reading pin 30 | pending |
-| Byte strobes for addressed store writes | Update one byte of a packed I2C EEPROM image in one pushed command without reading its neighbour. Use the existing SRAM write mask. | Store RAM, byte lookups, word streams and page images | pending |
+| Addition | New capability and example | Existing users to protect | `make synth` total (µm²) | Change (µm²) | Decision |
+| --- | --- | --- | ---: | ---: | --- |
+| Main, four machines and two CRCs | Control | All | 3,014,214.98 | 0 | Keep as reference |
+| Capture entry into either masked pattern | Remember an SPI chip-select release during a wait for SCK, with no polling machine. | SPI target, pad analyser, address decoders and users of IRQ 0/1 including USB, CAN and I2C | 2,969,831.62 | −44,383.36 | Test |
+| [Four-input truth table](../flow/reports/small-addition/lut.patch) in place of match B | Test either valid single-low Wiegand pulse as one condition, excluding both-low and idle. | Second address decoder and other readers of input 30 | 2,971,597.67 | −42,617.31 | Set aside. Costs a comparator and still misses pulses between ticks. |
+| [Byte strobes](../flow/reports/small-addition/bytes.patch) for addressed writes | Update one byte of a packed I2C EEPROM image in one pushed command without reading its neighbour. | Store RAM, byte lookups, word streams and page images | 3,041,016.09 | +26,801.11 | Drop at the 10,000 µm² limit |
 
-The [hardware limits](program-limits.md#chip-resources-and-the-host) include edge capture, truth tables and byte strobes. These three options keep the machine interfaces fixed. The [architecture](architecture.md) records how even a single additional FIFO link changed routing. [Status](../STATUS.md#known-gaps-and-risks) also records timing sensitivity and the SPI target's dependence on polling. A change has to earn its place at the current settings.
+## What synthesis measures
 
-## Measurement plan
+Each row starts from `0b691ddd0e9c342b35c45b8a3b0cdff6c3ffa22e`. Apply either linked patch alone to that revision to repeat a rejected probe. All three passed `make lint`. None adds a machine port or a signal to all four machines. The first feeds the existing shared IRQ register, the second selects one of the low 16 bits of `PIN_MATCH_B` with pads 0–3 before its existing result register, and the third takes lane bit 27 from an addressed write at the store. The probes are mutually exclusive.
 
-Compare each option alone against `0b691ddd0e9c342b35c45b8a3b0cdff6c3ffa22e` with `make synth`. Drop anything over 10,000 µm² or requiring new signals to all machines. Then check the most useful survivor with a failing test on the control, RTL and model regressions, placement, global routing and estimated timing. No sign-off or board result is implied.
+I ran `make synth` with Yosys 0.65+71 (`e56c6a954`) and the typical 1.20 V, 25 °C sg13cmos5l library. Two main runs gave the same total. **The apparent savings are misleading.** This target maps the simulation array into gates. The untouched store alone moved from 2,521,271.00 µm² to 2,476,546.19 with capture and 2,477,933.72 with the truth table. Subtracting that module gives **+341.45** and **+719.98** µm² respectively, both within the [architecture study's](architecture.md#lesson-3-finding-where-the-area-is-and-taking-some-back) synthesis noise. The byte probe changes the array itself, so that subtraction would remove the change being measured.
+
+The [hardware limits](program-limits.md#chip-resources-and-the-host) explicitly include edge capture, truth tables and byte strobes. [Status](../STATUS.md#known-gaps-and-risks) records the SPI target's polling delay. A masked condition can represent a strobe at an address just as well as CS. Recording the event preserves both existing level comparisons and needs no new PIO instruction.
 
 ## Failing control test
 

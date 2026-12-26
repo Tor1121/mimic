@@ -1,0 +1,52 @@
+--- a/src/mimic_store.v
++++ b/src/mimic_store.v
+@@ -178,9 +178,16 @@
+     assign eng_ptr  = pg_word[4:0];
+     assign eng_mask = {{(N_SM-1){1'b0}}, 1'b1} << pg_sm;
+
++    reg byte_mode, lane;
++    always @(posedge clk or negedge rst_n)
++        if (!rst_n) begin byte_mode <= 1'b0; lane <= 1'b0; end
++        else begin
++            if (h_we && h_addr == 7'h6c && !rx_run && !rx_have) byte_mode <= h_wdata[0];
++            if (eng == E_RX) lane <= rx_head[32*rx_sm + 27];
++        end
+     // Read data follows the host's address even when the engine has the bus.
+     always @* begin
+-        h_rdata = c_rdata;
++        h_rdata = (h_addr == 7'h6c) ? {31'd0,byte_mode} : c_rdata;
+         if (mine) begin
+             case (h_addr)
+                 A_PAGE_ORDER: h_rdata = fair_pages ? 32'd1 : c_rdata;
+@@ -195,6 +202,9 @@
+     end
+
+     // --------------------------------------------------------------- memory
++    wire strobe = f_rx && rx_wr && byte_mode;
++    wire lo = !strobe || !lane;
++    wire hi = !strobe || lane;
+     wire        m_wen  = h_mem_wr | f_rx;
+     wire        m_ren  = f_ahead | f_page | f_tx | f_look;
+     wire [9:0]  look_addr = rx_bytes ? rx_word[10:1] : rx_word[9:0];
+@@ -204,7 +214,7 @@
+ `ifdef MIMIC_SRAM_MACRO
+     RM_IHPSG13_1P_1024x32_c2_bm_bist u_sram (
+         .A_CLK(clk), .A_MEN(m_wen | m_ren), .A_WEN(m_wen), .A_REN(m_ren),
+-        .A_ADDR(m_addr), .A_DIN({m_din, m_din}), .A_DLY(1'b1), .A_DOUT(both), .A_BM({{16{m_bank}}, {16{~m_bank}}}),
++        .A_ADDR(m_addr), .A_DIN({m_din, m_din}), .A_DLY(1'b1), .A_DOUT(both), .A_BM({{8{m_bank & hi}}, {8{m_bank & lo}}, {8{~m_bank & hi}}, {8{~m_bank & lo}}}),
+         .A_BIST_CLK(1'b0), .A_BIST_EN(1'b0), .A_BIST_MEN(1'b0), .A_BIST_WEN(1'b0), .A_BIST_REN(1'b0),
+         .A_BIST_ADDR(10'd0), .A_BIST_DIN(32'd0), .A_BIST_BM(32'd0));
+ `else
+@@ -212,8 +222,10 @@
+     reg [31:0] m_dout_q;  integer k;
+     initial for (k = 0; k < 1024; k = k + 1) {upper[k], mem[k]} = 32'd0;
+     always @(posedge clk) begin
+-        if (m_wen && !m_bank) mem[m_addr] <= m_din;
+-        if (m_wen &&  m_bank) upper[m_addr] <= m_din;
++        if (m_wen && !m_bank && lo) mem[m_addr][7:0] <= m_din[7:0];
++        if (m_wen && !m_bank && hi) mem[m_addr][15:8] <= m_din[15:8];
++        if (m_wen &&  m_bank && lo) upper[m_addr][7:0] <= m_din[7:0];
++        if (m_wen &&  m_bank && hi) upper[m_addr][15:8] <= m_din[15:8];
+         if (m_ren && !m_wen) m_dout_q <= {upper[m_addr], mem[m_addr]};
+     end
+     assign both = m_dout_q;
