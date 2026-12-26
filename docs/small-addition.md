@@ -1,18 +1,18 @@
 # One small addition
 
-Keep main unchanged for January 4. Seven instructions already solve the SPI case, and the only trial that recovered otherwise indistinguishable frames exceeded the area limit.
+Keep main unchanged for January 4. Capture more than doubled local routing overflow, seven instructions already solve the SPI case, and the five-sample voter exceeded the area limit.
 
 | Idea | New ability and example | Existing programs at risk if enabled | `make synth` total (µm²) | Change (µm²) | Decision |
 | --- | --- | --- | ---: | ---: | --- |
 | Main | Four machines, two CRC units, 4 KB store | Control | 3,014,214.98 | 0 | Keep |
-| Capture entry into either masked pattern | Remember Z80 port reads and writes with **no machine** watching the strobes. An SPI monitor can also remember a CS pulse while waiting for SCK. | Address decoders, pad analyser, SPI target and users of IRQ 0/1 including USB, CAN and I2C | 2,969,831.62 | −44,383.36 | Small enough. Saves one machine at the price of both comparators and two flags. |
+| Capture entry into either masked pattern | Remember Z80 port reads and writes with **no machine** watching the strobes. An SPI monitor can also remember a CS pulse while waiting for SCK. | Address decoders, pad analyser, SPI target and users of IRQ 0/1 including USB, CAN and I2C | 2,969,831.62 | −44,383.36 | Reject. Saves a machine for two watchpoints but raises overflow from 6,713 to 15,186. |
 | [Four-input truth table](../flow/reports/small-addition/lut.patch) in place of match B | Recognise either valid single-low Wiegand pulse in one condition, excluding both-low and idle. | Second address decoder and other readers of input 30 | 2,971,597.67 | −42,617.31 | Set aside. Takes over one comparator and still misses pulses between ticks. |
 | [Byte strobes](../flow/reports/small-addition/bytes.patch) for addressed writes | Update one byte of a packed I2C EEPROM image in one push without first reading its neighbour. | Store RAM, byte lookups, word streams and page images | 3,041,016.09 | +26,801.11 | Drop at the 10,000 µm² limit. |
 | [Vote](../flow/reports/small-addition/vote.patch) on five consecutive half-clock samples | Distinguish noisy 10 Mbit/s FlexRay inputs that are identical at every rising edge. | FlexRay RX, readers of input 12 and masked comparisons. Shares source selection with the line coder and Manchester receiver. | 3,024,926.48 | +10,711.50 | Drop. Recovered 8/8 noisy frames but exceeded the limit by 711.50 µm². |
 
 ## Why leave capture out
 
-With the 1,024 × 32 SRAM macro fixed, capture adds **125.72 µm²** of standard cells (0.025%) in the local layout flow. Both SPI programs recovered 140 out of 140 frames on the experimental chip. The combined-level program already does that on main, with seven instructions, one machine and no IRQ flag. For Z80 port monitoring, capture can leave every machine free. A six-instruction observer on a spare machine produced the same flags for the tested accesses. I found no current program needing those watchpoints while all four machines are occupied. That is too little benefit to justify changing the layout before January 4.
+With the 1,024 × 32 SRAM macro fixed, capture adds **125.72 µm²** of standard cells (0.025%) in the local layout flow. Both SPI programs recovered 140 out of 140 frames on the experimental chip. The combined-level program already does that on main, with seven instructions, one machine and no IRQ flag. For Z80 port monitoring, capture can leave every machine free. A six-instruction observer on a spare machine produced the same flags for the tested accesses. I found no current program needing those watchpoints while all four machines are occupied. The watchpoints alone do not justify the routing risk.
 
 ## What synthesis measures
 
@@ -69,7 +69,7 @@ The [patch](../flow/reports/small-addition/vote.patch) includes the model, host 
 
 ## Local layout at 48 MHz
 
-Both runs use main's unmodified floorplan, SRAM and settings. I generated the same merged configuration in both copies and stopped the local flow at `OpenROAD.STAMidPNR-3`. The clock period is 20.833333 ns. Placement targets 58% density with timing and routability enabled. The router uses Metal1–4, 30% adjustment, 50 overflow iterations per pass and allows congestion. I used an offline local container with LibreLane 3.1.0rc1, Yosys 0.71 and the sg13cmos5l process kit at `e73adb4`. The comparison is against a fresh control with those tools. The recorded build used LibreLane 3.1.0 and Yosys 0.72.
+Both local runs finished through `OpenROAD.STAMidPNR-3`. Main and capture (`260c06e`, the same RTL as this draft) used byte-identical merged configuration files, including the floorplan and SRAM. The clock period is 20.833333 ns. Placement targets 58% density with timing and routability enabled. OpenROAD used five threads, Metal1–4, 30% routing adjustment and up to 50 overflow iterations per pass. Main allows congestion. I used an offline local container with LibreLane 3.1.0rc1, Yosys 0.71 and the sg13cmos5l process kit at `e73adb4`. The comparison is against a fresh control with those tools. The recorded build used LibreLane 3.1.0 and Yosys 0.72.
 
 | Local measurement | Main | Capture |
 | --- | ---: | ---: |
@@ -78,13 +78,16 @@ Both runs use main's unmodified floorplan, SRAM and settings. I generated the sa
 | Final placement congestion score | 1.7540 | 1.7637 |
 | Core used after clock-tree repair | 66.681% | 66.651% |
 | Setup / hold slack before routing (ns) | +5.297 / +0.561 | +5.052 / +0.569 |
-| Global routing demand / resources | 460,123 / 613,902 | Running |
-| Overflow, Metal1 / 2 / 3 / 4 | 966 / 235 / 5,394 / 118 | Running |
-| Total overflow | 6,713 | Running |
-| Global wire length (µm) | 4,744,735 | Running |
-| Estimated setup / hold slack after global routing (ns) | +5.440 / +0.418 | Running |
+| Global routing demand / resources | 460,123 / 613,902 (74.95%) | 488,264 / 613,824 (79.54%) |
+| Overflow, Metal1 / 2 / 3 / 4 | 966 / 235 / 5,394 / 118 | 3,032 / 2,081 / 9,659 / 414 |
+| Max H / Max V in the Total row | 14 / 8 | 20 / 11 |
+| **Total overflow** | **6,713** | **15,186** |
+| Global wire length (µm) | 4,744,735 | 5,045,155 |
+| Estimated setup / hold slack after global routing (ns) | +5.440 / +0.418 | +4.792 / +0.420 |
 
-Overflow comes from step 41's final congestion report. Timing is worst slack at 1.20 V, 25 °C, using placement estimates in step 40 and global-route parasitics in step 45. Main finished with congestion, mostly on Metal3. Both runs reported disconnected power before the SRAM power stripes were extended. Both grids passed after that step.
+Overflow comes from step 41's final congestion report. It counts demand above local track capacity. Both runs finished with congestion. Capture used 6.33% more wire and overflow was **2.26 times** the control. Overflow rose on every layer. Metal3 accounted for 4,265 of the 8,473 extra units. One placement per design cannot separate the logic change from placement variation. This result was bad enough to stop without retuning.
+
+Timing is worst slack at 1.20 V, 25 °C, using placement estimates in step 40 and global-route parasitics in step 45. Capture lost 0.647 ns of setup slack. The worst setup path on both designs ends at the existing Manchester falling-edge sampler. Both chips retained positive setup and hold slack at this corner. The initial power-grid warnings cleared once the flow extended the stripes over the SRAM. Both checks then reported zero power-grid violations.
 
 ## Regression checks
 
@@ -111,11 +114,11 @@ The [build-record test](../sw/tests/test_build_of_record.py#L31-L35) passed on m
 
 ## What was not checked
 
-No detailed route, extracted timing, sign-off, hardware or board measurements. The gate tests use the local synthesis netlists without delay annotation. The truth table and byte strobes were size probes only. I did not place either of them or the voter. No GitHub build was requested.
+I stopped at the first paired routing comparison. No density sweep, detailed routing, extracted timing, additional post-route corners, sign-off or board measurements. The gate tests use the local synthesis netlists without delay annotation. The truth table and byte strobes were synthesis probes only. I did not test these two functionally. I did not place either of them or the voter. No GitHub build was requested.
 
 ## Repeating the comparisons
 
-To repeat the disabled comparison and the SPI and Z80 experiments, run from this branch with a detached main worktree at `$MAIN` on the revision above. Set `PIO_EXAMPLES` and `PIO_THIRD_PARTY` as for the Pico tests. The two Verilator builds are local.
+To repeat the disabled comparison and the SPI and Z80 experiments, run from this branch with a detached main worktree at `$MAIN` on the revision above. Set `PIO_EXAMPLES` and `PIO_THIRD_PARTY` as for the Pico tests. The simulator builds are local.
 
 ```sh
 lab="$PWD/flow/reports/small-addition"
