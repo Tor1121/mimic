@@ -1665,6 +1665,16 @@ The owner required at least 16 families. Only three passed, so registration
 stopped with the round blank. No decoder implementation was added to
 the writer's reference.
 
+The owner then allowed the organiser to complete the descriptions from
+the decoders before drawing. **Codex** marked the sources line by line,
+wrote 31 separate Python generators outside the repository and committed
+their hashes. The unmodified judge read three distinct messages for each
+family and rejected 34 integrity faults. Changing one session word changed
+the reported ID, as expected. Three other formats have no check field.
+The descriptions and generators had the same author. Future writers get
+only the description and timings as device material. No draw or chip
+trial took place.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second

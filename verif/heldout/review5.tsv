@@ -1,90 +1,90 @@
-# number	decoder	decision	family	descriptive lines (inclusive)	send field	range	reason
+# number	decoder	decision	family	proof controls	send field	range	reason
 1	silvercrest	layout	-	-	-	-	no descriptive field map for this decoder
-2	rubicson	reference	rubicson-nexus-infactory-auriol-baldr	-	-	-	CRC polynomial and initial value omit the padding and regrouping of the last data nibble. PPM polarity also unspecified
-3	prologue	pass	prologue	5,12-30	id	1-63	Type 1001 with no humidity sensor. PPM sync and seven repeats, ordered nibbles, descending flag bits and binary humidity constant establish order. No integrity check
+2	rubicson	pass	rubicson-nexus-infactory-auriol-baldr	CRC	id	1-63	Three distinct values decoded. Rejected CRC faults. Original comment audit: CRC polynomial and initial value omit the padding and regrouping of the last data nibble. PPM polarity also unspecified
+3	prologue	pass	prologue	none	id	1-63	Three distinct values decoded. No separate integrity field. Original comment audit: Type 1001 with no humidity sensor. PPM sync and seven repeats, ordered nibbles, descending flag bits and binary humidity constant establish order. No integrity check
 4	waveman	prior	-	-	-	-	PT2262 / 226x / 1527 remote family (round 3)
-8	lacrossetx	reference	lacrosse	-	-	-	Neither checksum arithmetic nor the required parity convention is specified
-11	acurite_th	reference	acurite	-	-	-	Last byte labelled checksum without a calculation
+8	lacrossetx	pass	lacrosse	checksum+parity	id	1-63	Three distinct values decoded. Rejected checksum+parity faults. Original comment audit: Neither checksum arithmetic nor the required parity convention is specified
+11	acurite_th	pass	acurite	checksum	id	1-63	Three distinct values decoded. Rejected checksum faults. Original comment audit: Last byte labelled checksum without a calculation
 12	oregon_scientific	prior	-	-	-	-	Oregon family or v3-style format (real recording review)
-16	alectov1	reference	alecto	-	-	-	All message types omit the four-bit checksum calculation
-18	fineoffset_WH2	reference	fineoffset-ecowitt-wh	-	-	-	CRC byte has no calculation, including for the short WH2 message
-19	nexus	reference	rubicson-nexus-infactory-auriol-baldr	-	-	-	No description of the additional CRC test used to reject lookalike frames
-20	ambient_weather	reference	ambient-weather	-	-	-	Required preamble pattern missing. Digest parameters alone do not specify how to combine the bits
+16	alectov1	pass	alecto	checksum	id	1-63	Three distinct values decoded. Rejected checksum faults. Original comment audit: All message types omit the four-bit checksum calculation
+18	fineoffset_WH2	pass	fineoffset-ecowitt-wh	CRC	id	1-63	Three distinct values decoded. Rejected CRC faults. Original comment audit: CRC byte has no calculation, including for the short WH2 message
+19	nexus	family	rubicson-nexus-infactory-auriol-baldr	-	-	-	Lower protocol 2 passed. Original comment audit: No description of the additional CRC test used to reject lookalike frames
+20	ambient_weather	pass	ambient-weather	digest	id	1-63	Three distinct values decoded. Rejected digest faults. Original comment audit: Required preamble pattern missing. Digest parameters alone do not specify how to combine the bits
 22	X10_RF	prior	-	-	-	-	NEC-style pulse frame with inverse pairs (catalogue)
 23	dsc_security	safety	-	-	-	-	alarm, motion or door security
-25	gt_wt_02	reference	globaltronics	-	-	-	Sum modulo 64 omits the summands and partial-nibble padding
+25	gt_wt_02	pass	globaltronics	checksum	id	1-63	Three distinct values decoded. Rejected checksum faults. Original comment audit: Sum modulo 64 omits the summands and partial-nibble padding
 30	generic_remote	prior	-	-	-	-	PT2262 / 226x / 1527 remote family (round 3)
-31	tfa_twin_plus_303049	reference	tfa	-	-	-	Checksum named without the calculation or coverage
+31	tfa_twin_plus_303049	pass	tfa	checksum	id	1-63	Three distinct values decoded. Rejected checksum faults. Original comment audit: Checksum named without the calculation or coverage
 32	fineoffset_wh1080	prior	fineoffset-ecowitt-wh	-	-	-	DCF77 relay (round 2). Weather checksum calculation also missing
-33	wt450	reference	wt450	-	-	-	Required leading constant is marked only as constant after the sample is removed. Parity convention unclear
-34	lacrossews	reference	lacrosse	-	-	-	No full parity coverage or sense. Pulse widths do not assign bit values
-35	esperanza_ews	reference	esperanza-kedsum-s3318p-vauno	-	-	-	No description of the required empty rows, repeat arrangement and PPM polarity
-39	wg_pb12v1	reference	fineoffset-ecowitt-wh	-	-	-	CRC coverage and PWM symbol polarity unspecified
+33	wt450	pass	wt450	parity	id	1-15	Three distinct values decoded. Rejected parity faults. Original comment audit: Required leading constant is marked only as constant after the sample is removed. Parity convention unclear
+34	lacrossews	family	lacrosse	-	-	-	Lower protocol 8 passed. Original comment audit: No full parity coverage or sense. Pulse widths do not assign bit values
+35	esperanza_ews	pass	esperanza-kedsum-s3318p-vauno	CRC	id	1-63	Three distinct values decoded. Rejected CRC faults. Original comment audit: No description of the required empty rows, repeat arrangement and PPM polarity
+39	wg_pb12v1	family	fineoffset-ecowitt-wh	-	-	-	Lower protocol 18 passed. Original comment audit: CRC coverage and PWM symbol polarity unspecified
 40	acurite_txr	safety	-	-	-	-	includes water, theft or sensor alarms
 42	hideki_ts04	safety	-	-	-	-	rolling code label, hopping or rolling control/count
-47	s3318p	reference	esperanza-kedsum-s3318p-vauno	-	-	-	Missing PPM symbol mapping and required repeat structure
+47	s3318p	family	esperanza-kedsum-s3318p-vauno	-	-	-	Lower protocol 35 passed. Original comment audit: Missing PPM symbol mapping and required repeat structure
 49	quhwa	prior	-	-	-	-	PT2262 / 226x / 1527 remote family (round 3)
-52	bresser_3ch	reference	bresser	-	-	-	PWM, repeats and byte sum specified, but nibble grouping does not establish which bit of the ID goes first
-53	springfield	reference	springfield	-	-	-	Nibble XOR specified, but no mapping of gaps to bits or required repeat count
+52	bresser_3ch	pass	bresser	checksum	id	1-63	Three distinct values decoded. Rejected checksum faults. Original comment audit: PWM, repeats and byte sum specified, but nibble grouping does not establish which bit of the ID goes first
+53	springfield	pass	springfield	checksum	id	1-63	Three distinct values decoded. Rejected checksum faults. Original comment audit: Nibble XOR specified, but no mapping of gaps to bits or required repeat count
 54	oregon_scientific_sl109h	prior	-	-	-	-	Oregon family or v3-style format (real recording review)
-55	acurite_606	reference	acurite	-	-	-	Checksum field has no digest calculation
-56	tfa_pool_thermometer	reference	tfa	-	-	-	Stated frame length conflicts with the field map. PPM mapping missing
-57	kedsum	reference	esperanza-kedsum-s3318p-vauno	-	-	-	Missing PPM mapping and required row structure
+55	acurite_606	family	acurite	-	-	-	Lower protocol 11 passed. Original comment audit: Checksum field has no digest calculation
+56	tfa_pool_thermometer	family	tfa	-	-	-	Lower protocol 31 passed. Original comment audit: Stated frame length conflicts with the field map. PPM mapping missing
+57	kedsum	family	esperanza-kedsum-s3318p-vauno	-	-	-	Lower protocol 35 passed. Original comment audit: Missing PPM mapping and required row structure
 58	blyss	layout	-	-	-	-	timing only
 60	schraeder	safety	-	-	-	-	tyre sensor
 68	kerui	safety	-	-	-	-	alarm, motion or door security
 69	fineoffset_wh1050	prior	fineoffset-ecowitt-wh	-	-	-	DCF77 relay (round 2). Weather PWM polarity also missing
 70	honeywell	safety	-	-	-	-	alarm, motion or door security
-71	maverick_et73x	reference	maverick	-	-	-	Two Manchester stages lack an unambiguous encoding and alignment rule. Digest parameters alone do not give the calculation
-73	lacrosse_tx141x	reference	lacrosse	-	-	-	Reflected digest lacks the full procedure. Temperature-only variants do not define all remaining bits after dropping humidity. Wind variant omits the required prefix value
+71	maverick_et73x	pass	maverick	identity	temperature_1_C	5-35	Three distinct values decoded. Identity word changes the decoded session ID and has no rejection test. Original comment audit: Two Manchester stages lack an unambiguous encoding and alignment rule. Digest parameters alone do not give the calculation
+73	lacrosse_tx141x	family	lacrosse	-	-	-	Lower protocol 8 passed. Original comment audit: Reflected digest lacks the full procedure. Temperature-only variants do not define all remaining bits after dropping humidity. Wind variant omits the required prefix value
 74	acurite_00275rm	layout	-	-	-	-	no descriptive field map for this decoder
 77	vaillant_vrt340f	safety	vaillant	-	-	-	Heating control for central heating and hot water
 79	fineoffset_WH0530	prior	fineoffset-ecowitt-wh	-	-	-	Includes DCF77 relay (round 2). Rain preamble value also missing
 83	oil_standard_ask	safety	-	-	-	-	includes water, theft or sensor alarms
 84	thermopro_tp11	layout	-	-	-	-	example rows only
 87	generic_motion	safety	-	-	-	-	alarm, motion or door security
-91	infactory	reference	rubicson-nexus-infactory-auriol-baldr	-	-	-	CRC description refers outside the comment for the calculation and omits the field rearrangement
-94	philips_aj3650	reference	philips-aj	-	-	-	Nonstandard CRC polynomial and seed alone do not settle bit direction, coverage and final operation
+91	infactory	family	rubicson-nexus-infactory-auriol-baldr	-	-	-	Lower protocol 2 passed. Original comment audit: CRC description refers outside the comment for the calculation and omits the field rearrangement
+94	philips_aj3650	pass	philips-aj	CRC	temperature_C	5-35	Three distinct values decoded. Rejected CRC faults. Original comment audit: Nonstandard CRC polynomial and seed alone do not settle bit direction, coverage and final operation
 95	schrader_EG53MA4	safety	-	-	-	-	tyre sensor
 97	thermopro_tp12	layout	-	-	-	-	field offsets depend on a sample frame
 99	x10_sec	safety	-	-	-	-	alarm, motion or door security
 100	interlogix	safety	-	-	-	-	alarm, motion or door security
 102	ss_sensor	safety	-	-	-	-	alarm, motion or door security
 103	sensible_living	safety	-	-	-	-	includes water, theft or sensor alarms
-108	wssensor	reference	hyundai-ws	-	-	-	Short and long distances given without assigning binary values
-109	wt1024	reference	wt0124	-	-	-	Sum check lacks carry handling and coverage. XOR coverage also absent
+108	wssensor	pass	hyundai-ws	none	id	1-63	Three distinct values decoded. No separate integrity field. Original comment audit: Short and long distances given without assigning binary values
+109	wt1024	pass	wt0124	XOR+sum	channel	1-3	Three distinct values decoded. Rejected XOR+sum faults. Original comment audit: Sum check lacks carry handling and coverage. XOR coverage also absent
 111	ttx201	prior	-	-	-	-	includes DCF77 relay (round 2 and real recordings)
 112	ambientweather_tx8300	safety	-	-	-	-	rolling code label, hopping or rolling control/count
-114	maverick_et73	reference	maverick	-	-	-	Sample-free layout lacks PPM polarity and repeat framing even though the final unknown bytes are unchecked
-120	digitech_xc0324	reference	ambient-weather	-	-	-	Gap durations are given without assigning zero and one. Only the temperature explicitly gives bit direction
-121	opus_xt300	reference	opus-xt	-	-	-	Byte sum specified, but no mapping of pulse widths to bits
-124	lacrosse_ws7000	reference	lacrosse	-	-	-	Nibble order and checks are given, but no PWM symbol polarity
-125	ts_ft002	pass	ts-ft	12-14,18-34	id	1-63	Tank depth and temperature, not utility consumption. Both PPM symbols and packet gap, two LSB-first packets, fixed sync and type, complete nibble map and XOR including preamble
-126	companion_wtr001	pass	companion	13-24,28-41	temperature_C	5-35	Temperature. PWM symbols, sync and five repeats, exact bit permutation, fixed bit and odd parity. The stated duration has an arithmetic error but the pulse counts are explicit
-127	ecowitt	reference	fineoffset-ecowitt-wh	-	-	-	Header and CRC fields given without the PWM symbol mapping
+114	maverick_et73	family	maverick	-	-	-	Lower protocol 71 passed. Original comment audit: Sample-free layout lacks PPM polarity and repeat framing even though the final unknown bytes are unchecked
+120	digitech_xc0324	family	ambient-weather	-	-	-	Lower protocol 20 passed. Original comment audit: Gap durations are given without assigning zero and one. Only the temperature explicitly gives bit direction
+121	opus_xt300	pass	opus-xt	checksum	temperature_C	5-35	Three distinct values decoded. Rejected checksum faults. Original comment audit: Byte sum specified, but no mapping of pulse widths to bits
+124	lacrosse_ws7000	family	lacrosse	-	-	-	Lower protocol 8 passed. Original comment audit: Nibble order and checks are given, but no PWM symbol polarity
+125	ts_ft002	pass	ts-ft	XOR	id	1-63	Three distinct values decoded. Rejected XOR faults. Original comment audit: Tank depth and temperature, not utility consumption. Both PPM symbols and packet gap, two LSB-first packets, fixed sync and type, complete nibble map and XOR including preamble
+126	companion_wtr001	pass	companion	parity	temperature_C	5-35	Three distinct values decoded. Rejected parity faults. Original comment audit: Temperature. PWM symbols, sync and five repeats, exact bit permutation, fixed bit and odd parity. The stated duration has an arithmetic error but the pulse counts are explicit
+127	ecowitt	family	fineoffset-ecowitt-wh	-	-	-	Lower protocol 18 passed. Original comment audit: Header and CRC fields given without the PWM symbol mapping
 131	hcs200	safety	-	-	-	-	rolling code label, hopping or rolling control/count
-135	philips_aj7010	reference	philips-aj	-	-	-	XOR variants described, but no mapping of short and long pulses to bit values
-137	gt_tmbbq05	reference	globaltronics	-	-	-	Parity coverage is missing and the stated sum modulus conflicts with the checked nibble
-138	gt_wt_03	reference	globaltronics	-	-	-	Checksum key sequence given, but missing PWM polarity and sync placement
+135	philips_aj7010	family	philips-aj	-	-	-	Lower protocol 94 passed. Original comment audit: XOR variants described, but no mapping of short and long pulses to bit values
+137	gt_tmbbq05	family	globaltronics	-	-	-	Lower protocol 25 passed. Original comment audit: Parity coverage is missing and the stated sum modulus conflicts with the checked nibble
+138	gt_wt_03	family	globaltronics	-	-	-	Lower protocol 25 passed. Original comment audit: Checksum key sequence given, but missing PWM polarity and sync placement
 139	norgo	safety	norgo	-	-	-	Utility meter for electrical energy
-141	auriol_hg02832	reference	rubicson-nexus-infactory-auriol-baldr	-	-	-	Checksum field has no calculation
-146	auriol_afw2a1	reference	rubicson-nexus-infactory-auriol-baldr	-	-	-	Field example does not specify PPM polarity or the pulse mapping
-147	tfa_drop_303233	reference	tfa	-	-	-	Reflected digest parameters omit the exact traversal and accumulation procedure. Repeat framing missing
+141	auriol_hg02832	family	rubicson-nexus-infactory-auriol-baldr	-	-	-	Lower protocol 2 passed. Original comment audit: Checksum field has no calculation
+146	auriol_afw2a1	family	rubicson-nexus-infactory-auriol-baldr	-	-	-	Lower protocol 2 passed. Original comment audit: Field example does not specify PPM polarity or the pulse mapping
+147	tfa_drop_303233	family	tfa	-	-	-	Lower protocol 31 passed. Original comment audit: Reflected digest parameters omit the exact traversal and accumulation procedure. Repeat framing missing
 152	eurochron_efth800	prior	eurochron	-	-	-	Includes DCF77 clock relay (round 2). Sensor CRC bit order also missing
-153	cotech_36_7959	reference	cotech	-	-	-	Required preamble pattern absent from the layout. Manchester polarity unspecified
-157	missil_ml0757	reference	missil	-	-	-	Packet fields and repeats documented without mapping gap lengths to bits
+153	cotech_36_7959	pass	cotech	CRC	id	1-63	Three distinct values decoded. Rejected CRC faults. Original comment audit: Required preamble pattern absent from the layout. Manchester polarity unspecified
+157	missil_ml0757	pass	missil	none	id	1-63	Three distinct values decoded. No separate integrity field. Original comment audit: Packet fields and repeats documented without mapping gap lengths to bits
 160	ert_idm	safety	ert	-	-	-	Utility interval meter. Also lacks sync value and both checksum calculations
 163	acurite_590tx	layout	-	-	-	-	timing only
-184	auriol_aft77b2	reference	rubicson-nexus-infactory-auriol-baldr	-	-	-	Reflected LFSR description omits exact update, accumulation and coverage for the second check
-202	funkbus_remote	reference	funkbus	-	-	-	Required type and subtype values missing. Check calculation incomplete
-211	regency_fan	reference	regency	-	-	-	Gap-based description disagrees with pulse-width table and checked start and data polarity
-222	rubicson_pool_48942	reference	rubicson-nexus-infactory-auriol-baldr	-	-	-	CRC field has no calculation
+184	auriol_aft77b2	family	rubicson-nexus-infactory-auriol-baldr	-	-	-	Lower protocol 2 passed. Original comment audit: Reflected LFSR description omits exact update, accumulation and coverage for the second check
+202	funkbus_remote	pass	funkbus	checksum+parity	id	1-63	Three distinct values decoded. Rejected checksum+parity faults. Original comment audit: Required type and subtype values missing. Check calculation incomplete
+211	regency_fan	pass	regency	checksum	channel	1-15	Three distinct values decoded. Rejected checksum faults. Original comment audit: Gap-based description disagrees with pulse-width table and checked start and data polarity
+222	rubicson_pool_48942	family	rubicson-nexus-infactory-auriol-baldr	-	-	-	Lower protocol 2 passed. Original comment audit: CRC field has no calculation
 228	neptune_r900	safety	neptune	-	-	-	Utility water consumption meter
-230	vauno_en8822c	reference	esperanza-kedsum-s3318p-vauno	-	-	-	Nibble sum coverage and handling of the partial nibble unspecified
+230	vauno_en8822c	family	esperanza-kedsum-s3318p-vauno	-	-	-	Lower protocol 35 passed. Original comment audit: Nibble sum coverage and handling of the partial nibble unspecified
 241	tpms_eezrv	safety	-	-	-	-	tyre sensor
 253	watts_thermostat	safety	watts	-	-	-	Heating control, thermostat
-254	thermor	reference	thermor	-	-	-	Normal temperature checksum not defined. Pairing constants absent
-284	baldr_therm	reference	rubicson-nexus-infactory-auriol-baldr	-	-	-	Decoder checks fixed values for bits called unused without stating those values or wire bit significance
+254	thermor	pass	thermor	temperature+wind+rain	id	1-63	Three distinct values decoded. Rejected temperature+wind+rain faults. Original comment audit: Normal temperature checksum not defined. Pairing constants absent
+284	baldr_therm	family	rubicson-nexus-infactory-auriol-baldr	-	-	-	Lower protocol 2 passed. Original comment audit: Decoder checks fixed values for bits called unused without stating those values or wire bit significance
 288	oria_wa150km	prior	-	-	-	-	Oregon family or v3-style format (real recording review)
 301	astrostart_2000	safety	-	-	-	-	car key or starter
 302	compustar_1wg3r	safety	-	-	-	-	car key or starter
@@ -96,26 +96,26 @@
 313	gm_car_remote	safety	-	-	-	-	car key or starter
 314	siemens_5wy72xx_car_remote	safety	-	-	-	-	car key or starter
 317	code_alarm_frdpc2000_car_remote	safety	-	-	-	-	car key or starter
-319	shenzhen_wale_wl_th6r	reference	wale	-	-	-	MIC input byte range in the comment disagrees with the checked range
+319	shenzhen_wale_wl_th6r	pass	wale	checksum	id	1-63	Three distinct values decoded. Rejected checksum faults. Original comment audit: MIC input byte range in the comment disagrees with the checked range
 322	tmps_gear_hive	safety	-	-	-	-	tyre sensor
-324	lacrosse_tx22uit_ook	reference	lacrosse	-	-	-	Required full training and sync pattern absent outside the samples
-325	thermor_a6n_132tx	reference	thermor	-	-	-	ID-specific checksum rules but no short and long gap bit mapping
+324	lacrosse_tx22uit_ook	family	lacrosse	-	-	-	Lower protocol 8 passed. Original comment audit: Required full training and sync pattern absent outside the samples
+325	thermor_a6n_132tx	family	thermor	-	-	-	Lower protocol 254 passed. Original comment audit: ID-specific checksum rules but no short and long gap bit mapping
 328	schrader_MRXBC5A4	safety	-	-	-	-	tyre sensor
-332	tr_502msv	reference	tr-502	-	-	-	Socket bit order and check equations given without the PWM symbol mapping
-335	martec_mplcd	reference	martec	-	-	-	Missing PWM polarity and minimum repeat framing
-341	esun_en2053	reference	esun	-	-	-	Gap coding and parity-plus-sum check are specified. No wire bit order for the prefix and probe values
+332	tr_502msv	pass	tr-502	checksum	id	1-63	Three distinct values decoded. Rejected checksum faults. Original comment audit: Socket bit order and check equations given without the PWM symbol mapping
+335	martec_mplcd	pass	martec	checksum	id	1-15	Three distinct values decoded. Rejected checksum faults. Original comment audit: Missing PWM polarity and minimum repeat framing
+341	esun_en2053	pass	esun	sum+parity	temperature_1_F	50-150	Three distinct values decoded. Rejected sum+parity faults. Original comment audit: Gap coding and parity-plus-sum check are specified. No wire bit order for the prefix and probe values
 348	watts_wfht_rf	safety	watts	-	-	-	Heating control, underfloor thermostat
 354	tpms_imars_t240	safety	-	-	-	-	tyre sensor
-367	tfa_30_3307	reference	tfa	-	-	-	Wind field positions refer to code. Frame offset and sync order do not fully specify the checked CRC span and wire order
-391	power_smart	reference	power-smart	-	-	-	Manchester polarity and inverse check given, but hex sync bytes and field labels do not specify serial bit significance
+367	tfa_30_3307	family	tfa	-	-	-	Lower protocol 31 passed. Original comment audit: Wind field positions refer to code. Frame offset and sync order do not fully specify the checked CRC span and wire order
+391	power_smart	pass	power-smart	inverse+checksum	id	1-63	Three distinct values decoded. Rejected inverse+checksum faults. Original comment audit: Manchester polarity and inverse check given, but hex sync bytes and field labels do not specify serial bit significance
 393	paradox_magellan	safety	-	-	-	-	alarm, motion or door security
 394	gangqi	safety	-	-	-	-	alarm, motion or door security
-402	vion_c6500	reference	vion	-	-	-	LSB order given without PWM symbol polarity or the complete preamble and trailing bits
-403	baldr_hcs706	reference	rubicson-nexus-infactory-auriol-baldr	-	-	-	Manchester convention missing before inversion and reflection
+402	vion_c6500	pass	vion	checksum	id	1-63	Three distinct values decoded. Rejected checksum faults. Original comment audit: LSB order given without PWM symbol polarity or the complete preamble and trailing bits
+403	baldr_hcs706	family	rubicson-nexus-infactory-auriol-baldr	-	-	-	Lower protocol 2 passed. Original comment audit: Manchester convention missing before inversion and reflection
 407	tpms_valvecap_solar	safety	-	-	-	-	tyre sensor
 410	davis_vp1	prior	-	-	-	-	UART 8N1 frames (catalogue)
-412	nexus_ts808x	reference	rubicson-nexus-infactory-auriol-baldr	-	-	-	Refers to a different decoder for modulation instead of specifying bit coding in its own comment
-421	tfa_303252	reference	tfa	-	-	-	Checked constant bits are labelled unknown without their required value
+412	nexus_ts808x	family	rubicson-nexus-infactory-auriol-baldr	-	-	-	Lower protocol 2 passed. Original comment audit: Refers to a different decoder for modulation instead of specifying bit coding in its own comment
+421	tfa_303252	family	tfa	-	-	-	Lower protocol 31 passed. Original comment audit: Checked constant bits are labelled unknown without their required value
 424	tpms_zeepin	safety	-	-	-	-	tyre sensor
 425	telco_remote	safety	-	-	-	-	rolling code label, hopping or rolling control/count
 426	hcs362_pwm_slow	safety	-	-	-	-	rolling code label, hopping or rolling control/count

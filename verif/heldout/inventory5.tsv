@@ -1,39 +1,39 @@
 # number	decoder	modulation	distinct matches or -	decision
 1	silvercrest	OOK_PULSE_PWM	11	layout: no descriptive field map for this decoder
-2	rubicson	OOK_PULSE_PPM	11	reference: CRC polynomial and initial value omit the padding and regrouping of the last data nibble. PPM polarity also unspecified
+2	rubicson	OOK_PULSE_PPM	11	keep
 3	prologue	OOK_PULSE_PPM	7	keep
 4	waveman	OOK_PULSE_PWM	32	prior: PT2262 / 226x / 1527 remote family (round 3)
 6	elv_em1000	OOK_PULSE_PPM	-	disabled
 7	elv_ws2000	OOK_PULSE_PWM	-	disabled
-8	lacrossetx	OOK_PULSE_PWM	7	reference: Neither checksum arithmetic nor the required parity convention is specified
+8	lacrossetx	OOK_PULSE_PWM	7	keep
 10	acurite_rain_896	OOK_PULSE_PPM	0	fewer than three
-11	acurite_th	OOK_PULSE_PPM	5	reference: Last byte labelled checksum without a calculation
+11	acurite_th	OOK_PULSE_PPM	5	keep
 12	oregon_scientific	OOK_PULSE_MANCHESTER_ZEROBIT	78	prior: Oregon family or v3-style format (real recording review)
 13	mebus433	OOK_PULSE_PPM	-	disabled
 14	intertechno	OOK_PULSE_PPM	-	disabled
 15	newkaku	OOK_PULSE_PPM	0	fewer than three
-16	alectov1	OOK_PULSE_PPM	9	reference: All message types omit the four-bit checksum calculation
+16	alectov1	OOK_PULSE_PPM	9	keep
 17	cardin	OOK_PULSE_PWM	2	fewer than three
-18	fineoffset_WH2	OOK_PULSE_PWM	93	reference: CRC byte has no calculation, including for the short WH2 message
-19	nexus	OOK_PULSE_PPM	13	reference: No description of the additional CRC test used to reject lookalike frames
-20	ambient_weather	OOK_PULSE_MANCHESTER_ZEROBIT	7	reference: Required preamble pattern missing. Digest parameters alone do not specify how to combine the bits
+18	fineoffset_WH2	OOK_PULSE_PWM	93	keep
+19	nexus	OOK_PULSE_PPM	13	family: rubicson-nexus-infactory-auriol-baldr, kept 2
+20	ambient_weather	OOK_PULSE_MANCHESTER_ZEROBIT	7	keep
 21	calibeur_RF104	OOK_PULSE_PWM	1	fewer than three
 22	X10_RF	OOK_PULSE_PPM	4	prior: NEC-style pulse frame with inverse pairs (catalogue)
 23	dsc_security	OOK_PULSE_RZ	8	safety: alarm, motion or door security
 24	brennenstuhl_rcs_2044	OOK_PULSE_PWM	-	disabled
-25	gt_wt_02	OOK_PULSE_PPM	9	reference: Sum modulo 64 omits the summands and partial-nibble padding
+25	gt_wt_02	OOK_PULSE_PPM	9	keep
 26	danfoss_CFR	FSK_PULSE_PCM	-	other modulation
 29	chuango	OOK_PULSE_PWM	-	disabled
 30	generic_remote	OOK_PULSE_PWM	16	prior: PT2262 / 226x / 1527 remote family (round 3)
-31	tfa_twin_plus_303049	OOK_PULSE_PPM	20	reference: Checksum named without the calculation or coverage
+31	tfa_twin_plus_303049	OOK_PULSE_PPM	20	keep
 32	fineoffset_wh1080	OOK_PULSE_PWM	52	prior: DCF77 relay (round 2). Weather checksum calculation also missing
-33	wt450	OOK_PULSE_DMC	9	reference: Required leading constant is marked only as constant after the sample is removed. Parity convention unclear
-34	lacrossews	OOK_PULSE_PWM	15	reference: No full parity coverage or sense. Pulse widths do not assign bit values
-35	esperanza_ews	OOK_PULSE_PPM	90	reference: No description of the required empty rows, repeat arrangement and PPM polarity
+33	wt450	OOK_PULSE_DMC	9	keep
+34	lacrossews	OOK_PULSE_PWM	15	family: lacrosse, kept 8
+35	esperanza_ews	OOK_PULSE_PPM	90	keep
 36	efergy_e2_classic	FSK_PULSE_PWM	-	other modulation
 37	kw9015b	OOK_PULSE_PPM	-	disabled
 38	generic_temperature_sensor	OOK_PULSE_PPM	1	fewer than three
-39	wg_pb12v1	OOK_PULSE_PWM	6	reference: CRC coverage and PWM symbol polarity unspecified
+39	wg_pb12v1	OOK_PULSE_PWM	6	family: fineoffset-ecowitt-wh, kept 18
 40	acurite_txr	OOK_PULSE_PWM	30	safety: includes water, theft or sensor alarms
 41	acurite_986	OOK_PULSE_PPM	2	fewer than three
 42	hideki_ts04	OOK_PULSE_DMC	49	safety: rolling code label, hopping or rolling control/count
@@ -41,17 +41,17 @@
 44	current_cost	FSK_PULSE_PCM	-	other modulation
 45	emontx	FSK_PULSE_PCM	-	other modulation
 46	ht680	OOK_PULSE_PWM	2	fewer than three
-47	s3318p	OOK_PULSE_PPM	6	reference: Missing PPM symbol mapping and required repeat structure
+47	s3318p	OOK_PULSE_PPM	6	family: esperanza-kedsum-s3318p-vauno, kept 35
 48	akhan_100F14	OOK_PULSE_PWM	-	disabled
 49	quhwa	OOK_PULSE_PWM	3	prior: PT2262 / 226x / 1527 remote family (round 3)
 50	oregon_scientific_v1	OOK_PULSE_PWM_OSV1	1	fewer than three
 51	proove	OOK_PULSE_PPM	0	fewer than three
-52	bresser_3ch	OOK_PULSE_PWM	11	reference: PWM, repeats and byte sum specified, but nibble grouping does not establish which bit of the ID goes first
-53	springfield	OOK_PULSE_PPM	4	reference: Nibble XOR specified, but no mapping of gaps to bits or required repeat count
+52	bresser_3ch	OOK_PULSE_PWM	11	keep
+53	springfield	OOK_PULSE_PPM	4	keep
 54	oregon_scientific_sl109h	OOK_PULSE_PPM	102	prior: Oregon family or v3-style format (real recording review)
-55	acurite_606	OOK_PULSE_PPM	10	reference: Checksum field has no digest calculation
-56	tfa_pool_thermometer	OOK_PULSE_PPM	43	reference: Stated frame length conflicts with the field map. PPM mapping missing
-57	kedsum	OOK_PULSE_PPM	6	reference: Missing PPM mapping and required row structure
+55	acurite_606	OOK_PULSE_PPM	10	family: acurite, kept 11
+56	tfa_pool_thermometer	OOK_PULSE_PPM	43	family: tfa, kept 31
+57	kedsum	OOK_PULSE_PPM	6	family: esperanza-kedsum-s3318p-vauno, kept 35
 58	blyss	OOK_PULSE_PWM	4	layout: timing only
 59	steelmate	FSK_PULSE_MANCHESTER_ZEROBIT	-	other modulation
 60	schraeder	OOK_PULSE_MANCHESTER_ZEROBIT	54	safety: tyre sensor
@@ -63,9 +63,9 @@
 68	kerui	OOK_PULSE_PWM	12	safety: alarm, motion or door security
 69	fineoffset_wh1050	OOK_PULSE_PWM	16	prior: DCF77 relay (round 2). Weather PWM polarity also missing
 70	honeywell	OOK_PULSE_PCM	29	safety: alarm, motion or door security
-71	maverick_et73x	OOK_PULSE_MANCHESTER_ZEROBIT	9	reference: Two Manchester stages lack an unambiguous encoding and alignment rule. Digest parameters alone do not give the calculation
+71	maverick_et73x	OOK_PULSE_MANCHESTER_ZEROBIT	9	keep
 72	rftech	OOK_PULSE_PPM	-	disabled
-73	lacrosse_tx141x	OOK_PULSE_PWM	40	reference: Reflected digest lacks the full procedure. Temperature-only variants do not define all remaining bits after dropping humidity. Wind variant omits the required prefix value
+73	lacrosse_tx141x	OOK_PULSE_PWM	40	family: lacrosse, kept 8
 74	acurite_00275rm	OOK_PULSE_PWM	8	layout: no descriptive field map for this decoder
 75	lacrosse_tx35	FSK_PULSE_PCM	-	other modulation
 76	lacrosse_tx29	FSK_PULSE_PCM	-	other modulation
@@ -83,10 +83,10 @@
 88	tpms_toyota	FSK_PULSE_PCM	-	other modulation
 89	tpms_ford	FSK_PULSE_PCM	-	other modulation
 90	tpms_renault	FSK_PULSE_PCM	-	other modulation
-91	infactory	OOK_PULSE_PPM	6	reference: CRC description refers outside the comment for the calculation and omits the field rearrangement
+91	infactory	OOK_PULSE_PPM	6	family: rubicson-nexus-infactory-auriol-baldr, kept 2
 92	ft004b	OOK_PULSE_PPM	2	fewer than three
 93	fordremote	OOK_PULSE_DMC	-	disabled
-94	philips_aj3650	OOK_PULSE_PWM	5	reference: Nonstandard CRC polynomial and seed alone do not settle bit direction, coverage and final operation
+94	philips_aj3650	OOK_PULSE_PWM	5	keep
 95	schrader_EG53MA4	OOK_PULSE_MANCHESTER_ZEROBIT	10	safety: tyre sensor
 96	nexa	OOK_PULSE_PPM	0	fewer than three
 97	thermopro_tp12	OOK_PULSE_PPM	4	layout: field offsets depend on a sample frame
@@ -100,26 +100,26 @@
 105	m_bus_mode_s	FSK_PULSE_PCM	-	other modulation
 106	m_bus_mode_r	FSK_PULSE_MANCHESTER_ZEROBIT	-	disabled
 107	m_bus_mode_f	FSK_PULSE_PCM	-	disabled
-108	wssensor	OOK_PULSE_PPM	4	reference: Short and long distances given without assigning binary values
-109	wt1024	OOK_PULSE_PWM	40	reference: Sum check lacks carry handling and coverage. XOR coverage also absent
+108	wssensor	OOK_PULSE_PPM	4	keep
+109	wt1024	OOK_PULSE_PWM	40	keep
 110	tpms_pmv107j	FSK_PULSE_PCM	-	other modulation
 111	ttx201	OOK_PULSE_MANCHESTER_ZEROBIT	4	prior: includes DCF77 relay (round 2 and real recordings)
 112	ambientweather_tx8300	OOK_PULSE_PPM	15	safety: rolling code label, hopping or rolling control/count
 113	ambientweather_wh31e	FSK_PULSE_PCM	-	other modulation
-114	maverick_et73	OOK_PULSE_PPM	7	reference: Sample-free layout lacks PPM polarity and repeat framing even though the final unknown bytes are unchecked
+114	maverick_et73	OOK_PULSE_PPM	7	family: maverick, kept 71
 115	honeywell_wdb	OOK_PULSE_PWM	2	fewer than three
 116	honeywell_wdb_fsk	FSK_PULSE_PWM	-	other modulation
 117	esa_energy	OOK_PULSE_MANCHESTER_ZEROBIT	-	disabled
 118	bt_rain	OOK_PULSE_PPM	-	disabled
 119	bresser_5in1	FSK_PULSE_PCM	-	other modulation
-120	digitech_xc0324	OOK_PULSE_PPM	58	reference: Gap durations are given without assigning zero and one. Only the temperature explicitly gives bit direction
-121	opus_xt300	OOK_PULSE_PWM	5	reference: Byte sum specified, but no mapping of pulse widths to bits
+120	digitech_xc0324	OOK_PULSE_PPM	58	family: ambient-weather, kept 20
+121	opus_xt300	OOK_PULSE_PWM	5	keep
 122	fs20	OOK_PULSE_PWM	-	disabled
 123	tpms_jansite	FSK_PULSE_PCM	-	disabled
-124	lacrosse_ws7000	OOK_PULSE_PWM	73	reference: Nibble order and checks are given, but no PWM symbol polarity
+124	lacrosse_ws7000	OOK_PULSE_PWM	73	family: lacrosse, kept 8
 125	ts_ft002	OOK_PULSE_PPM	6	keep
 126	companion_wtr001	OOK_PULSE_PWM	8	keep
-127	ecowitt	OOK_PULSE_PWM	3	reference: Header and CRC fields given without the PWM symbol mapping
+127	ecowitt	OOK_PULSE_PWM	3	family: fineoffset-ecowitt-wh, kept 18
 128	directv	FSK_PULSE_PCM	-	other modulation
 129	eurochron	OOK_PULSE_PPM	-	disabled
 130	ikea_sparsnas	FSK_PULSE_PCM	-	other modulation
@@ -127,29 +127,29 @@
 132	tfa_303196	FSK_PULSE_MANCHESTER_ZEROBIT	-	other modulation
 133	rubicson_48659	OOK_PULSE_PPM	1	fewer than three
 134	holman_ws5029pcm	FSK_PULSE_PCM	-	other modulation
-135	philips_aj7010	OOK_PULSE_PWM	15	reference: XOR variants described, but no mapping of short and long pulses to bit values
+135	philips_aj7010	OOK_PULSE_PWM	15	family: philips-aj, kept 94
 136	esic_emt7110	FSK_PULSE_PCM	-	other modulation
-137	gt_tmbbq05	OOK_PULSE_PPM	17	reference: Parity coverage is missing and the stated sum modulus conflicts with the checked nibble
-138	gt_wt_03	OOK_PULSE_PWM	11	reference: Checksum key sequence given, but missing PWM polarity and sync placement
+137	gt_tmbbq05	OOK_PULSE_PPM	17	family: globaltronics, kept 25
+138	gt_wt_03	OOK_PULSE_PWM	11	family: globaltronics, kept 25
 139	norgo	OOK_PULSE_DMC	6	safety: Utility meter for electrical energy
 140	tpms_elantra2012	FSK_PULSE_PCM	-	other modulation
-141	auriol_hg02832	OOK_PULSE_PWM	9	reference: Checksum field has no calculation
+141	auriol_hg02832	OOK_PULSE_PWM	9	family: rubicson-nexus-infactory-auriol-baldr, kept 2
 142	fineoffset_WH51	FSK_PULSE_PCM	-	other modulation
 143	holman_ws5029pwm	FSK_PULSE_PWM	-	other modulation
 144	archos_tbh	FSK_PULSE_PCM	-	other modulation
 145	ws2032	OOK_PULSE_PWM	0	fewer than three
-146	auriol_afw2a1	OOK_PULSE_PPM	6	reference: Field example does not specify PPM polarity or the pulse mapping
-147	tfa_drop_303233	OOK_PULSE_PWM	11	reference: Reflected digest parameters omit the exact traversal and accumulation procedure. Repeat framing missing
+146	auriol_afw2a1	OOK_PULSE_PPM	6	family: rubicson-nexus-infactory-auriol-baldr, kept 2
+147	tfa_drop_303233	OOK_PULSE_PWM	11	family: tfa, kept 31
 148	dsc_security_ws4945	OOK_PULSE_RZ	0	fewer than three
 149	ert_scm	OOK_PULSE_MANCHESTER_ZEROBIT	2	fewer than three
 150	klimalogg	OOK_PULSE_NRZS	-	disabled
 151	visonic_powercode	OOK_PULSE_PWM	2	fewer than three
 152	eurochron_efth800	OOK_PULSE_PWM	13	prior: Includes DCF77 clock relay (round 2). Sensor CRC bit order also missing
-153	cotech_36_7959	OOK_PULSE_MANCHESTER_ZEROBIT	12	reference: Required preamble pattern absent from the layout. Manchester polarity unspecified
+153	cotech_36_7959	OOK_PULSE_MANCHESTER_ZEROBIT	12	keep
 154	scmplus	OOK_PULSE_MANCHESTER_ZEROBIT	2	fewer than three
 155	fineoffset_wh1080_fsk	FSK_PULSE_PCM	-	other modulation
 156	tpms_abarth124	FSK_PULSE_PCM	-	other modulation
-157	missil_ml0757	OOK_PULSE_PPM	4	reference: Packet fields and repeats documented without mapping gap lengths to bits
+157	missil_ml0757	OOK_PULSE_PPM	4	keep
 158	sharp_spc775	FSK_PULSE_PWM	-	other modulation
 159	insteon	FSK_PULSE_PCM	-	other modulation
 160	ert_idm	OOK_PULSE_MANCHESTER_ZEROBIT	4	safety: Utility interval meter. Also lacks sync value and both checksum calculations
@@ -176,7 +176,7 @@
 181	abmt	OOK_PULSE_PCM	1	fewer than three
 182	tfa_marbella	FSK_PULSE_PCM	-	other modulation
 183	auriol_ahfl	OOK_PULSE_PPM	0	fewer than three
-184	auriol_aft77b2	OOK_PULSE_PPM	3	reference: Reflected LFSR description omits exact update, accumulation and coverage for the second check
+184	auriol_aft77b2	OOK_PULSE_PPM	3	family: rubicson-nexus-infactory-auriol-baldr, kept 2
 185	honeywell_cm921	FSK_PULSE_PCM	-	other modulation
 186	tpms_hyundai_vdo	FSK_PULSE_PCM	-	other modulation
 187	rojaflex	FSK_PULSE_PCM	-	other modulation
@@ -194,7 +194,7 @@
 199	megacode	OOK_PULSE_PCM	-	disabled
 200	auriol_4ld5661	OOK_PULSE_PPM	-	disabled
 201	tpms_truck	FSK_PULSE_PCM	-	other modulation
-202	funkbus_remote	OOK_PULSE_DMC	5	reference: Required type and subtype values missing. Check calculation incomplete
+202	funkbus_remote	OOK_PULSE_DMC	5	keep
 203	tpms_porsche	FSK_PULSE_PCM	-	other modulation
 204	jasco	OOK_PULSE_PCM	0	fewer than three
 205	telldus_ft0385r	OOK_PULSE_MANCHESTER_ZEROBIT	0	fewer than three
@@ -203,7 +203,7 @@
 208	tpms_ave	FSK_PULSE_PCM	-	other modulation
 209	simplisafe_gen3	FSK_PULSE_PCM	-	other modulation
 210	yale_hsa	OOK_PULSE_PWM	0	fewer than three
-211	regency_fan	OOK_PULSE_PWM	16	reference: Gap-based description disagrees with pulse-width table and checked start and data polarity
+211	regency_fan	OOK_PULSE_PWM	16	keep
 212	tpms_renault_0435r	FSK_PULSE_PCM	-	other modulation
 213	fineoffset_ws80	FSK_PULSE_PCM	-	other modulation
 214	emos_e6016	OOK_PULSE_PWM	0	fewer than three
@@ -214,7 +214,7 @@
 219	fineoffset_wh45	FSK_PULSE_PCM	-	other modulation
 220	maverick_xr30	FSK_PULSE_PCM	-	other modulation
 221	fineoffset_wn34	FSK_PULSE_PCM	-	other modulation
-222	rubicson_pool_48942	OOK_PULSE_PWM	5	reference: CRC field has no calculation
+222	rubicson_pool_48942	OOK_PULSE_PWM	5	family: rubicson-nexus-infactory-auriol-baldr, kept 2
 223	badger_orion	FSK_PULSE_PCM	-	other modulation
 224	geo_minim	FSK_PULSE_PCM	-	other modulation
 225	tpms_tyreguard400	OOK_PULSE_MANCHESTER_ZEROBIT	2	fewer than three
@@ -222,7 +222,7 @@
 227	srsmith_pool_srs_2c_tx	FSK_PULSE_PCM	-	other modulation
 228	neptune_r900	OOK_PULSE_PCM	3	safety: Utility water consumption meter
 229	wec2103	OOK_PULSE_PPM	0	fewer than three
-230	vauno_en8822c	OOK_PULSE_PPM	11	reference: Nibble sum coverage and handling of the partial nibble unspecified
+230	vauno_en8822c	OOK_PULSE_PPM	11	family: esperanza-kedsum-s3318p-vauno, kept 35
 231	govee_h5054	OOK_PULSE_PWM	0	fewer than three
 232	tfa_14_1504_v2	FSK_PULSE_PCM	-	other modulation
 233	ced7000	FSK_PULSE_PCM	-	disabled
@@ -246,7 +246,7 @@
 251	fineoffset_wh55	FSK_PULSE_PCM	-	other modulation
 252	tpms_bmw	FSK_PULSE_PCM	-	other modulation
 253	watts_thermostat	OOK_PULSE_PWM	3	safety: Heating control, thermostat
-254	thermor	OOK_PULSE_PWM	3	reference: Normal temperature checksum not defined. Pairing constants absent
+254	thermor	OOK_PULSE_PWM	3	keep
 255	mueller_hotrod	FSK_PULSE_PCM	-	other modulation
 256	thermopro_tp28b	FSK_PULSE_PCM	-	other modulation
 257	tpms_bmwg3	FSK_PULSE_PCM	-	other modulation
@@ -276,7 +276,7 @@
 281	maverick_xr50	FSK_PULSE_PCM	-	other modulation
 282	orion_endpoint	FSK_PULSE_PCM	-	other modulation
 283	fineoffset_wh43	FSK_PULSE_PCM	-	other modulation
-284	baldr_therm	OOK_PULSE_PPM	3	reference: Decoder checks fixed values for bits called unused without stating those values or wire bit significance
+284	baldr_therm	OOK_PULSE_PPM	3	family: rubicson-nexus-infactory-auriol-baldr, kept 2
 285	bm5	OOK_PULSE_PWM	2	fewer than three
 286	universalfanctrl	OOK_PULSE_PWM	0	fewer than three
 287	fineoffset_ws85	FSK_PULSE_PCM	-	other modulation
@@ -311,29 +311,29 @@
 316	continental_car_remote	FSK_PULSE_MANCHESTER_ZEROBIT	-	other modulation
 317	code_alarm_frdpc2000_car_remote	OOK_PULSE_MANCHESTER_ZEROBIT	5	safety: car key or starter
 318	rfm69_lowpowerlab_moteino	FSK_PULSE_PCM	-	other modulation
-319	shenzhen_wale_wl_th6r	OOK_PULSE_PWM	5	reference: MIC input byte range in the comment disagrees with the checked range
+319	shenzhen_wale_wl_th6r	OOK_PULSE_PWM	5	keep
 320	ctt_life_power_hybrid	FSK_PULSE_PCM	-	other modulation
 321	tpms_schrader_motorcycle	OOK_PULSE_MANCHESTER_ZEROBIT	0	fewer than three
 322	tmps_gear_hive	OOK_PULSE_MANCHESTER_ZEROBIT	3	safety: tyre sensor
 323	lacrosse_tx22uit	FSK_PULSE_PCM	-	other modulation
-324	lacrosse_tx22uit_ook	OOK_PULSE_PCM	4	reference: Required full training and sync pattern absent outside the samples
-325	thermor_a6n_132tx	OOK_PULSE_PPM	7	reference: ID-specific checksum rules but no short and long gap bit mapping
+324	lacrosse_tx22uit_ook	OOK_PULSE_PCM	4	family: lacrosse, kept 8
+325	thermor_a6n_132tx	OOK_PULSE_PPM	7	family: thermor, kept 254
 326	acurite_985	OOK_PULSE_PPM	2	fewer than three
 327	honda_keyfob	FSK_PULSE_MANCHESTER_ZEROBIT	-	other modulation
 328	schrader_MRXBC5A4	OOK_PULSE_MANCHESTER_ZEROBIT	4	safety: tyre sensor
 329	hcs362_pwm	OOK_PULSE_PWM	2	fewer than three
 330	hcs362_mc	OOK_PULSE_PCM	2	fewer than three
 331	grill_thermometer	OOK_PULSE_PWM	0	fewer than three
-332	tr_502msv	OOK_PULSE_PWM	4	reference: Socket bit order and check equations given without the PWM symbol mapping
+332	tr_502msv	OOK_PULSE_PWM	4	keep
 333	opel_mokka	FSK_PULSE_MANCHESTER_ZEROBIT	-	other modulation
 334	rfxmeter	OOK_PULSE_PPM	2	fewer than three
-335	martec_mplcd	OOK_PULSE_PWM	3	reference: Missing PWM polarity and minimum repeat framing
+335	martec_mplcd	OOK_PULSE_PWM	3	keep
 336	netatmo_thw	FSK_PULSE_PCM	-	other modulation
 337	omni	OOK_PULSE_PWM	1	fewer than three
 338	elster_power_meter	FSK_PULSE_MANCHESTER_ZEROBIT	-	other modulation
 339	florabest	OOK_PULSE_PPM	2	fewer than three
 340	holman_ws5029pwm_ook	OOK_PULSE_PWM	2	fewer than three
-341	esun_en2053	OOK_PULSE_PPM	4	reference: Gap coding and parity-plus-sum check are specified. No wire bit order for the prefix and probe values
+341	esun_en2053	OOK_PULSE_PPM	4	keep
 342	vivint	OOK_PULSE_MANCHESTER_ZEROBIT	0	fewer than three
 343	tpms_smartire	OOK_PULSE_PCM	1	fewer than three
 344	dickert_pwm	OOK_PULSE_PWM	-	disabled
@@ -359,7 +359,7 @@
 364	elsner_solexa	FSK_PULSE_MANCHESTER_ZEROBIT	-	other modulation
 365	tpms_mercedes_benz	FSK_PULSE_MANCHESTER_ZEROBIT	-	other modulation
 366	watts_vision	FSK_PULSE_PCM	-	other modulation
-367	tfa_30_3307	OOK_PULSE_RZI	3	reference: Wind field positions refer to code. Frame offset and sync order do not fully specify the checked CRC span and wire order
+367	tfa_30_3307	OOK_PULSE_RZI	3	family: tfa, kept 31
 368	cavius_door	FSK_PULSE_PCM	-	other modulation
 369	cotech_ft0203	OOK_PULSE_MANCHESTER_ZEROBIT	-	disabled
 370	twogig_key2e	OOK_PULSE_PCM	-	disabled
@@ -383,7 +383,7 @@
 388	lorawan	LORA	-	other modulation
 389	elsys_ers	LORA	-	other modulation
 390	hollarm	OOK_PULSE_PPM	-	disabled
-391	power_smart	OOK_PULSE_PCM	3	reference: Manchester polarity and inverse check given, but hex sync bytes and field labels do not specify serial bit significance
+391	power_smart	OOK_PULSE_PCM	3	keep
 392	feron	OOK_PULSE_PWM	-	disabled
 393	paradox_magellan	OOK_PULSE_PWM	5	safety: alarm, motion or door security
 394	gangqi	OOK_PULSE_PWM	3	safety: alarm, motion or door security
@@ -394,8 +394,8 @@
 399	baylan_um1	FSK_PULSE_PCM	-	other modulation
 400	forever_young_rth11	FSK_PULSE_PCM	-	other modulation
 401	malibu_surfband	FSK_PULSE_PCM	-	other modulation
-402	vion_c6500	OOK_PULSE_PWM	5	reference: LSB order given without PWM symbol polarity or the complete preamble and trailing bits
-403	baldr_hcs706	OOK_PULSE_PCM	3	reference: Manchester convention missing before inversion and reflection
+402	vion_c6500	OOK_PULSE_PWM	5	keep
+403	baldr_hcs706	OOK_PULSE_PCM	3	family: rubicson-nexus-infactory-auriol-baldr, kept 2
 404	ecowitt_lds01	FSK_PULSE_PCM	-	other modulation
 405	tpms_schrader_fsk	FSK_PULSE_PCM	-	other modulation
 406	firstalert_onelink	FSK_PULSE_PCM	-	other modulation
@@ -404,7 +404,7 @@
 409	davis_vantage	FSK_PULSE_PCM	-	other modulation
 410	davis_vp1	OOK_PULSE_PCM	8	prior: UART 8N1 frames (catalogue)
 411	auriol_4ld6654	OOK_PULSE_PPM	-	disabled
-412	nexus_ts808x	OOK_PULSE_PPM	9	reference: Refers to a different decoder for modulation instead of specifying bit coding in its own comment
+412	nexus_ts808x	OOK_PULSE_PPM	9	family: rubicson-nexus-infactory-auriol-baldr, kept 2
 413	hormann_bisecur	FSK_PULSE_PCM	-	other modulation
 414	marantec	OOK_PULSE_MANCHESTER_ZEROBIT	2	fewer than three
 415	came_twee	OOK_PULSE_PCM	-	disabled
@@ -413,7 +413,7 @@
 418	ditec_gol4	OOK_PULSE_PWM	-	disabled
 419	jarolift	OOK_PULSE_PWM	-	disabled
 420	fineoffset_wn35	FSK_PULSE_PCM	-	other modulation
-421	tfa_303252	OOK_PULSE_PWM	7	reference: Checked constant bits are labelled unknown without their required value
+421	tfa_303252	OOK_PULSE_PWM	7	family: tfa, kept 31
 422	heatmiser_prtw	FSK_PULSE_PCM	-	other modulation
 423	tpms_careud	FSK_PULSE_PCM	-	other modulation
 424	tpms_zeepin	OOK_PULSE_PCM	12	safety: tyre sensor

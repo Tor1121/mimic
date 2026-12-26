@@ -114,6 +114,10 @@ def extract(path, body, modulation, ranges):
     comment = "\n\n".join(selected) + "\n"
     if re.search(r"@fn|https?://|rtl_433|/\*|\*/|#include|[{}]\s*;|\breturn\b", comment):
         raise ValueError(f"unsafe excerpt: {path}")
+    return comment, timing_table(path, body, modulation)
+
+
+def timing_table(path, body, modulation):
     table = [f"modulation {modulation}"]
     for field in ("short_width", "long_width", "sync_width", "gap_limit", "reset_limit", "tolerance"):
         values = re.findall(rf"^\s*\.{field}\s*=\s*([^,]+),", body, re.M)
@@ -124,31 +128,45 @@ def extract(path, body, modulation, ranges):
             table.append(f"{field} {value} us")
     if len(table) < 3:
         raise ValueError("missing pulse widths")
-    return comment, "\n".join(table) + "\n"
+    return "\n".join(table) + "\n"
 
 
-def references(device, ranges):
+def description(name):
+    if not re.fullmatch(r"\w+", name):
+        raise ValueError("invalid description name")
+    data = (HERE / "descriptions5" / (name + ".txt")).read_bytes()
+    text = data.decode()
+    if (not text.endswith("\n") or "\r" in text or "[D] " not in text
+            or not all(re.fullmatch(r"\[[CDP]\] .+", line) for line in text.splitlines())
+            or re.search(r"@fn|https?://|rtl_433|/\*|\*/|#include|[{}]|\breturn\b|~~~~", text)):
+        raise ValueError(f"unsafe description: {name}")
+    return text
+
+
+def references(device):
     name, _, modulation, path, body = device
-    comment, table = extract(path, body, modulation, ranges)
-    hashes = [sha256(data).hexdigest() for data in (path.read_bytes(), comment.encode(), table.encode())]
-    return [name, path.name, *hashes], comment, table
+    text = description(name)
+    widths = timing_table(path, body, modulation)
+    table = "".join("[D] " + line for line in widths.splitlines(keepends=True))
+    hashes = [sha256(data).hexdigest() for data in (path.read_bytes(), text.encode(), table.encode())]
+    return [name, path.name, *hashes], text, table
 
 
 def review(devices, hits):
     rules = {}
-    for num, name, step, family, lines, field, bounds, reason in rows(HERE / "review5.tsv"):
+    for num, name, step, family, controls, field, bounds, reason in rows(HERE / "review5.tsv"):
         n = int(num)
         if n in rules or n not in devices or name != devices[n][0] or not reason.strip("- ") or step not in (
-                "safety", "prior", "layout", "reference", "pass"):
+                "safety", "prior", "layout", "reference", "family", "pass"):
             raise ValueError(f"invalid review: {name}")
-        if step in ("reference", "pass") and not family.strip("- "):
+        if step in ("reference", "family", "pass") and not family.strip("- "):
             raise ValueError(f"missing family: {name}")
         if step == "pass":
-            if "-" in (lines, field, bounds):
+            if "-" in (controls, field, bounds):
                 raise ValueError(f"missing profile: {name}")
-        elif (lines, field, bounds) != ("-", "-", "-"):
+        elif (controls, field, bounds) != ("-", "-", "-"):
             raise ValueError(f"profile for exclusion: {name}")
-        rules[n] = step, family, lines, field, bounds, reason
+        rules[n] = step, family, controls, field, bounds, reason
     if rules.keys() != {n for n in hits if len(hits[n]) >= 3}:
         raise ValueError("review must cover exactly the three-recording set")
     # Apply the reference rule before choosing the lowest number, even
@@ -169,6 +187,10 @@ def review(devices, hits):
         else:
             step, family, _, _, _, reason = rules[n]
             decision = f"{step}: {reason}"
+            if step == "family":
+                if family not in first or first[family] >= n:
+                    raise ValueError(f"no lower passing member: {name}")
+                decision = f"family: {family}, kept {first[family]}"
             if step == "pass":
                 winner = first[family]
                 decision = "keep" if n == winner else f"family: {family}, kept {winner}"
@@ -184,14 +206,14 @@ def snapshot(work):
                              if on and mod.startswith("OOK_")})
     decisions, rules = review(devices, hits)
     inventory = [["# number", "decoder", "modulation", "distinct matches or -", "decision"]]
-    refs = [["# decoder", "source", "source sha256", "comment sha256", "timings sha256"]]
+    refs = [["# decoder", "source", "source sha256", "description sha256", "timings sha256"]]
     records = [["# decoder", "recording", "sha256", "answer", "sha256"]]
     for n, decision in decisions.items():
         name, on, mod, *_ = devices[n]
         count = len(hits[n]) if on and mod.startswith("OOK_") else "-"
         inventory.append([n, name, mod, count, decision])
         if decision == "keep":
-            refs.append(references(devices[n], rules[n][2])[0])
+            refs.append(references(devices[n])[0])
         if decision == "keep" or n == CONTROL:
             for digest in sorted(hits[n])[:3]:
                 path, answer = hits[n][digest]

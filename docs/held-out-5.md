@@ -1,18 +1,23 @@
 # Held-out round 5 · pulses on one wire
 
-**Stopped before registration.** Three families meet the reference rule.
-The minimum for drawing eight is **16**. Leave the round blank. Do not
-merge this draft as a registration, draw names or dispatch writers.
+**Draft registration.** All 31 families passed the description check.
+The minimum is 16, so the plan remains eight draws without replacement.
+The round number is blank. No names have been drawn.
 
-The proposed task has two directions. Can the chip send three messages that
-an outside decoder reads correctly? Can it read three real recordings
-that the writer has never seen?
+Before the draw the organiser, who will not be a writer, completed the
+descriptions from the pinned decoder implementations. Sending tests
+whether the chip can be programmed from a **complete description**.
+The chip must send three seeded messages that the outside judge reads.
+Receiving still tests three **real recordings unseen by any writer**.
+The organiser’s scripts matched the recordings to their published answers.
+The synthetic send proofs are separate from those recordings and from
+the later chip trials.
 
 This measures **one kind of signal**, on-off keyed pulses on one wire,
 in simulation, without a radio. The recording has already passed through
 a receiver. We do no tuning, transmission or test of RF performance.
 This narrow pool cannot tell us how the chip would fare across arbitrary
-protocols. If the round qualifies, publish **send out of eight** and
+protocols. Publish **send out of eight** and
 **receive out of eight** separately. Never add either to any earlier score.
 
 ## The frozen chip
@@ -75,19 +80,14 @@ requires one review row for every decoder reaching that step.
 | Exclude sensitive uses, including utility meters and heating controls | 41 | 79 |
 | Exclude families already tried or reviewed | 13 | 66 |
 | Require a written message layout usable without the examples | 6 | 60 |
-| Require enough information to construct a complete accepted message | 57 | 3 |
-| Keep the lowest passing protocol number per family | 0 | **3** |
+| Group the 60 layouts by family, considering lowest numbers first | 29 alternatives | 31 families |
+| Require a completed description and passing send proof | 0 families | **31 families** |
 
-The 60 layout candidates cover 31 families. The audit found no passing
-member in 28 families. The three survivors are `prologue`, `ts_ft002`
-and `companion_wtr001`. This is the complete pool in protocol number
-order. No task has been selected.
-
-Two limits matter when reading the three passes. For Prologue we count
-only the first documented type. The other type's binary and decimal
-labels disagree. For Companion the component timings and repeat count
-specify the message despite a multiplication error in the printed total.
-The passes are reference judgements only.
+The initial comment-only review stopped with three families. The new
+rule permits the organiser to complete missing information before the
+draw. The lower-numbered representative passed in every family, so
+there was no need to try a second decoder. The review retains the
+original comment findings. No family was removed for a failed proof.
 
 ### What qualifies as a recording
 
@@ -119,7 +119,7 @@ For each survivor take the first three recording hashes in ascending
 hex order, breaking duplicate paths by sorted path order. This choice
 is fixed before the draw, regardless of content or difficulty.
 [records5.tsv](../verif/heldout/records5.tsv) pins both paths and both
-SHA-256s for each of these nine IQ files and the three excluded controls.
+SHA-256s for each of these 93 IQ files and the three excluded controls.
 Verify both hashes before every use. Even file names can disclose answers.
 
 ### Exclusions and family boundaries
@@ -148,7 +148,8 @@ Verify both hashes before every use. Even file names can disclose answers.
 * Require a decoder-specific comment mapping named fields to positions
   or order in a message. Pulse timing, unlabeled samples and field offsets
   available only from a sample or implementation do not qualify.
-  Then apply the complete-message rule below to every remaining decoder.
+  Within each family apply the complete-message rule below in ascending
+  protocol number order until a member passes.
 * Use the family column as the fixed partition. Group product lines under
   the primary decoder brand and merge aliases and close formats across
   brands. For example the Rubicson and Nexus layouts share most fields
@@ -159,7 +160,7 @@ Verify both hashes before every use. Even file names can disclose answers.
 
 ### Can a writer construct one complete message?
 
-For at least one message type the allowed excerpt and timing table alone
+For at least one message type the completed description and timing table alone
 must let a writer build a complete message the exact decoder accepts.
 Check the following before choosing a family representative.
 
@@ -177,28 +178,79 @@ Check the following before choosing a family representative.
    Include checks that reject lookalike packets. A missing table or an
    unexplained digest label fails this rule.
 
-This is a reading of the reference against the pinned implementation.
-The reviewer may read the decoder to identify checks. Never supply
-missing details from the implementation, samples, answers, other
-decoders or trial and error. Only descriptive comment lines and the
-extracted timing table reach the writer. The [registration error in
-round 4B](held-out-4b.md#where-our-pxx1-reference-set-failed) is why a
-missing definition now excludes the reference before dispatch. No
-decision uses chip capacity, difficulty or expected score.
+Use the comment for the starting layout. The organiser may read the
+implementation and pulse slicers to fill omissions, including missing
+tables such as the one that stopped a [round 4B task](held-out-4b.md#where-our-pxx1-reference-set-failed).
+Write the facts in fresh prose. Do not copy code. A description must
+cover at least one send profile, including field conversions, and explain
+how to read the corresponding signal. The [descriptions](../verif/heldout/descriptions5/)
+mark every line. **[C]** paraphrases comment material, **[D]** includes
+implementation details, even if mixed with comment material or a choice
+of accepted timings, and **[P]** identifies conventions for the test.
+A specified send timing can be one accepted choice where the judge
+allows a range. The timing table marks every line **[D]**.
 
-Each review row gives a reason. A single missing requirement suffices.
-For example, the Rubicson CRC parameters omit the treatment of the
-partial byte. The Nexus alternative checks a second format's CRC that
-its own reference never mentions. Review every alternative and take
-the **lowest passing protocol number**, even if an earlier member
-failed. If none passes, remove the family. No reference has been
-supplemented and no test message has been generated for this audit.
+Require the proof below. Record each decision and reason, including
+which lower number passed for a skipped alternative. If a proof fails,
+record why and try the next lowest number in the same family. Remove
+the family if none passes. No decision uses chip capacity, difficulty
+or expected score.
 
-## The draw stays closed
+### How the descriptions were checked
+
+Before drawing, the organiser wrote a standalone plain Python generator
+for each profile from its description and timing table. The same organiser
+read the decoders and wrote the descriptions and generators. This tests
+the stated constructions against the judge. It does not show that a
+fresh writer will interpret every line the same way, or that every
+receive variant has been covered.
+
+Each generator emits a complete microsecond pulse file without using
+Mimic, its assembler, model, pad adapters, recordings or judge code.
+For the registered field use the low endpoint, the midpoint rounded
+down and the high endpoint. These are proof values, separate from the
+later seed procedure. Run the pinned judge in a new process on each
+file with configuration off, only the numbered decoder enabled, JSON
+with protocol number and a 1 MHz sample rate. Require a successful exit
+and the entire intended ordered output including protocol, model, field
+values and repeats, ignoring only time. All **93 of 93** messages passed.
+
+At the low endpoint corrupt each named check in a separate run, across
+all copies. Keep fields and framing fixed and recompute dependent checks.
+The process must succeed with no decoded event. All **34 of 34** faults
+were rejected across **27** formats, including parity and redundant
+checks. Prologue, Hyundai WS and Missil have no separate integrity field.
+The Maverick ET-73x word recovers a session ID. Flipping its low bit
+changed only the decoded ID as predicted. This extra case counts as
+neither a rejection nor a fourth positive.
+
+[proof5.tsv](../verif/heldout/proof5.tsv) binds each standalone generator
+by SHA-256 to its description, timing table, pass counts, controls and
+transcript hash. Keep all generators outside the repository until **all**
+runs are delivered. Never give them, their messages or proof outputs to
+writers. Store them privately under the exact decoder symbol plus
+`.py`. Before release public checks verify commitments and coverage.
+Reproducing the proofs requires the private files. With the clean judge
+build above and the private directory in `private`, run
+
+```sh
+python3 "$here/proof5.py" "$work" "$private"
+```
+
+[proof5.py](../verif/heldout/proof5.py) checks hashes before execution.
+It passes the logical value and fault index to isolated Python. Zero
+means valid, then indices start at one in the listed order. Standard
+output is the pulse file. On valid cases standard error carries the
+intended readings as JSON. The transcript hashes each pulse file, zero
+byte, parsed event list without time as UTF-8 Python JSON with sorted
+keys, and zero byte, in order of the three positives then controls.
+A missing generator, judge error or mismatch stops verification.
+
+## The draw
 
 [round5.py](../verif/heldout/round5.py) blocks the round, draw and task
-commands below 16 distinct families, even if the beacon field is set.
-The remaining procedure applies only to a future qualifying registration.
+commands below 16 distinct families even if the beacon field is set.
+Verify the frozen files, proofs and counts before registration.
 Only then, just before merge, set the single marked `ROUND` field to a
 future [quicknet](../verif/heldout/draw4/quicknet-info.json) round.
 Round 1 is Unix second 1692803367, with a three-second period. Pin chain
@@ -237,23 +289,22 @@ Take the first **eight without replacement**. The
 
 The organiser runs the last command once per selected name. It expands
 [BRIEF5.md](../verif/heldout/BRIEF5.md) with the frozen base, send field,
-range, three seeds and the only device reference allowed. The extractor
-takes the specified whole lines inside descriptive comments and a table
-of modulation and numeric pulse timings from that exact declaration.
-It omits implementation, sample frames, links and test data.
-[refs5.tsv](../verif/heldout/refs5.tsv) pins the source file, extracted
-comment and timing table separately by SHA-256. Excerpts join with a
-blank line. Both blocks use UTF-8 and LF with a final LF.
+range, three seeds and the only device reference allowed. Only the
+completed description and the scalar timing table from that decoder
+declaration go to the writer as device material.
+[refs5.tsv](../verif/heldout/refs5.tsv) pins the source file, description
+and timing table separately by SHA-256. Both blocks use UTF-8 and LF
+with a final LF.
 
 Give each writer only that prompt and a separate clean, offline export
 of the frozen base, with no Git history, network, shared folders or
-later files. No decoder source, judge feedback, recordings, answers,
-manifests, sibling submissions or hints. The manifests are public, so
-isolation depends on this separation. The organiser writes no protocol
-program. One fresh chat per family, no time limit, one delivery, no
-repairs. Preserve the export hash, prompt hash, start and end times,
-tool versions, messages and unmodified delivery, including stops. Keep
-restricted inputs and excerpts outside Git. Retain the run under
+later files. No decoder source, generator, generated messages, judge
+feedback, recordings, answers, manifests, sibling submissions or hints.
+The manifests are public, so isolation depends on this separation.
+The organiser writes no chip program. One fresh chat per family, no
+time limit, one delivery, no repairs. Preserve the export hash, prompt
+hash, start and end times, tool versions, messages and unmodified
+delivery, including stops. Keep restricted inputs outside Git. Retain the run under
 `verif/heldout/runs5/<name>/` and publish reproducible commands, hashes
 and redaction notes.
 
@@ -335,5 +386,6 @@ hardware, skips and failures. No second attempt alters these scores.
 
 ## Results
 
-Registration stopped below the minimum. The beacon field is blank.
-No draw, protocol program or candidate trial took place.
+The send proofs qualify descriptions only. There is no chip score.
+The beacon field is blank. No draw, chip program or candidate trial
+has taken place.

@@ -9,6 +9,7 @@ import re
 import subprocess
 
 import pool5
+import proof5
 from round4 import CHAIN, HERE, ROOT, digest, rank, rows
 
 BASE = "0b691ddd0e9c342b35c45b8a3b0cdff6c3ffa22e"
@@ -17,7 +18,7 @@ N = 8
 MIN_FAMILIES = 16
 RTL = "add7a0d0efbe9383acf696980bf14e5dc9498521ea193e6df8f26d55d0a9f355"
 MODEL = "b9684ab40d2aba817fbcb7150fa8f9d2ffbb133387114d1e5954bd2728222272"
-TABLES = ["inventory5.tsv", "records5.tsv", "refs5.tsv", "review5.tsv"]
+TABLES = ["inventory5.tsv", "records5.tsv", "refs5.tsv", "review5.tsv", "proof5.tsv"]
 
 
 def verify_chip():
@@ -30,8 +31,9 @@ def verify_chip():
 
 
 def pool():
-    if digest([HERE / f for f in TABLES]) != "f3b905c9e8976cdc178c7af80a565cacc4f462529c7f4c2b375ff54227350243":
+    if digest([HERE / f for f in TABLES]) != "6c2e51f03efbb3e373949888c537f0561c2ba7f6c512fb657b280e2026734579":
         raise ValueError("registration tables changed")
+    proof5.validate()
     return sorted(name for _, name, _, _, decision in rows(HERE / "inventory5.tsv")
                   if decision == "keep")
 
@@ -86,16 +88,16 @@ def task(name, work):
     require_pool(names)
     if name not in names:
         raise ValueError("unknown profile")
-    (number, _, _, _, lines, field, bounds, _), = [
+    (number, _, _, _, _, field, bounds, _), = [
         r for r in rows(HERE / "review5.tsv") if r[1] == name]
     device = pool5.catalogue(work)[int(number)]
-    ref, comment, timings = pool5.references(device, lines)
+    ref, description, timings = pool5.references(device)
     if ref[0] != name or ref not in rows(HERE / "refs5.tsv"):
         raise ValueError("reference mismatch")
     values = seeds(name, *map(int, bounds.split("-")))
     return (HERE / "BRIEF5.md").read_text().format(
         name=name, base=BASE, field=field, bounds=bounds, values=values,
-        comment=comment, timings=timings, comment_hash=ref[3], timings_hash=ref[4])
+        description=description, timings=timings, description_hash=ref[3], timings_hash=ref[4])
 
 
 def main():

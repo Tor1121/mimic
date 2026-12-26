@@ -6,6 +6,7 @@ import re
 import pytest
 
 import pool5
+import proof5
 import round5
 from round4 import HERE, rows
 
@@ -67,17 +68,22 @@ def test_full_inventory_and_review():
     assert set(devices) == set(range(1, 428)) - {5, 9, 27, 28, 65, 66}
     assert Counter(d.split(":")[0] for d in decisions.values()) == {
         "disabled": 56, "other modulation": 160, "fewer than three": 85,
-        "safety": 41, "prior": 13, "layout": 6, "reference": 57, "keep": 3}
+        "safety": 41, "prior": 13, "layout": 6, "family": 29, "keep": 31}
     rebuilt, rules = pool5.review(devices, hits)
     assert rebuilt == decisions
     assert len(rules) == 120
-    assert len({rules[n][1] for n in rules if decisions[n] == "keep"}) == 3
-    assert len({r[1] for r in rules.values() if r[0] in ("pass", "reference")}) == 31
+    assert len({rules[n][1] for n in rules if decisions[n] == "keep"}) == 31
+    assert len({r[1] for r in rules.values() if r[0] in ("pass", "reference", "family")}) == 31
     assert sum(len(matches) for matches in hits.values()) == 1963
     for n in (77, 139, 160, 228, 253, 348):
         assert decisions[n].startswith("safety:")
     for n in (8, 11, 16, 18, 31):
-        assert decisions[n].startswith("reference:")
+        assert decisions[n] == "keep"
+        assert "Original comment audit" in rules[n][-1]
+        assert rules[n][2].startswith(("checksum", "CRC"))
+    for n, (decision, family, *_) in rules.items():
+        if decision == "family":
+            assert any(m < n and rules[m][1] == family and decisions[m] == "keep" for m in rules)
     for n in (32, 69, 79, 152):
         assert decisions[n].startswith("prior:")
     assert decisions[pool5.CONTROL].startswith("prior:")
@@ -88,7 +94,8 @@ def test_full_inventory_and_review():
 
 def test_reference_and_record_coverage():
     names = round5.pool()
-    assert names == ["companion_wtr001", "prologue", "ts_ft002"]
+    assert len(names) == len(set(names)) == 31
+    assert {"companion_wtr001", "prologue", "ts_ft002"} <= set(names)
     refs = rows(HERE / "refs5.tsv")
     assert sorted(r[0] for r in refs) == names
     for _, path, *hashes in refs:
@@ -103,11 +110,11 @@ def test_reference_and_record_coverage():
     assert records.keys() == set(names) | {"oregon_scientific_sl109h"}
     for digests in records.values():
         assert len(digests) == 3 and sorted(set(digests)) == digests
-    for _, name, _, _, lines, field, bounds, reason in rows(HERE / "review5.tsv"):
+    for _, name, _, _, controls, field, bounds, reason in rows(HERE / "review5.tsv"):
         assert reason.strip("- ")
         if name in names:
             lo, hi = map(int, bounds.split("-"))
-            assert hi - lo >= 2 and field != "-" and lines != "-"
+            assert hi - lo >= 2 and field != "-" and controls != "-"
 
 
 def test_extract_is_comment_only(tmp_path):
@@ -141,24 +148,24 @@ def test_verdicts_use_one_comparison_for_good_and_wrong():
 
 def test_brief_only_contains_approved_reference(monkeypatch):
     name = "fixture"
-    ref = [name, "private.c", "private-source-hash", "comment-hash", "table-hash"]
-    review = ["17", name, "pass", name, "3-4", "id", "1-5", "complete"]
+    ref = [name, "private.c", "private-source-hash", "description-hash", "table-hash"]
+    review = ["17", name, "pass", name, "CRC", "id", "1-5", "complete"]
     monkeypatch.setattr(round5, "pool", lambda: [name] + [str(i) for i in range(15)])
     monkeypatch.setattr(round5, "rows", lambda p: [ref if p.name == "refs5.tsv" else review])
     monkeypatch.setattr(pool5, "catalogue", lambda work: {17: "private-code"})
-    monkeypatch.setattr(pool5, "references", lambda device, lines: (ref, "layout\n", "widths\n"))
+    monkeypatch.setattr(pool5, "references", lambda device: (ref, "layout\n", "widths\n"))
     prompt = round5.task(name, None)
     assert "layout\n~~~~" in prompt and "widths\n~~~~" in prompt
-    assert all(s in prompt for s in [round5.BASE, "comment-hash", "table-hash"])
-    assert not any(s in prompt for s in ["private", "records5.tsv", ".cu8", ".json"])
+    assert all(s in prompt for s in [round5.BASE, "description-hash", "table-hash"])
+    assert not any(s in prompt for s in ["private", "records5.tsv", ".cu8", ".json", "proof5.tsv"])
 
 
 def test_reference_before_family_minimum(monkeypatch):
     # Deliberately unordered. The lowest number fails, the next two pass.
     rules = [
-        ["8", "later", "pass", "group", "3-4", "id", "1-5", "complete"],
+        ["8", "later", "pass", "group", "CRC", "id", "1-5", "complete"],
         ["2", "first", "reference", "group", "-", "-", "-", "no bit order"],
-        ["6", "next", "pass", "group", "5-6", "id", "1-5", "complete"],
+        ["6", "next", "pass", "group", "parity", "id", "1-5", "complete"],
         ["9", "alone", "reference", "other", "-", "-", "-", "no CRC rule"],
         [str(pool5.CONTROL), "control", "prior", "-", "-", "-", "-", "reviewed"],
     ]
@@ -189,3 +196,69 @@ def test_store_description_matches_frozen_registers():
     for path in [HERE / "BRIEF5.md", round5.ROOT / "docs/held-out-5.md"]:
         text = path.read_text()
         assert all(term in text for term in ("2,048", "two halves", "1,024", "STORE_BANK"))
+
+
+def test_proofs_cover_all_descriptions_and_integrity_checks():
+    proof5.validate()
+    proofs = rows(HERE / "proof5.tsv")
+    assert len({p[1] for p in proofs}) == len({p[-1] for p in proofs}) == 31
+    assert sum(int(p[4]) for p in proofs) == 93
+    assert sum(int(p[6]) for p in proofs) == 34
+    assert {p[0]: p[5] for p in proofs if p[6] == "0"} == {
+        "prologue": "none", "wssensor": "none", "missil_ml0757": "none",
+        "maverick_et73x": "identity"}
+    for name, _, digest, *_ in proofs:
+        text = pool5.description(name)
+        assert sha256(text.encode()).hexdigest() == digest
+        assert all(line.startswith(("[C] ", "[D] ", "[P] ")) for line in text.splitlines())
+        assert any(word in text for word in ("PPM ", "PWM ", "Manchester", "Differential"))
+        assert "Report" in text
+
+
+@pytest.mark.parametrize("column,value", [(1, "short"), (2, "0"*64), (3, "0"*64),
+                                           (4, "2"), (5, "none"), (6, "0"), (7, "")])
+def test_tampered_proof_fails(monkeypatch, column, value):
+    proofs = rows(HERE / "proof5.tsv")
+    proofs[0][column] = value
+    monkeypatch.setattr(proof5, "rows", lambda p: proofs if p.name == "proof5.tsv" else rows(p))
+    with pytest.raises(ValueError, match="invalid proof"):
+        proof5.validate()
+
+
+def test_proof_comparison_requires_all_fields_and_no_fault_event():
+    expected = [dict(model="unit", id=5, channel=1)]
+    good = [dict(expected[0], protocol=2)]
+    proof5.check(good, expected, 2, "id", 5, "")
+    proof5.check([], expected, 2, "id", 5, "CRC")
+    for events in ([], good*2, [dict(good[0], id=True)], [dict(good[0], protocol=3)],
+                   [dict(good[0], channel=2)], [dict(good[0], extra=1)]):
+        with pytest.raises(ValueError):
+            proof5.check(events, expected, 2, "id", 5, "")
+    for fault in ["CRC", "parity", "identity"]:
+        with pytest.raises(ValueError):
+            proof5.check(good, expected, 2, "id", 5, fault)
+
+
+def test_description_allowlist_and_tagged_timings(tmp_path, monkeypatch):
+    monkeypatch.setattr(pool5, "HERE", tmp_path)
+    path = tmp_path / "descriptions5" / "fixture.txt"
+    path.parent.mkdir()
+    source = tmp_path / "test.c"
+    source.write_text("implementation")
+    body = ".short_width = 10, // private\n.long_width = 20,\n.decode_fn = private,"
+    device = ("fixture", True, "OOK_TEST", source, body)
+    for bad in ["[D] ok\nmissing marker\n", "[D] #include\n", "[D] ~~~~\n", "[D] x"]:
+        path.write_text(bad)
+        with pytest.raises(ValueError):
+            pool5.references(device)
+    path.write_text("[D] approved\n")
+    _, description, table = pool5.references(device)
+    assert description == "[D] approved\n"
+    assert table == "[D] modulation OOK_TEST\n[D] short_width 10 us\n[D] long_width 20 us\n"
+
+
+def test_invalid_pulses_cannot_count_as_rejection():
+    example = b";pulse data\n;version 1\n;timescale 1us\n100 200\n;end\n"
+    assert proof5.valid_pulses(example)
+    for replacement in (b"", b"1 0\n", b"100001 1\n", b"1 2\n"*1201, b"wrong\n"):
+        assert not proof5.valid_pulses(example.replace(b"100 200\n", replacement))

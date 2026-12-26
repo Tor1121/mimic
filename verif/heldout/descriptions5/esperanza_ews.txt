@@ -1,0 +1,11 @@
+[C] Esperanza EWS. Two zero prefix bits precede the sensor ID. The flags include a low battery warning.
+[P] Widths following field names count bits. Times are microseconds. A row is a group of bits between separators. Send the stated profile, including any specified repeats.
+[D] Fields travel in listed order, most significant bit first unless specified. Signed fields use two’s complement. Byte and bit indices start at zero, bit 0 of a number is its least significant bit. Each nibble is four bits.
+[D] Unless stated otherwise, report one reading per valid burst. A battery low flag is the inverse of battery OK. Use logical values after scaling.
+[D] PPM lists high duration, low for zero, low for one. Each bit is one high followed by the selected low. A separator is an additional high of the same duration followed by the specified longer low.
+[P] After the last data gap and any required separator, add one more high followed by 50000 low to end the burst.
+[D] CRC uses the stated register width. For each covered bit in transmission order, XOR it with the current top bit, then shift the register left by one, discarding overflow and inserting zero. If the XOR was one, XOR in the polynomial. No reflection, extra clocks or final XOR except where explicitly stated. Send the result high bit first.
+[D] PPM 500/2000/4000. Use 7000 separators. Send two separators before each of six identical 42-bit packets, one separator after the last, then termination. This gives two empty rows, then six data/empty pairs.
+[D] Binary 00, ID 8, binary 00, channel minus one 2, temperature in tenths °F plus 900 in three nibbles low first, humidity percent in two nibbles low first, flags 4 (bit 2 from LSB is battery low, others zero), CRC 4. Bits inside each nibble MSB first.
+[D] CRC-4 on 32 bits from ID, start 0, polynomial 0x3. XOR result with flags nibble before sending.
+[D] Report Esperanza-EWS, CRC.

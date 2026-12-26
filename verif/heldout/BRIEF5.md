@@ -7,20 +7,27 @@ project export at `{base}`. Read docs/start-here.md, docs/tutorial.md,
 docs/isa.md and docs/registers.md. Earlier examples at this base are
 available. No network, other checkout, other submissions, external
 implementation, decoder, captures, answers or further references.
-Do not seek out test data or follow references in the excerpt.
+Do not seek out test data, proof generators or their examples.
 
 ## Your entire device reference
 
-UTF-8 with LF including one final LF. SHA-256 of the comment excerpt
-is `{comment_hash}` and of the timing table is `{timings_hash}`.
+Before the draw the organiser completed this description from the
+decoder. [C] identifies paraphrased comment material, [D] marks lines
+using implementation details, including mixed lines, and [P] marks
+profile conventions. The entire timing table comes from the decoder.
+Use the stated send profile. The table gives receiver settings, including
+thresholds, in microseconds. The generator is withheld.
+
+UTF-8 with LF including one final LF. SHA-256 of the description
+is `{description_hash}` and of the timing table is `{timings_hash}`.
 
 ~~~~
-{comment}~~~~
+{description}~~~~
 
 ~~~~
 {timings}~~~~
 
-The excerpt and pulse table alone must specify at least one complete
+The description and pulse table alone must specify at least one complete
 message the decoder accepts. Check the bit coding, framing, repeats,
 field and bit order, every checked constant and the exact calculation
 and coverage of every checksum, CRC and parity check. If a required
@@ -55,7 +62,7 @@ unpadded decimal i, interpreted big-endian modulo the range size, plus
 the minimum. Skip duplicates only. Fix and report the message type and
 all other independent fields before testing. Include required repeats,
 separators and a real final space. Check every signal and field against
-the excerpt, including output enable and timing. The judge accepts one
+the description, including output enable and timing. The judge accepts one
 to 1,200 mark/space pairs, each 1 to 100,000 microseconds after rounding
 edge times. Keep all clocks. The organiser will compare the exact
 decoder's JSON to all three intended messages.

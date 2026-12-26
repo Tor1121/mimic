@@ -1,0 +1,10 @@
+[C] Esun dual probe. Send nine copies of 40 bits. Each probe reports whole degrees Fahrenheit.
+[P] Widths following field names count bits. Times are microseconds. A row is a group of bits between separators. Send the stated profile, including any specified repeats.
+[D] Fields travel in listed order, most significant bit first unless specified. Signed fields use two’s complement. Byte and bit indices start at zero, bit 0 of a number is its least significant bit. Each nibble is four bits.
+[D] Unless stated otherwise, report one reading per valid burst. A battery low flag is the inverse of battery OK. Use logical values after scaling.
+[D] PPM lists high duration, low for zero, low for one. Each bit is one high followed by the selected low. A separator is an additional high of the same duration followed by the specified longer low.
+[P] After the last data gap and any required separator, add one more high followed by 50000 low to end the burst.
+[D] PPM 436/1024/2000. Separate by 3952. Require two matching rows.
+[D] Start with 0xC0 then two 12-bit probe values in order. Omit each probe coded 0xFD6. Finish with one check byte.
+[D] Add first four bytes modulo 8 into check bits 2 down to 0. Bit 3 is zero. For each byte index i from 0 to 3, set check bit 4+i to one exactly when that byte has an even number of ones. This makes the total number of ones in each byte and its parity bit odd.
+[D] Report Esun-EN2053, CHECKSUM.

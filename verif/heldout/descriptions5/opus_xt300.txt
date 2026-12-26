@@ -1,0 +1,10 @@
+[C] Opus soil sensor. Start with FF. Send temperature in whole °C plus 40.
+[P] Widths following field names count bits. Times are microseconds. A row is a group of bits between separators. Send the stated profile, including any specified repeats.
+[D] Fields travel in listed order, most significant bit first unless specified. Signed fields use two’s complement. Byte and bit indices start at zero, bit 0 of a number is its least significant bit. Each nibble is four bits.
+[D] Unless stated otherwise, report one reading per valid burst. A battery low flag is the inverse of battery OK. Use logical values after scaling.
+[D] PWM lists high for zero, high for one, then low duration. Two comma-separated lows apply to zero and one respectively. Each bit is a high then a low.
+[P] A stated inter-row low replaces the last bit’s low. Use 50000 low at the very end instead of the final low unless otherwise specified.
+[D] PWM 932/544/500. Send one 48-bit row. Process each valid row.
+[D] Bytes in order are 0xFF, 0x54 plus channel (0 to 3), moisture percent (at most 101), temperature code (at most 140), 0xFF, checksum.
+[D] Sum bytes 1 through 4 modulo 256. A computed zero bypasses comparison. Reject first four bytes all zero and a non-FF start when byte 1 is 0x54 to 0x57.
+[D] Report Opus-XT300, CHECKSUM.

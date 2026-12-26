@@ -1,0 +1,10 @@
+[C] Funkbus remote. The ID runs LSB first. Repeat and long press are separate flags.
+[P] Widths following field names count bits. Times are microseconds. A row is a group of bits between separators. Send the stated profile, including any specified repeats.
+[D] Fields travel in listed order, most significant bit first unless specified. Signed fields use two’s complement. Byte and bit indices start at zero, bit 0 of a number is its least significant bit. Each nibble is four bits.
+[D] Unless stated otherwise, report one reading per valid burst. A battery low flag is the inverse of battery OK. Use logical values after scaling.
+[D] Differential coding starts high. Alternate level after every run. Zero takes one run of two halves and one takes two runs of one half each.
+[P] If the final data run is low, follow it with a high lasting three halves. Finish with 50000 low.
+[D] Differential, half 500. Send one 48-bit message. A 4000 preamble before data is optional. Process the first 48 bits per row.
+[D] In order, type 4 in four bits, subtype 3 in four bits, ID 20, two zeros, battery low 1, two zeros, command 3, group 2, zero 1, action 2, repeat 1 (zero for first), long press 1, parity 1, check 4. All fields run LSB first except the final four check bits which run MSB first.
+[D] Choose parity to make first 44 bits even. For check, append one zero to the first 43 wire bits instead of parity. XOR the eleven resulting MSB-first nibbles. For each set bit of this XOR from high to low, XOR the corresponding value 12, 2, 8, 3 into a four-bit result starting at zero.
+[D] Report Funkbus-Remote, CHECKSUM, including all flags except reserved zeros.
