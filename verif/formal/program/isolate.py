@@ -106,8 +106,9 @@ class Core:
     def merge(self, work):
         names = """f_pins_mask f_pins_val f_dirs_mask f_dirs_val f_irq_set f_irq_clr
                    out_inv oe_inv sm_txstall sm_rxstall sm_wdt_fire tx_full rx_empty
-                   bus_addr bus_we bus_re bus_wdata""".split()
-        old = ["pad_out", "pad_oe", "irq", *PER_MACHINE[1:]]
+                   bus_addr bus_we bus_re bus_wdata h_addr h_we h_wdata
+                   phys pin_match pin_match_b""".split()
+        old = ["pad_out", "pad_oe", "irq", "match_irq", "match_q", "match_b_q", *PER_MACHINE[1:]]
         inputs = {key: self.nets[key] for key in names + old}
         outputs = {"next_" + key: [self.next[b] for b in self.nets[key]] for key in old}
         outputs.update({key: self.nets[key] for key in ("pads_out", "pads_oe")})

@@ -48,6 +48,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | --- | --- |
 | [final-chip.md](final-chip.md) | Reproduce the build evidence and update every build reference |
 | [check-it-yourself.md](check-it-yourself.md) | Local checks, separate commands for decoder, routed and web tests, and the automatic jobs |
+| [small-addition.md](small-addition.md) | Four hardware probes, a seven-instruction SPI workaround and a FlexRay noise test against main |
 | [codex-experiment.md](codex-experiment.md) | Design trials on the window branch, with timing, area, wire length and checks for each change |
 | [verification.md](verification.md) | Each layer of checking, what it shows and what it does not |
 | [real-recordings.md](real-recordings.md) | First replay, measured pulse widths and failures |

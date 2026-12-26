@@ -356,6 +356,7 @@ class Mimic(_Accumulator):
         self.in_inv = 0
         self.pin_match = 0          # PIN_MATCH: [15:0] levels, [31:16] which pads count
         self.pin_match_b = self.match_b_q = 0
+        self.match_irq = 0
         self.match_q = 0            # pin 26: they all had their levels, a clock ago
         self.pad_out = 0            # 16 output latches
         self._reset_crc()
@@ -535,6 +536,10 @@ class Mimic(_Accumulator):
 
         # IRQ flags: a set wins over a clear in the same cycle
         irq_set = host.get("irq_force", 0)
+        if self.match_irq & 1 and match_next and not self.match_q:
+            irq_set |= 1
+        if self.match_irq & 2 and match_b_next and not self.match_b_q:
+            irq_set |= 2
         irq_clr = host.get("irq_clear", 0)
         for e in effects:
             irq_set |= e.irq_set
@@ -667,6 +672,8 @@ class Mimic(_Accumulator):
         for name in ("out_inv", "oe_inv", "in_inv", "pin_match", "pin_match_b"):
             if name in host:
                 setattr(self, name, host[name])
+        if "match_irq" in host:
+            self.match_irq = host["match_irq"]
         self.match_q = match_next
         self.match_b_q = match_b_next
         if "sync_bypass" in host:
@@ -1299,6 +1306,8 @@ class Mimic(_Accumulator):
             return self.in_inv
         if addr == R.PIN_MATCH_B:
             return self.pin_match_b
+        if addr == R.MATCH_IRQ:
+            return self.match_irq
         if addr == R.PIO_COMPAT:
             return self.pio_compat
         if addr == R.MRX_CLOCK:
@@ -1376,6 +1385,8 @@ class Mimic(_Accumulator):
             host["in_inv"] = data & 0xFFFF
         elif addr == R.PIN_MATCH_B:
             host["pin_match_b"] = data & MASK32
+        elif addr == R.MATCH_IRQ and data < 4:
+            host["match_irq"] = data
         elif addr == R.PIO_COMPAT:
             host["pio_compat"] = data & R.PIO_COMPAT_WMASK
         elif addr == R.MRX_CLOCK:

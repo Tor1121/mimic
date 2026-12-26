@@ -1,0 +1,24 @@
+--- a/src/mimic_core.v
++++ b/src/mimic_core.v
+@@ -139,8 +139,13 @@
+     end
+     wire [31:0] pin_match_b;
+     reg match_b_q;
++    reg lut_b;
++    always @(posedge clk or negedge rst_n)
++        if (!rst_n) lut_b <= 1'b0;
++        else if (h_we && h_addr == 7'h6c) lut_b <= h_wdata[0];
+     always @(posedge clk or negedge rst_n) begin
+         if (!rst_n) match_b_q <= 1'b0;
++        else if (lut_b) match_b_q <= pin_match_b[{1'b0,phys[3:0]}];
+         else match_b_q <= (pin_match_b[31:16] != 16'd0)
+                           && ((phys ^ pin_match_b[15:0]) & pin_match_b[31:16]) == 16'd0;
+     end
+@@ -574,6 +579,7 @@
+                 A_PAD_OE_INV:        bus_rdata = {24'd0, oe_inv};
+                 A_PAD_IN_INV:        bus_rdata = {16'd0, in_inv};
+                 A_PIN_MATCH:         bus_rdata = pin_match;
++                7'h6c: bus_rdata = {31'd0,lut_b};
+                 A_PIN_MATCH_B:       bus_rdata = pin_match_b;
+                 A_MRX_CLOCK:         bus_rdata = {30'd0, mrx_clock};
+                 A_PIO_COMPAT:        bus_rdata = {24'd0, pio_compat};

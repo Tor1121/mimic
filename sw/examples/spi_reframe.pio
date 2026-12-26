@@ -1,0 +1,18 @@
+; Passive mode-0 capture on a dedicated bus, MSB first. MOSI, SCK and
+; active-low CS on 0, 1 and 2. SCK stays low between transfers.
+; Set IN base 0, shift left, autopush at 8. JMP pin 16 reads IRQ 0.
+; Arm match A for CS high with MATCH_IRQ bit 0. A brief deselection
+; can then discard a partial byte even while WAIT is blocked on SCK.
+; Allow eight core clocks per half period and keep the RX queue drained.
+.program spi_reframe
+.wrap_target
+    wait 1 pin 1
+    jmp pin fresh
+sample:
+    in pins, 1
+    wait 0 pin 1
+.wrap
+fresh:
+    mov isr, null
+    irq clear 0
+    jmp sample

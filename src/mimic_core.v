@@ -130,20 +130,27 @@ module mimic_core #(
                           & (cod_manch ? mrx_frame : (phys_x[cod_pair] | phys_x[cod_pair + 5'd1]));
     // Pins 26 and 30 report masked matches one clock later. Empty masks give zero.
     // Register both results to keep the comparisons out of the pad-to-pad path.
-    wire [31:0] pin_match;
-    reg         match_q;
+    wire [31:0] pin_match, pin_match_b;
+    wire match_a = (pin_match[31:16] != 16'd0)
+                   && ((phys ^ pin_match[15:0]) & pin_match[31:16]) == 16'd0;
+    wire match_b = (pin_match_b[31:16] != 16'd0)
+                   && ((phys ^ pin_match_b[15:0]) & pin_match_b[31:16]) == 16'd0;
+    reg match_q, match_b_q;
     always @(posedge clk or negedge rst_n) begin
-        if (!rst_n) match_q <= 1'b0;
-        else        match_q <= (pin_match[31:16] != 16'd0)
-                               && ((phys ^ pin_match[15:0]) & pin_match[31:16]) == 16'd0;
+        if (!rst_n) {match_b_q, match_q} <= 2'b00;
+        else        {match_b_q, match_q} <= {match_b, match_a};
     end
-    wire [31:0] pin_match_b;
-    reg match_b_q;
+
+    // Capture entry even while the machine is stalled. Arming an already
+    // true pattern is quiet. Only a direct host write can change the enables.
+    reg [1:0] match_irq;
     always @(posedge clk or negedge rst_n) begin
-        if (!rst_n) match_b_q <= 1'b0;
-        else match_b_q <= (pin_match_b[31:16] != 16'd0)
-                          && ((phys ^ pin_match_b[15:0]) & pin_match_b[31:16]) == 16'd0;
+        if (!rst_n) match_irq <= 2'b00;
+        else if (h_we && h_addr == A_MATCH_IRQ && h_wdata[31:2] == 30'd0)
+            match_irq <= h_wdata[1:0];
     end
+    wire [1:0] match_set = match_irq & {match_b, match_a} & ~{match_b_q, match_q};
+
     wire [7*N_SM-1:0] output_modes;
     wire [15:0] virtual_pins = {1'b0, match_b_q, aux_send_bit, aux_ok, line_on, match_q, crc_send_bit, crc_ok, irq};
     wire [31:0] pins = {pio_compat[PIO_COMPAT_PAD_INPUTS_LSB] ? 16'd0 : virtual_pins, phys};
@@ -336,7 +343,7 @@ module mimic_core #(
     always @* begin
         pad_out_n = pad_out;
         pad_oe_n = pad_oe;
-        irq_set_all = 8'd0;
+        irq_set_all = {6'd0, match_set};
         irq_clr_all = 8'd0;
         for (m = 0; m < N_SM; m = m + 1) begin
             pad_out_n = (pad_out_n & ~f_pins_mask[16*m +: 16])
@@ -575,6 +582,7 @@ module mimic_core #(
                 A_PAD_IN_INV:        bus_rdata = {16'd0, in_inv};
                 A_PIN_MATCH:         bus_rdata = pin_match;
                 A_PIN_MATCH_B:       bus_rdata = pin_match_b;
+                A_MATCH_IRQ:         bus_rdata = {30'd0, match_irq};
                 A_MRX_CLOCK:         bus_rdata = {30'd0, mrx_clock};
                 A_PIO_COMPAT:        bus_rdata = {24'd0, pio_compat};
                 A_PINS:              bus_rdata = pins;

@@ -43,6 +43,7 @@ localparam integer PIN_MATCH_MASK_LSB = 16;
 localparam [6:0]  A_CRC_INIT_A = 7'h61;
 localparam [6:0]  A_CRC_INIT_B = 7'h62;
 localparam [6:0]  A_PIN_MATCH_B = 7'h67;
+localparam [6:0]  A_MATCH_IRQ = 7'h6C;
 localparam [6:0]  A_PAGE_ORDER = 7'h6B;
 localparam [6:0]  A_MRX_CLOCK = 7'h69;
 localparam [6:0]  A_CRC_ROUTE = 7'h63;

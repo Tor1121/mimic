@@ -173,6 +173,7 @@ class Host:
         self._enable = 0
         self._crc_routed = False
         self._second_match = False
+        self._match_irq = 0
         self._rx48 = False
         self._pio_options = 0
 
@@ -264,6 +265,8 @@ class Host:
         self.set_enabled(every, False)
         if self._pio_options:
             self.pio_compat(False)
+        if self._match_irq:
+            self.match_irq()
         if self._second_match:    # keep the old sequence of bus clocks until first use
             self.pin_match(second=True)
         if self._crc_routed:
@@ -381,6 +384,14 @@ class Host:
         self.bus.write(R.PIN_MATCH_B if second else R.PIN_MATCH, (mask << R.PIN_MATCH_MASK_LSB) | value)
         if second:
             self._second_match = bool(mask)
+
+    def match_irq(self, first=False, second=False):
+        """Latch entry into PIN_MATCH on IRQ 0 and/or PIN_MATCH_B on IRQ 1.
+        Each call replaces both enables. Reserve the flags before arming.
+        Disabling capture leaves the flags alone. Clear them via IRQ."""
+        mask = int(bool(first)) | (int(bool(second)) << 1)
+        self.bus.write(R.MATCH_IRQ, mask)
+        self._match_irq = mask
 
     def crc_config(self, which, width, poly, residue=0, init_ones=False, send_inverted=False, init=None):
         """Set up parameter set `which` (0 = A, 1 = B) of the CRC unit for a
