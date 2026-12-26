@@ -1,0 +1,11 @@
+[C] LaCrosse TX. A zero is 1400 high and a one 550 high, each followed by 1000 low. Repeat once after 30000.
+[P] Widths following field names count bits. Times are microseconds. A row is a group of bits between separators. Send the stated profile, including any specified repeats.
+[D] Fields travel in listed order, most significant bit first unless specified. Signed fields use two’s complement. Byte and bit indices start at zero, bit 0 of a number is its least significant bit. Each nibble is four bits.
+[D] Unless stated otherwise, report one reading per valid burst. A battery low flag is the inverse of battery OK. Use logical values after scaling.
+[D] PWM lists high for zero, high for one, then low duration. Two comma-separated lows apply to zero and one respectively. Each bit is a high then a low.
+[P] A stated inter-row low replaces the last bit’s low. Use 50000 low at the very end instead of the final low unless otherwise specified.
+[D] PWM 1400/550/1000. Use 30000 low after both copies. Process each 44-bit row.
+[D] Hex 0A 8, type 4 (send 0), ID 7, parity 1, value 12, repeat its upper eight bits, checksum 4.
+[D] Value is three decimal digits in nibbles, hundreds first, of tenths °C plus 500. Type E instead gives tenths of a percent (omit 0x0FF). Type A uses binary rain tips, report count and inches at 0.0105 per tip.
+[D] Parity makes the 12 value bits plus parity even. Sum all ten preceding nibbles including parity and copied digits modulo 16 for the checksum.
+[D] Report LaCrosse-TX or LaCrosse-TX5U for rain, PARITY.

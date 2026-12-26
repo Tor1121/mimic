@@ -1,0 +1,10 @@
+[C] Regency fan. Repeats arrive as separate messages, about eleven per burst.
+[P] Widths following field names count bits. Times are microseconds. A row is a group of bits between separators. Send the stated profile, including any specified repeats.
+[D] Fields travel in listed order, most significant bit first unless specified. Signed fields use two’s complement. Byte and bit indices start at zero, bit 0 of a number is its least significant bit. Each nibble is four bits.
+[D] Unless stated otherwise, report one reading per valid burst. A battery low flag is the inverse of battery OK. Use logical values after scaling.
+[D] PWM lists high for zero, high for one, then low duration. Two comma-separated lows apply to zero and one respectively. Each bit is a high then a low.
+[P] A stated inter-row low replaces the last bit’s low. Use 50000 low at the very end instead of the final low unless otherwise specified.
+[D] PWM 580/976/976,580. Send one separately decoded 21-bit message. Start with zero. Then send each following field LSB first.
+[D] Channel complemented in four bits, command 4, value 8, checksum 4. Sum complemented channel, command and both value nibbles modulo 16.
+[D] Use command 2 with value 1 through 7. Report Regency-Remote, CHECKSUM and fan_speed with text “speed N” for value N. Command 1 requires hex C0 and reports fan_speed with “stop”.
+[D] Command 4 light_intensity accepts 0 to 99 and reports “N %”. Command 5 light_delay gives off or on for 0 or 1. Command 6 fan_direction gives clockwise for 0x07 and counter-clockwise for 0x83. Reject other combinations.

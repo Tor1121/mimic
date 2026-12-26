@@ -1,0 +1,10 @@
+[C] Missil weather. Nine repetitions of 40 bits after an empty row. Temperature alternates with rain and wind in separate transmissions.
+[P] Widths following field names count bits. Times are microseconds. A row is a group of bits between separators. Send the stated profile, including any specified repeats.
+[D] Fields travel in listed order, most significant bit first unless specified. Signed fields use two’s complement. Byte and bit indices start at zero, bit 0 of a number is its least significant bit. Each nibble is four bits.
+[D] Unless stated otherwise, report one reading per valid burst. A battery low flag is the inverse of battery OK. Use logical values after scaling.
+[D] PPM lists high duration, low for zero, low for one. Each bit is one high followed by the selected low. A separator is an additional high of the same duration followed by the specified longer low.
+[P] After the last data gap and any required separator, add one more high followed by 50000 low to end the burst.
+[D] PPM 500/975/1950. Start with a 3500 separator, then separate by 3500. Require at least five matches.
+[D] ID 8, flags 8 (0x80 battery low, 0x04 rain and wind, send zero), first value 12, second value 8, hex F 4. No checksum, CRC or parity.
+[D] For temperature send signed tenths °C and unused zero. For rain use unsigned count times 0.45 mm. Wind byte 0, 128, 192 maps respectively to 0, 1.4, 2.8 km/h. Otherwise add 2 then multiply by 1.4 km/h.
+[D] Report Missil-ML0757 with the corresponding measurements.

@@ -1,0 +1,11 @@
+[C] Alecto V1. Temperature and humidity use a 36-bit message. The battery flag indicates low voltage.
+[P] Widths following field names count bits. Times are microseconds. A row is a group of bits between separators. Send the stated profile, including any specified repeats.
+[D] Fields travel in listed order, most significant bit first unless specified. Signed fields use two’s complement. Byte and bit indices start at zero, bit 0 of a number is its least significant bit. Each nibble is four bits.
+[D] Unless stated otherwise, report one reading per valid burst. A battery low flag is the inverse of battery OK. Use logical values after scaling.
+[D] PPM lists high duration, low for zero, low for one. Each bit is one high followed by the selected low. A separator is an additional high of the same duration followed by the specified longer low.
+[P] After the last data gap and any required separator, add one more high followed by 50000 low to end the burst.
+[D] PPM 500/2000/4000. Begin with a 9000 separator, then eight identical rows separated by 9000. Match ID in rows 1 through 6 after the empty row 0, verify checks in 1 and 5. In row 5 the ID byte and the following byte must each be nonzero. Do not add bits after the checksum. Rows 1, 3 and 5 require zero padding to the next byte in memory only.
+[D] ID 8 LSB first, battery low 1, type 2 (send 0), button 1, signed tenths °C 12 LSB first, humidity 8 LSB first as packed decimal with tens in upper nibble (at most 100), checksum 4 LSB first. Channel is the fifth and sixth transmitted bits as a two-bit MSB-first number.
+[D] Reverse each of the first eight wire nibbles separately and sum. Subtract sum from 15 modulo 16. For rain only (second wire byte ignoring battery equals 0x6C), use sum plus 7 modulo 16 instead.
+[D] Type 3 replaces temperature and humidity. After the button, wire hex C then 16 LSB-first quarter-mm counts gives rain. Wind uses wire 1000 then zero byte then speed byte, followed four rows later by 111 and direction low bit, upper eight direction bits then gust byte. Each wind byte LSB first, speed and gust in 0.2 m/s. If direction comes first use the following speed and direction pair four rows apart.
+[D] Report AlectoV1-Temperature, AlectoV1-Rain or AlectoV1-Wind, CHECKSUM.
