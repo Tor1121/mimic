@@ -1647,6 +1647,16 @@ did not mark them so. The replay job compares every model with the Verilog,
 found them different and failed. What Codex got wrong: it took two paths in a
 file of Tiny Tapeout's template for the owner's.
 
+## December 26. Registering a fifth blind round
+
+**Codex** prepared the [registration](held-out-5.md), scripts, brief
+and tests at the owner's request. It ran the pinned judge on the public
+recordings, reviewed family boundaries and selected descriptive lines
+for the writer. A second clean build reproduced the inventories. Three
+recordings from an excluded family passed through both adapters. All
+three failed with the deliberately wrong clock. Codex did not choose
+a beacon round, draw names, write protocol programs or try the chip.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second

@@ -1,0 +1,121 @@
+# number	decoder	decision	family or reason	descriptive lines (inclusive)	send field	range
+1	silvercrest	layout	no descriptive field map for this decoder	-	-	-
+2	rubicson	family	rubicson-nexus-infactory-auriol-baldr	14-16,24-36	id	1-63
+3	prologue	family	prologue	5,12-30	id	1-63
+4	waveman	prior	PT2262 / 226x / 1527 remote family (round 3)	-	-	-
+8	lacrossetx	family	lacrosse	12-15,21-39,42-47	id	1-63
+11	acurite_th	family	acurite	189-199	id	1-63
+12	oregon_scientific	prior	Oregon family or v3-style format (real recording review)	-	-	-
+16	alectov1	family	alecto	11,16-73	id	16-31
+18	fineoffset_WH2	family	fineoffset-ecowitt-wh	17,24-28,33-37	id	1-63
+19	nexus	family	rubicson-nexus-infactory-auriol-baldr	-	-	-
+20	ambient_weather	family	ambient-weather	14-25,28-38	id	1-63
+22	X10_RF	prior	NEC-style pulse frame with inverse pairs (catalogue)	-	-	-
+23	dsc_security	safety	alarm, motion or door security	-	-	-
+25	gt_wt_02	family	globaltronics	13,23-42	id	1-63
+30	generic_remote	prior	PT2262 / 226x / 1527 remote family (round 3)	-	-	-
+31	tfa_twin_plus_303049	family	tfa	14,18-33,38,46-47	id	1-63
+32	fineoffset_wh1080	family	fineoffset-ecowitt-wh	-	-	-
+33	wt450	family	wt450	18,23-42,45-55	id	1-14
+34	lacrossews	family	lacrosse	-	-	-
+35	esperanza_ews	family	esperanza-kedsum-s3318p-vauno	13,21-39	id	1-63
+39	wg_pb12v1	family	fineoffset-ecowitt-wh	-	-	-
+40	acurite_txr	safety	includes water, theft or sensor alarms	-	-	-
+42	hideki_ts04	safety	rolling code label, hopping or rolling control/count	-	-	-
+47	s3318p	family	esperanza-kedsum-s3318p-vauno	-	-	-
+49	quhwa	prior	PT2262 / 226x / 1527 remote family (round 3)	-	-	-
+52	bresser_3ch	family	bresser	13-16,21-37	id	1-63
+53	springfield	family	springfield	10-12,16-29	id	1-63
+54	oregon_scientific_sl109h	prior	Oregon family or v3-style format (real recording review)	-	-	-
+55	acurite_606	family	acurite	-	-	-
+56	tfa_pool_thermometer	family	tfa	-	-	-
+57	kedsum	family	esperanza-kedsum-s3318p-vauno	-	-	-
+58	blyss	layout	timing only	-	-	-
+60	schraeder	safety	tyre sensor	-	-	-
+68	kerui	safety	alarm, motion or door security	-	-	-
+69	fineoffset_wh1050	family	fineoffset-ecowitt-wh	-	-	-
+70	honeywell	safety	alarm, motion or door security	-	-	-
+71	maverick_et73x	family	maverick	14-35	temperature_1_C	10-60
+73	lacrosse_tx141x	family	lacrosse	-	-	-
+74	acurite_00275rm	layout	no descriptive field map for this decoder	-	-	-
+77	vaillant_vrt340f	family	vaillant	12,16-19,22-30	id	1-63
+79	fineoffset_WH0530	family	fineoffset-ecowitt-wh	-	-	-
+83	oil_standard_ask	safety	includes water, theft or sensor alarms	-	-	-
+84	thermopro_tp11	layout	example rows only	-	-	-
+87	generic_motion	safety	alarm, motion or door security	-	-	-
+91	infactory	family	rubicson-nexus-infactory-auriol-baldr	-	-	-
+94	philips_aj3650	family	philips-aj	12-42	temperature_C	5-35
+95	schrader_EG53MA4	safety	tyre sensor	-	-	-
+97	thermopro_tp12	layout	field offsets depend on a sample frame	-	-	-
+99	x10_sec	safety	alarm, motion or door security	-	-	-
+100	interlogix	safety	alarm, motion or door security	-	-	-
+102	ss_sensor	safety	alarm, motion or door security	-	-	-
+103	sensible_living	safety	includes water, theft or sensor alarms	-	-	-
+108	wssensor	family	hyundai-ws	10-25	id	1-63
+109	wt1024	family	wt0124	13,17-27	id	1-63
+111	ttx201	prior	includes DCF77 relay (round 2 and real recordings)	-	-	-
+112	ambientweather_tx8300	safety	rolling code label, hopping or rolling control/count	-	-	-
+114	maverick_et73	family	maverick	-	-	-
+120	digitech_xc0324	family	ambient-weather	-	-	-
+121	opus_xt300	family	opus-xt	11-13,17-27	moisture	10-80
+124	lacrosse_ws7000	family	lacrosse	-	-	-
+125	ts_ft002	family	ts-ft	12-14,18-34	id	1-63
+126	companion_wtr001	family	companion	13-24,28-41	temperature_C	5-35
+127	ecowitt	family	fineoffset-ecowitt-wh	-	-	-
+131	hcs200	safety	rolling code label, hopping or rolling control/count	-	-	-
+135	philips_aj7010	family	philips-aj	-	-	-
+137	gt_tmbbq05	family	globaltronics	-	-	-
+138	gt_wt_03	family	globaltronics	-	-	-
+139	norgo	family	norgo	12,19-41,44,46-60,63,65-78	id	1-63
+141	auriol_hg02832	family	rubicson-nexus-infactory-auriol-baldr	-	-	-
+146	auriol_afw2a1	family	rubicson-nexus-infactory-auriol-baldr	-	-	-
+147	tfa_drop_303233	family	tfa	-	-	-
+152	eurochron_efth800	family	eurochron	12-19,28-41	id	1-63
+153	cotech_36_7959	family	cotech	15-24,27-53	id	1-63
+157	missil_ml0757	family	missil	12-49	id	1-63
+160	ert_idm	family	ert	66-89	id	1-63
+163	acurite_590tx	layout	timing only	-	-	-
+184	auriol_aft77b2	family	rubicson-nexus-infactory-auriol-baldr	-	-	-
+202	funkbus_remote	family	funkbus	15,20-52	id	1-63
+211	regency_fan	family	regency	15-66	channel	1-14
+222	rubicson_pool_48942	family	rubicson-nexus-infactory-auriol-baldr	-	-	-
+228	neptune_r900	family	neptune	15-36,38-45,49-68	id	1-63
+230	vauno_en8822c	family	esperanza-kedsum-s3318p-vauno	-	-	-
+241	tpms_eezrv	safety	tyre sensor	-	-	-
+253	watts_thermostat	family	watts	17,24-26,33-48	id	1-63
+254	thermor	family	thermor	16,30,44-62	id	1-63
+284	baldr_therm	family	rubicson-nexus-infactory-auriol-baldr	-	-	-
+288	oria_wa150km	prior	Oregon family or v3-style format (real recording review)	-	-	-
+301	astrostart_2000	safety	car key or starter	-	-	-
+302	compustar_1wg3r	safety	car key or starter	-	-	-
+303	chrysler_car_remote	safety	car key or starter	-	-	-
+305	audiovox_pro_oe3b	safety	car key or starter	-	-	-
+310	hcs361_vpwm_1_bsel_0	safety	rolling code label, hopping or rolling control/count	-	-	-
+311	hcs361_vpwm_1_bsel_1	safety	rolling code label, hopping or rolling control/count	-	-	-
+312	six_sc_two_car_remote	safety	car key or starter	-	-	-
+313	gm_car_remote	safety	car key or starter	-	-	-
+314	siemens_5wy72xx_car_remote	safety	car key or starter	-	-	-
+317	code_alarm_frdpc2000_car_remote	safety	car key or starter	-	-	-
+319	shenzhen_wale_wl_th6r	family	wale	15-17,36-61,65-67	id	1-63
+322	tmps_gear_hive	safety	tyre sensor	-	-	-
+324	lacrosse_tx22uit_ook	family	lacrosse	-	-	-
+325	thermor_a6n_132tx	family	thermor	-	-	-
+328	schrader_MRXBC5A4	safety	tyre sensor	-	-	-
+332	tr_502msv	family	tr-502	15-43	id	1-63
+335	martec_mplcd	family	martec	15-38	id	1-14
+341	esun_en2053	family	esun	15-19,24-52	temperature_1_F	60-160
+348	watts_wfht_rf	family	watts	-	-	-
+354	tpms_imars_t240	safety	tyre sensor	-	-	-
+367	tfa_30_3307	family	tfa	-	-	-
+391	power_smart	family	power-smart	15-32	channel	1-15
+393	paradox_magellan	safety	alarm, motion or door security	-	-	-
+394	gangqi	safety	alarm, motion or door security	-	-	-
+402	vion_c6500	family	vion	15-25,27-38	id	1-63
+403	baldr_hcs706	family	rubicson-nexus-infactory-auriol-baldr	-	-	-
+407	tpms_valvecap_solar	safety	tyre sensor	-	-	-
+410	davis_vp1	prior	UART 8N1 frames (catalogue)	-	-	-
+412	nexus_ts808x	family	rubicson-nexus-infactory-auriol-baldr	-	-	-
+421	tfa_303252	family	tfa	-	-	-
+424	tpms_zeepin	safety	tyre sensor	-	-	-
+425	telco_remote	safety	rolling code label, hopping or rolling control/count	-	-	-
+426	hcs362_pwm_slow	safety	rolling code label, hopping or rolling control/count	-	-	-
