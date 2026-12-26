@@ -1647,6 +1647,15 @@ did not mark them so. The replay job compares every model with the Verilog,
 found them different and failed. What Codex got wrong: it took two paths in a
 file of Tiny Tapeout's template for the owner's.
 
+## December 25. A timing question for a real Pico
+
+The proof with MEASURED assumes when a program goes on after `irq wait`.
+**Claude** wrote [a script](../verif/silicon/pio_irq_release.py) that measures it
+on an RP2040, tick by tick and at full speed, with an ordinary `wait` as the
+control. It was rehearsed on the model, and [the model's
+answers](../verif/silicon/pio_irq_release_expected.txt) were written down before
+the first run on a Pico.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second
