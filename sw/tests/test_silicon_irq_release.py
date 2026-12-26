@@ -16,6 +16,7 @@ from mimic.model import Mimic
 
 SCRIPT = pathlib.Path(__file__).resolve().parents[2] / "verif" / "silicon" / "pio_irq_release.py"
 EXPECTED = SCRIPT.with_name("pio_irq_release_expected.txt")
+PICO = SCRIPT.with_name("pio_irq_release-2026-12-25.txt")         # what a Pico W answered
 BASE = 0x50200000
 
 
@@ -80,5 +81,20 @@ def rows(path):
     return [line for line in path.read_text().splitlines() if line and not line.startswith("#")]
 
 
-def test_the_model_gives_the_written_expectation():
-    assert run(1 << R.PIO_COMPAT_MEASURED_LSB) == rows(EXPECTED)
+def on_the_pads(line):
+    """A Pico's pins show everything one clock later than the model's."""
+    word = line.split()
+    if word[0] == "D":
+        word[-2:] = [str(int(sample) - 1) for sample in word[-2:]]
+    return " ".join(word)
+
+
+def test_the_model_gives_what_the_pico_gave():
+    assert run(1 << R.PIO_COMPAT_MEASURED_LSB) == [on_the_pads(line) for line in rows(PICO)]
+
+
+def test_the_prediction_was_wrong_in_one_way():
+    """Written before the run, and kept: only `irq wait` came out differently."""
+    wrong = [a for a, b in zip(rows(EXPECTED), rows(PICO)) if a != on_the_pads(b)]
+    assert len(rows(EXPECTED)) == len(rows(PICO)) == 127 and len(wrong) == 27
+    assert all(" irq-wait " in line for line in wrong)

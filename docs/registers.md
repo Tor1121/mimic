@@ -332,7 +332,7 @@ it. Set it while all machines are stopped, and restart them afterwards.
 | 3 | `PAD_INPUTS` | Pins 16 to 31 read zero, as on a chip without our additions |
 | 4 | `INPUT_STAGE` | One more clock between a pad and the programs |
 | 5 | | Reserved, reads zero |
-| 6 | `MEASURED` | `IRQ WAIT` side-sets once, and a forced instruction keeps the interrupted delay, as measured on a Pico W. `SM_INSTR` reads the word at the program counter |
+| 6 | `MEASURED` | `IRQ WAIT` side-sets once and looks at its flag on every clock, and a forced instruction keeps the interrupted delay, as [measured](../verif/silicon/pio_irq_release-2026-12-25.txt) on a Pico W. `SM_INSTR` reads the word at the program counter |
 | 7 | `V0` | `MOV PINDIRS` and `WAIT JMPPIN`, which the RP2040 lacks, do nothing |
 
 With bit 6 set, the watchdog can restart a program in the middle of an

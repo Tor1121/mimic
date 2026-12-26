@@ -1656,6 +1656,12 @@ control. It was rehearsed on the model, and [the model's
 answers](../verif/silicon/pio_irq_release_expected.txt) were written down before
 the first run on a Pico.
 
+The owner ran it on a Pico W the same evening. 100 of 127 readings were as
+predicted. The other 27 showed that the Pico looks at the flag on every clock,
+not only on the machine's ticks. **Claude** changed the model and one condition
+in `src/mimic_sm.v`, for MEASURED only. The model then gave [all 127
+readings](../verif/silicon/pio_irq_release-2026-12-25.txt).
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second
