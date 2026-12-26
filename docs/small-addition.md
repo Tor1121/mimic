@@ -1,13 +1,24 @@
 # One small addition
 
-Keep main unchanged for January 4. A seven-instruction program already handles the SPI case. The best hardware idea saves one machine for two unattended watchpoints, at the cost of both comparators and two shared IRQ flags.
+Keep main unchanged for January 4 because the candidate failed an existing build-record test and a seven-instruction program already handles the SPI case.
 
 | Idea | New ability and example | Existing programs at risk if enabled | `make synth` total (µm²) | Change (µm²) | Decision |
 | --- | --- | --- | ---: | ---: | --- |
 | Main | Four machines, two CRC units, 4 KB store | Control | 3,014,214.98 | 0 | Keep |
-| Capture entry into either masked pattern | Remember Z80 port reads and writes with **no machine** watching the strobes. An SPI monitor can also remember a CS pulse while waiting for SCK. | Address decoders, pad analyser, SPI target and users of IRQ 0/1 including USB, CAN and I2C | 2,969,831.62 | −44,383.36 | Tested. Useful for unattended events, but the SPI case needs no silicon change. |
+| Capture entry into either masked pattern | Remember Z80 port reads and writes with **no machine** watching the strobes. An SPI monitor can also remember a CS pulse while waiting for SCK. | Address decoders, pad analyser, SPI target and users of IRQ 0/1 including USB, CAN and I2C | 2,969,831.62 | −44,383.36 | Rejected. Failed the build-record check. Saves one machine at the cost of both comparators and two flags for this example. |
 | [Four-input truth table](../flow/reports/small-addition/lut.patch) in place of match B | Recognise either valid single-low Wiegand pulse in one condition, excluding both-low and idle. | Second address decoder and other readers of input 30 | 2,971,597.67 | −42,617.31 | Set aside. Takes over one comparator and still misses pulses between ticks. |
 | [Byte strobes](../flow/reports/small-addition/bytes.patch) for addressed writes | Update one byte of a packed I2C EEPROM image in one push without first reading its neighbour. | Store RAM, byte lookups, word streams and page images | 3,041,016.09 | +26,801.11 | Drop at the 10,000 µm² limit. |
+
+## The stop condition
+
+The [build-record test](../sw/tests/test_build_of_record.py#L31-L35) passed on main and failed on the experimental commit `f2a884632378b75fc310a41740688def778826c5`. I reproduced the difference separately with `python3 -m pytest -q tests/test_build_of_record.py::test_the_front_pages_name_one_build` from each tree's `sw` directory. It compares the committed `src/` tree against the one from the last complete build.
+
+| Source | `git rev-parse HEAD:src` | Result |
+| --- | --- | --- |
+| Main | `b0841dcb7fb8258fb819c07806b8d01dd1a71741` | Pass |
+| Capture | `a82f8b38131aebb5564e8cc888f6eee36d3d8512` | Fail |
+
+This is a provenance failure. The old layout cannot certify changed RTL. Any of these hardware additions changes that tree. I stopped development, left the test and recorded build intact and started no GitHub build or workflow. The local physical runs were already under way when the failure appeared. They cannot clear this gate.
 
 ## What synthesis measures
 
@@ -16,6 +27,8 @@ I took the three abilities from the [hardware limits](program-limits.md#chip-res
 I ran `make synth` with Yosys 0.65+71 (`e56c6a954`) and the typical 1.20 V, 25 °C sg13cmos5l library. **The negative deltas are misleading.** This target maps the simulation array into gates. The unchanged store alone moved from 2,521,271.00 µm² to 2,476,546.19 with capture and 2,477,933.72 with the truth table. Subtracting that module gives **+341.45** and **+719.98** µm² respectively, both within the [architecture study's](architecture.md#lesson-3-finding-where-the-area-is-and-taking-some-back) synthesis noise. The byte probe changes the array itself, so that subtraction would remove the change being measured.
 
 As a cross-check I repeated all four in the same directory with only `-DMIMIC_SRAM_MACRO` added to `read_verilog` in a temporary copy of `flow/synth.ys.tpl`. That leaves the fixed SRAM out of the cell count. From 521,181.83 µm² on main, the total deltas were −1,243.73 for capture, −506.33 for the table and −973.39 for strobes. The respective **edited modules alone** changed by +261.31, −45.78 and +375.09 µm². Remapping elsewhere can dominate the small change. I kept the original `make synth` cutoff for strobes.
+
+The actual local layout flow synthesised the whole chip with the 1,024 × 32 macro. Excluding the same fixed macro, standard-cell area rose from 503,296.23 to 503,421.95 µm², **+125.72 µm²** (0.025%). This is the most relevant size estimate for capture.
 
 ## What failed, and how main recovered
 
