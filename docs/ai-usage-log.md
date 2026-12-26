@@ -1657,6 +1657,14 @@ the CRC units, the memory's size, the pin matches and the Ethernet clock,
 redrew the picture and corrected nine files. A test now compares the
 picture's CRC units and memory size with the Verilog.
 
+## December 26. Five faults that cannot matter
+
+Five planted faults changed only a reset value, and no check had noticed.
+**Claude** had called them harmless from reading. It then wrote
+[a proof](../verif/mutation/e2double/after_reset.py) for the whole chip. Its
+first version also held the reset's own two flip-flops at zero, which could
+have hidden a difference. They are free now.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second

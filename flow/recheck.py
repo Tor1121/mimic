@@ -55,6 +55,13 @@ def prepare(build):
     print("layout built with:", json.loads((run.parent / "resolved.json").read_text())["meta"].get("librelane_version"))
 
 
+def foundry_outline(lef):
+    """Is this file the foundry's outline of the memory it is named after? The
+    repository has the hashes of two memories, so ask for this one by name."""
+    known = Path("verif/layout") / (Path(lef).stem + ".supply.json")
+    return known.is_file() and sha(lef) == json.loads(known.read_text())["lef_sha256"]
+
+
 def report(build):
     run, faults = Path("runs/wokwi"), []
     states = sorted(run.glob("*/state_out.json"), key=lambda p: int(p.parent.name.split("-")[0]))
@@ -80,9 +87,8 @@ def report(build):
         faults.append("the voltage-drop report printed PSM-0043 or PSM-0069")
     # Which outline did the checks read? It must be the foundry's file.
     lefs = {v for p in run.glob("*/config.json") for m in (json.loads(p.read_text()).get("MACROS") or {}).values() for v in m["lef"]}
-    want = json.loads(next(Path("verif/layout").glob("*.supply.json")).read_text())
     print("outline read:", *lefs)
-    if len(lefs) != 1 or sha(*lefs) != want["lef_sha256"]:
+    if len(lefs) != 1 or not foundry_outline(*lefs):
         faults.append("the checks did not read the foundry's outline")
     entries = next(iter(run.glob("*spiceextraction*/feedback.txt")), None)
     if entries is None:
