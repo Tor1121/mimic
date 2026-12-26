@@ -96,14 +96,16 @@ Timing is worst slack at 1.20 V, 25 °C, using placement estimates in step 40 an
 | `make lint` | Passed | Passed |
 | RTL pin suite, `make chip` | Running | Running |
 | New pin checks through SPI | Seven-instruction workaround passed on RTL and gates | Both monitors and the port watchpoints passed on RTL |
-| Whole-chip pin tests on the local synthesis netlist with the SRAM model | Running | Running |
-| Flip-flop / latch lockstep | Running | 25/25 in each mode |
+| Whole-chip pin tests on the local synthesis netlist with the SRAM model | 66/66 | 69/69 |
+| Flip-flop / latch lockstep | 24/24 in each mode | 25/25 in each mode |
 | Software tests | Running | Running. Only the expected build-record difference so far |
 | Device tests with pinned decoders | Waiting for software run | 123 passed |
 | Verilator replay checks after building the simulator | 6 passed | 6 passed |
 | 56 Pico programs replayed against the main model | 56/56 | 56/56 |
 
-I ran `make lockstep SEEDS=20 CYCLES=5000` with `STORAGE=ff` and `STORAGE=latch`. Each capture run compared 109,379 clocks in its random-program test before the rest of the suite. In the host-port noise test, both chips handled all transactions despite 78,840 injected spikes.
+I ran `make lockstep SEEDS=20 CYCLES=5000` with `STORAGE=ff` and `STORAGE=latch`. Each of the four runs compared 109,379 clocks in its random-program test before the rest of the suite. All 24 main test names appear in both capture logs. The extra test exercises the enables, entry into a match and IRQ clearing.
+
+The gate runs used `make GATES=yes` in `test` with the whole-chip netlists from step 6 of the same local layout runs. I compared the XML test lists. Capture passed all 66 original pin tests plus both SPI monitors and the port watchpoints. In the host-port noise test, both chips handled every transaction despite 78,840 injected spikes.
 
 The [build-record test](../sw/tests/test_build_of_record.py#L31-L35) passed on main. On this branch its result was **expected: src/ differs from the recorded build**. I ran it unchanged in the suite and separately in both trees. It compares `HEAD:src` to the last complete build. Main's tree is `b0841dcb7fb8258fb819c07806b8d01dd1a71741` and capture's is `a82f8b38131aebb5564e8cc888f6eee36d3d8512`. This check does not enter the hardware decision.
 
