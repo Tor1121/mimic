@@ -8,12 +8,18 @@
 // A-D below refer to verif/silicon/pio_irq_release-2026-12-25.txt and
 // pio_irq_release.py at ade5675e4563482ad4ec5eeb72da3027f0c44895.
 // All inputs are pre-edge state or environment, never implementation decode.
-module measured_step (
+// The three switches are for negative controls only. Each restores one
+// old prediction without changing the environment or any assertion.
+module measured_step #(
+    parameter SPEND_EXEC = 1,
+    parameter LATE_CARRY = 1,
+    parameter SPLIT_INPUTS = 1
+) (
     input [1:0] id,
     input [31:0] clkdiv, execctrl, shiftctrl, pinctrl,
     input enabled, restart, restart_div, inject,
     input [15:0] injected, fetched,
-    input [31:0] pins, tx_word,
+    input [31:0] pins, pads_now, tx_word,
     input [3:0] tx_level, rx_level,
     input [7:0] irq, other_sets, other_clears,
     input [31:0] x, y, isr, osr,
@@ -23,6 +29,7 @@ module measured_step (
     input [2:0] wait_flag,
     input [15:0] latch, remaining,
     input [7:0] fraction,
+    input div_late,
 
     output [31:0] new_x, new_y, new_isr, new_osr,
     output [5:0] new_ni, new_no,
@@ -31,6 +38,7 @@ module measured_step (
     output [2:0] new_wait_flag,
     output [15:0] new_latch, new_remaining,
     output [7:0] new_fraction,
+    output new_div_late,
     output [31:0] levels, directions, level_mask, dir_mask,
     output push, pop, stall, rx_stall, tx_stall,
     output [31:0] pushed,
@@ -89,7 +97,39 @@ module measured_step (
     wire [4:0] ordinary_delay;
     wire word_stall;
     assign stall = poll || word_stall;
-    assign new_delay = poll ? delay : ordinary_delay;
+    // verif/silicon/machines.md (MOV), second.md (MOV and OUT),
+    // machines-2026-12-26.txt and second-2026-12-26.txt. A successful
+    // program EXEC queues its child immediately but first spends the
+    // parent's delay. RP2040 3.4.1 gives the bits left after side-set.
+    // A stalled OUT has no child yet. Retain the forced-slot rule below.
+    wire exec_parent = (instruction[15:13] == 5 && instruction[7:5] == 4) ||
+                       (instruction[15:13] == 3 && instruction[7:5] == 7);
+    wire spend = SPEND_EXEC && issue && exec_parent && !forced && !word_stall;
+    wire [4:0] parent_delay = instruction[12:8] & (5'h1f >> pinctrl[31:29]);
+    assign new_delay = poll ? delay : spend ? parent_delay : ordinary_delay;
+
+    // machines.md: 1.5 gives pulses at 0,1,2,4,5,7. second.md and
+    // second-summary-2026-12-26.txt distinguish late carry from a
+    // strict threshold. Save overflow for the NEXT pulse, including
+    // equality at 256. Keep the free-running divider and restart of
+    // 3.5.5. Changing the divisor mid-period is an extrapolation.
+    wire [8:0] total = {1'b0, fraction} + clkdiv[15:8];
+    wire carry = LATE_CARRY ? div_late : total[8];
+    assign new_div_late = !restart_div && (remaining == 0 ? total[8] : div_late);
+    assign new_remaining = restart_div ? 16'd0 :
+                           remaining != 0 ? remaining - 16'd1 :
+                           clkdiv[31:16] - 16'd1 + carry;
+
+    // pio_input_age.py and pio_input_age-2026-12-26.txt: GPIO6
+    // rises at 5,6,11. JMP PIN sees it at +3, IN/MOV at +4.
+    // WAIT GPIO's marker precedes WAIT PIN's by one clock. Use the
+    // newer sample for absolute and jump-pin tests. WAIT JMPPIN
+    // follows the jump pin by local convention (docs/isa.md), not
+    // a Pico observation. Only the IN_BASE path uses the older sample.
+    wire direct = instruction[15:13] == 0 ||
+                  (instruction[15:13] == 1 && (instruction[6:5] == 0 ||
+                                               instruction[6:5] == 3));
+    wire [31:0] inputs_seen = SPLIT_INPUTS && direct ? pads_now : pins;
 
     // D3X 033/047: forced MOV/OUT EXEC children run while stopped.
     // Extend the same permission through nested EXEC (unmeasured).
@@ -115,6 +155,7 @@ module measured_step (
     // idle on cycles where clock enable is low". Substitute a nonzero
     // delay only on a poll, never on an idle clock that must hold delay.
     pio_step ordinary (
+        .pins(inputs_seen), .new_remaining(),
         .fetched(action(fetched)), .latch(action(latch)), .instruction(),
         .waiting(1'b0), .delay(poll ? 5'd1 : delay),
         .new_delay(ordinary_delay), .stall(word_stall), .new_latch(ordinary_latch),
