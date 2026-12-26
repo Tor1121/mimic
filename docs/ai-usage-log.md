@@ -1665,12 +1665,22 @@ One of the proofs had the old rule in its specification and failed on the
 changed chip. **Claude** corrected that line to what the Pico does, for
 MEASURED only, and added three planted faults, all found.
 
+## December 25. The front page was behind the chip
+
+The owner noticed that the front page still told the 40 MHz story of
+Ethernet, and that its diagram showed one CRC unit and no memory. The first
+AI tool had updated the numbers on that page when the chip changed, but
+not the picture, which was from December 8. It searched the pages for
+the CRC units, the memory's size, the pin matches and the Ethernet clock,
+redrew the picture and corrected nine files. A test now compares the
+picture's CRC units and memory size with the Verilog.
+
 ## December 26. 2,048 random pairs on a real Pico
 
 The owner ran Codex's random programs on a Pico W. 1,669 of 2,048 differed
 from the predictions. **Claude** traced all of them to [two
 rules](../verif/silicon/machines.md): a delay on `mov exec`, and where a
-fractional divider puts its longer periods. The model has neither yet.
+fractional divider puts its longer periods. The model had neither then.
 
 ## December 26. The second set of random pairs
 
@@ -1684,7 +1694,8 @@ each instruction sees one.
 **Claude** put the measured rules into the Verilog and the model, for
 PIO_COMPAT's MEASURED and INPUT_STAGE only: the delay of an EXEC parent, the
 late carry of the divider and the later clock of pins found through IN_BASE.
-Yosys finds no difference from the chip before with both settings off. The
+With both settings off, Yosys finds no difference in the state machines from
+the chip before. The
 script that repairs short paths after routing learned about clock gates. It
 had stopped a build.
 

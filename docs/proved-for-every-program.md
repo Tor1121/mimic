@@ -1,10 +1,20 @@
 # Which programs match the written PIO rules?
 
-**Even with the host idle, IRQ WAIT can change a shared pin differently.**
-On the Pico W it writes side-set once. With MEASURED off, Mimic repeats the write while
-waiting. Ordinary WAIT repeats on both. The proof below compares Mimic
-with a written specification. It cannot establish equivalence to
-Raspberry Pi's silicon.
+**Programs that use the Pico's own features run by the written PIO rules, on
+every clock, for as long as they run, apart from one rule.** That is a proof,
+not a test, for fixed programs that the host does not interrupt. Decoding is
+proved for all 65,536 instruction words. The rules come from the RP2040
+datasheet, our ISA notes and four measurements. The [same proofs ran on the final chip](https://github.com/Tor1121/mimic/actions/runs/51871202830).
+
+**A setting changes that rule.** While `irq wait` waits, a
+Pico writes its side-set once and Mimic repeats it. That matters only if
+another machine writes the same pin meanwhile. `MEASURED` in
+[PIO_COMPAT](registers.md#pio_compat) makes Mimic do as the Pico does. The
+proofs are for that setting off. With it on, the evidence is the comparison
+with the model on every clock.
+
+The proof compares Mimic with a written specification. It cannot establish
+equivalence to Raspberry Pi's silicon. The table has every condition.
 
 | Named exceptions or conditions | Result within that scope |
 | --- | --- |
