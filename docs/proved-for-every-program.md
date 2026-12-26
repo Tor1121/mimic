@@ -1,12 +1,12 @@
 # Which programs match the written PIO rules?
 
-**Every program that uses the Pico's own features runs by the written PIO
-rules, on every clock, for as long as it runs.** That is a proof, not a test.
-It covers all 65,536 instruction words, all four machines and any data. The
-rules were written from the RP2040 datasheet and four measurements before
-the Verilog was read. The [same proofs ran on the final chip](https://github.com/Tor1121/mimic/actions/runs/51871202830).
+**Programs that use the Pico's own features run by the written PIO rules, on
+every clock, for as long as they run, apart from one rule.** That is a proof,
+not a test, for fixed programs that the host does not interrupt. Decoding is
+proved for all 65,536 instruction words. The rules come from the RP2040
+datasheet, our ISA notes and four measurements. The [same proofs ran on the final chip](https://github.com/Tor1121/mimic/actions/runs/51871202830).
 
-**One rule differs, and a setting changes it.** While `irq wait` waits, a
+**A setting changes that rule.** While `irq wait` waits, a
 Pico writes its side-set once and Mimic repeats it. That matters only if
 another machine writes the same pin meanwhile. `MEASURED` in
 [PIO_COMPAT](registers.md#pio_compat) makes Mimic do as the Pico does. The
