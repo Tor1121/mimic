@@ -201,6 +201,8 @@ jobs:
         run: python3 -B verif/mutation/e2double/check.py
       - name: The faults that cannot matter
         run: python3 -B verif/mutation/e2double/prove.py
+      - name: Five reset values that nothing can see
+        run: python3 -B verif/mutation/e2double/after_reset.py
 
   linux:
     # The kernel of the machine this runs on talks to the model of the chip
