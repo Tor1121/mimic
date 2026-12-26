@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Expose the latch, divider, coder half-bit and stall observation missing
-// from the debug port. Decode and all next-state logic live in pio_step.
+// from the debug port. The reference steps compute all predictions.
 module compare(input clk);
     reg valid = 0;
     always @(posedge clk) valid <= 1;
@@ -53,10 +53,13 @@ module compare(input clk);
     wire flip, exec_stalled, active, evaluate;
 `ifdef MEASURED
     localparam [7:0] PIO_COMPAT = 8'h40;
-    wire [15:0] selected;
+    wire [15:0] selected, readback;
+    wire [2:0] wait_flag, new_wait_flag;
+    wire blocked, new_blocked, poll, dut_poll, exec_status, indexed_unmeasured;
 `endif
     mimic_sm dut (
 `ifdef MEASURED
+        .wait_index(wait_flag), .child_blocked(blocked), .poll_irq(dut_poll),
         .pio_options({PIO_COMPAT[7:6], PIO_COMPAT[2:1]}), .instr(selected),
 `endif
         .cod_tx_flip(flip), .exec_stalled(exec_stalled), .active(active), .evaluate(evaluate),
@@ -87,7 +90,11 @@ module compare(input clk);
     wire [15:0] new_latch, new_remaining, instruction;
     wire [7:0] new_fraction, raise_irq, clear_irq, new_irq;
     wire new_waiting, new_pending, new_forced, push, pop, stall, rx_stall, tx_stall, tick, issue;
+`ifdef MEASURED
+    measured_step spec (
+`else
     pio_step spec (
+`endif
         .id(`MACHINE), .latch(exec_instr), .remaining(div_cnt), .fraction(div_frac),
         .other_sets(8'b0), .other_clears(8'b0), .*
     );
@@ -115,13 +122,25 @@ module compare(input clk);
     wire [31:0] extra_dirs = execctrl[29] ? extra : 0;
 `endif
 
-    // All uninterrupted programs. Also check the force latch on a stopped,
-    // quiescent machine, in the common slot convention of the two models.
-    // Neither host exception may supply a witness for a planted fault.
+    // Use the common next-clock host slot on a stopped machine.
+    // MEASURED also permits interrupted delays and arbitrary timing bits.
     always @* if (run) begin
         assume (!restart);
+`ifdef MEASURED
+        if (inject) assume (!enabled && !pending && !waiting);
+        // INDEXED-FIFO: exclude only the unmeasured variants when issued,
+        // whether fetched, forced or produced by MOV/OUT EXEC.
+        // In induction the successor need not issue an allowed word:
+        // check its state even if that word would end the comparison.
+`ifdef INDUCT
+        if (!valid && issue) assume (!indexed_unmeasured);
+`else
+        if (issue) assume (!indexed_unmeasured);
+`endif
+`else
         if (inject) assume (!enabled && !pending && !waiting && delay == 0 &&
                             injected[12:8] == 0);
+`endif
     end
 `ifdef COVERS
     // Require completion. In particular, use actual successful transfers
@@ -145,8 +164,7 @@ module compare(input clk);
         assert (rxstall == rx_stall);
     end
 `else
-    // At an IRQ retry the program word must still be there. The host
-    // must not patch the running program.
+    // The host must not patch the word under an unchanged PC.
     reg [15:0] old_word;
     reg [4:0] old_pc;
     reg was_running;
@@ -155,9 +173,41 @@ module compare(input clk);
         old_pc <= pc;
         was_running <= run;
     end
+`ifdef MEASURED_COVERS
+    // Follow a fetched IRQ WAIT through a high poll, release and delay.
+    // At first issue IRQ has no main pin write, so a nonzero mask must
+    // be side-set. No assumptions about which program reaches it.
+    wire first_irq = run && issue && !pending && opcode == 6 &&
+                     instruction[7:5] == 1 && |irq_set;
+    wire high_poll = run && waiting && dut_poll && irq[wait_flag] &&
+                     !evaluate && !pins_mask && !dirs_mask;
+    reg wrote_level, wrote_dir, delayed, held, released, forced_delay;
+    always @(posedge clk) begin
+        wrote_level <= first_irq && |pins_mask;
+        wrote_dir <= first_irq && |dirs_mask;
+        delayed <= first_irq && new_delay != 0;
+        held <= high_poll && delayed && delay != 0 && (wrote_level || wrote_dir);
+        released <= run && held && dut_poll && !irq[wait_flag] && delay != 0;
+        forced_delay <= run && forced && issue && !stall && delay != 0 &&
+                        !enabled && cur_instr != selected && instruction[12:8] != 0;
+    end
+    always @* if (valid && run) begin
+        cover (high_poll && wrote_level);
+        cover (high_poll && wrote_dir);
+        cover (high_poll && delayed && delay != 0);
+        cover (released && tick && !issue && !waiting && delay != 0 && new_delay < delay);
+        cover (forced_delay && !pending && tick && !issue && !waiting && new_delay < delay);
+        cover (blocked && !forced && exec_stalled && cur_instr != selected);
+    end
+`endif
     wire invariant = !flip && ni <= 32 && no <= 32 &&
+`ifdef MEASURED
+        (!forced || pending) && (!blocked || pending) &&
+        (!pending || forced || delay == 0) && (!waiting || !pending);
+`else
         (!forced || (pending && exec_instr[12:8] == 0)) && (!pending || delay == 0) &&
         (!waiting || (delay == 0 && opcode == 6 && instruction[7:5] == 1));
+`endif
     always @* begin
         if (valid && was_running && pc == old_pc) assume (old_word == fetched);
 `ifdef INDUCT
@@ -170,12 +220,13 @@ module compare(input clk);
         && !valid
 `endif
     ) begin
-        assert ({active,evaluate,exec_stalled} == {tick,issue,forced});
 `ifdef MEASURED
-        // SM_INSTR reports memory even when the decoder takes a latched word.
-        assert (cur_instr == fetched);
+        assert ({active,evaluate,exec_stalled} == {tick,issue,exec_status});
+        assert (dut_poll == poll);
+        assert (cur_instr == readback);
         assert (selected == instruction);
 `else
+        assert ({active,evaluate,exec_stalled} == {tick,issue,forced});
         assert (cur_instr == instruction);
 `endif
         assert (dut_stall == stall);
@@ -198,6 +249,15 @@ module compare(input clk);
         assert ((dirs_val & dir_mask) == (directions & dir_mask));
         assert ({crc_step,crc_sent,mrx_take,wdt_fire,page_mask,crc_pins_mask} == 0);
     end
+`ifdef MEASURED
+    // Check the history bits themselves on every edge, including idle
+    // clocks. The induction hypothesis above also has a reset base and
+    // a preservation assertion, like the counter bounds.
+    reg [3:0] history;
+    always @(posedge clk) history <= {new_blocked,new_wait_flag};
+    always @* if (valid)
+        assert ({blocked,wait_flag} == (was_running ? history : 4'b0));
+`endif
     reg [192:0] prediction;
     always @(posedge clk)
         prediction <= {new_x,new_y,new_isr,new_osr,new_ni,new_no,new_pc,new_delay,

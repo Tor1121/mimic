@@ -1653,8 +1653,20 @@ file of Tiny Tapeout's template for the owner's.
 and with bit 6 set. Zero passed. With bit 6 set, the written step disagreed
 with both the Python model and the Verilog on the first tick of IRQ WAIT
 and on indexed FIFO transfers. Codex saved the [shortest traces and
-replays](proved-for-every-program.md#the-measured-comparison-fails-on-the-first-tick)
+replays](proved-for-every-program.md#what-failed-before-this-proof)
 and stopped there as requested. The chip and the written step are unchanged.
+
+## December 25. A second reference for MEASURED
+
+At the owner's request, **Codex** used the recorded Pico W observations
+and the RP2040 datasheet to write a second step and committed it before
+comparison. It had already read both implementations during the earlier
+comparison. The new reference mistakenly changed the delay on an idle
+clock. Induction found the mistake. The owner required a separate
+reference-only test and a source for any correction. Section 3.5.5 settled
+the rule. Codex saved the trace and committed the correction before
+repeating the comparison. The [proof and its limits](proved-for-every-program.md#the-measured-comparison-at-0x40)
+record which timing choices the observations leave open.
 
 ## What does not rest on the AI
 

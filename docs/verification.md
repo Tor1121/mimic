@@ -917,9 +917,11 @@ are in [the proof notes](../verif/formal/unit_proofs.md)):
 | The Manchester receiver (`mimic_mrx.v`) | Sampling in half clocks; the correction of phase; the count of the preamble and the delimiter; the end of a frame at a bit without an edge; the newest bit handed over |
 | A machine's control (`mimic_sm.v`, machine 0) | The program counter holding and wrapping; the conditions of `JMP` and its decrement; delays; instructions written by the host; waiting for a flag and for the receiver; a full RX FIFO; `OUT` and its refill; sending from the CRC unit. Not the whole instruction set: what each instruction computes is the business of layers 3 and 4 |
 
-The proof of a machine's control is for the settings after reset, with the
-optional Pico timing of [PIO_COMPAT](registers.md#pio_compat) off. With it on,
-the evidence is the comparison with the model on every clock.
+The machine-control check in `sm.sby` uses the reset settings with
+[PIO_COMPAT](registers.md#pio_compat) off. A separate [unbounded step
+comparison](proved-for-every-program.md#the-measured-comparison-at-0x40)
+covers all four machines with only MEASURED set, subject to the word,
+host and timing limits listed there.
 
 All four pass, and twelve cover statements are reached. Three faults
 were planted in each block ([fault script](../verif/formal/mutate_units.py), a mask reversed, the
