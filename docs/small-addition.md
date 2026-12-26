@@ -8,6 +8,7 @@ Leave capture out of the January 4 chip because main already handles the SPI cas
 | Capture entry into either masked pattern | Remember Z80 port reads and writes with **no machine** watching the strobes. An SPI monitor can also remember a CS pulse while waiting for SCK. | Address decoders, pad analyser, SPI target and users of IRQ 0/1 including USB, CAN and I2C | 2,969,831.62 | −44,383.36 | Small enough. For these watchpoints it saves one machine but uses both comparators and two flags. |
 | [Four-input truth table](../flow/reports/small-addition/lut.patch) in place of match B | Recognise either valid single-low Wiegand pulse in one condition, excluding both-low and idle. | Second address decoder and other readers of input 30 | 2,971,597.67 | −42,617.31 | Set aside. Takes over one comparator and still misses pulses between ticks. |
 | [Byte strobes](../flow/reports/small-addition/bytes.patch) for addressed writes | Update one byte of a packed I2C EEPROM image in one push without first reading its neighbour. | Store RAM, byte lookups, word streams and page images | 3,041,016.09 | +26,801.11 | Drop at the 10,000 µm² limit. |
+| Vote on five consecutive half-clock samples | Distinguish noisy 10 Mbit/s FlexRay inputs that are identical at every rising edge. | FlexRay RX, users of pad 12, the Manchester sampler and line coder | Pending | Pending | Test on main first. |
 
 ## What the extra hardware buys
 
@@ -15,7 +16,7 @@ The local layout flow puts the increase at **125.72 µm²**. Both SPI programs r
 
 ## What synthesis measures
 
-I took the three abilities from the [hardware limits](program-limits.md#chip-resources-and-the-host) and measured each separately against `0b691ddd0e9c342b35c45b8a3b0cdff6c3ffa22e`. Apply either linked patch alone to that revision to repeat a rejected probe. The capture RTL and model are in `260c06e`. All three probes passed `make lint`. None adds a machine port or a signal to all four machines. Capture feeds the existing shared IRQ register. The truth table indexes the low 16 bits of `PIN_MATCH_B` with pads 0–3 before its existing result register. The byte probe takes lane bit 27 from a store write.
+I took the first three abilities from the [hardware limits](program-limits.md#chip-resources-and-the-host) and measured each separately against `0b691ddd0e9c342b35c45b8a3b0cdff6c3ffa22e`. Apply either linked patch alone to that revision to repeat a rejected probe. The capture RTL and model are in `260c06e`. All three probes passed `make lint`. None adds a machine port or a signal to all four machines. Capture feeds the existing shared IRQ register. The truth table indexes the low 16 bits of `PIN_MATCH_B` with pads 0–3 before its existing result register. The byte probe takes lane bit 27 from a store write.
 
 I repeated `make synth` for all four sources at the same path and got identical totals to the first runs. I used Yosys 0.65+71 (`e56c6a954`) and the typical 1.20 V, 25 °C sg13cmos5l library. **The negative deltas are misleading.** This target maps the simulation array into gates. The unchanged store alone moved from 2,521,271.00 µm² to 2,476,546.19 with capture and 2,477,933.72 with the truth table. Subtracting that module gives **+341.45** and **+719.98** µm² respectively, both within the [architecture study's](architecture.md#lesson-3-finding-where-the-area-is-and-taking-some-back) synthesis noise. The byte probe changes the array itself, so that subtraction would remove the change being measured.
 
@@ -43,6 +44,14 @@ With every machine stopped, I put the low eight address bits on pads 0–7 and a
 With one spare machine, a six-instruction loop on main matched the capture flags on the same traces. It waits for address and I/O request, branches on the write line, sets the corresponding flag and waits for release. This comparison used ordinary reads and writes with four sampled clocks per strobe and no interrupt acknowledge cycle. A program needing all four machines elsewhere could benefit from the hardware. The model and Verilog agreed for **110,100 clocks per design** across the SPI and port cases.
 
 The [register](registers.md#remembering-a-match-experiment) at `0x6C` resets to zero. Bit 0 arms entry into match A on IRQ 0, bit 1 arms B on IRQ 1. Set wins over a simultaneous clear. A held match does not retrigger. Reserve the flags before use. Changing a mask while armed can itself create an event. Only a direct host write of 1, 2 or 3 to this previously unused address enables capture.
+
+## A second test that a spare machine cannot solve
+
+The [published FlexRay receiver trial](../verif/heldout/runs2/flexray/REPORT.md#L213-L217) describes a glitch at the strobe spoiling a bit. At 10 Mbit/s the five-sample vote needs observations between machine ticks. All four machines observe ordinary pins on the same edges.
+
+Before changing any hardware for this idea, I ran [two frames through that unchanged receiver](../flow/reports/small-addition/flexray_vote.py) on main. Their payloads were `A5 00` and `A5 01`, each with its own valid CRC. Both clean frames passed. Where the two lines differed, I alternated the rising samples identically on both and kept the falling samples correct. Within a bit that corrupts at most two of five consecutive half-clock samples. Both sets of rising samples, including the CRC, were now identical. At 40 and 48 MHz and two phases, main returned the **same** data for the pair with both CRC verdicts bad. All four requested recovery checks failed.
+
+I checked the only existing path that samples the other edge. The model exposed no Manchester frame or decoded bit for either input in any of the three modes or either polarity (24 paired checks). A preliminary pair containing `39 C2` and `39 C3` accidentally triggered the Manchester decoder in two 40 MHz configurations, so I did not use that pair as evidence of indistinguishability. The claim concerns passive observation, fixed receiver settings, no host intervention during a frame and no external circuitry. Verilog replay matched the model's pads and reads over 78,374 clocks, including the failed receptions.
 
 ## Checks so far
 
