@@ -1,0 +1,8 @@
+# RP2040 3.5.5, Clock Dividers. No chip or model in this test.
+# SM_RESTART explicitly clears the delay counter (CTRL.SM_RESTART).
+read_verilog -formal -sv program/reference.sv program/measured_step.sv
+prep -top measured_step -flatten
+# No divider pulse, including a forced word bypassing the divider (3.5.7).
+sat -verify -set restart 0 -set ordinary.pulse 0 -prove new_delay delay -show delay,new_delay,waiting,remaining,enabled,forced
+# Also check disabled clocks even when the free-running divider pulses.
+sat -verify -set restart 0 -set tick 0 -prove new_delay delay -show delay,new_delay,waiting,remaining,enabled,forced
