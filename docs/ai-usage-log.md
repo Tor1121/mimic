@@ -1697,6 +1697,15 @@ Five planted faults changed only a reset value, and no check had noticed.
 first version also held the reset's own two flip-flops at zero, which could
 have hidden a difference. They are free now.
 
+## December 26. 524 faults on the newest lines
+
+**Codex** listed the edits, but the unchanged chip did not finish in time on
+its machine. **Claude** ran them on GitHub and sorted the 21 that no check
+noticed ([result](../verif/mutation/newlines/README.md)). It had noted three as
+proven equivalent. Written as a script, that proof failed: the registers do
+differ after reset, and what holds is that nobody reads them then. The script
+now proves that instead.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second

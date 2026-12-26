@@ -1,7 +1,5 @@
-"""List exact edits on target-side diff lines, or tabulate mutate.py checkpoints."""
+"""List every edit on the lines that changed, as results.tsv has them."""
 import argparse
-from collections import Counter
-import json
 from pathlib import Path
 import re
 import subprocess
@@ -39,44 +37,13 @@ def edits():
     return groups
 
 
-def table(groups, directory):
-    print("edit\tverdict\tresult\tstage\tseconds")
-    counts = Counter()
-    for block in ORDER:
-        path = directory / (block + ".json")
-        records = {}
-        if path.exists():
-            data = json.loads(path.read_text())
-            assert data["chip"] and data["planned"] == len(groups[block])
-            records = {r["where"]: r for r in data["results"]}
-            assert len(records) == len(data["results"]) and records.keys() <= set(groups[block])
-        for edit in groups[block]:
-            r = records.get(edit, {})
-            result = r.get("result", "")
-            if not r:
-                verdict = "not reached"
-            elif result == "survived":
-                verdict = "unnoticed"
-            elif result in ("pins", "lockstep", "latch", "formal", "macro", "chip"):
-                verdict = "caught"
-            else:
-                verdict = "undecided"
-            counts[verdict] += 1
-            print(edit, verdict, result.split(":")[0], r.get("stage", ""),
-                  round(sum(r["seconds"].values()), 3) if r else "", sep="\t")
-    print(dict(counts), file=sys.stderr)
-
-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--places", choices=ORDER)
-    parser.add_argument("--table", type=Path, help="directory of BLOCK.json checkpoints")
     args = parser.parse_args()
     groups = edits()
     if args.places:
         print(";".join(groups[args.places]))
-    elif args.table:
-        table(groups, args.table)
     else:
         for block in ORDER:
             print(*groups[block], sep="\n")
