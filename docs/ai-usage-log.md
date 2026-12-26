@@ -1672,6 +1672,13 @@ from the predictions. **Claude** traced all of them to [two
 rules](../verif/silicon/machines.md): a delay on `mov exec`, and where a
 fractional divider puts its longer periods. The model has neither yet.
 
+## December 26. The second set of random pairs
+
+The owner ran Codex's second set. One of four predictions was right in 1,687
+of 2,048 new pairs. **Claude** traced the other 361 to programs that wait for
+a pin, and wrote [a short test](../verif/silicon/pio_input_age.py) of when
+each instruction sees one.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second

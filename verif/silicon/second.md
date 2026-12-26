@@ -1,7 +1,21 @@
 # Second Pico W experiment
 
-**Predictions frozen before measurement.** MEASURED names a model
-compatibility bit. No second-set Pico readings are included.
+**The Pico W ran this set on December 26, 2026.** The [printed
+comparison](second-summary-2026-12-26.txt) gives 361 of 2,048 different for
+late-spend, 939, 1,870 and 1,946 for the others. So late-spend was right in
+1,687 new pairs, and these rules hold on programs they were not fitted to:
+
+* a cleared flag ends `irq wait` on any clock
+* a delay on `mov exec` and on `out exec` is spent before the child runs
+* a fractional divider applies its carry one tick later
+
+All 361 are in the two groups that wait for GPIO3. There the Pico goes on
+one clock sooner. If `wait gpio` sees a pin one clock before `in` does, the
+model gives all four totals and all 350 readings in the printout. That rule
+was found from this run and needs its own test:
+[pio_input_age.py](pio_input_age.py). The complete readings are not here yet.
+
+The rest of this page was written before the run.
 
 ## After review, on a bare Pico W
 

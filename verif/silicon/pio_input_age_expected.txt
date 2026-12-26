@@ -1,0 +1,37 @@
+# The model's answers to pio_input_age.py, written before any run on a Pico.
+# read: instruction, clock at which pin A rises, then what it read 0 to 9 clocks later.
+# wait: source, clock at which pin A rises, the samples that show pin A and pin C, set after the wait.
+# If only WAIT sees the pin one clock sooner than IN, a Pico gives the reads of
+# the second list and, for the waits, 9 13, 10 14 and 15 19.
+## as the chip reads
+read in 5 0 0 0 1 1 1 1 1 1 1
+read mov-pins 5 0 0 0 1 1 1 1 1 1 1
+read jmp-pin 5 0 0 0 1 1 1 1 1 1 1
+wait gpio 5 8 12
+wait pin 5 8 12
+read in 6 0 0 0 1 1 1 1 1 1 1
+read mov-pins 6 0 0 0 1 1 1 1 1 1 1
+read jmp-pin 6 0 0 0 1 1 1 1 1 1 1
+wait gpio 6 9 13
+wait pin 6 9 13
+read in 11 0 0 0 1 1 1 1 1 1 1
+read mov-pins 11 0 0 0 1 1 1 1 1 1 1
+read jmp-pin 11 0 0 0 1 1 1 1 1 1 1
+wait gpio 11 14 18
+wait pin 11 14 18
+## with INPUT_STAGE
+read in 5 0 0 0 0 1 1 1 1 1 1
+read mov-pins 5 0 0 0 0 1 1 1 1 1 1
+read jmp-pin 5 0 0 0 0 1 1 1 1 1 1
+wait gpio 5 9 14
+wait pin 5 9 14
+read in 6 0 0 0 0 1 1 1 1 1 1
+read mov-pins 6 0 0 0 0 1 1 1 1 1 1
+read jmp-pin 6 0 0 0 0 1 1 1 1 1 1
+wait gpio 6 10 15
+wait pin 6 10 15
+read in 11 0 0 0 0 1 1 1 1 1 1
+read mov-pins 11 0 0 0 0 1 1 1 1 1 1
+read jmp-pin 11 0 0 0 0 1 1 1 1 1 1
+wait gpio 11 15 20
+wait pin 11 15 20
