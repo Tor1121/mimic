@@ -1697,3 +1697,14 @@ list of what the AI got wrong with what caught each.
 The AI wrote the Verilog, the model, the tests and the documents, and
 proposed most of the design. That division is stated on the first page of
 [ai-usage.md](ai-usage.md) and is not changed by anything here.
+
+## Two-machine Pico W experiment, before measurement
+
+Codex read the earlier random and IRQ-release experiments, predictions,
+recorded readings and model rehearsal. It wrote a paired-program generator,
+board runner, host comparison and reduction tool, tests and run notes.
+It generated MEASURED model predictions for a control and 2,048 pairs,
+rehearsed both trials, compiled the runner with mpy-cross and checked
+the generator on desktop MicroPython. It also tried four disposable
+model mutations and replayed model output through an offline stand-in
+for mpremote. No Pico was used. Board readings and runtime remain open.
