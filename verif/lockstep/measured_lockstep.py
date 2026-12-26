@@ -24,6 +24,7 @@ async def pending_words_and_writes(dut):
         for i,sm in enumerate(m.sm):
             cell = chip.g_sm[i].u_sm
             assert u(cell.cfg_execctrl) == sm.execctrl
+            assert u(cell.div_late) == sm.div_late
             assert u(cell.wait_index) == sm.wait_index
             assert u(cell.child_blocked) == int(sm.child_blocked)
             assert u(cell.exec_stalled) == int(sm.forced or (m.measured and sm.child_blocked))

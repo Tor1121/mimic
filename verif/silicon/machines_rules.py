@@ -4,7 +4,11 @@
 
 The readings are compared with the model as it is and with the model changed
 in memory. Both rules were found from these readings, so this shows that they
-are enough, not that they are right: that needs new programs, predicted first.
+are enough, not that they are right: that needs new programs, predicted first
+(random_second.py).
+
+It changes the model of commit 8227e6d6. Later models have the rules, and
+sw/tests/test_silicon_readings.py compares them with every reading.
 """
 import sys
 

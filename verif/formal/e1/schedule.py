@@ -30,6 +30,7 @@ CHANGES = {
               "phase <= phase_n; exec_valid <= 0;\n                        if (!wait_stall)"),
     "count": ("delay <= delay - 5'd1;", "delay <= delay;"),
     "load": ("? 5'd0 : delay_field;", "? 5'd0 : (op == OP_IRQ ? 0 : delay_field);"),
+    "exec_delay": ("(exec_new && !measured)", "exec_new"),
     "consume": ("exec_valid <= exec_new;", "exec_valid <= exec_new || exec_valid;"),
     "pick": ("exec_valid ? exec_instr : mem_instr", "forced ? exec_instr : mem_instr"),
     "replace": ("exec_instr <= force_instr;", "if (!exec_valid) exec_instr <= force_instr;"),

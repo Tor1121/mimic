@@ -35,7 +35,7 @@ COVERS = {
 def check(src, root, sm, fault):
     rtl = (src/"mimic_sm.v").read_text()
     ref = (HERE/"observations.vh").read_text()
-    assert sha256((src/"mimic_sm.v").read_bytes()).hexdigest() == "fecc5bbcb9f8be8080eb371a5890a8d8c67a6321b19dba8880900ad149153346"
+    assert sha256((src/"mimic_sm.v").read_bytes()).hexdigest() == "acf9b457ba5dad642648c73821a2674418a1887b6db660bf3710955d393ae138"
     key = fault or "sm"+str(sm)
     place = root/key
     place.mkdir()

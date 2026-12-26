@@ -12,8 +12,10 @@ late-spend, 939, 1,870 and 1,946 for the others. So late-spend was right in
 All 361 are in the two groups that wait for GPIO3. There the Pico goes on
 one clock sooner. If `wait gpio` sees a pin one clock before `in` does, the
 model gives all four totals and all 350 readings in the printout. That rule
-was found from this run and needs its own test:
-[pio_input_age.py](pio_input_age.py). The complete readings are not here yet.
+was found from this run. [A test of its own](pio_input_age.py) then
+[confirmed it](pio_input_age-2026-12-26.txt): `jmp pin` and `wait gpio` see a
+pin one clock before `in`, `mov` and `wait pin`. With every rule the model
+gives [all 2,048 readings](second-2026-12-26.txt).
 
 The rest of this page was written before the run.
 

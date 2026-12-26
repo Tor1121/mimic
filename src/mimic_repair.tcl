@@ -63,7 +63,7 @@ proc hold_branch {loads selected} {
     foreach load $loads {
         lassign $load pin u v diode
         if {$pin in $selected} {
-            if {$diode || (![string match "*/D" $pin] && ![string match "*/A_*" $pin])} {
+            if {$diode || (![string match "*/D" $pin] && ![string match "*/A_*" $pin] && ![string match "*.u_gate/GATE" $pin])} {
                 error "not a register data input"
             }
             lappend pins $pin

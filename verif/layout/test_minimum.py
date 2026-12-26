@@ -42,6 +42,12 @@ Endpoint: %s (positive level-sensitive latch clocked by clk)
         self.assertEqual(list(short_paths(path % (latch, latch, "D", "sg13cmos5l_dlhrq_1"))),
                          [(latch + "/D", True)])
         self.assertEqual(list(short_paths(path % (sram[0], *sram))), [("/".join(sram[:2]), True)])
+        # The enable of a FIFO word's clock gate was the shortest path of one
+        # build (run 51910762425). Its clock pin may never wait.
+        gate = "u_core.g_sm[1].u_fifo.g_word[6].u_gate"
+        self.assertEqual(list(short_paths(path % (gate, gate, "GATE", "sg13cmos5l_lgcp_1"))), [(gate + "/GATE", True)])
+        with self.assertRaises(ValueError):
+            list(short_paths(path % (gate, gate, "CLK", "sg13cmos5l_lgcp_1")))
         for wrong in ((latch, latch, "GATE", "sg13cmos5l_dlhrq_1"), (sram[0], sram[0], "A_CLK", sram[2]),
                       (latch, "_7_", "D", "sg13cmos5l_dlhrq_1")):
             with self.assertRaises(ValueError):

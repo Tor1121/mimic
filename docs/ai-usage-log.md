@@ -1679,6 +1679,15 @@ of 2,048 new pairs. **Claude** traced the other 361 to programs that wait for
 a pin, and wrote [a short test](../verif/silicon/pio_input_age.py) of when
 each instruction sees one.
 
+## December 26. The chip takes the Pico's timing
+
+**Claude** put the measured rules into the Verilog and the model, for
+PIO_COMPAT's MEASURED and INPUT_STAGE only: the delay of an EXEC parent, the
+late carry of the divider and the later clock of pins found through IN_BASE.
+Yosys finds no difference from the chip before with both settings off. The
+script that repairs short paths after routing learned about clock gates. It
+had stopped a build.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second
