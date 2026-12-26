@@ -43,7 +43,7 @@ async def spi_reframe(dut):
 
     def setup():
         host.pin_match({2: 1})
-        bus.write(0x6C, 1)
+        host.match_irq(first=True)
         prog = chip.example("spi_reframe")
         host.load_program(prog, 0)
         cfg = SMConfig.for_program(prog)

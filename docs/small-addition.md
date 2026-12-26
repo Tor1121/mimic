@@ -20,3 +20,9 @@ The [hardware limits](program-limits.md#chip-resources-and-the-host) explicitly 
 ## Failing control test
 
 The seven-instruction [SPI monitor](../sw/examples/spi_reframe.pio) waits for SCK. After three bits (`101`), CS goes high and low entirely within that wait. The next bytes are `39 C3` in hex. Both [the model test](../sw/tests/test_match_irq.py) (1, 2, 4 and 8 clocks high) and [the pin test](../test/match_pins.py) (2 clocks) returned `A7` first on the unchanged chip. That is the three stale bits followed by the first five new bits. The intended enable write went to an unused address. This tests the monitor, not a change to the shipped SPI target.
+
+## The change under test
+
+The [register](registers.md#remembering-a-match-experiment) at `0x6C` resets to zero. Bit 0 arms entry into match A on IRQ 0, bit 1 arms B on IRQ 1. Both use the existing IRQ set path. With both enables zero the new set term is always zero. No other register write or PIO instruction enables capture. Programs must reserve the chosen flags. Repeated events coalesce, and changing a mask while armed can itself cause an event.
+
+With capture, both tests received `39 C3`. The single listening machine needs no watchdog or host service during the gap. This is a passive mode-0 monitor with dedicated SCK, eight core clocks per half-cycle and sufficient FIFO space. It does not drive MISO or change the existing target's timing contract. One clock high means one **sampled** clock in the digital test. A real asynchronous pulse can miss a sampling edge.

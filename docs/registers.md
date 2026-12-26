@@ -93,6 +93,7 @@ value, low byte first ([SPI framing](#spi-framing), at the end).
 | 0x69 | `MRX_CLOCK` | 0 for 40 MHz, 1 fixed 48 MHz, exactly 2 tracking 48 MHz. Other words use bit 0. Writes ignored during reception mode |
 | 0x6A | `PIO_COMPAT` | [Block-wide options](#pio_compat), writable mask 0xDF |
 | 0x6B | `PAGE_ORDER` | Bit 0 rotates page grants after each completion while requests remain |
+| 0x6C | `MATCH_IRQ` | Bit 0 captures entry into `PIN_MATCH` on IRQ 0, bit 1 captures entry into `PIN_MATCH_B` on IRQ 1. Reset 0. Writes with higher bits set are ignored. |
 
 ## Per state machine
 
@@ -231,6 +232,36 @@ The two lines of program above are `sw/examples/address_match.pio`,
 which is tested on the model, on the Verilog and through the chip's pins
 (`sw/tests/test_pin_match.py`; `a_program_answers_to_an_address` in
 `test/test.py`).
+
+### Remembering a match (experiment)
+
+A machine waiting for SCK cannot poll chip select at the same time.
+[This SPI monitor](../sw/examples/spi_reframe.pio) uses a flag to
+remember a deselection even if CS returns low before the next SCK edge.
+
+```python
+host.pin_match({2: 1})      # CS is active low
+host.match_irq(first=True)  # reserve IRQ 0 for entry into that pattern
+```
+
+Each bit enables the **false to true** transition of its comparator.
+The flag sets on the same edge that raises its registered match result,
+even with all machines stopped. A simultaneous clear loses to a set.
+A sustained level does not set the flag again after a clear. Multiple
+events before a clear collapse to one. A pulse must reach a sampled clock.
+The usual input delay applies. Hiding virtual pins in `PIO_COMPAT` hides
+their levels from pin reads but leaves IRQ instructions working.
+
+A direct host write replaces both enables after that edge's comparison.
+Arming an already true result creates no event. Changing a pattern or
+input setting while armed can create one. Configure the inputs and allow
+the comparison to settle before arming. Reserve each chosen flag across
+all machines and check `INTE` before use. Read IRQ 0 or 1 on pin 16 or 17
+without clearing it, or consume it with `wait 1 irq 0` or `wait 1 irq 1`.
+Calling `host.match_irq()` disables both captures. Pending flags remain
+until cleared by the host or a program, or until reset.
+`host.clear()` also disarms captures set through that host and clears
+the flags.
 
 ### CRC unit
 

@@ -50,6 +50,7 @@ PIN_MATCH_MASK_LSB = 16
 CRC_INIT_A = 0x61         # left-aligned start value (write only). USE_INIT takes precedence over INIT_ONES
 CRC_INIT_B = 0x62
 PIN_MATCH_B = 0x67        # same format and delay as PIN_MATCH, read on input pin 30
+MATCH_IRQ = 0x6C          # [1:0] entering PIN_MATCH_B/A sets IRQ 1/0. Writes with higher bits set are ignored.
 PAGE_ORDER = 0x6B        # bit 0 selects round-robin page grants. Reset to lowest first.
 MRX_CLOCK = 0x69         # 0 for 40 MHz, 1 for 48 MHz, 2 for 48 MHz with tracking. Bit 0 wins.
 CRC_ROUTE = 0x63          # machine mask for the second CRC. Read also its controls in bits 18..16
