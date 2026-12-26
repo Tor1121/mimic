@@ -1661,6 +1661,9 @@ predicted. The other 27 showed that the Pico looks at the flag on every clock,
 not only on the machine's ticks. **Claude** changed the model and one condition
 in `src/mimic_sm.v`, for MEASURED only. The model then gave [all 127
 readings](../verif/silicon/pio_irq_release-2026-12-25.txt).
+One of the proofs had the old rule in its specification and failed on the
+changed chip. **Claude** corrected that line to what the Pico does, for
+MEASURED only, and added three planted faults, all found.
 
 ## What does not rest on the AI
 

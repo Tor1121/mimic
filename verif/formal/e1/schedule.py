@@ -16,6 +16,7 @@ EXAMPLES = {
     "overwrite": "s_m 1 forced 0 s_ok 1 s_child 1 force_valid 1",
     "load": "s_m 1 s_ok 1 s_wait 1 forced 0 s_post 31",
     "release": "s_m 1 s_poll 1 delay 31 irq 0",
+    "idle_release": "s_m 1 active 0 phase 1 irq 0 force_valid 0",
     "expiry": "s_m 1 s_poll 1 delay 31 s_fire 1 irq 255",
     "force_abort": "s_m 1 s_fire 1 force_valid 1 forced 1 phase 1",
     "immediate": "s_m 1 s_run 1 forced 1 en 0 s_mov 1 phase 1 delay 17",
@@ -37,6 +38,9 @@ CHANGES = {
     "reset": ("pc <= 5'd0;  isr <=", "pc <= 5'd1;  isr <="),
     "old": ("forced && ignore_forced_delay", "forced && !ignore_forced_delay"),
     "release": ("phase_n = irq[wait_index]", "phase_n = |irq"),
+    "ticks_only": ("measured & ~active & ~irq[wait_index]", "1'b0"),
+    "running_only": ("measured & ~active & ~irq[wait_index]", "measured & en & ~active & ~irq[wait_index]"),
+    "always": ("measured & ~active & ~irq[wait_index]", "~active & ~irq[wait_index]"),
     "timeout": ("pc <= wdt_vec;", "pc <= wdt_vec; if (measured) delay <= 0;"),
     "permission": ("forced | (en & tick)", "(forced & en) | (en & tick)"),
 }
