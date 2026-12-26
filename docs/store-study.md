@@ -15,8 +15,10 @@ A separate check rejects any box outside SRAM or naming Metal4.
 [glossary](glossary.md) defines the terms.*
 
 > **In short.** This is the original proposal, now implemented. Each
-> machine has room for 32 resident instructions. The shared store has
-> 1,024 words of 16 bits. It holds up to 32 pages of 32 instructions.
+> machine has room for 32 resident instructions. The shared store here has
+> 1,024 words of 16 bits, up to 32 pages of 32 instructions. **Since
+> December 25 the chip has two such halves**, 4 KB in all
+> ([registers](registers.md#two-halves)). This page describes one.
 > An uncontended page change takes 100 clocks, or 2.5 microseconds
 > at 40 MHz. Simultaneous requests take turns. The same memory also
 > holds **streams**: up to 2,048 bytes that the chip feeds to a machine, or

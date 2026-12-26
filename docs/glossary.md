@@ -50,7 +50,7 @@ Words used in this repository, in plain language. If you are new, read
 | --- | --- |
 | **Store** | Shared memory of 4 KB: 2,048 words of 16 bits in two halves. Machines can use it for instructions or data streams. |
 | **Page** | A block of 32 instructions. Each machine holds one page at a time. Loading another takes 100 clocks with no competing request. |
-| **Virtual pin** | A numbered internal signal. Inputs 24 and 25 show CRC status, 26 reports pad match, 27 reads zero unless `PAIR_EN` enables frame arrival (`MANCH`) or pair activity. Outputs 24–26 control the CRC and 27–31 can request a page. |
+| **Virtual pin** | A numbered internal signal. Inputs 24 and 25 show CRC status, 26 and 30 report the two pad matches, 27 reads zero unless `PAIR_EN` enables frame arrival (`MANCH`) or pair activity. Outputs 24–26 control the CRC and 27–31 can request a page. |
 | **DLC** | Data length code. The four bits in a classical CAN frame that tell the receiver how many data bytes to expect, up to eight. |
 | **FCS** | Frame check sequence. The four checksum bytes at the end of an Ethernet frame. |
 | **ARP** | Address Resolution Protocol. A computer asks which local device has an IPv4 address. The reply gives the hardware address to use for Ethernet frames. |
@@ -64,7 +64,7 @@ Words used in this repository, in plain language. If you are new, read
 | **FIFO link** | A connection inside the chip from one machine's RX FIFO to the next machine's TX FIFO. Lets machines form a pipeline without the host. |
 | **Pad invert** | A setting that flips a pad's level or direction. Needed by some standard programs (I2C, SPI clock polarity). |
 | **CRC** | Cyclic redundancy check. A checksum computed bit by bit with shifts and XORs; the sender appends it and the receiver recomputes it to detect corruption. |
-| **CRC unit** | Mimic's hardware that computes a CRC on the bits a program shifts. |
+| **CRC unit** | Mimic's hardware that computes a CRC on the bits a program shifts. The chip has two, so two machines can each check their own message. |
 | **Polynomial, residue** | The two numbers that define a particular CRC: which bits get XORed (polynomial) and what should be left over after a correct message (residue). |
 | **NRZI** | A way of putting bits on a wire used by USB: a 0 is a change of level, a 1 is no change. |
 | **Bit stuffing** | Inserting an extra bit so that the line never stays still for long: USB puts a 0 after six 1s, CAN the opposite level after five equal bits. The receiver removes it again. |
