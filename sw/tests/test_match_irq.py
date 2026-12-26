@@ -1,4 +1,4 @@
-"""A stopped clock hides a complete CS pulse from a level-only observer."""
+"""Capture a CS pulse that ends while the monitor waits only for SCK."""
 import pytest
 
 from mimic import regs as R
