@@ -1,4 +1,6 @@
-No, a stranger cannot reproduce every result on this installation. The quick checks work, but the decoder build lacks prerequisites and the board script checks lack MicroPython. Longer checks are in progress.
+No, a stranger could not reproduce every result on this installation. All 11 requested groups reported a pass after setup, including all 66 RTL pin tests. Missing sigrok-cli, pinned decoders and MicroPython left 142 software tests unrun. The quick route worked as documented.
+
+## Fresh checkout and setup
 
 | Step and command | Seconds | Passed / failed / skipped | Evidence |
 | --- | ---: | --- | --- |
@@ -22,6 +24,10 @@ No, a stranger cannot reproduce every result on this installation. The quick che
 | `python3 web/build.py "$work/site" --pyodide "$work/node_modules/pyodide"` | 0.214 | — | Page written. |
 | `node web/check.mjs "$work/site"` | 90.69 | 8 / 0 / 0 | Eight ok lines, including all six demos. No live browser test. |
 
+The test clone started in an empty directory with a new, empty HOME on x86-64 Debian 13. The preinstalled project tool bundle was outside the test environment. The report branch was a separate checkout. The clone URL has its owner removed. I inserted the detached checkout before running the README examples because the default tip differed. The UART block ran on standard input. TX went low at 10,626 ns, then sent the low bit first with bits 0 and 6 high, consistent with A.
+
+Times measure the commands, excluding directory changes and log inspection. A dash means no test tally was emitted. Some setup steps and the web check overlapped. Each new Bash session for the groups activated the same private environment, selected Node 22 and sourced the newly built env.sh.
+
 ## Checks after setup
 
 Each command ran at the pinned root with a three-hour limit. Counts here refer to runner groups. The evidence column gives the underlying results. Some groups ran concurrently on four shared CPUs, so elapsed seconds include contention. The guide's estimates are historical.
@@ -36,7 +42,23 @@ Each command ran at the pinned root with a three-hour limit. Counts here refer t
 | `timeout 3h python3 check.py emulator` | 101.65 | 1 / 0 / 0 | Seed 1, 3,000 cases, 352,268 instructions compared, 0 mismatching cases. Estimate 111 s. |
 | `timeout 3h python3 check.py lockstep` | 1,071.21 | 1 / 0 / 0 | 24 passed, no failures or skips. 20 seeds, 89,379 cycles compared in random lockstep. Estimate 13 min. |
 | `timeout 3h python3 check.py formal` | 1,878.66 | 1 / 0 / 0 | 53 explicit SBY passes and six expected counterexamples. Estimate 21 min. |
+| `timeout 3h python3 check.py chip` | 6,609.09 | 1 / 0 / 0 | Log and XML both show 66 passed, 0 failed, 0 skipped on RTL. Estimate 64 min. |
 | `timeout 3h python3 check.py fpga` | 3,665.15 | 1 / 0 / 0 | XML and logs agree. Six tests at 24 MHz and three at 48 MHz, all passed without skips. Estimate 37 min. |
+| `PYTEST_ADDOPTS=-rs timeout 3h python3 check.py software` | 9,442.75 | 1 / 0 / 0 | 3,270 passed, 142 skipped, 32 xfailed. Estimate 102 min. Added -rs to show reasons in the same run. |
+
+## Failures and skips
+
+The first setup diagnostic error was `autoreconf: command not found` (exit 127). Repeating `autoreconf --version` alone gave the same error. The installation also lacked autoconf, automake, libtoolize and pkg-config entries for libsigrok and glib-2.0. No sudo was available. I stopped the decoder instructions at the prerequisite check and continued independent checks. The zero-skip two-pass suite and pinned device replay remain unverified.
+
+The software group printed 3,270 passed, 0 failed, 142 skipped and 32 xfailed. The 32 expected failures are separate from skips. Summing the counts on the pytest SKIPPED lines gives all 142.
+
+| Tests | Reason printed |
+| ---: | --- |
+| 62 | `sigrok-cli is not installed` |
+| 53 | `set MIMIC_DECODERS to the pinned decoders directory (docs/protocols.md)` |
+| 27 | `micropython not installed` |
+
+No unexpected test failure remained to rerun. I used the named groups in place of the unfiltered runner and duplicate Makefile targets. The Linux network examples lacked sudo, ping and /dev/net/tun. Local and routed gates, routed equivalence and workflow runs were excluded. Matching the source tree does not recheck the layout. No hardware, live page or external waveform viewer was tested.
 
 ## Additional commands from the two pages
 
