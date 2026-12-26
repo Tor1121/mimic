@@ -1,0 +1,525 @@
+edit	verdict	result	stage	seconds
+mimic_store.v:116:37 1'b1 -> 1'b0	not reached			
+mimic_store.v:116:44 << -> >>	not reached			
+mimic_store.v:116:54 << -> >>	not reached			
+mimic_store.v:126:27 >= -> <	not reached			
+mimic_store.v:126:43 && -> ||	not reached			
+mimic_store.v:129:25 || -> &&	not reached			
+mimic_store.v:129:35 == -> !=	not reached			
+mimic_store.v:129:51 || -> &&	not reached			
+mimic_store.v:130:24 | -> &	not reached			
+mimic_store.v:130:32 && -> ||	not reached			
+mimic_store.v:130:43 || -> &&	not reached			
+mimic_store.v:153:9 if (!h_bus && !(own && bank_addr)) -> if (1'b0)	not reached			
+mimic_store.v:153:9 if (!h_bus && !(own && bank_addr)) -> if (1'b1)	not reached			
+mimic_store.v:153:13 ! removed	not reached			
+mimic_store.v:153:20 && -> ||	not reached			
+mimic_store.v:153:23 ! removed	not reached			
+mimic_store.v:153:29 && -> ||	not reached			
+mimic_store.v:186:54 32'd1 -> 32'd0	not reached			
+mimic_store.v:187:42 28'd0 -> 28'd1	not reached			
+mimic_store.v:207:57 1'b1 -> 1'b0	not reached			
+mimic_store.v:207:104 ~ removed	not reached			
+mimic_store.v:209:22 10'd0 -> 10'd1	not reached			
+mimic_store.v:209:42 32'd0 -> 32'd1	not reached			
+mimic_store.v:209:61 32'd0 -> 32'd1	not reached			
+mimic_store.v:213:27 < -> >=	not reached			
+mimic_store.v:213:41 + -> -	not reached			
+mimic_store.v:213:67 32'd0 -> 32'd1	not reached			
+mimic_store.v:215:9 if (m_wen && !m_bank) -> if (1'b0)	not reached			
+mimic_store.v:215:9 if (m_wen && !m_bank) -> if (1'b1)	not reached			
+mimic_store.v:215:19 && -> ||	not reached			
+mimic_store.v:215:22 ! removed	not reached			
+mimic_store.v:216:9 if (m_wen && m_bank) -> if (1'b0)	not reached			
+mimic_store.v:216:9 if (m_wen && m_bank) -> if (1'b1)	not reached			
+mimic_store.v:216:19 && -> ||	not reached			
+mimic_store.v:217:9 if (m_ren && !m_wen) -> if (1'b0)	not reached			
+mimic_store.v:217:9 if (m_ren && !m_wen) -> if (1'b1)	not reached			
+mimic_store.v:217:19 && -> ||	not reached			
+mimic_store.v:217:22 ! removed	not reached			
+mimic_store.v:219:5 assign both = ~(...)	not reached			
+mimic_store.v:259:36 && -> ||	not reached			
+mimic_store.v:259:47 && -> ||	not reached			
+mimic_store.v:259:50 | -> &	not reached			
+mimic_store.v:259:59 & -> |	not reached			
+mimic_store.v:269:27 < -> >=	not reached			
+mimic_store.v:269:41 + -> -	not reached			
+mimic_store.v:270:17 if (n_pend[i] && !n_picked && (!prefer_highe) -> if (1'b0)	not reached			
+mimic_store.v:270:17 if (n_pend[i] && !n_picked && (!prefer_highe) -> if (1'b1)	not reached			
+mimic_store.v:270:31 && -> ||	not reached			
+mimic_store.v:270:34 ! removed	not reached			
+mimic_store.v:270:44 && -> ||	not reached			
+mimic_store.v:270:48 ! removed	not reached			
+mimic_store.v:270:63 || -> &&	not reached			
+mimic_store.v:284:9 if (bank_write && h_wdata[0] != bank[0]) -> if (1'b0)	not reached			
+mimic_store.v:284:9 if (bank_write && h_wdata[0] != bank[0]) -> if (1'b1)	not reached			
+mimic_store.v:284:24 && -> ||	not reached			
+mimic_store.v:284:38 != -> ==	not reached			
+mimic_store.v:284:61 1'b1 -> 1'b0	not reached			
+mimic_store.v:285:9 if (f_rx && bank[2] == bank[0] && rx_addr ==) -> if (1'b0)	not reached			
+mimic_store.v:285:9 if (f_rx && bank[2] == bank[0] && rx_addr ==) -> if (1'b1)	not reached			
+mimic_store.v:285:18 && -> ||	not reached			
+mimic_store.v:285:29 == -> !=	not reached			
+mimic_store.v:285:40 && -> ||	not reached			
+mimic_store.v:285:51 == -> !=	not reached			
+mimic_store.v:285:70 1'b1 -> 1'b0	not reached			
+mimic_store.v:341:21 4'd0 -> 4'd1	not reached			
+mimic_store.v:347:13 if (bank_write) -> if (1'b0)	not reached			
+mimic_store.v:347:13 if (bank_write) -> if (1'b1)	not reached			
+mimic_store.v:349:17 if (!tx_run && !tx_have) -> if (1'b0)	not reached			
+mimic_store.v:349:17 if (!tx_run && !tx_have) -> if (1'b1)	not reached			
+mimic_store.v:349:21 ! removed	not reached			
+mimic_store.v:349:29 && -> ||	not reached			
+mimic_store.v:349:32 ! removed	not reached			
+mimic_store.v:350:17 if (!rx_run) -> if (1'b0)	not reached			
+mimic_store.v:350:17 if (!rx_run) -> if (1'b1)	not reached			
+mimic_store.v:350:21 ! removed	not reached			
+mimic_store.v:351:17 if (hold == 0) -> if (1'b0)	not reached			
+mimic_store.v:351:17 if (hold == 0) -> if (1'b1)	not reached			
+mimic_store.v:351:26 == -> !=	not reached			
+mimic_store.v:376:13 ! removed	not reached			
+mimic_store.v:376:35 1'b0 -> 1'b1	not reached			
+mimic_store.v:377:14 if (h_we && h_addr == A_PAGE_ORDER) -> if (1'b0)	not reached			
+mimic_store.v:377:14 if (h_we && h_addr == A_PAGE_ORDER) -> if (1'b1)	not reached			
+mimic_store.v:377:23 && -> ||	not reached			
+mimic_store.v:377:33 == -> !=	not reached			
+mimic_store.v:381:5 assign bank_addr = ~(...)	not reached			
+mimic_store.v:381:31 == -> !=	not reached			
+mimic_store.v:382:5 assign bank_write = ~(...)	not reached			
+mimic_store.v:382:30 && -> ||	not reached			
+mimic_store.v:382:43 && -> ||	not reached			
+mimic_store.v:382:60 == -> !=	not reached			
+mimic_store.v:382:63 28'd0 -> 28'd1	not reached			
+mimic_store.v:383:5 assign m_bank = ~(...)	not reached			
+mimic_store.v:383:31 || -> &&	not reached			
+mimic_store.v:384:27 || -> &&	not reached			
+mimic_store.v:389:5 assign m_dout = ~(...)	not reached			
+mimic_crc.v:137:35 + -> -	not reached			
+mimic_crc.v:138:25 | -> &	not reached			
+mimic_crc.v:138:33 << -> >>	not reached			
+mimic_crc.v:138:39 << -> >>	not reached			
+mimic_crc.v:142:54 31'd0 -> 31'd1	not reached			
+mimic_crc.v:148:5 assign now = ~(...)	not reached			
+mimic_crc.v:148:28 & -> |	not reached			
+mimic_crc.v:174:51 && -> ||	not reached			
+mimic_crc.v:174:54 | -> &	not reached			
+mimic_crc.v:175:52 && -> ||	not reached			
+mimic_crc.v:175:55 | -> &	not reached			
+mimic_crc.v:176:5 assign now = ~(...)	not reached			
+mimic_crc.v:176:26 && -> ||	not reached			
+mimic_crc.v:183:46 1'b0 -> 1'b1	not reached			
+mimic_crc.v:183:52 | -> &	not reached			
+mimic_crc.v:185:66 32'd0 -> 32'd1	not reached			
+mimic_crc.v:186:5 assign ok = ~(...)	not reached			
+mimic_crc.v:186:20 & -> |	not reached			
+mimic_crc.v:186:36 == -> !=	not reached			
+mimic_crc.v:186:60 == -> !=	not reached			
+mimic_core.v:114:34 & -> |	not reached			
+mimic_core.v:114:36 ~ removed	not reached			
+mimic_core.v:114:50 | -> &	not reached			
+mimic_core.v:114:60 & -> |	not reached			
+mimic_core.v:143:13 ! removed	not reached			
+mimic_core.v:143:34 1'b0 -> 1'b1	not reached			
+mimic_core.v:144:47 != -> ==	not reached			
+mimic_core.v:144:50 16'd0 -> 16'd1	not reached			
+mimic_core.v:145:27 && -> ||	not reached			
+mimic_core.v:145:37 ^ -> &	not reached			
+mimic_core.v:145:58 & -> |	not reached			
+mimic_core.v:145:80 == -> !=	not reached			
+mimic_core.v:145:83 16'd0 -> 16'd1	not reached			
+mimic_core.v:148:33 1'b0 -> 1'b1	not reached			
+mimic_core.v:149:65 16'd0 -> 16'd1	not reached			
+mimic_core.v:265:42 == -> !=	not reached			
+mimic_core.v:285:39 | -> &	not reached			
+mimic_core.v:387:41 == -> !=	not reached			
+mimic_core.v:387:56 || -> &&	not reached			
+mimic_core.v:387:68 == -> !=	not reached			
+mimic_core.v:391:21 && -> ||	not reached			
+mimic_core.v:409:30 & -> |	not reached			
+mimic_core.v:409:41 == -> !=	not reached			
+mimic_core.v:409:82 & -> |	not reached			
+mimic_core.v:409:93 == -> !=	not reached			
+mimic_core.v:418:30 & -> |	not reached			
+mimic_core.v:418:41 == -> !=	not reached			
+mimic_core.v:418:76 & -> |	not reached			
+mimic_core.v:418:87 == -> !=	not reached			
+mimic_core.v:421:30 & -> |	not reached			
+mimic_core.v:421:41 == -> !=	not reached			
+mimic_core.v:421:75 & -> |	not reached			
+mimic_core.v:421:86 == -> !=	not reached			
+mimic_core.v:424:30 & -> |	not reached			
+mimic_core.v:424:41 == -> !=	not reached			
+mimic_core.v:424:75 & -> |	not reached			
+mimic_core.v:424:86 == -> !=	not reached			
+mimic_core.v:427:30 & -> |	not reached			
+mimic_core.v:427:41 == -> !=	not reached			
+mimic_core.v:427:74 & -> |	not reached			
+mimic_core.v:427:85 == -> !=	not reached			
+mimic_core.v:430:30 & -> |	not reached			
+mimic_core.v:430:41 == -> !=	not reached			
+mimic_core.v:430:76 & -> |	not reached			
+mimic_core.v:430:87 == -> !=	not reached			
+mimic_core.v:437:29 & -> |	not reached			
+mimic_core.v:440:13 ! removed	not reached			
+mimic_core.v:440:34 2'd0 -> 2'd1	not reached			
+mimic_core.v:441:14 if (wr_glob && bus_addr == A_MRX_CLOCK && !m) -> if (1'b0)	not reached			
+mimic_core.v:441:14 if (wr_glob && bus_addr == A_MRX_CLOCK && !m) -> if (1'b1)	not reached			
+mimic_core.v:441:26 && -> ||	not reached			
+mimic_core.v:441:38 == -> !=	not reached			
+mimic_core.v:441:53 && -> ||	not reached			
+mimic_core.v:441:56 ! removed	not reached			
+mimic_core.v:443:37 == -> !=	not reached			
+mimic_core.v:443:40 32'd2 -> 32'd3	not reached			
+mimic_core.v:459:29 < -> >=	not reached			
+mimic_core.v:459:49 + -> -	not reached			
+mimic_core.v:460:13 assign route_mask = ~(...)	not reached			
+mimic_core.v:461:13 assign en_write = ~(...)	not reached			
+mimic_core.v:466:13 ! removed	not reached			
+mimic_core.v:467:32 1'b0 -> 1'b1	not reached			
+mimic_core.v:468:14 if (h_we && h_addr == A_CRC_ROUTE && !crc_ct) -> if (1'b0)	not reached			
+mimic_core.v:468:14 if (h_we && h_addr == A_CRC_ROUTE && !crc_ct) -> if (1'b1)	not reached			
+mimic_core.v:468:23 && -> ||	not reached			
+mimic_core.v:468:33 == -> !=	not reached			
+mimic_core.v:468:48 && -> ||	not reached			
+mimic_core.v:469:18 ! removed	not reached			
+mimic_core.v:469:35 && -> ||	not reached			
+mimic_core.v:469:38 ! removed	not reached			
+mimic_core.v:469:55 && -> ||	not reached			
+mimic_core.v:469:58 ! removed	not reached			
+mimic_core.v:469:60 | -> &	not reached			
+mimic_core.v:475:55 & -> |	not reached			
+mimic_core.v:475:57 ~ removed	not reached			
+mimic_core.v:483:55 & -> |	not reached			
+mimic_core.v:504:25 & -> |	not reached			
+mimic_core.v:504:27 ~ removed	not reached			
+mimic_core.v:504:41 | -> &	not reached			
+mimic_core.v:504:58 | -> &	not reached			
+mimic_core.v:504:72 | -> &	not reached			
+mimic_core.v:578:51 30'd0 -> 30'd1	not reached			
+mimic_core.v:579:51 24'd0 -> 24'd1	not reached			
+mimic_core.v:583:50 | -> &	not reached			
+mimic_core.v:583:64 13'd0 -> 13'd1	not reached			
+mimic_core.v:583:95 - -> +	not reached			
+mimic_core.v:583:102 1'b0 -> 1'b1	not reached			
+mimic_core.v:583:123 32'd0 -> 32'd1	not reached			
+mimic_core.v:584:50 | -> &	not reached			
+mimic_core.v:584:75 32'd0 -> 32'd1	not reached			
+mimic_core.v:601:27 && -> ||	not reached			
+mimic_core.v:601:38 == -> !=	not reached			
+mimic_core.v:603:13 ! removed	not reached			
+mimic_core.v:603:43 8'd0 -> 8'd1	not reached			
+mimic_core.v:604:14 if (wr_compat) -> if (1'b0)	not reached			
+mimic_core.v:604:14 if (wr_compat) -> if (1'b1)	not reached			
+mimic_core.v:604:56 & -> |	not reached			
+mimic_core.v:611:13 ! removed	not reached			
+mimic_core.v:611:36 16'd0 -> 16'd1	not reached			
+mimic_core.v:615:23 < -> >=	not reached			
+mimic_core.v:615:37 + -> -	not reached			
+mimic_core.v:618:21 ! removed	not reached			
+mimic_core.v:619:29 7'd0 -> 7'd1	not reached			
+mimic_core.v:620:22 if (!pio_compat[PIO_COMPAT_OUTPUTS_LSB] || () -> if (1'b0)	not reached			
+mimic_core.v:620:22 if (!pio_compat[PIO_COMPAT_OUTPUTS_LSB] || () -> if (1'b1)	not reached			
+mimic_core.v:620:26 ! removed	not reached			
+mimic_core.v:620:62 || -> &&	not reached			
+mimic_core.v:621:37 && -> ||	not reached			
+mimic_core.v:621:40 ! removed	not reached			
+mimic_core.v:622:29 7'd0 -> 7'd1	not reached			
+mimic_core.v:623:22 if (sw_setup && sw_sel_sm && (sw_index == g)) -> if (1'b0)	not reached			
+mimic_core.v:623:22 if (sw_setup && sw_sel_sm && (sw_index == g)) -> if (1'b1)	not reached			
+mimic_core.v:623:35 && -> ||	not reached			
+mimic_core.v:623:48 && -> ||	not reached			
+mimic_core.v:623:61 == -> !=	not reached			
+mimic_core.v:623:67 && -> ||	not reached			
+mimic_core.v:623:78 == -> !=	not reached			
+mimic_core.v:625:13 assign output_modes = ~(...)	not reached			
+mimic_mrx.v:52:41 3'd0 -> 3'd1	not reached			
+mimic_mrx.v:55:21 1'b0 -> 1'b1	not reached			
+mimic_mrx.v:55:34 1'b0 -> 1'b1	not reached			
+mimic_mrx.v:59:43 ~ removed	not reached			
+mimic_mrx.v:59:59 3'd0 -> 3'd1	not reached			
+mimic_mrx.v:60:35 3'd5 -> 3'd4	not reached			
+mimic_mrx.v:60:42 3'd1 -> 3'd0	not reached			
+mimic_mrx.v:60:61 3'd0 -> 3'd1	not reached			
+mimic_mrx.v:64:17 if (track) -> if (1'b0)	not reached			
+mimic_mrx.v:64:17 if (track) -> if (1'b1)	not reached			
+mimic_mrx.v:65:36 == -> !=	not reached			
+mimic_mrx.v:65:43 && -> ||	not reached			
+mimic_mrx.v:65:52 < -> >=	not reached			
+mimic_mrx.v:65:54 3'd6 -> 3'd7	not reached			
+mimic_mrx.v:66:48 > -> <=	not reached			
+mimic_mrx.v:66:50 6'd18 -> 6'd19	not reached			
+mimic_mrx.v:66:56 && -> ||	not reached			
+mimic_mrx.v:66:65 < -> >=	not reached			
+mimic_mrx.v:66:67 6'd30 -> 6'd31	not reached			
+mimic_mrx.v:67:48 > -> <=	not reached			
+mimic_mrx.v:67:50 6'd12 -> 6'd13	not reached			
+mimic_mrx.v:67:56 && -> ||	not reached			
+mimic_mrx.v:67:65 < -> >=	not reached			
+mimic_mrx.v:67:67 6'd36 -> 6'd37	not reached			
+mimic_mrx.v:68:31 && -> ||	not reached			
+mimic_mrx.v:68:34 ! removed	not reached			
+mimic_mrx.v:68:42 && -> ||	not reached			
+mimic_mrx.v:68:45 ! removed	not reached			
+mimic_mrx.v:69:21 if (outside) -> if (1'b0)	not reached			
+mimic_mrx.v:69:21 if (outside) -> if (1'b1)	not reached			
+mimic_mrx.v:70:25 if (!s_seen && (acquire ? phase <= 6'd23 : p) -> if (1'b0)	not reached			
+mimic_mrx.v:70:25 if (!s_seen && (acquire ? phase <= 6'd23 : p) -> if (1'b1)	not reached			
+mimic_mrx.v:70:29 ! removed	not reached			
+mimic_mrx.v:70:37 && -> ||	not reached			
+mimic_mrx.v:70:60 6'd23 -> 6'd22	not reached			
+mimic_mrx.v:70:77 6'd17 -> 6'd16	not reached			
+mimic_mrx.v:72:34 1'b0 -> 1'b1	not reached			
+mimic_mrx.v:73:30 if (mid) -> if (1'b0)	not reached			
+mimic_mrx.v:73:30 if (mid) -> if (1'b1)	not reached			
+mimic_mrx.v:74:34 1'b1 -> 1'b0	not reached			
+mimic_mrx.v:76:33 && -> ||	not reached			
+mimic_mrx.v:76:42 >= -> <	not reached			
+mimic_mrx.v:76:45 6'd24 -> 6'd25	not reached			
+mimic_mrx.v:76:51 && -> ||	not reached			
+mimic_mrx.v:76:60 < -> >=	not reached			
+mimic_mrx.v:76:62 6'd44 -> 6'd45	not reached			
+mimic_mrx.v:77:33 && -> ||	not reached			
+mimic_mrx.v:77:42 > -> <=	not reached			
+mimic_mrx.v:77:44 6'd4 -> 6'd5	not reached			
+mimic_mrx.v:77:49 && -> ||	not reached			
+mimic_mrx.v:77:58 < -> >=	not reached			
+mimic_mrx.v:77:60 6'd24 -> 6'd25	not reached			
+mimic_mrx.v:78:37 + -> -	not reached			
+mimic_mrx.v:78:48 6'd6 -> 6'd7	not reached			
+mimic_mrx.v:78:62 6'd4 -> 6'd5	not reached			
+mimic_mrx.v:78:69 6'd5 -> 6'd4	not reached			
+mimic_mrx.v:81:54 == -> !=	not reached			
+mimic_mrx.v:81:57 2'b11 -> 2'b10	not reached			
+mimic_mrx.v:81:65 2'b00 -> 2'b1	not reached			
+mimic_mrx.v:83:26 if (fast) -> if (1'b0)	not reached			
+mimic_mrx.v:83:26 if (fast) -> if (1'b1)	not reached			
+mimic_mrx.v:84:31 && -> ||	not reached			
+mimic_mrx.v:84:38 >= -> <	not reached			
+mimic_mrx.v:84:41 4'd7 -> 4'd6	not reached			
+mimic_mrx.v:84:46 && -> ||	not reached			
+mimic_mrx.v:84:56 4'd12 -> 4'd13	not reached			
+mimic_mrx.v:85:21 if (!mid && age >= 4'd12) -> if (1'b0)	not reached			
+mimic_mrx.v:85:21 if (!mid && age >= 4'd12) -> if (1'b1)	not reached			
+mimic_mrx.v:85:25 ! removed	not reached			
+mimic_mrx.v:85:30 && -> ||	not reached			
+mimic_mrx.v:85:37 >= -> <	not reached			
+mimic_mrx.v:85:40 4'd12 -> 4'd13	not reached			
+mimic_mrx.v:87:43 4'd1 -> 4'd0	not reached			
+mimic_mrx.v:87:54 + -> -	not reached			
+mimic_mrx.v:87:56 4'd1 -> 4'd0	not reached			
+mimic_mrx.v:89:21 if (s_q == 3'd3) -> if (1'b0)	not reached			
+mimic_mrx.v:89:21 if (s_q == 3'd3) -> if (1'b1)	not reached			
+mimic_mrx.v:89:29 == -> !=	not reached			
+mimic_mrx.v:89:32 3'd3 -> 3'd2	not reached			
+mimic_mrx.v:90:25 if (!s_seen) -> if (1'b0)	not reached			
+mimic_mrx.v:90:25 if (!s_seen) -> if (1'b1)	not reached			
+mimic_mrx.v:90:29 ! removed	not reached			
+mimic_mrx.v:92:34 1'b0 -> 1'b1	not reached			
+mimic_mrx.v:94:21 if (mid) -> if (1'b0)	not reached			
+mimic_mrx.v:94:21 if (mid) -> if (1'b1)	not reached			
+mimic_mrx.v:95:34 1'b1 -> 1'b0	not reached			
+mimic_mrx.v:96:31 + -> -	not reached			
+mimic_mrx.v:96:39 && -> ||	not reached			
+mimic_mrx.v:96:46 == -> !=	not reached			
+mimic_mrx.v:96:49 3'd2 -> 3'd3	not reached			
+mimic_mrx.v:96:57 3'd0 -> 3'd1	not reached			
+mimic_mrx.v:96:69 && -> ||	not reached			
+mimic_mrx.v:96:76 == -> !=	not reached			
+mimic_mrx.v:96:79 3'd7 -> 3'd6	not reached			
+mimic_mrx.v:96:87 3'd2 -> 3'd3	not reached			
+mimic_mrx.v:96:94 3'd1 -> 3'd0	not reached			
+mimic_mrx.v:141:43 != -> ==	not reached			
+mimic_mrx.v:141:49 && -> ||	not reached			
+mimic_mrx.v:142:40 != -> ==	not reached			
+mimic_mrx.v:142:46 && -> ||	not reached			
+mimic_mrx.v:145:5 assign { = ~(...)	not reached			
+mimic_mrx.v:147:5 assign { = ~(...)	not reached			
+mimic_mrx.v:161:25 3'd0 -> 3'd1	not reached			
+mimic_sm.v:222:37 != -> ==	not reached			
+mimic_sm.v:222:43 && -> ||	not reached			
+mimic_sm.v:223:37 != -> ==	not reached			
+mimic_sm.v:223:43 && -> ||	not reached			
+mimic_sm.v:224:28 & -> |	not reached			
+mimic_sm.v:224:30 ~ removed	not reached			
+mimic_sm.v:224:38 & -> |	not reached			
+mimic_sm.v:224:49 & -> |	not reached			
+mimic_sm.v:225:28 & -> |	not reached			
+mimic_sm.v:225:30 ~ removed	not reached			
+mimic_sm.v:225:38 & -> |	not reached			
+mimic_sm.v:225:40 ~ removed	not reached			
+mimic_sm.v:225:50 & -> |	not reached			
+mimic_sm.v:225:59 != -> ==	not reached			
+mimic_sm.v:225:62 5'd0 -> 5'd1	not reached			
+mimic_sm.v:226:28 & -> |	not reached			
+mimic_sm.v:226:30 ~ removed	not reached			
+mimic_sm.v:226:40 & -> |	not reached			
+mimic_sm.v:226:42 ~ removed	not reached			
+mimic_sm.v:234:40 && -> ||	not reached			
+mimic_sm.v:234:47 == -> !=	not reached			
+mimic_sm.v:234:50 8'hA1 -> 8'ha0	not reached			
+mimic_sm.v:264:40 != -> ==	not reached			
+mimic_sm.v:264:46 & -> |	not reached			
+mimic_sm.v:265:35 && -> ||	not reached			
+mimic_sm.v:265:39 ! removed	not reached			
+mimic_sm.v:265:47 || -> &&	not reached			
+mimic_sm.v:266:27 ^ -> &	not reached			
+mimic_sm.v:266:40 && -> ||	not reached			
+mimic_sm.v:266:44 ! removed	not reached			
+mimic_sm.v:266:52 || -> &&	not reached			
+mimic_sm.v:267:48 != -> ==	not reached			
+mimic_sm.v:267:54 & -> |	not reached			
+mimic_sm.v:407:17 1'b0 -> 1'b1	not reached			
+mimic_sm.v:407:43 & -> |	not reached			
+mimic_sm.v:407:52 & -> |	not reached			
+mimic_sm.v:407:75 1'b0 -> 1'b1	not reached			
+mimic_sm.v:418:9 if (poll_irq) -> if (1'b0)	not reached			
+mimic_sm.v:418:9 if (poll_irq) -> if (1'b1)	not reached			
+mimic_sm.v:419:21 1'b1 -> 1'b0	not reached			
+mimic_sm.v:420:18 if (evaluate) -> if (1'b0)	not reached			
+mimic_sm.v:420:18 if (evaluate) -> if (1'b1)	not reached			
+mimic_sm.v:442:30 != -> ==	not reached			
+mimic_sm.v:442:41 && -> ||	not reached			
+mimic_sm.v:442:44 ! removed	not reached			
+mimic_sm.v:442:49 && -> ||	not reached			
+mimic_sm.v:442:61 == -> !=	not reached			
+mimic_sm.v:442:64 2'd3 -> 2'd2	not reached			
+mimic_sm.v:482:51 & -> |	not reached			
+mimic_sm.v:509:17 if (idx != 5'd0 && !peek && (!measured || cf) -> if (1'b0)	not reached			
+mimic_sm.v:509:17 if (idx != 5'd0 && !peek && (!measured || cf) -> if (1'b1)	not reached			
+mimic_sm.v:509:25 != -> ==	not reached			
+mimic_sm.v:509:28 5'd0 -> 5'd1	not reached			
+mimic_sm.v:509:33 && -> ||	not reached			
+mimic_sm.v:509:36 ! removed	not reached			
+mimic_sm.v:509:42 && -> ||	not reached			
+mimic_sm.v:509:46 ! removed	not reached			
+mimic_sm.v:509:56 || -> &&	not reached			
+mimic_sm.v:548:21 3'd3 -> 3'd2	not reached			
+mimic_sm.v:548:32 ! removed	not reached			
+mimic_sm.v:561:26 if (phase && !measured) -> if (1'b0)	not reached			
+mimic_sm.v:561:26 if (phase && !measured) -> if (1'b1)	not reached			
+mimic_sm.v:561:36 && -> ||	not reached			
+mimic_sm.v:561:39 ! removed	not reached			
+mimic_sm.v:569:33 ! removed	not reached			
+mimic_sm.v:569:55 1'b1 -> 1'b0	not reached			
+mimic_sm.v:569:75 ! removed	not reached			
+mimic_sm.v:592:36 & -> |	not reached			
+mimic_sm.v:592:49 & -> |	not reached			
+mimic_sm.v:592:51 ~ removed	not reached			
+mimic_sm.v:592:57 | -> &	not reached			
+mimic_sm.v:592:63 & -> |	not reached			
+mimic_sm.v:592:65 ~ removed	not reached			
+mimic_sm.v:592:73 & -> |	not reached			
+mimic_sm.v:592:75 ~ removed	not reached			
+mimic_sm.v:594:36 & -> |	not reached			
+mimic_sm.v:594:38 ~ removed	not reached			
+mimic_sm.v:595:35 6'd2 -> 6'd3	not reached			
+mimic_sm.v:595:53 3'd0 -> 3'd1	not reached			
+mimic_sm.v:604:34 & -> |	not reached			
+mimic_sm.v:604:36 ~ removed	not reached			
+mimic_sm.v:604:50 & -> |	not reached			
+mimic_sm.v:604:52 ~ removed	not reached			
+mimic_sm.v:604:59 & -> |	not reached			
+mimic_sm.v:604:61 ~ removed	not reached			
+mimic_sm.v:604:81 + -> -	not reached			
+mimic_sm.v:617:32 & -> |	not reached			
+mimic_sm.v:617:39 & -> |	not reached			
+mimic_sm.v:617:54 | -> &	not reached			
+mimic_sm.v:617:62 | -> &	not reached			
+mimic_sm.v:617:72 & -> |	not reached			
+mimic_sm.v:617:74 ~ removed	not reached			
+mimic_sm.v:617:99 32'd0 -> 32'd1	not reached			
+mimic_sm.v:618:32 & -> |	not reached			
+mimic_sm.v:618:39 & -> |	not reached			
+mimic_sm.v:618:54 | -> &	not reached			
+mimic_sm.v:618:64 & -> |	not reached			
+mimic_sm.v:618:90 32'd0 -> 32'd1	not reached			
+mimic_sm.v:662:51 - -> +	not reached			
+mimic_sm.v:663:36 & -> |	not reached			
+mimic_sm.v:663:44 == -> !=	not reached			
+mimic_sm.v:663:50 || -> &&	not reached			
+mimic_sm.v:663:58 < -> >=	not reached			
+mimic_sm.v:664:32 == -> !=	not reached			
+mimic_sm.v:665:46 == -> !=	not reached			
+mimic_sm.v:665:52 & -> |	not reached			
+mimic_sm.v:665:62 & -> |	not reached			
+mimic_sm.v:665:64 ~ removed	not reached			
+mimic_sm.v:668:30 && -> ||	not reached			
+mimic_sm.v:668:36 == -> !=	not reached			
+mimic_sm.v:668:46 && -> ||	not reached			
+mimic_sm.v:668:52 == -> !=	not reached			
+mimic_sm.v:668:55 3'd0 -> 3'd1	not reached			
+mimic_sm.v:669:5 assign allow_write = ~(...)	not reached			
+mimic_sm.v:669:26 ! removed	not reached			
+mimic_sm.v:669:44 || -> &&	not reached			
+mimic_sm.v:670:56 != -> ==	not reached			
+mimic_sm.v:670:66 || -> &&	not reached			
+mimic_sm.v:678:13 ! removed	not reached			
+mimic_sm.v:679:27 1'b0 -> 1'b1	not reached			
+mimic_sm.v:680:26 32'd0 -> 32'd1	not reached			
+mimic_sm.v:681:25 1'b0 -> 1'b1	not reached			
+mimic_sm.v:682:25 1'b0 -> 1'b1	not reached			
+mimic_sm.v:684:13 if (restart || !cfg_execctrl[17] || fl_go) -> if (1'b0)	not reached			
+mimic_sm.v:684:13 if (restart || !cfg_execctrl[17] || fl_go) -> if (1'b1)	not reached			
+mimic_sm.v:684:25 || -> &&	not reached			
+mimic_sm.v:684:28 ! removed	not reached			
+mimic_sm.v:684:46 || -> &&	not reached			
+mimic_sm.v:685:31 1'b0 -> 1'b1	not reached			
+mimic_sm.v:686:18 if ((wp | wd) && !stall) -> if (1'b0)	not reached			
+mimic_sm.v:686:18 if ((wp | wd) && !stall) -> if (1'b1)	not reached			
+mimic_sm.v:686:26 | -> &	not reached			
+mimic_sm.v:686:32 && -> ||	not reached			
+mimic_sm.v:686:35 ! removed	not reached			
+mimic_sm.v:688:13 if (cfg_execctrl[17] && (wp | wd) && !stall) -> if (1'b0)	not reached			
+mimic_sm.v:688:13 if (cfg_execctrl[17] && (wp | wd) && !stall) -> if (1'b1)	not reached			
+mimic_sm.v:688:34 && -> ||	not reached			
+mimic_sm.v:688:41 | -> &	not reached			
+mimic_sm.v:688:47 && -> ||	not reached			
+mimic_sm.v:688:50 ! removed	not reached			
+mimic_sm.v:767:5 assign wdt_fire = ~(...)	not reached			
+mimic_sm.v:767:33 | -> &	not reached			
+mimic_sm.v:767:45 & -> |	not reached			
+mimic_sm.v:767:53 & -> |	not reached			
+mimic_sm.v:767:66 & -> |	not reached			
+mimic_sm.v:767:75 & -> |	not reached			
+mimic_sm.v:788:13 ! removed	not reached			
+mimic_sm.v:789:27 3'd0 -> 3'd1	not reached			
+mimic_sm.v:790:30 1'b0 -> 1'b1	not reached			
+mimic_sm.v:792:13 if (measured && evaluate && op == OP_IRQ && ) -> if (1'b0)	not reached			
+mimic_sm.v:792:13 if (measured && evaluate && op == OP_IRQ && ) -> if (1'b1)	not reached			
+mimic_sm.v:792:26 && -> ||	not reached			
+mimic_sm.v:792:38 && -> ||	not reached			
+mimic_sm.v:792:44 == -> !=	not reached			
+mimic_sm.v:792:54 && -> ||	not reached			
+mimic_sm.v:792:60 == -> !=	not reached			
+mimic_sm.v:792:63 3'd1 -> 3'd0	not reached			
+mimic_sm.v:794:13 if (restart || force_valid) -> if (1'b0)	not reached			
+mimic_sm.v:794:13 if (restart || force_valid) -> if (1'b1)	not reached			
+mimic_sm.v:794:25 || -> &&	not reached			
+mimic_sm.v:795:34 1'b0 -> 1'b1	not reached			
+mimic_sm.v:796:18 if (evaluate) -> if (1'b0)	not reached			
+mimic_sm.v:796:18 if (evaluate) -> if (1'b1)	not reached			
+mimic_sm.v:797:45 & -> |	not reached			
+mimic_sm.v:797:53 & -> |	not reached			
+mimic_sm.v:797:55 ~ removed	not reached			
+mimic_sm.v:830:13 if (evaluate || poll_irq) -> if (1'b0)	not reached			
+mimic_sm.v:830:13 if (evaluate || poll_irq) -> if (1'b1)	not reached			
+mimic_sm.v:830:26 || -> &&	not reached			
+mimic_sm.v:860:40 && -> ||	not reached			
+mimic_sm.v:860:50 && -> ||	not reached			
+mimic_sm.v:861:21 if (!(measured && forced)) -> if (1'b0)	not reached			
+mimic_sm.v:861:21 if (!(measured && forced)) -> if (1'b1)	not reached			
+mimic_sm.v:861:25 ! removed	not reached			
+mimic_sm.v:861:36 && -> ||	not reached			
+mimic_sm.v:862:44 || -> &&	not reached			
+mimic_sm.v:862:55 && -> ||	not reached			
+mimic_sm.v:862:82 5'd0 -> 5'd1	not reached			
+mimic_sm.v:896:17 if (!measured) -> if (1'b0)	not reached			
+mimic_sm.v:896:17 if (!measured) -> if (1'b1)	not reached			
+mimic_sm.v:896:21 ! removed	not reached			
+mimic_sm.v:896:47 1'b0 -> 1'b1	not reached			
+mimic_sm.v:896:62 5'd0 -> 5'd1	not reached			
+mimic_sm.v:897:28 24'd0 -> 24'd1	not reached			
+mimic_sm.v:904:5 assign cur_instr = ~(...)	not reached			
+mimic_sm.v:905:5 assign exec_stalled = ~(...)	not reached			
+mimic_sm.v:905:34 | -> &	not reached			
+mimic_sm.v:905:46 & -> |	not reached			
