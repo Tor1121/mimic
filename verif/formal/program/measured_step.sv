@@ -98,9 +98,12 @@ module measured_step (
     // translate data destined for the slot (3.5.7, D3X 029-035/043-049).
     wire [15:0] ordinary_latch;
     assign new_latch = issue || inject ? ordinary_latch : latch;
+    // RP2040 3.5.5, Clock Dividers: "The state machine is completely
+    // idle on cycles where clock enable is low". Substitute a nonzero
+    // delay only on a poll, never on an idle clock that must hold delay.
     pio_step ordinary (
         .fetched(action(fetched)), .latch(action(latch)), .instruction(),
-        .waiting(1'b0), .delay(waiting && !forced ? 5'd1 : delay),
+        .waiting(1'b0), .delay(poll ? 5'd1 : delay),
         .new_delay(ordinary_delay), .stall(word_stall), .new_latch(ordinary_latch),
         .new_forced(), .new_waiting(), .*
     );
