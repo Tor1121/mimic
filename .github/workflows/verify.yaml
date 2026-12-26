@@ -62,6 +62,8 @@ jobs:
             echo "::error::The software suite must run without skips."
             exit 1
           fi
+      - name: The scripts that choose and make the repairs of the layout
+        run: python -m pytest -q verif/layout
       - name: The demo of the tutorial, as printed there
         run: cd sw && python examples/dmx_demo.py /tmp/dmx.vcd
       - name: Model vs rp2040js, random programs
