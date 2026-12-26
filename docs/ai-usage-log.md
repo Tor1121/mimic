@@ -1665,6 +1665,13 @@ One of the proofs had the old rule in its specification and failed on the
 changed chip. **Claude** corrected that line to what the Pico does, for
 MEASURED only, and added three planted faults, all found.
 
+## December 26. 2,048 random pairs on a real Pico
+
+The owner ran Codex's random programs on a Pico W. 1,669 of 2,048 differed
+from the predictions. **Claude** traced all of them to [two
+rules](../verif/silicon/machines.md): a delay on `mov exec`, and where a
+fractional divider puts its longer periods. The model has neither yet.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second

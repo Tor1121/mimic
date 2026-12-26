@@ -1,8 +1,25 @@
 # Two writers and a sampler on a bare Pico W
 
-**MEASURED** selects the model's compatibility bit. The entries in
-[machines_expected.txt](machines_expected.txt) are predictions.
-**Pico W measurements are pending.** No physical run or timing claim yet.
+**A Pico W ran all 2,048 pairs on December 26, 2026.** Both runs of every
+pair gave the same readings, and the pin control was one clock late, as
+before. The [readings](machines-2026-12-26.txt) differ from the
+[predictions](machines_expected.txt) in 1,669 pairs. In all but 11 the
+final registers, data and flags are right and only the moment of a pin
+change is wrong. Two rules explain every difference:
+
+* **A delay on `mov exec` counts.** The Pico waits that long, then runs the
+  executed instruction. The datasheet says the delay is ignored, and the
+  model followed it.
+* **A fractional divider starts more evenly.** At 1.5 the ticks come at
+  clocks 0, 1, 2, 4, 5, 7. The model had 0, 1, 3, 4, 6, 7. The average speed
+  is the same. No tick is off by more than one clock.
+
+With both rules [all 2,048 pairs agree](machines_rules.py) on every sampled
+clock. The rules were found from these readings, so new programs must still
+confirm them. Halves and quarters cannot tell two versions of the second
+rule apart.
+
+The rest of this page was written before the run.
 
 ## Later, after review
 
