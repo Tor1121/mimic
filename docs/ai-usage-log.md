@@ -1759,3 +1759,14 @@ using in-memory model changes, checked the sampled transitions against
 the writer outputs, tested rule sensitivity, compiled the assembled script
 with mpy-cross and rehearsed the host command with offline replay. It did
 not run hardware. The new measurements and board runtime remain open.
+
+## Third bare-board experiment, before measurement
+
+Codex inventoried gaps in the first two paired writer sets and wrote
+a third generator, reader integration, regression tests and a Verilator
+bridge for the lockstep testbench. It generated a single prediction
+from the unchanged model at PIO_COMPAT 0x50 and compared each simulated
+clock with the core. It compiled the upload with mpy-cross, audited
+the sampler and stalls, replayed the host commands offline and used
+in-memory faults as negative controls. No new hardware readings were
+taken. Board runtime remains unverified.
