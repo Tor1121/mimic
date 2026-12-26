@@ -1635,6 +1635,18 @@ used the blocks' default settings, with which even the harmful fault looked
 harmless. With the chip's own settings the six verdicts stayed the same. The
 **owner** agreed to have the script corrected and the test run on GitHub.
 
+## December 25. A judge's reading and a check before submission
+
+**Codex** read the pages as a judge would, and later checked the entry against
+the competition's page. The owner asked for both. **Claude** checked every
+finding against the code, corrected the pages, and added the licence notices
+that were missing.
+
+What Claude got wrong: it added four tests that break the model on purpose and
+did not mark them so. The replay job compares every model with the Verilog,
+found them different and failed. What Codex got wrong: it took two paths in a
+file of Tiny Tapeout's template for the owner's.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second

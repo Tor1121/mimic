@@ -162,7 +162,7 @@ on manufactured silicon remains untested.
 ## What the competition asks, and where the answer is
 
 This table summarizes the [announcement and FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/).
-The [full rules check](flow/reports/rules-check-2026-12-20.md) has the evidence for each line and the submission steps.
+The [check before submission](flow/reports/submission-check-2026-12-25.md) has the evidence for each line and what is left to do.
 
 | Topic | Our answer | Where to look |
 | --- | --- | --- |
@@ -483,9 +483,15 @@ Apache-2.0. The example programs follow the well-known PIO idioms published in
 the Raspberry Pi pico-examples (BSD-3-Clause); they were written for this
 project. The pico-examples themselves are read from a pinned checkout by the
 tests (as an assembler corpus and as programs to run) and are not
-redistributed here. `sw/mimic/drivers/i2c.py` is a port of pico-examples'
-`pio_i2c.c` and carries its notice. `librelane_plugin_sram_pdn.py` and
-`odb_stripes.py`, the build step that lays the power stripes over the
-memory macro, are Tiny Tapeout's (Apache-2.0, from their CMOS5L SRAM
-example, adapted there from Ken Pettit's design), copied unchanged; their
-headers say so.
+redistributed here. Nor are the other people's programs that
+`tools/fetch_third_party.sh` downloads for the tests.
+
+These files come from elsewhere. Each says so in its first lines:
+
+| File | From | Licence |
+| --- | --- | --- |
+| `sw/mimic/drivers/i2c.py` | The driver is a port of pico-examples' `pio_i2c.c` | BSD-3-Clause |
+| `sw/examples/i2c_48.pio` | Adapted from pico-examples' `i2c.pio` | BSD-3-Clause |
+| `librelane_plugin_sram_pdn.py`, `odb_stripes.py` | The build step that lays the power stripes over the memory macro. Tiny Tapeout's CMOS5L SRAM example, adapted there from Ken Pettit's design. Copied unchanged | Apache-2.0 |
+| `src/pdn_cfg.tcl` | LibreLane's power-grid script, with the lines for macros left out | Apache-2.0 |
+| `src/RM_IHPSG13_1P_1024x16_c2_bm_bist.trimmed.lef` | IHP's open process kit, with pieces of one layer cut out. Kept for a test, not used by the build | Apache-2.0 |
