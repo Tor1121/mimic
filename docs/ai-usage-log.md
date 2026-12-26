@@ -1715,3 +1715,13 @@ rehearsed both trials, compiled the runner with mpy-cross and checked
 the generator on desktop MicroPython. It also tried four disposable
 model mutations and replayed model output through an offline stand-in
 for mpremote. No Pico was used. Board readings and runtime remain open.
+
+## Second paired Pico W experiment, before measurement
+
+Codex read the fitted rules and first experiment notes and checked the
+first readings against the original predictions. It wrote new programs,
+a windowed sampler, host tools and tests. It generated four predictions
+using in-memory model changes, checked the sampled transitions against
+the writer outputs, tested rule sensitivity, compiled the assembled script
+with mpy-cross and rehearsed the host command with offline replay. It did
+not run hardware. The new measurements and board runtime remain open.
