@@ -1647,6 +1647,54 @@ did not mark them so. The replay job compares every model with the Verilog,
 found them different and failed. What Codex got wrong: it took two paths in a
 file of Tiny Tapeout's template for the owner's.
 
+## December 25. Checking the PIO proof with MEASURED set
+
+**Codex** ran the unbounded step comparison on all four machines at zero
+and with bit 6 set. Zero passed. With bit 6 set, the written step disagreed
+with both the Python model and the Verilog on the first tick of IRQ WAIT
+and on indexed FIFO transfers. Codex saved the [shortest traces and
+replays](proved-for-every-program.md#what-failed-before-this-proof)
+and stopped there as requested. The chip and the written step are unchanged.
+
+## December 25. A second reference for MEASURED
+
+At the owner's request, **Codex** used the recorded Pico W observations
+and the RP2040 datasheet to write a second step and committed it before
+comparison. It had already read both implementations during the earlier
+comparison. The new reference mistakenly changed the delay on an idle
+clock. Induction found the mistake. The owner required a separate
+reference-only test and a source for any correction. Section 3.5.5 settled
+the rule. Codex saved the trace and committed the correction before
+repeating the comparison. The [proof and its limits](proved-for-every-program.md#the-measured-comparison-at-0x40)
+record which timing choices the observations leave open.
+
+## December 25. A timing question for a real Pico
+
+The proof with MEASURED assumes when a program goes on after `irq wait`.
+**Claude** wrote [a script](../verif/silicon/pio_irq_release.py) that measures it
+on an RP2040, tick by tick and at full speed, with an ordinary `wait` as the
+control. It was rehearsed on the model, and [the model's
+answers](../verif/silicon/pio_irq_release_expected.txt) were written down before
+the first run on a Pico.
+
+The owner ran it on a Pico W the same evening. 100 of 127 readings were as
+predicted. The other 27 showed that the Pico looks at the flag on every clock,
+not only on the machine's ticks. **Claude** changed the model and one condition
+in `src/mimic_sm.v`, for MEASURED only. The model then gave [all 127
+readings](../verif/silicon/pio_irq_release-2026-12-25.txt).
+
+## December 25. Proving IRQ WAIT release
+
+**Codex** used the Pico W readings and probe to correct its assumption
+that a wait could end only on a machine tick. It committed the reference
+before reading the trial changes to the chip and model or comparing with
+main. The [shortest traces](proved-for-every-program.md#what-failed-before-this-proof)
+show the wait lasting too long between ticks and while stopped. After
+merging the trial branch, Codex repeated the proof with the same reference,
+added covers and planted three faults in temporary copies. It ran the
+probe on both models and used the recorded hardware results. It did not
+operate a Pico.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second

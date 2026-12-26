@@ -1,4 +1,5 @@
-"""Plant one fault at a time in a temporary copy. Require an assertion witness."""
+"""Plant faults in a temporary copy. Require each recorded SAT outcome."""
+import argparse
 from pathlib import Path
 import subprocess
 import tempfile
@@ -43,11 +44,27 @@ FAULTS = [
 ]
 
 
-def instrument():
+MEASURED_FAULTS = [
+    ("IRQ WAIT fails to retire", "d824", "stall = !measured;  phase_n", "!measured", "1'b1"),
+    ("wrong saved flag", "c024", "wait_index <= irqn;", "irqn", "~irqn"),
+    ("repeat side-set on poll", "d824", "ss_mask32 = ss_active ?", "ss_active", "ss_active | poll_irq"),
+    ("read pending word", "e021", "measured ? mem_instr : instr", "mem_instr", "instr"),
+    ("forget blocked child", "a080", "child_blocked <= exec_valid & stall", "exec_valid", "1'b0"),
+    ("replace interrupted delay", "a242", "if (!(measured && forced))", "measured", "1'b0"),
+    ("drop forced EXEC permission", "a042", "forced <= measured && forced && exec_new", "measured", "1'b0"),
+    ("spend delay on release", "c224", "if (do_delay)", "do_delay", "do_delay || (poll_irq && !phase_n)"),
+    ("skip nonblocking indexed PUSH", "8001", "(!measured || cfg_extctrl[31])", "measured", "1'b0"),
+    ("sample only on divider ticks", "c024", "measured & ~active", "measured", "measured & tick"),
+    ("sample only while enabled", "c024", "~active & ~irq[wait_index]", "~active", "~active & en"),
+    ("sample neighbouring flag", "c024", "~irq[wait_index]", "wait_index", "wait_index ^ 3'd1"),
+]
+
+
+def instrument(faults):
     text = RTL.read_text().replace("    reg [4:0]  delay;", """    (* anyconst *) wire [5:0] fault;
     reg [4:0]  delay;""")
     assert "wire [5:0] fault;" in text
-    for i, (_, _, site, expr, change) in enumerate(FAULTS, 1):
+    for i, (_, _, site, expr, change) in enumerate(faults, 1):
         assert text.count(site) == 1 and site.count(expr) == 1, site
         edit = f"(fault == 6'd{i} ? ({change}) : ({expr}))"
         text = text.replace(site, site.replace(expr, edit))
@@ -55,40 +72,90 @@ def instrument():
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--measured", action="store_true")
+    measured = parser.parse_args().measured
+    faults = FAULTS + MEASURED_FAULTS if measured else FAULTS
+    params = "-set SUPPORT_COMPAT 1" if measured else ""
+    expose = ("mimic_sm/w:instr mimic_sm/w:child_blocked mimic_sm/w:wait_index mimic_sm/w:poll_irq"
+              if measured else "")
+    step = "-DMEASURED program/measured_step.sv" if measured else ""
     with tempfile.TemporaryDirectory() as tmp:
         mutant = Path(tmp) / "mutant.v"
-        mutant.write_text(instrument())
+        mutant.write_text(instrument(faults))
         commands = [f"""read_verilog -formal {mutant}
-chparam -set MRX 1 mimic_sm
+chparam -set MRX 1 {params} mimic_sm
 proc
-expose mimic_sm/w:stall mimic_sm/w:div_cnt mimic_sm/w:div_frac mimic_sm/w:exec_instr mimic_sm/w:cod_tx_flip mimic_sm/w:active mimic_sm/w:evaluate
-read_verilog -formal -sv program/reference.sv program/compare.sv
+expose mimic_sm/w:stall mimic_sm/w:div_cnt mimic_sm/w:div_frac mimic_sm/w:exec_instr mimic_sm/w:cod_tx_flip mimic_sm/w:active mimic_sm/w:evaluate {expose}
+read_verilog -formal -sv {step} program/reference.sv program/compare.sv
 prep -top compare -flatten
 async2sync
 chformal -lower
 opt -full
 check -assert"""]
-        for i, (label, word, *_) in enumerate(FAULTS, 1):
-            # Thirty-one mutations must fail without host intervention. Exercise
-            # the latch mutation with a stopped, delay-free NOP only.
-            host = ("-set enabled 0 -set-at 2 inject 1 -set-at 2 injected 16'ha042"
-                    if label == "injection latch" else "-set inject 0")
-            if label == "IRQ WAIT retry value":
-                # SM0 waiting for flag 4, side 1 on level 0. Only the
-                # second evaluation is faulty. Keep the flag high.
+        trials = []
+
+        def trial(i, depth, settings, caught=True):
+            label, word, *_ = faults[i - 1]
+            trials.append((i, label, word, depth, caught))
+            require = "-falsify" if caught else "-verify"
+            commands.append(f"sat -seq {depth} -set-assumes {settings} -set dut.fault {i} "
+                            f"-set-at 2 fetched 16'h{word} -prove-asserts {require} "
+                            "-show dut.fault -show fetched")
+
+        for i, (label, *_) in enumerate(faults, 1):
+            # Preserve all 32 original depth-3 stimuli, including the
+            # stopped NOP for fault 29 and the flag-high retry for 32.
+            host = "-set inject 0"
+            depth = 3
+            # Fault 36 needs the visible memory word to differ from the NOP.
+            if label in ("injection latch", "read pending word", "drop forced EXEC permission"):
+                injected = "a080" if label == "drop forced EXEC permission" else "a042"
+                host = f"-set enabled 0 -set-at 2 inject 1 -set-at 2 injected 16'h{injected}"
+                if injected == "a080":
+                    depth = 4
+            if label in ("IRQ WAIT retry value", "repeat side-set on poll"):
                 host += (" -set enabled 1 -set clkdiv 65536 -set pinctrl 32'h40000000"
                          " -set execctrl 32'h4001f000 -set-at 2 irq 0 -set-at 3 irq 16")
-            commands.append(f"sat -seq 3 -set-assumes {host} -set dut.fault {i} -set-at 2 fetched 16'h{word} "
-                            "-prove-asserts -falsify -show dut.fault -show fetched")
+                if label == "repeat side-set on poll":
+                    host += " -set-at 3 fetched 16'hd824"
+            if label == "forget blocked child":
+                # MOV EXEC, PINS supplies WAIT 1 IRQ 4. The flag stays low.
+                host += " -set pins 32'h20c4 -set irq 0 -set pinctrl 0 -set enabled 1 -set clkdiv 65536"
+                depth = 4
+            if label == "replace interrupted delay":
+                host = ("-set-at 2 enabled 1 -set-at 2 inject 0 -set-at 3 enabled 0 "
+                        "-set-at 3 inject 1 -set-at 3 injected 16'ha042 -set pinctrl 0")
+                depth = 5
+            if label == "spend delay on release":
+                host += " -set enabled 1 -set clkdiv 65536 -set pinctrl 0 -set irq 0"
+                depth = 4
+            if label.startswith("sample "):
+                # IRQ WAIT 4 at divider 3. Keep flag 4 high (flag 5 low)
+                # on the first gap clock, then clear it on the second.
+                enabled = int(label != "sample only while enabled")
+                host += (" -set clkdiv 196608 -set restart_div 0 -set-at 2 enabled 1"
+                         f" -set-at 3 enabled {enabled} -set-at 4 enabled {enabled}"
+                         " -set-at 2 irq 0 -set-at 3 irq 16 -set-at 4 irq 0")
+                depth = 5
+            trial(i, depth, host, caught=not (measured and i in (20, 32)))
+            if measured and i == 20:
+                # The stalled update first runs on the poll, one edge later.
+                trial(i, 4, host + " -set enabled 1 -set clkdiv 65536 -set-at 3 irq 1")
         script = Path(tmp) / "faults.ys"
         script.write_text("\n".join(commands))
         with subprocess.Popen(["yosys", "-Q", "-T", "-s", script], cwd=FORMAL,
                               stdout=subprocess.PIPE, text=True) as proc:
             found = 0
             for line in proc.stdout:
-                if "SAT proof finished - model found: FAIL" in line:
-                    label, word, *_ = FAULTS[found]
-                    found += 1
-                    print(f"{found:02d} {word} {label}: FAIL (depth 3)", flush=True)
-            if proc.wait() or found != len(FAULTS):
-                raise SystemExit(f"expected {len(FAULTS)} counterexamples, found {found}")
+                if "SAT proof finished" not in line:
+                    continue
+                i, label, word, depth, caught = trials[found]
+                expected = "model found: FAIL" if caught else "no model found: SUCCESS"
+                if expected not in line:
+                    raise SystemExit(f"unexpected result for {label}: {line}")
+                found += 1
+                outcome = "FAIL" if caught else "not caught"
+                print(f"{i:02d} {word} {label}: {outcome} (depth {depth})", flush=True)
+            if proc.wait() or found != len(trials):
+                raise SystemExit(f"expected {len(trials)} solver results, found {found}")

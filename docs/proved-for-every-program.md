@@ -363,3 +363,165 @@ of the silicon, physical latch or pad timing, external host protocol,
 correctness of enabled extensions, isolation through shared resources,
 or end-to-end FIFO storage correctness against an independent queue model.
 The tick comparison checks queue requests and data at the machine interface.
+
+## The MEASURED comparison at 0x40
+
+### What is proved
+
+**SM0, SM1, SM2 and SM3 match the [MEASURED step](../verif/formal/program/measured_step.sv)
+on every system clock from reset, without a depth limit**, with only
+[bit 6](registers.md#pio_compat) set and the trial fix included.
+The [comparison](../verif/formal/program/compare.sv) checks the state
+and actions of Theorem 1, including both pin masks and every written bit.
+**There is no allowance for extra IRQ WAIT writes.** The original proof
+at zero still passes on all four machines.
+
+* **IRQ WAIT** raises the resolved flag, applies side-set once and retires
+  on first issue. A fetched word advances or wraps the PC. The machine
+  remembers the flag index and samples that flag every system clock,
+  including between ticks and while disabled. A low sample ends the
+  wait. A tick that begins in the wait makes no pin request and spends
+  no delay, even if it samples low. Autopull can refill on that tick.
+  If the flag was already sampled low between ticks, the next enabled
+  tick counts down the delay or, when it is zero, issues immediately.
+  Ordinary WAIT still repeats side-set.
+* **Forcing** a word into a stopped machine with no pending word or IRQ
+  wait is included, even during a delay and with arbitrary timing bits.
+  The word runs in the next system-clock slot, bypasses the divider and
+  preserves the interrupted delay. Its own delay is ignored. MOV and OUT
+  to EXEC pass forced execution to their children. The check also covers
+  ordinary program-generated EXEC and its stalls.
+* **Readback** for `SM_INSTR` at the machine's `cur_instr` port is the
+  word fetched at PC, even when the decoder selects a different latched
+  word. The decoder word is checked separately. `EXEC_STALLED` reports
+  a forced slot or a pending child that has tried to execute and blocked.
+
+The [induction](../verif/formal/program/tick.sh) checks reset and one
+arbitrary transition, including the saved three-bit flag index and the
+blocked-child bit. A forced or blocked word must be pending. An ordinary
+pending word has no old delay. An IRQ wait has no pending word. Reset
+establishes these facts and the step proves them again, together with the
+count and coder bounds. There is no assumption that a child never blocks.
+
+### What the Pico W measured
+
+The [probe](../verif/silicon/pio_irq_release.py) recorded [127 rows at
+125 MHz](../verif/silicon/pio_irq_release-2026-12-25.txt). The two
+release tests used IRQ 4. The internal sampling rule above is inferred
+from the PC and pin timings.
+
+* **A, stopped.** With delay `d` of 0, 1, 2 or 7 and 0, 1 or 3 extra
+  ticks held high, the PC was already 1. After clearing the flag while
+  stopped, it took `d + 1` single ticks to reach PC 2. The ordinary
+  `WAIT 0 IRQ 4` control was at PC 0 and took `d + 2`.
+* **D, running.** One machine cleared the flag and marked that event
+  on pin 7. A second executed SET on pin 6 after the wait. A third
+  sampled both pins every clock. At divider 3 with zero delay, a clear
+  marker at sample 5 gave SET at 7, a full tick ahead of the ordinary
+  WAIT control at 10. Moving the marker to sample 6 gave SET at 10.
+  The sweep covered dividers 1 and 3, delays 0, 1 and 7 and seven clear
+  offsets. At divider 1 the zero-delay marker at 5 gave SET at 7.
+* **B, interrupted delay.** After 0, 1, 4 or 8 ticks of the delay in
+  `NOP [9]`, reaching PC 2 took 10, 9, 6 or 2 more ticks respectively.
+  Forcing one NOP, one `NOP [5]` or three NOPs gave exactly the same
+  counts as the control without a force.
+* **C, autopull.** After `OUT NULL, 32` and entry into IRQ WAIT, TX
+  level was 0 before a write, 1 afterwards, then 0 after each of two
+  single ticks. Autopull took the word on the first waiting tick.
+  The ordinary WAIT and delay controls gave the same levels.
+
+In the [earlier capture][measured-raw], D3X 021 shows flag 4 set
+without EXEC_STALLED. Rows 023, 025 and 027 show PC 1 with the flag
+still set. In the [D3Y comparison][measured-d3y], `retire` has zero
+mismatches and `hold` has eight. Rows 012 and 024 show a competing low
+write surviving on levels and directions. D3X 002, 005, 008, 030 and
+044 show the memory word on readback. Rows 029 and 043 show blocked
+children, and 033 and 047 show children of forced instructions executing
+while stopped.
+
+### What is still assumed
+
+The proof compares two written designs. The release measurements do
+not settle every divider phase, fractional divider, flag index or rapid
+reassertion. Extending B and C to other instructions, delay counts, FIFO
+settings and simultaneous events is a prediction. So are the precise
+intermediate busy clocks and the timing of nested forced EXEC.
+
+Theorem 1's machine boundary, equal inputs, configuration limits and
+no-restart rule still apply. The host may inject only as described above.
+The proof excludes replacement of a pending word, forcing during IRQ wait,
+the host read mux, bus latency and changes of compatibility mode.
+
+**INDEXED-FIFO.** [D3E 110–141][measured-raw] and the [probe][measured-fifo]
+show the same unconditional nonblocking PUSH and PULL transfers at all
+32 indices. The step ignores the low five bits for those forms. Applying
+that rule to other queue levels, timing fields and word sources is an
+extrapolation. **Indexed blocking PUSH and PULL, PUSH IFFULL and PULL
+IFEMPTY** are excluded when the index is nonzero. This applies on issue
+to fetched, forced and EXEC words. The other local word rules of Theorem 1
+remain in force. Bit 6 alone does not select every Pico option.
+
+### What failed before this proof
+
+The [stationary readings][measured-limits] left the next issue time open.
+The first MEASURED step assumed release always cost a tick. A and D disproved
+that assumption. Commit `2b83342` changed the reference before comparison
+with main (`0b691dd`). All four machines failed on main.
+
+The [shortest enabled trace](../verif/formal/program/release-main.vcd)
+on SM0 has divider 3. Frame 0 resets. Frame 1 issues `0xc024` (IRQ WAIT 4),
+raises bit 4 and advances to PC 1. Frame 2 presents IRQ 4 low with two
+clocks left on the divider. At frame 3 the reference has released the
+wait and main still holds it. The machine boundary supplies IRQ levels
+independently of the set request. With the divider and program left
+symbolic, the reset search passed frames 0–2 and found an
+[equally short stopped case](../verif/formal/program/release-stopped.vcd)
+with IRQ 2. Both failures disappear with the trial fix (`ade5675`) and
+the same reference. To repeat the reset search on main's chip, run
+`MACHINES=0 sh verif/formal/program/tick.sh measured-reset` at `f16de28`.
+
+The [original step](../verif/formal/program/reference.sv) follows the
+stall description in RP2040 §3.2.4. It [holds the PC](../verif/formal/program/measured-irq.vcd)
+on the raising tick, unlike the Pico readings. It also [skips indexed
+transfers](../verif/formal/program/measured-push.vcd). The [first-tick
+replays](../verif/formal/program/measured.py) preserve that earlier comparison.
+
+The first MEASURED reference (`680777f`) had a bug. Induction found it,
+then a reset search found the [shortest trace](../verif/formal/program/measured-idle.vcd).
+Step 0 resets SM2. Step 1 issues `0xd03f` with zero delay. At step 2
+the machine is waiting without a divider pulse. The reference let a
+temporary delay of one used to suppress issue become the real delay.
+At step 3 the machine still has zero. The reference alone failed
+[this test](../verif/formal/program/measured_idle.ys).
+[RP2040 §3.5.5, Clock Dividers](https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf)
+says the machine is “completely idle on cycles where clock enable is low”.
+Commit `5666ce9` limits the substitution to actual polls. The reference-only
+test passed before the comparison was run again.
+
+### Repeat the MEASURED checks
+
+```sh
+sh verif/formal/program/run.sh measured
+```
+
+All eight covers reached witnesses from reset on each machine by step 4.
+They include high-flag polls after level and direction side-set, a wait
+with delay, release followed by countdown, a force interrupting delay,
+and a blocked EXEC child with different readback and decoder words.
+Two more follow IRQ WAIT 4 at divider 3. The flag goes low between ticks
+on an enabled or a stopped machine. Both show SET driving pin 6 high
+on the next tick without restarting the divider.
+
+The [fault run](../verif/formal/program/tick_faults.py) caught 30 of the
+32 original faults at depth 3 on SM0. Fault 20 affects the stalled phase
+update, now on a poll. It was caught at depth 4. **Only fault 32 escaped.**
+It flips retry data when no write is requested. All 12 MEASURED faults
+were caught, including a repeated write. Faults 42–44 restrict sampling
+to divider pulses, restrict sampling to enabled clocks, or consult flag 5
+instead of flag 4 on an idle clock. See the
+[individual results](../verif/formal/program/measured-faults.txt).
+
+[measured-raw]: https://github.com/Tor1121/mimic/blob/881dd3ad9399d93e8ec04030a3b3f2be54c75a4b/experiments/design3/pico/measured/2026-12-22/raw.txt
+[measured-d3y]: https://github.com/Tor1121/mimic/blob/881dd3ad9399d93e8ec04030a3b3f2be54c75a4b/experiments/design3/merge/irqwait/comparison.tsv
+[measured-limits]: https://github.com/Tor1121/mimic/blob/881dd3ad9399d93e8ec04030a3b3f2be54c75a4b/experiments/design3/interruption/README.md#what-the-evidence-leaves-open
+[measured-fifo]: https://github.com/Tor1121/mimic/blob/881dd3ad9399d93e8ec04030a3b3f2be54c75a4b/experiments/design3/pico/check_edges.py#L68-L84

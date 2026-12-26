@@ -867,6 +867,11 @@ module mimic_sm #(
                 end
             end
 
+            // An RP2040 looks at the flag on every clock, between ticks and
+            // stopped too (verif/silicon/pio_irq_release.py).
+            if (measured & ~active & ~irq[wait_index])
+                phase <= 1'b0;
+
             if (active) begin
                 osr <= osr_final;
                 osr_cnt <= osr_cnt_final;

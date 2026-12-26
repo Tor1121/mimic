@@ -1,0 +1,59 @@
+PIO_COMPAT = 0x40, SM0, reference at 2b83342, trial fix at ade5675
+python3 verif/formal/program/tick_faults.py --measured
+
+FAIL means a counterexample from reset with that mutation alone.
+Each depth includes reset. Trials 01-32 repeat the legacy stimuli.
+20 changes the stalled update. A second trial reaches its effect after
+a flag-high poll. 32 flips data only while the side-set mask is zero.
+35 tests a spurious write instead. 36 uses different memory and slot
+words because identical NOPs cannot distinguish the two read paths.
+42-44 use divider 3. IRQ 4 is high on the first gap clock and low on
+the second. For 43 the machine is stopped on both. For 44, IRQ 5 is
+already low on the first, so the wrong index releases the wait early.
+
+ID Word Mutation and result
+01 0001 JMP unconditional: FAIL (depth 3)
+02 0022 JMP X zero: FAIL (depth 3)
+03 0062 JMP Y zero: FAIL (depth 3)
+04 00a2 JMP comparison: FAIL (depth 3)
+05 00c2 JMP pin: FAIL (depth 3)
+06 00e2 JMP OSR threshold: FAIL (depth 3)
+07 2080 WAIT polarity: FAIL (depth 3)
+08 4003 IN count: FAIL (depth 3)
+09 4001 IN data: FAIL (depth 3)
+10 60c3 OUT to ISR: FAIL (depth 3)
+11 6001 OUT empty stall: FAIL (depth 3)
+12 80c0 PULL empty event: FAIL (depth 3)
+13 80a0 PULL removes word: FAIL (depth 3)
+14 80a0 PULL data: FAIL (depth 3)
+15 8000 PUSH full event: FAIL (depth 3)
+16 8020 PUSH transfer: FAIL (depth 3)
+17 a081 MOV EXEC latch: FAIL (depth 3)
+18 a0e1 MOV OSR: FAIL (depth 3)
+19 c000 IRQ set: FAIL (depth 3)
+20 c020 IRQ phase: not caught (depth 3)
+20 c020 IRQ phase: FAIL (depth 4)
+21 e021 X write: FAIL (depth 3)
+22 e041 Y write: FAIL (depth 3)
+23 a042 wrap target: FAIL (depth 3)
+24 a042 PC advance: FAIL (depth 3)
+25 a142 delay load: FAIL (depth 3)
+26 b042 side-set enable: FAIL (depth 3)
+27 e001 pin mask: FAIL (depth 3)
+28 e081 direction mask: FAIL (depth 3)
+29 a042 injection latch: FAIL (depth 3)
+30 a042 divider fraction: FAIL (depth 3)
+31 a042 divider period: FAIL (depth 3)
+32 d824 IRQ WAIT retry value: not caught (depth 3)
+33 d824 IRQ WAIT fails to retire: FAIL (depth 3)
+34 c024 wrong saved flag: FAIL (depth 3)
+35 d824 repeat side-set on poll: FAIL (depth 3)
+36 e021 read pending word: FAIL (depth 3)
+37 a080 forget blocked child: FAIL (depth 4)
+38 a242 replace interrupted delay: FAIL (depth 5)
+39 a042 drop forced EXEC permission: FAIL (depth 4)
+40 c224 spend delay on release: FAIL (depth 4)
+41 8001 skip nonblocking indexed PUSH: FAIL (depth 3)
+42 c024 sample only on divider ticks: FAIL (depth 5)
+43 c024 sample only while enabled: FAIL (depth 5)
+44 c024 sample neighbouring flag: FAIL (depth 5)
