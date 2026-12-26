@@ -1,0 +1,133 @@
+# What the model with MEASURED says to pio_irq_release.py. Written before any run on a Pico.
+# A: word, delay, polls with the flag high, PC before the flag is cleared, ticks to the next instruction.
+# B: forced words, delay ticks already spent, ticks left. C: words queued after the wait began, after
+# a second word is written, after one tick, after two. D: word, divider, delay, clocks before the
+# clearing, then the samples at which the flag is cleared and at which the program goes on. A Pico's
+# samples in D may all be later by one fixed number: its pins take longer.
+A irq-wait 0 0 1 2
+A irq-wait 0 1 1 2
+A irq-wait 0 3 1 2
+A irq-wait 1 0 1 3
+A irq-wait 1 1 1 3
+A irq-wait 1 3 1 3
+A irq-wait 2 0 1 4
+A irq-wait 2 1 1 4
+A irq-wait 2 3 1 4
+A irq-wait 7 0 1 9
+A irq-wait 7 1 1 9
+A irq-wait 7 3 1 9
+A control-wait-low 0 0 0 2
+A control-wait-low 0 1 0 2
+A control-wait-low 0 3 0 2
+A control-wait-low 1 0 0 3
+A control-wait-low 1 1 0 3
+A control-wait-low 1 3 0 3
+A control-wait-low 2 0 0 4
+A control-wait-low 2 1 0 4
+A control-wait-low 2 3 0 4
+A control-wait-low 7 0 0 9
+A control-wait-low 7 1 0 9
+A control-wait-low 7 3 0 9
+B control-none 0 10
+B nop 0 10
+B nop-delay-5 0 10
+B three-nops 0 10
+B control-none 1 9
+B nop 1 9
+B nop-delay-5 1 9
+B three-nops 1 9
+B control-none 4 6
+B nop 4 6
+B nop-delay-5 4 6
+B three-nops 4 6
+B control-none 8 2
+B nop 8 2
+B nop-delay-5 8 2
+B three-nops 8 2
+C irq-wait 0 1 0 0
+C control-wait-low 0 1 0 0
+C control-delay 0 1 0 0
+D irq-wait 1 0 0 4 6
+D irq-wait 1 0 1 5 7
+D irq-wait 1 0 2 6 8
+D irq-wait 1 0 3 7 9
+D irq-wait 1 0 4 8 10
+D irq-wait 1 0 5 9 11
+D irq-wait 1 0 15 19 21
+D irq-wait 1 1 0 4 7
+D irq-wait 1 1 1 5 8
+D irq-wait 1 1 2 6 9
+D irq-wait 1 1 3 7 10
+D irq-wait 1 1 4 8 11
+D irq-wait 1 1 5 9 12
+D irq-wait 1 1 15 19 22
+D irq-wait 1 7 0 4 13
+D irq-wait 1 7 1 5 14
+D irq-wait 1 7 2 6 15
+D irq-wait 1 7 3 7 16
+D irq-wait 1 7 4 8 17
+D irq-wait 1 7 5 9 18
+D irq-wait 1 7 15 19 28
+D irq-wait 3 0 0 4 9
+D irq-wait 3 0 1 5 9
+D irq-wait 3 0 2 6 12
+D irq-wait 3 0 3 7 12
+D irq-wait 3 0 4 8 12
+D irq-wait 3 0 5 9 15
+D irq-wait 3 0 15 19 24
+D irq-wait 3 1 0 4 12
+D irq-wait 3 1 1 5 12
+D irq-wait 3 1 2 6 15
+D irq-wait 3 1 3 7 15
+D irq-wait 3 1 4 8 15
+D irq-wait 3 1 5 9 18
+D irq-wait 3 1 15 19 27
+D irq-wait 3 7 0 4 30
+D irq-wait 3 7 1 5 30
+D irq-wait 3 7 2 6 33
+D irq-wait 3 7 3 7 33
+D irq-wait 3 7 4 8 33
+D irq-wait 3 7 5 9 36
+D irq-wait 3 7 15 19 45
+D control-wait-low 1 0 0 4 6
+D control-wait-low 1 0 1 5 7
+D control-wait-low 1 0 2 6 8
+D control-wait-low 1 0 3 7 9
+D control-wait-low 1 0 4 8 10
+D control-wait-low 1 0 5 9 11
+D control-wait-low 1 0 15 19 21
+D control-wait-low 1 1 0 4 7
+D control-wait-low 1 1 1 5 8
+D control-wait-low 1 1 2 6 9
+D control-wait-low 1 1 3 7 10
+D control-wait-low 1 1 4 8 11
+D control-wait-low 1 1 5 9 12
+D control-wait-low 1 1 15 19 22
+D control-wait-low 1 7 0 4 13
+D control-wait-low 1 7 1 5 14
+D control-wait-low 1 7 2 6 15
+D control-wait-low 1 7 3 7 16
+D control-wait-low 1 7 4 8 17
+D control-wait-low 1 7 5 9 18
+D control-wait-low 1 7 15 19 28
+D control-wait-low 3 0 0 4 9
+D control-wait-low 3 0 1 5 9
+D control-wait-low 3 0 2 6 12
+D control-wait-low 3 0 3 7 12
+D control-wait-low 3 0 4 8 12
+D control-wait-low 3 0 5 9 15
+D control-wait-low 3 0 15 19 24
+D control-wait-low 3 1 0 4 12
+D control-wait-low 3 1 1 5 12
+D control-wait-low 3 1 2 6 15
+D control-wait-low 3 1 3 7 15
+D control-wait-low 3 1 4 8 15
+D control-wait-low 3 1 5 9 18
+D control-wait-low 3 1 15 19 27
+D control-wait-low 3 7 0 4 30
+D control-wait-low 3 7 1 5 30
+D control-wait-low 3 7 2 6 33
+D control-wait-low 3 7 3 7 33
+D control-wait-low 3 7 4 8 33
+D control-wait-low 3 7 5 9 36
+D control-wait-low 3 7 15 19 45

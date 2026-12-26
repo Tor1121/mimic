@@ -737,6 +737,10 @@ class Mimic(_Accumulator):
         e = _Effects()
         active = sm.forced or (enabled and tick)
         if not active:
+            # The flag is looked at on every clock, between ticks and on a
+            # stopped machine too (measured 2026-12-25, pio_irq_release.py).
+            if self.measured and sm.phase and not irq & (1 << sm.wait_index):
+                e.nxt["phase"] = False
             return e
 
         osr, osr_cnt = sm.osr, sm.osr_cnt
