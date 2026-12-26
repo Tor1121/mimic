@@ -29,14 +29,18 @@ def samples(which, mhz, noisy=True, phase=0):
         yield low << PAD, high << PAD
 
 
-def receive(which, mhz, noisy, vote, phase):
+def receive(which, mhz, noisy, vote, phase, flip=None):
     b = Sim()
     b.pads_in = 1 << PAD
     b.host.coder_config(nrzi=False, stuff=0, pair=PAD)
     if vote:
         b.bus.write(VOTE, 1)
     rx = driver.FlexRayRx(b.host, 1, PAD, clk_hz=mhz * 1_000_000)
-    for falling, rising in samples(which, mhz, noisy, phase):
+    for tick, (falling, rising) in enumerate(samples(which, mhz, noisy, phase)):
+        if flip == 2 * tick:
+            falling ^= 1 << PAD
+        if flip == 2 * tick + 1:
+            rising ^= 1 << PAD
         b.model.step(rising, mid=falling)
     return [(f["data"], f["crc_ok"], f["crc_ok_host"]) for f in rx.read()]
 

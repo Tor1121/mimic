@@ -235,8 +235,10 @@ which is tested on the model, on the Verilog and through the chip's pins
 
 ### Remembering a match (experiment)
 
-A machine waiting for SCK cannot poll chip select at the same time.
-[This SPI monitor](../sw/examples/spi_reframe.pio) uses a flag to
+A machine waiting only for SCK cannot poll chip select at the same time.
+[On main](../sw/examples/spi_reframe_level.pio), a seven-instruction
+monitor waits for SCK or CS by testing when their combined low level
+ends. It needs no IRQ flag. [The experimental monitor](../sw/examples/spi_reframe.pio) uses a flag to
 remember a deselection even if CS returns low before the next SCK edge.
 
 ```python

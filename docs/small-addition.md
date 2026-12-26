@@ -16,7 +16,7 @@ The local layout flow puts the increase at **125.72 µm²**. Both SPI programs r
 
 ## What synthesis measures
 
-I measured each change separately against `0b691ddd0e9c342b35c45b8a3b0cdff6c3ffa22e`. The draft branch contains only the capture hardware. Apply any one linked patch to the control to reproduce the other probes. All four passed `make lint`. None adds a machine port or a signal to all four machines. Capture feeds the shared IRQ register. The table indexes the low 16 bits of `PIN_MATCH_B` with pads 0–3 before its existing result register. The byte probe takes lane bit 27 from a store write. The voter reuses the existing input 12 path.
+I used the [hardware limits](program-limits.md#chip-resources-and-the-host) to look for general operations that cross a fixed resource or sampling limit. I measured each change separately against `0b691ddd0e9c342b35c45b8a3b0cdff6c3ffa22e`. The draft branch contains only the capture hardware. Apply any one linked patch to the control to reproduce the other probes. All four passed `make lint`. None adds a machine port or a signal to all four machines. Capture feeds the shared IRQ register. The table indexes the low 16 bits of `PIN_MATCH_B` with pads 0–3 before its existing result register. The byte probe takes lane bit 27 from a store write. The voter reuses the existing input 12 path.
 
 I used the same directory for all five `make synth` runs, with Yosys 0.65+71 (`e56c6a954`) and the typical 1.20 V, 25 °C sg13cmos5l library. Repeating main and the first three probes gave identical totals. This target maps the simulation memory into gates. **The negative numbers do not mean the chip shrank.** Even an unchanged store can map very differently.
 
@@ -57,13 +57,15 @@ The [register](registers.md#remembering-a-match-experiment) at `0x6C` resets to 
 
 The [published FlexRay receiver trial](../verif/heldout/runs2/flexray/REPORT.md) (lines 213–217) describes a glitch at the strobe spoiling a bit. At 10 Mbit/s the five-sample vote needs observations between machine ticks. All four machines observe ordinary pins on the same edges.
 
-At `baa587e`, before changing any hardware for this idea, I ran [two frames through that unchanged receiver](../flow/reports/small-addition/flexray_vote.py) on main. Their payloads were `A5 00` and `A5 01`, each with its own valid CRC. Both clean frames passed. Where the two lines differed, I alternated the rising samples identically on both and kept the falling samples correct. Within a bit that corrupts at most two of five consecutive half-clock samples. Both sets of rising samples, including the CRC, were now identical. At 40 and 48 MHz and two phases, main returned the **same** data for the pair with both CRC verdicts bad. All four requested recovery checks failed.
+I [moved one inverted half-clock sample](../flow/reports/small-addition/strobe.py) through the 16 payload bits of a valid frame on main, one error per reception. At 40 MHz **32/256** receptions were wrong and at 48 MHz **32/304** were wrong. Exactly one rising-edge position per bit and phase flipped that bit. Both CRC checks caught every error. The model and Verilog agreed over 662,944 clocks. This sweep measures simulated sample positions. It cannot predict a physical bus error rate.
+
+At `baa587e`, before changing any hardware for this idea, I ran [two frames through that unchanged receiver](../flow/reports/small-addition/flexray_vote.py) on main. Their payloads were `A5 00` and `A5 01`, each with its own valid CRC. Both clean frames passed. Where the two lines differed, I alternated the rising samples identically on both and kept the falling samples correct. Within a bit that corrupts at most two of five consecutive half-clock samples. Both sets of rising samples, including the CRC, were now identical. Any program observing only these samples must give the same answer for both inputs, even with all four machines recording them. At 40 and 48 MHz and two phases, main returned the **same** data for the pair with both CRC verdicts bad. All four requested recovery checks failed.
 
 I checked the only existing path that samples the other edge. The model exposed no Manchester frame or decoded bit for either input in any of the three modes or either polarity (24 paired checks). A preliminary pair containing `39 C2` and `39 C3` accidentally triggered the Manchester decoder in two 40 MHz configurations, so I did not use that pair as evidence of indistinguishability. The claim concerns passive observation, fixed receiver settings, no host intervention during a frame and no external circuitry. Verilog replay matched the model's pads and reads over 78,374 clocks, including the failed receptions.
 
 I tried the voter separately on main. A direct host write of 1 to `0x6D` enables it when `CODER_CTRL.PAIR_EN` selects a pad. Once per clock, three of the last five synchronised half-clock samples decide input 12. Five new flip-flops hold three samples, the result and the enable bit, all zero after reset. It adds latency and can suppress real short pulses. The program must allow the history to fill. The result is general enough for ordinary `wait`, `in` and `jmp pin` instructions.
 
-The unmodified receiver recovered **8/8** noisy frames with correct payloads and both chip and host CRCs. The same test went from 4 failures and 24 passes on main to 28 passes. Replay covered 78,374 clocks per design. At 48 MHz the voter takes 9.6 samples per bit and produces one result per clock. This is a synthetic test of the published limitation. It does not establish FlexRay compliance.
+The unmodified receiver recovered **8/8** noisy frames with correct payloads and both chip and host CRCs. The same test went from 4 failures and 24 passes on main to 28 passes. Replay covered 78,374 clocks per design. At 48 MHz the voter takes an average of 9.6 samples per bit and produces one result per clock. This is a synthetic test of the published limitation. It does not establish FlexRay compliance.
 
 The [patch](../flow/reports/small-addition/vote.patch) includes the model, host API and tests. Nine model tests passed, covering all 32 sample windows on four source pads with both input-stage settings, enable, inversion and clear. The targeted pin test and 2,000 random clocks in each of the flip-flop and latch lockstep runs passed. The area result ended this idea before full regression or placement.
 
@@ -100,6 +102,9 @@ To repeat the FlexRay comparison, put a second copy of the control at `$VOTE`. R
 lab="$PWD/flow/reports/small-addition"
 (cd "$VOTE" && git apply "$lab/vote.patch" && make lint && make synth)
 (cd "$VOTE" && python3 "$lab/disabled.py" vote "$MAIN")
+make -C "$MAIN/verif/replay"
+PYTHONPATH="$MAIN/sw:$MAIN/verif/heldout/runs2/flexray:$MAIN/verif/replay" \
+    python3 -m pytest -qs -p recorder "$lab/strobe.py"
 for tree in "$MAIN" "$VOTE"; do
     make -C "$tree/verif/replay"
     PYTHONPATH="$tree/sw:$tree/verif/heldout/runs2/flexray:$tree/verif/replay" \
