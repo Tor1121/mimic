@@ -796,8 +796,13 @@ class Mimic(_Accumulator):
 
         # background autopull (datasheet 3.5.4.2): whenever the OSR is empty at
         # the end of an active cycle and the instruction did not load it itself
+        # On a Pico an OUT gets its next word in its own tick only if it ends
+        # exactly on the threshold. If it goes past, the word comes a tick
+        # later (measured 2026-12-26, pio_refill.py). The count stops at 32.
+        out_past = self.measured and e.evaluated and e.instr >> 13 == isa.OP_OUT \
+            and sm.osr_cnt < sm.pull_thresh != osr_cnt
         if sm.autopull and not osr_written and osr_cnt >= sm.pull_thresh \
-                and not fifo.tx_empty and not e.pop:
+                and not out_past and not fifo.tx_empty and not e.pop:
             osr = fifo.tx[0]
             osr_cnt = 0
             e.pop = True

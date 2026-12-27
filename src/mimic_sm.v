@@ -699,8 +699,13 @@ module mimic_sm #(
     end
 
     // ------------------------------------------------ background autopull
+    // On a Pico an OUT gets its next word in its own tick only if it ends
+    // exactly on the threshold. If it goes past, the word comes a tick later
+    // (measured 2026-12-26, pio_refill.py). The count stops at 32.
+    wire out_past = measured & evaluate & (op == OP_OUT)
+                    & (osr_cnt < pull_thresh) & (osr_cnt_e != pull_thresh);
     wire refill = active & autopull & ~osr_written & (osr_cnt_e >= pull_thresh)
-                  & ~tx_empty & ~pop_instr;
+                  & ~out_past & ~tx_empty & ~pop_instr;
     wire [31:0] osr_final     = refill ? tx_data : osr_e;
     wire [5:0]  osr_cnt_final = refill ? 6'd0 : osr_cnt_e;
 
