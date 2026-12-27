@@ -44,7 +44,7 @@
  43 odb-diodesonports                      done            +  14.0 min
  44 openroad-repairantennas                done            +  15.7 min
  45 openroad-stamidpnr-3                   done            +  16.0 min
- 46 project-repairrouting                  RUNNING/FAILED  + 170.3 min
+ 46 project-repairrouting                  RUNNING/FAILED  + 171.9 min
 
 ## Area
 synthesis: 506,085 um^2
@@ -62,7 +62,7 @@ synthesis: 506,085 um^2
  39 openroad-resizertimingpostcts            45841 cells      809,210 um^2
  41 openroad-globalrouting                   45841 cells      809,210 um^2
  44 openroad-repairantennas                  45892 cells      809,488 um^2
- 46 project-repairrouting                    45905 cells      809,558 um^2
+ 46 project-repairrouting                    46028 cells      811,594 um^2
 
 ## Global routing
 Metal2          183275        162404           88.61%             3 /  2 / 601
@@ -124,28 +124,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2891
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-/home/runner/work/mimic/mimic/runs/wokwi/46-project-repairrouting/tmpcc1x8x7z/ru
-ns/wokwi/02-odb-removeroutingobstructions/tt_um_tor1121_mimic.odb               
-+ read_current_sdc                                                              
-Reading design constraints file at                                              
-'/nix/store/ni2qafajx9cb0qcqlrxyvp84850ymj5i-python3-3.13.13-env/lib/python3.13/
-site-packages/librelane/scripts/base.sdc'…                                      
-+ read_sdc                                                                      
-/nix/store/ni2qafajx9cb0qcqlrxyvp84850ymj5i-python3-3.13.13-env/lib/python3.13/s
-ite-packages/librelane/scripts/base.sdc                                         
-[INFO] Using clock clk                                                          
-[INFO] Setting output delay to: 4.1666666                                       
-[INFO] Setting input delay to: 4.1666666                                        
-[INFO] Setting load to: 0.006                                                   
-[INFO] Setting clock uncertainty to: 0.25                                       
-[INFO] Setting clock transition to: 0.15                                        
-[INFO] Setting timing derate to: 5.0%                                           
-─────────────────────────── Report Disconnected Pins ───────────────────────────
-[13:33:02] VERBOSE  Running 'Odb.ReportDisconnectedPins' at         step.py:1140
-                    'runs/wokwi/46-project-repairrouting/tmpcc1x8x7             
-                    z/runs/wokwi/04-odb-reportdisconnectedpins'…                
-[13:33:02] VERBOSE  Logging subprocess to                           step.py:1340
-                    'runs/wokwi/46-project-repairrouting/tmpcc1x8x7             
-                    z/runs/wokwi/04-odb-reportdisconnectedpins/odb-             
-                    reportdisconnectedpins.log'…                                
-Found 1 disconnected pin(s), of which 0 are critical.
+[INFO DRT-0036] Via2 guide region query size = 0.                               
+[INFO DRT-0036] Metal3 guide region query size = 90851.                         
+[INFO DRT-0036] Via3 guide region query size = 0.                               
+[INFO DRT-0036] Metal4 guide region query size = 17687.                         
+[INFO DRT-0036] TopVia1 guide region query size = 0.                            
+[INFO DRT-0036] TopMetal1 guide region query size = 0.                          
+[INFO DRT-0179] Init gr pin query.                                              
+[INFO DRT-0267] cpu time = 00:00:01, elapsed time = 00:00:00, memory = 702.32   
+(MB), peak = 761.96 (MB)                                                        
+[INFO DRT-0245] skipped writing guide updates to database.                      
+[INFO DRT-0181] Start track assignment.                                         
+[INFO DRT-0184] Done with 157716 vertical wires in 5 frboxes and 227038         
+horizontal wires in 2 frboxes.                                                  
+[INFO DRT-0186] Done with 51464 vertical wires in 5 frboxes and 51320 horizontal
+wires in 2 frboxes.                                                             
+[INFO DRT-0182] Complete track assignment.                                      
+[INFO DRT-0267] cpu time = 00:00:39, elapsed time = 00:00:18, memory = 1695.16  
+(MB), peak = 1694.85 (MB)                                                       
+[INFO DRT-0187] Start routing data preparation.                                 
+[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 1695.20  
+(MB), peak = 1694.85 (MB)                                                       
+[INFO DRT-0194] Start detail routing.                                           
+[INFO DRT-0195] Start 0th optimization iteration.                               
+    Completing 10% with 0 violations.                                           
+    elapsed time = 00:00:18, memory = 1786.34 (MB).
