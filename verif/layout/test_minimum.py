@@ -1,10 +1,12 @@
 """Check when register inputs may share a delay cell, including negative controls."""
 
+import json
 from pathlib import Path
 import subprocess
+import tempfile
 import unittest
 
-from minimum import DELAY, group_receivers, short_paths, with_room
+from minimum import DELAY, choose_delays, group_receivers, long_paths, short_paths, with_room
 from repair import configuration, verify_buffers
 
 
@@ -23,11 +25,43 @@ Endpoint: _80_ (rising edge-triggered flip-flop clocked by clk)
   0.2 data arrival time
  -0.030 slack (VIOLATED)
 """
-        edge = sample.replace("_80_", "_81_").replace("-0.030", "0.179").replace("VIOLATED", "MET")
-        spare = edge.replace("_81_", "_82_").replace("0.179", "0.180")
+        edge = sample.replace("_80_", "_81_").replace("-0.030", "0.199").replace("VIOLATED", "MET")
+        spare = edge.replace("_81_", "_82_").replace("0.199", "0.200")
         self.assertEqual(list(short_paths(sample + edge + spare)), [("_80_/D", True), ("_81_/D", False)])
         with self.assertRaisesRegex(ValueError, "register D"):
             list(short_paths(sample.replace("/D ", "/CLK ")))
+
+    def test_only_an_input_short_of_time_counts_as_long(self):
+        def path(register, slack, word="MET"):
+            return (f"Startpoint: _1_ (rising)\nEndpoint: {register} (rising)\n"
+                    f"   0.1  _2_/X (sg13cmos5l_buf_1)\n   data arrival time\n   {slack}   slack ({word})\n")
+        checks = path("_a_", "0.700") + path("_b_", "1.499") + path("_c_", "1.500") + path("_d_", "5.100") \
+            + path("_e_", "-0.200", "VIOLATED")
+        self.assertEqual(long_paths(checks), {"_a_", "_b_", "_e_"})
+
+    def test_an_input_with_time_to_spare_gets_its_delay_cell(self):
+        """It was left at 0.114 ns because the list of long paths names it too."""
+        def path(register, slack, ends):
+            return (f"Startpoint: _1_ (rising)\nEndpoint: {register} (rising)\n"
+                    f"   0.1 0.2 ^ {ends} (sg13cmos5l_dfrbpq_1)\n   data arrival time\n   {slack}   slack (MET)\n")
+        with tempfile.TemporaryDirectory() as build:
+            run = Path(build) / "runs/wokwi"
+            stage = run / "57-openroad-stapostpnr"
+            (run / "final/nl").mkdir(parents=True)
+            (run / "final/nl/top.nl.v").write_text(
+                "sg13cmos5l_buf_1 u1 (.A(a), .X(n1));\nsg13cmos5l_buf_1 u2 (.A(a), .X(n2));\n"
+                "sg13cmos5l_dfrbpq_1 _7_ (.D(n1), .Q(q1));\nsg13cmos5l_dfrbpq_1 _8_ (.D(n2), .Q(q2));\n")
+            metrics = {"timing__hold_vio__count": 0, "timing__hold__ws": .114}
+            # _8_ is short of time at the slow corner, and passes at the fast one.
+            for corner, spare in (("nom_fast", ("6.1", "5.0")), ("nom_slow", ("3.4", "0.9"))):
+                (stage / corner).mkdir(parents=True)
+                metrics["timing__hold_vio__count__corner:" + corner] = 0
+                (stage / corner / "max.rpt").write_text(
+                    path("_7_", spare[0], "_7_/D") + path("_8_", spare[1], "_8_/D"))
+                hold = ("0.114", "0.120") if corner == "nom_fast" else ("1.1", "1.2")
+                (stage / corner / "min.rpt").write_text(path("_7_", hold[0], "_7_/D") + path("_8_", hold[1], "_8_/D"))
+            (stage / "state_out.json").write_text(json.dumps({"metrics": metrics}))
+            self.assertEqual(choose_delays(Path(build)), {"n1": ["_7_/D"]})
 
     def test_a_latch_and_the_memory_can_be_the_endpoint(self):
         path = """Startpoint: _1_ (rising edge-triggered flip-flop clocked by clk)

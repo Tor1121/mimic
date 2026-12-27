@@ -8,7 +8,7 @@ available for the tools to resolve the paths in its state files. Use
 --strengthen to try larger cells on slow paths before routing. Check
 the final slacks, including hold, even if every electrical limit passes.
 Use --hold to delay register data on a build with short paths. The
-selection includes inputs with less than 0.18 ns of hold slack. One delay
+selection includes inputs with less than 0.2 ns of hold slack. One delay
 cell per affected net may cost setup slack or leave a hold violation.
 Use --follow for an extra sizing pass if the first still predicts a
 setup failure. It implies --strengthen and rechecks the worst path as

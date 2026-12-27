@@ -12,8 +12,12 @@ else:
 DELAY = "sg13cmos5l_dlygate4sd3_1"
 # Routing again moves short paths by some tens of picoseconds, and a layout needs
 # 0.15 ns to be considered. Delay every register input with less slack than this
-# once one repair is needed. With 0.12 four layouts ended at 0.02 to 0.11 ns.
-MARGIN = .180
+# once one repair is needed. With 0.12 four layouts ended at 0.02 to 0.11 ns,
+# and wires that move cost some more.
+MARGIN = .200
+# A delay cell takes up to 0.9 ns at the slow corner, and a layout needs 0.5 ns
+# of setup slack there. An input with less than this gets a cell only if it fails.
+SPARE = 1.500
 
 
 def delayable(port, kind):
@@ -41,6 +45,18 @@ def short_paths(checks):
                                  f"{last[-1] if last else endpoint}")
             continue
         yield "/".join(last[-1][:2]), result[2] == "VIOLATED"
+
+
+def long_paths(checks):
+    """The registers whose longest path has too little time left for a delay cell.
+    The report also lists paths that pass by several nanoseconds."""
+    ends = set()
+    for path in checks.split("Startpoint: ")[1:]:
+        endpoint = re.search(r"^Endpoint: (\S+)", path, re.M)
+        slack = re.search(r"^\s*([-+.\d]+)\s+slack \((?:MET|VIOLATED)\)", path, re.M)
+        if endpoint and (not slack or float(slack[1]) < SPARE):
+            ends.add(endpoint[1])
+    return ends
 
 
 def group_receivers(netlist, pins):
@@ -84,11 +100,11 @@ def choose_delays(build):
     if not metrics["timing__hold_vio__count"] and metrics.get("timing__hold__ws", MARGIN) >= MARGIN:
         return {}
     selected, failing = set(), set()
+    # Do not slow down an input that is already on a long path, at any corner.
+    long = set().union(*(long_paths(report(folder / "max.rpt")) for folder in stage.glob("nom_*")))
     for folder in sorted(stage.glob("nom_*")):
         pairs = list(short_paths(report(folder / "min.rpt")))
         failures = {pin for pin, bad in pairs if bad}
-        # Do not slow down an input that is already on a long path.
-        long = set(re.findall(r"^Endpoint: (\S+) ", report(folder / "max.rpt"), re.M))
         pairs = [(pin, bad) for pin, bad in pairs if bad or pin.rpartition("/")[0] not in long]
         count = metrics[f"timing__hold_vio__count__corner:{folder.name}"]
         if count != len(failures):
