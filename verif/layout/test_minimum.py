@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess
 import unittest
 
-from minimum import DELAY, group_receivers, short_paths
+from minimum import DELAY, group_receivers, short_paths, with_room
 from repair import configuration, verify_buffers
 
 
@@ -23,8 +23,8 @@ Endpoint: _80_ (rising edge-triggered flip-flop clocked by clk)
   0.2 data arrival time
  -0.030 slack (VIOLATED)
 """
-        edge = sample.replace("_80_", "_81_").replace("-0.030", "0.119").replace("VIOLATED", "MET")
-        spare = edge.replace("_81_", "_82_").replace("0.119", "0.120")
+        edge = sample.replace("_80_", "_81_").replace("-0.030", "0.179").replace("VIOLATED", "MET")
+        spare = edge.replace("_81_", "_82_").replace("0.179", "0.180")
         self.assertEqual(list(short_paths(sample + edge + spare)), [("_80_/D", True), ("_81_/D", False)])
         with self.assertRaisesRegex(ValueError, "register D"):
             list(short_paths(sample.replace("/D ", "/CLK ")))
@@ -72,6 +72,17 @@ RM_IHPSG13_1P_1024x16_c2_bm_bist \u_core.u_store.u_sram (.A_CLK(clk), .A_DIN({a,
                 verify_buffers(BEFORE, wrong, ["s"], delays=delays)
         with self.assertRaises(ValueError):
             group_receivers(BEFORE, ["_79_/D"])
+
+    def test_an_input_that_passes_is_left_alone_where_a_delay_cell_does_not_fit(self):
+        def netlist(late, other):
+            return "sg13cmos5l_buf_1 drv (.A(a), .X(n));\n" + "".join(
+                f"sg13cmos5l_dfrbpq_1 _{i}_ (.D(n), .Q(q{i}));\n" for i in range(late)) + "".join(
+                f"sg13cmos5l_inv_1 g{i} (.A(n), .Y(y{i}));\n" for i in range(other))
+        for late, other, fits in ((1, 7, True), (1, 8, False), (8, 0, True), (9, 0, False)):
+            text = netlist(late, other)
+            groups = group_receivers(text, [f"_{i}_/D" for i in range(late)])
+            self.assertEqual(with_room(text, groups, set()), groups if fits else {})
+            self.assertEqual(with_room(text, groups, {"_0_/D"}), groups)
 
     def test_place_one_delay_near_two_inputs(self):
         script = """

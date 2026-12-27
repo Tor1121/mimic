@@ -84,6 +84,13 @@ proc only_output_ports {net} {
     return 1
 }
 
+# The wire from an input pin of the chip to its buffer. A stronger buffer may
+# take the place of the old one there, but nothing is inserted before it.
+proc input_wire {net} {
+    set ports [$net getBTerms]
+    return [expr {[llength $ports] == 1 && [[lindex $ports 0] getIoType] eq "INPUT"}]
+}
+
 proc split_signal {net} {
     set name [$net getName]
     # A net may also end at an output pin of the chip. The pin stays on the
@@ -176,7 +183,7 @@ proc repair_signals {names sizes} {
             if {$net eq "NULL"} { continue }
             if {[$net getSigType] in {POWER GROUND}} { continue }
             if {[$net getSigType] ne "SIGNAL" || [$net isSpecial] ||
-                ![only_output_ports $net]} { error "non-internal signal at $name" }
+                (![only_output_ports $net] && ![input_wire $net])} { error "non-internal signal at $name" }
             if {[$net getWire] ne "NULL" && $net ni $ripup} { lappend ripup $net }
         }
     }

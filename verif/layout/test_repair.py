@@ -79,9 +79,10 @@ proc port {kind what} { return $kind }
 proc net {kinds what} { set r {}; foreach k $kinds { lappend r [list port $k] }; return $r }
 namespace eval :: { proc unknown {args} { set f [lindex $args 0]; uplevel 1 [list {*}$f {*}[lrange $args 1 end]] } }
 foreach kinds {{} OUTPUT {OUTPUT OUTPUT} INPUT {OUTPUT INPUT} INOUT} { puts [only_output_ports [list net $kinds]] }
+foreach kinds {{} OUTPUT INPUT {INPUT INPUT} {OUTPUT INPUT} INOUT} { puts [input_wire [list net $kinds]] }
 """
         out = subprocess.run(["tclsh"], cwd=ROOT, input=tcl, text=True, capture_output=True)
-        self.assertEqual(out.stdout.split(), ["1", "1", "1", "0", "0", "0"], out.stderr)
+        self.assertEqual(out.stdout.split(), ["1", "1", "1", "0", "0", "0"] + ["0", "0", "1", "0", "0", "0"], out.stderr)
 
     def test_unsupported_loads(self):
         with self.assertRaisesRegex(ValueError, "receiver"):

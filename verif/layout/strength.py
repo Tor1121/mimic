@@ -23,7 +23,7 @@ def candidates(paths):
             fields = line.split()
             if len(fields) != 8:
                 continue
-            pin = re.fullmatch(r"(_\d+_|(?:place|wire|max_cap|max_slew)\d+)/[XY]", fields[-2])
+            pin = re.fullmatch(r"(_\d+_|(?:place|wire|max_cap|max_slew|input)\d+)/[XY]", fields[-2])
             cell = re.fullmatch(r"\((sg13cmos5l_([a-z0-9]+))_(1|2|4|8)\)", fields[-1])
             if not pin or not cell or pin[1] in seen:
                 continue
