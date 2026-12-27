@@ -9,9 +9,9 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: actions/download-artifact@v7
-        with:
-          run-id: 52017736069
-          github-token: ${{ github.token }}
-          pattern: pico-d*
-          path: build
+        with: {run-id: 52059264005, github-token: "${{ github.token }}", pattern: refill-d*, path: build}
+      - uses: actions/download-artifact@v7
+        with: {run-id: 52060211869, github-token: "${{ github.token }}", name: refill-d59b, path: build/refill-d59b}
+      - uses: actions/download-artifact@v7
+        with: {run-id: 52017736069, github-token: "${{ github.token }}", name: pico-d57, path: build/pico-d57}
       - run: python3 -I look.py build
