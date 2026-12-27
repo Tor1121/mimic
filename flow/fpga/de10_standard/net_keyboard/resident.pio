@@ -1,0 +1,1272 @@
+; SPDX-License-Identifier: Apache-2.0
+;
+; The chip's own programs for this demonstration. Nothing else runs in it once
+; the Pico has let go. resident.py loads them. The Pico has no assembler:
+; make_image.py writes them to pico/resident_image.py.
+;
+; Machine 0   receives Ethernet, then makes the bytes of a USB packet
+; Machine 1   checks the frame, then turns those bytes into USB's line code
+; Machine 2   drives the USB pair (`reply`)
+; Machine 3   knows the computer's question by heart and listens for it (`listen`)
+;
+; Machines 0 and 1 need more than their 32 instructions. `set pins, n` with
+; pins 27 to 31 mapped replaces a machine's program with page n of the chip's
+; memory and starts it from the top, so the programs follow one another. The
+; pages below are numbered in the order they stand: machine 0 has pages
+; 0, 1, 5, 6, 7 and 8, machine 1 the others.
+;
+; Lines marked * are filled in by resident.py. Everything else is fixed.
+;
+; IRQ 0  the USB pair is ours           IRQ 4  this frame, or this answer, is wrong
+; IRQ 1  the next packet is DATA1       IRQ 5  the other machine may go on
+; IRQ 2  our packet has been sent       IRQ 6  a packet is ready to be sent
+; IRQ 3  the other machine is done      IRQ 7  a frame was dropped (nobody clears it)
+
+; Page 0, machine 0. Receive one Ethernet frame. Fifteen 32-bit words go to
+; machine 1 to be checked. The last eight bytes stay here, in OSR and Y. A
+; frame that is not exactly 60 bytes and a checksum reaches the watchdog's
+; jump to `end` with a partly filled X, and page 5 refuses it.
+.program receive
+.side_set 3 opt
+idle:
+    jmp pin idle
+seek:
+    jmp pin start
+    jmp seek
+start:
+    set y, 12 side 1
+word:
+    set x, 31
+bit:
+    in pins, 1
+    jmp x-- bit
+    push block
+    jmp y-- word
+    set x, 31
+low:
+    in pins, 1
+    jmp x-- low
+    mov osr, isr
+    push block
+    set x, 31
+high:
+    in pins, 1
+    jmp x-- high
+    mov y, isr
+    push block
+    set x, 31
+check:
+    in pins, 1
+    jmp x-- check
+    in pins, 1
+    mov x, null
+public end:
+    set pins, 5
+
+; Page 1, machine 0. The start of a USB DATA0 packet: sync, identifier and the
+; eight bytes go to machine 1, and through the CRC unit, now set to USB's
+; CRC-16.
+.program packet_data0
+.side_set 3 opt
+    in null, 7
+    set x, 7
+    in x, 5
+    set x, 12
+    in x, 4
+    in osr, 16
+    push block
+    mov isr, osr
+    in y, 16
+    push block
+    mov isr, osr
+    set x, 31 side 5
+low:
+    out null, 1
+    jmp x-- low
+    mov osr, y
+    set x, 31
+high:
+    out null, 1
+    jmp x-- high
+    mov osr, isr
+    mov isr, y side 7
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    set pins, 7
+
+; Page 2, machine 1. Build the wire image of an ACK, to compare with later.
+.program expect_ack
+    mov isr, null
+    set x, 6
+    in x, 5
+    set x, 19
+    in x, 5
+    set x, 5
+    in x, 5
+    set x, 13
+    in x, 5
+    set x, 26
+    in x, 5
+    set x, 10
+    in x, 5
+    mov y, isr
+    mov isr, null
+    set x, 1
+    set pins, 4
+
+; Page 3, machine 1. Turn the packet into USB's line code: a 0 changes the
+; level, a 1 keeps it, and six ones in a row get a stuffed 0. Two bits a
+; symbol, for machine 2 to send.
+.program line_code
+    wait 1 irq 3
+    set y, 5
+l2:
+    pull block
+l3:
+    out x, 1
+    jmp !x l8
+    set x, 2
+    in x, 2
+    jmp y-- l24
+l8:
+    set y, 5
+    set x, 1
+    in x, 2
+l11:
+    jmp !osre l16
+    mov x, status
+    jmp !x l15
+    jmp l27
+l15:
+    pull block
+l16:
+    out x, 1
+    jmp !x l21
+    set x, 1
+    in x, 2
+    jmp y-- l11
+l21:
+    set y, 5
+    set x, 2
+    in x, 2
+l24:
+    jmp !osre l3
+    mov x, status
+    jmp !x l2
+l27:
+    set x, 15
+l28:
+    in null, 2
+    jmp x-- l28
+    irq nowait 6
+    set pins, 2
+
+; Page 4, machine 1. After the packet: was the answer an ACK, symbol for
+; symbol? IRQ4 says no. Then on to page 9 for the next frame, or to page 3 to
+; code this one again.
+.program check_ack
+    jmp x-- l7
+    jmp l16 [1]
+l2:
+    irq nowait 4
+    irq nowait 4
+    mov isr, null
+    irq nowait 5
+    set pins, 3
+l7:
+    jmp x-- l2
+    set x, 1
+    wait 1 gpio 18
+    mov y, y
+    irq clear 2
+    set x, 14
+    wait 1 pin 0 [1]
+    mov osr, pins
+    out pc, 2
+l16:
+    in pins, 2 [2]
+    jmp x-- l16
+    jmp pin l20 [3]
+    jmp l2
+l20:
+    jmp pin l22
+    jmp l2
+l22:
+    mov x, isr
+    jmp x!=y l2
+    mov isr, null
+    mov osr, pins
+    out x, 2
+    set y, 2
+    jmp x!=y l2
+    irq clear 4
+    irq nowait 5
+    set pins, 9
+
+; Page 5, machine 0. Length and Ethernet checksum. Then wait for what machine
+; 1 says about the rest (IRQ3 done, IRQ4 wrong). A bad frame is dropped and
+; page 0 comes back.
+.program verdict
+.side_set 3 opt
+    mov x, !x
+    jmp x-- l12
+    mov isr, osr
+    mov osr, pins
+    out x, 1 side 0
+    jmp !x l12
+l6:
+    mov osr, pins
+    out null, 27
+    out x, 1
+    jmp !x l6
+    out x, 1
+    jmp !x l21
+l12:
+    irq nowait 7 side 0
+    irq nowait 4
+    irq nowait 5
+l15:
+    mov x, status
+    jmp !x l18
+    jmp l15
+l18:
+    irq clear 3
+    irq clear 4
+    set pins, 0
+l21:
+    irq clear 3
+    irq nowait 5
+    mov osr, pins
+    out null, 25
+    out x, 1
+    mov osr, isr
+    jmp !x l29
+    set pins, 6
+l29:
+    set pins, 1
+
+; Page 6, machine 0. As page 1, for a DATA1 packet.
+.program packet_data1
+.side_set 3 opt
+    in null, 7
+    set x, 23
+    in x, 5
+    set x, 4
+    in x, 4
+    in osr, 16
+    push block
+    mov isr, osr
+    in y, 16
+    push block
+    mov isr, osr
+    set x, 31 side 5
+low:
+    out null, 1
+    jmp x-- low
+    mov osr, y
+    set x, 31
+high:
+    out null, 1
+    jmp x-- high
+    mov osr, isr
+    mov isr, y side 7
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    set pins, 7
+
+; Page 7, machine 0. The last eleven bits of the USB CRC.
+.program packet_crc
+.side_set 3 opt
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    push block side 0
+    irq nowait 3
+    set pins, 8
+
+; Page 8, machine 0. Wait for the answer from the USB side. Acknowledged: the
+; next frame, with the other identifier. Not acknowledged: the same eight
+; bytes again.
+.program next_step
+.side_set 3 opt
+l0:
+    mov x, status
+    jmp !x l0
+    mov isr, osr
+    mov osr, pins
+    irq clear 5
+    out null, 25
+    out pc, 5
+l7:
+    jmp l7
+l8:
+    irq nowait 1
+    set pins, 0
+l10:
+    irq clear 1
+    set pins, 0
+l12:
+    mov osr, isr
+    set pins, 1
+l14:
+    mov osr, isr
+    set pins, 6
+    jmp l8
+    jmp l10
+    jmp l7
+    jmp l7
+    jmp l7
+    jmp l7
+    jmp l7
+    jmp l7
+    jmp l12
+    jmp l14
+    jmp l7
+    jmp l7
+    jmp l7
+    jmp l7
+    jmp l7
+    jmp l7
+
+; Page 9, machine 1. Ethernet bytes 0 to 3. The SETs marked * build the
+; expected word. resident.py puts them there from the laptop's own packet.
+.program word0
+    set x, 1                    ; *
+    mov isr, ::x
+    set x, 0                    ; *
+    in x, 5
+    set x, 0                    ; *
+    in x, 5
+    set x, 0                    ; *
+    in x, 5
+    set x, 0                    ; *
+    in x, 5
+    set x, 0                    ; *
+    in x, 5
+    set x, 0                    ; *
+    in x, 5
+    mov y, isr
+    mov isr, null
+l16:
+    mov x, status
+    jmp !x l24
+    mov osr, pins
+    out null, 19
+    out x, 1
+    jmp !x l16
+    irq clear 5
+    set pins, 9
+l24:
+    pull block
+    mov x, osr
+    jmp x!=y l29
+    set x, 0
+    set pins, 10
+l29:
+    irq nowait 4
+    set x, 0
+    set pins, 10
+
+; Page 10, machine 1. Ethernet bytes 4 to 7, as page 9.
+.program word1
+    set x, 0                    ; *
+    mov isr, ::x
+    set x, 0                    ; *
+    in x, 5
+    set x, 2                    ; *
+    in x, 5
+    set x, 0                    ; *
+    in x, 5
+    set x, 1                    ; *
+    in x, 5
+    set x, 0                    ; *
+    in x, 5
+    set x, 0                    ; *
+    in x, 5
+    mov y, isr
+    mov isr, null
+l16:
+    mov x, status
+    jmp !x l24
+    mov osr, pins
+    out null, 19
+    out x, 1
+    jmp !x l16
+    irq clear 5
+    set pins, 9
+l24:
+    pull block
+    mov x, osr
+    jmp x!=y l29
+    set x, 0
+    set pins, 11
+l29:
+    irq nowait 4
+    set x, 0
+    set pins, 11
+
+; Page 11, machine 1. Ethernet bytes 8 to 11.
+.program word2
+    set x, 0                    ; *
+    mov isr, ::x
+    set x, 0                    ; *
+    in x, 5
+    set x, 0                    ; *
+    in x, 5
+    set x, 0                    ; *
+    in x, 5
+    set x, 0                    ; *
+    in x, 5
+    set x, 8                    ; *
+    in x, 5
+    set x, 0                    ; *
+    in x, 5
+    mov y, isr
+    mov isr, null
+l16:
+    mov x, status
+    jmp !x l24
+    mov osr, pins
+    out null, 19
+    out x, 1
+    jmp !x l16
+    irq clear 5
+    set pins, 9
+l24:
+    pull block
+    mov x, osr
+    jmp x!=y l29
+    set x, 0
+    set pins, 12
+l29:
+    irq nowait 4
+    set x, 0
+    set pins, 12
+
+; Page 12, machine 1. Ethernet type, and the IPv4 version and header length.
+.program word3
+    set x, 0                    ; *
+    mov isr, ::x
+    set x, 2                    ; *
+    in x, 5
+    set x, 0                    ; *
+    in x, 5
+    set x, 16                   ; *
+    in x, 5
+    set x, 2                    ; *
+    in x, 5
+    set x, 1                    ; *
+    in x, 5
+    set x, 0                    ; *
+    in x, 5
+    mov y, isr
+    mov isr, null
+l16:
+    mov x, status
+    jmp !x l24
+    mov osr, pins
+    out null, 19
+    out x, 1
+    jmp !x l16
+    irq clear 5
+    set pins, 9
+l24:
+    pull block
+    mov x, osr
+    jmp x!=y l29
+    set x, 0
+    set pins, 13
+l29:
+    irq nowait 4
+    set x, 0
+    set pins, 13
+
+; Page 13, machine 1. IPv4 length. Starts the sum over the IPv4 header with a
+; number that already contains every fixed field (the SETs marked *).
+; Checksums are done by subtracting: what is left must be the checksum itself.
+.program ip_length
+    set x, 0                    ; *
+    mov isr, ::x
+    set x, 27                   ; *
+    in x, 5
+    set x, 14                   ; *
+    in x, 5
+    set x, 23                   ; *
+    in x, 5
+    in null, 16
+    mov y, isr
+l10:
+    mov x, status
+    jmp !x l18
+    mov osr, pins
+    out null, 19
+    out x, 1
+    jmp !x l10
+    irq clear 5
+    set pins, 9
+l18:
+    pull block
+    mov isr, y
+    out x, 9
+    jmp !x l23
+    irq nowait 4
+l23:
+    out x, 7
+    set y, 23
+    jmp x!=y l27
+    jmp l28
+l27:
+    irq nowait 4
+l28:
+    mov y, isr
+    set pins, 14
+
+; Page 14, machine 1. Take the packet's running number off the sum, four bits
+; at a time.
+.program ip_number_low
+    out x, 4
+    jmp l4
+l2:
+    jmp y-- l4
+    jmp y-- l4
+l4:
+    jmp x-- l2
+    mov isr, y
+    in y, 16
+    mov isr, isr
+    in y, 16
+    in null, 4
+    mov x, osr
+    mov osr, isr
+    out y, 16
+    mov osr, x
+    out x, 4
+    jmp l18
+l16:
+    jmp y-- l18
+    jmp y-- l18
+l18:
+    jmp x-- l16
+    mov isr, y
+    in y, 16
+    mov isr, isr
+    in y, 16
+    in null, 4
+    mov x, osr
+    mov osr, isr
+    out y, 16
+    mov osr, x
+    set pins, 15
+
+; Page 15, machine 1. The other half of it.
+.program ip_number_high
+    out x, 4
+    jmp l4
+l2:
+    jmp y-- l4
+    jmp y-- l4
+l4:
+    jmp x-- l2
+    mov isr, y
+    in y, 16
+    mov isr, isr
+    in y, 16
+    in null, 4
+    mov x, osr
+    mov osr, isr
+    out y, 16
+    mov osr, x
+    out x, 4
+    jmp l18
+l16:
+    jmp y-- l18
+    jmp y-- l18
+l18:
+    jmp x-- l16
+    mov isr, y
+    in y, 16
+    mov isr, isr
+    in y, 16
+    in null, 4
+    mov x, osr
+    mov osr, isr
+    out y, 16
+    mov osr, x
+    set pins, 16
+
+; Page 16, machine 1. Flags, time to live and protocol, as page 9.
+.program word5
+    set x, 0                    ; *
+    mov isr, ::x
+    set x, 16                   ; *
+    in x, 5
+    set x, 0                    ; *
+    in x, 5
+    set x, 0                    ; *
+    in x, 5
+    set x, 0                    ; *
+    in x, 5
+    set x, 5                    ; *
+    in x, 5
+    set x, 2                    ; *
+    in x, 5
+l14:
+    mov x, status
+    jmp !x l22
+    mov osr, pins
+    out null, 19
+    out x, 1
+    jmp !x l14
+    irq clear 5
+    set pins, 9
+l22:
+    pull block
+    mov x, osr
+    mov osr, y
+    mov y, isr
+    jmp x!=y l28
+    jmp l29
+l28:
+    irq nowait 4
+l29:
+    mov y, osr
+    set pins, 17
+
+; Page 17, machine 1. The IPv4 checksum, then the first two bytes of the
+; sender's address (the SETs marked *).
+.program ip_checksum
+l0:
+    mov x, status
+    jmp !x l8
+    mov osr, pins
+    out null, 19
+    out x, 1
+    jmp !x l0
+    irq clear 5
+    set pins, 9
+l8:
+    pull block
+    out x, 16
+    jmp x!=y l24
+    out x, 5
+    set y, 0                    ; *
+    jmp x!=y l24
+    out x, 5
+    set y, 0                    ; *
+    jmp x!=y l24
+    out x, 5
+    set y, 0                    ; *
+    jmp x!=y l24
+    out x, 1
+    set y, 0                    ; *
+    jmp x!=y l24
+    jmp l25
+l24:
+    irq nowait 4
+l25:
+    mov isr, null
+    set pins, 18
+
+; Page 18, machine 1. The rest of the sender's address and the first half of
+; ours.
+.program word7
+    set x, 1                    ; *
+    mov isr, ::x
+    set x, 0                    ; *
+    in x, 5
+    set x, 4                    ; *
+    in x, 5
+    set x, 0                    ; *
+    in x, 5
+    set x, 0                    ; *
+    in x, 5
+    set x, 3                    ; *
+    in x, 5
+    set x, 0                    ; *
+    in x, 5
+    mov y, isr
+    mov isr, null
+l16:
+    mov x, status
+    jmp !x l24
+    mov osr, pins
+    out null, 19
+    out x, 1
+    jmp !x l16
+    irq clear 5
+    set pins, 9
+l24:
+    pull block
+    mov x, osr
+    jmp x!=y l29
+    set x, 0
+    set pins, 19
+l29:
+    irq nowait 4
+    set x, 0
+    set pins, 19
+
+; Page 19, machine 1. The other half, and the sender's port.
+.program word8
+    set x, 1                    ; *
+    mov isr, ::x
+    set x, 0                    ; *
+    in x, 5
+    set x, 2                    ; *
+    in x, 5
+    set x, 16                   ; *
+    in x, 5
+    set x, 29                   ; *
+    in x, 5
+    set x, 2                    ; *
+    in x, 5
+    set x, 16                   ; *
+    in x, 5
+    mov y, isr
+    mov isr, null
+l16:
+    mov x, status
+    jmp !x l24
+    mov osr, pins
+    out null, 19
+    out x, 1
+    jmp !x l16
+    irq clear 5
+    set pins, 9
+l24:
+    pull block
+    mov x, osr
+    jmp x!=y l29
+    set x, 0
+    set pins, 20
+l29:
+    irq nowait 4
+    set x, 0
+    set pins, 20
+
+; Page 20, machine 1. Our port, and the UDP length.
+.program word9
+    set x, 3                    ; *
+    mov isr, ::x
+    set x, 13                   ; *
+    in x, 5
+    set x, 17                   ; *
+    in x, 5
+    set x, 9                    ; *
+    in x, 5
+    set x, 0                    ; *
+    in x, 5
+    set x, 8                    ; *
+    in x, 5
+    set x, 3                    ; *
+    in x, 5
+    mov y, isr
+    mov isr, null
+l16:
+    mov x, status
+    jmp !x l24
+    mov osr, pins
+    out null, 19
+    out x, 1
+    jmp !x l16
+    irq clear 5
+    set pins, 9
+l24:
+    pull block
+    mov x, osr
+    jmp x!=y l29
+    set x, 0
+    set pins, 21
+l29:
+    irq nowait 4
+    set x, 0
+    set pins, 21
+
+; Page 21, machine 1. Starts the sum over the UDP packet. A checksum of zero
+; would mean "not checked" and is refused.
+.program udp_checksum
+    set x, 1                    ; *
+    mov isr, ::x
+    set x, 11                   ; *
+    in x, 5
+    set x, 19                   ; *
+    in x, 5
+    set x, 15                   ; *
+    in x, 5
+    in null, 16
+    mov y, isr
+l10:
+    mov x, status
+    jmp !x l18
+    mov osr, pins
+    out null, 19
+    out x, 1
+    jmp !x l10
+    irq clear 5
+    set pins, 9
+l18:
+    pull block
+    mov isr, osr
+    out x, 16
+    jmp !x l23
+    jmp l24
+l23:
+    irq nowait 4
+l24:
+    mov osr, isr
+    set pins, 22
+
+; Page 22, machine 1. Take the received checksum off the sum, a byte at a
+; time.
+.program udp_sum_checksum
+    out x, 8
+    jmp l4
+l2:
+    jmp y-- l4
+    jmp y-- l4
+l4:
+    jmp x-- l2
+    mov isr, y
+    in y, 16
+    mov isr, isr
+    in y, 16
+    in null, 8
+    mov x, osr
+    mov osr, isr
+    out y, 16
+    mov osr, x
+    out x, 8
+    jmp l18
+l16:
+    jmp y-- l18
+    jmp y-- l18
+l18:
+    jmp x-- l16
+    mov isr, y
+    in y, 16
+    mov isr, isr
+    in y, 16
+    in null, 8
+    mov x, osr
+    mov osr, isr
+    out y, 16
+    mov osr, x
+    set pins, 23
+
+; Page 23, machine 1. The first two of the ten marking bytes, `MI`.
+.program mark
+    mov isr, y
+    out x, 4
+    set y, 13
+    jmp x!=y l14
+    out x, 4
+    set y, 4
+    jmp x!=y l14
+    out x, 4
+    set y, 9
+    jmp x!=y l14
+    out x, 4
+    set y, 4
+    jmp x!=y l14
+    jmp l15
+l14:
+    irq nowait 4
+l15:
+    mov y, isr
+    set pins, 24
+
+; Page 24, machine 1. The next four, as page 9.
+.program word11
+    set x, 2                    ; *
+    mov isr, ::x
+    set x, 19                   ; *
+    in x, 5
+    set x, 18                   ; *
+    in x, 5
+    set x, 20                   ; *
+    in x, 5
+    set x, 1                    ; *
+    in x, 5
+    set x, 21                   ; *
+    in x, 5
+    set x, 5                    ; *
+    in x, 5
+l14:
+    mov x, status
+    jmp !x l22
+    mov osr, pins
+    out null, 19
+    out x, 1
+    jmp !x l14
+    irq clear 5
+    set pins, 9
+l22:
+    pull block
+    mov x, osr
+    mov osr, y
+    mov y, isr
+    jmp x!=y l28
+    jmp l29
+l28:
+    irq nowait 4
+l29:
+    mov y, osr
+    set pins, 25
+
+; Page 25, machine 1. The last four.
+.program word12
+    set x, 1                    ; *
+    mov isr, ::x
+    set x, 20                   ; *
+    in x, 5
+    set x, 16                   ; *
+    in x, 5
+    set x, 21                   ; *
+    in x, 5
+    set x, 0                    ; *
+    in x, 5
+    set x, 0                    ; *
+    in x, 5
+    set x, 1                    ; *
+    in x, 5
+l14:
+    mov x, status
+    jmp !x l22
+    mov osr, pins
+    out null, 19
+    out x, 1
+    jmp !x l14
+    irq clear 5
+    set pins, 9
+l22:
+    pull block
+    mov x, osr
+    mov osr, y
+    mov y, isr
+    jmp x!=y l28
+    jmp l29
+l28:
+    irq nowait 4
+l29:
+    mov y, osr
+    set pins, 26
+
+; Page 26, machine 1. The first of the eight bytes that travel, off the sum.
+.program byte0
+l0:
+    mov x, status
+    jmp !x l8
+    mov osr, pins
+    out null, 19
+    out x, 1
+    jmp !x l0
+    irq clear 5
+    set pins, 9
+l8:
+    pull block
+    out x, 8
+    jmp l13
+l11:
+    jmp y-- l13
+    jmp y-- l13
+l13:
+    jmp x-- l11
+    mov isr, y
+    in y, 16
+    mov isr, isr
+    in y, 16
+    in null, 8
+    mov x, osr
+    mov osr, isr
+    out y, 16
+    mov osr, x
+    set pins, 27
+
+; Page 27, machine 1. Two more.
+.program bytes1_2
+    out x, 8
+    jmp l4
+l2:
+    jmp y-- l4
+    jmp y-- l4
+l4:
+    jmp x-- l2
+    mov isr, y
+    in y, 16
+    mov isr, isr
+    in y, 16
+    in null, 8
+    mov x, osr
+    mov osr, isr
+    out y, 16
+    mov osr, x
+    out x, 8
+    jmp l18
+l16:
+    jmp y-- l18
+    jmp y-- l18
+l18:
+    jmp x-- l16
+    mov isr, y
+    in y, 16
+    mov isr, isr
+    in y, 16
+    in null, 8
+    mov x, osr
+    mov osr, isr
+    out y, 16
+    mov osr, x
+    set pins, 28
+
+; Page 28, machine 1. One more, and the last word.
+.program byte3
+    out x, 8
+    jmp l4
+l2:
+    jmp y-- l4
+    jmp y-- l4
+l4:
+    jmp x-- l2
+    mov isr, y
+    in y, 16
+    mov isr, isr
+    in y, 16
+    in null, 8
+    mov osr, isr
+    out y, 16
+l12:
+    mov x, status
+    jmp !x l20
+    mov osr, pins
+    out null, 19
+    out x, 1
+    jmp !x l12
+    irq clear 5
+    set pins, 9
+l20:
+    pull block
+    set pins, 29
+
+; Page 29, machine 1. Two more.
+.program bytes4_5
+    out x, 8
+    jmp l4
+l2:
+    jmp y-- l4
+    jmp y-- l4
+l4:
+    jmp x-- l2
+    mov isr, y
+    in y, 16
+    mov isr, isr
+    in y, 16
+    in null, 8
+    mov x, osr
+    mov osr, isr
+    out y, 16
+    mov osr, x
+    out x, 8
+    jmp l18
+l16:
+    jmp y-- l18
+    jmp y-- l18
+l18:
+    jmp x-- l16
+    mov isr, y
+    in y, 16
+    mov isr, isr
+    in y, 16
+    in null, 8
+    mov x, osr
+    mov osr, isr
+    out y, 16
+    mov osr, x
+    set pins, 30
+
+; Page 30, machine 1. The last two.
+.program bytes6_7
+    out x, 8
+    jmp l4
+l2:
+    jmp y-- l4
+    jmp y-- l4
+l4:
+    jmp x-- l2
+    mov isr, y
+    in y, 16
+    mov isr, isr
+    in y, 16
+    in null, 8
+    mov x, osr
+    mov osr, isr
+    out y, 16
+    mov osr, x
+    out x, 8
+    jmp l18
+l16:
+    jmp y-- l18
+    jmp y-- l18
+l18:
+    jmp x-- l16
+    mov isr, y
+    in y, 16
+    mov isr, isr
+    in y, 16
+    in null, 8
+    mov x, osr
+    mov osr, isr
+    out y, 16
+    mov osr, x
+    set pins, 31
+
+; Page 31, machine 1. Nothing may be left of the sum. Tell machine 0 (page 5),
+; and wait for its word: send, or start again.
+.program udp_result
+    jmp !y l2
+    irq nowait 4
+l2:
+    irq nowait 3
+l3:
+    mov osr, pins
+    out null, 19
+    out x, 1
+    jmp !x l3
+    mov osr, pins
+    out null, 18
+    out x, 1
+    jmp !x l13
+    irq clear 5
+    set pins, 9
+l13:
+    mov isr, null
+    irq clear 5
+    set pins, 3
+
+; Machine 2. Answers the computer's question: with a packet if one is ready
+; (IRQ6), otherwise with a NAK, whose symbols stay in Y. After a packet it
+; keeps machine 3 quiet until the acknowledgement has passed.
+.program reply
+.side_set 2 opt
+    jmp data_end side 0 [3]
+    set pins, 1 [1]
+    set pins, 2 [1]
+public fetch:
+    pull ifempty block
+dispatch:
+    out pc, 2
+watch:
+    set x, 31 [2]
+poll:
+    jmp pin seen
+    jmp x-- poll
+release:
+    irq clear 0
+public quiet:
+    wait 1 gpio 16
+    mov x, status
+    jmp !x empty
+    irq clear 6
+    pull block
+    set x, 0
+    set pindirs, 3
+    jmp dispatch
+empty:
+    mov osr, y
+    set x, 15
+    set pindirs, 3 [1]
+nak:
+    out pins, 2 [2]
+    jmp x-- nak
+    jmp nak_end side 0 [3]
+nak_end:
+    jmp mark side 0 [3]
+data_end:
+    irq nowait 2 side 0 [3]
+mark:
+    set pins, 2 [3]
+    set pindirs, 0
+    jmp !x watch
+    jmp release
+seen:
+    set x, 16
+hold:
+    jmp x-- hold [3]
+    jmp release
+
+; Machine 3. Compares every symbol on the USB pair with "IN, address, endpoint
+; 1" as the computer sends it. Only the whole question, at the right place,
+; starts machine 2.
+.program listen
+discard:
+    wait 1 gpio 26
+.wrap_target
+public listen:
+    mov isr, osr
+    pull peek
+    mov y, osr
+    mov osr, isr
+    set x, 14
+    wait 0 gpio 16
+    wait 1 pin 0
+head:
+    in pins, 2 [2]
+    jmp x-- head
+    in pins, 2
+    mov x, isr
+    jmp x!=y discard
+    set x, 14 [1]
+body:
+    in pins, 2 [1]
+    mov y, osr
+    jmp x-- body
+    in pins, 2
+    mov x, isr
+    jmp x!=y discard
+    set x, 1                    ; *
+tail:
+    in pins, 2 [2]
+    jmp x-- tail
+    jmp pin ending
+    jmp listen
+ending:
+    in null, 28                 ; *
+    mov x, isr
+    set y, 0                    ; *
+    jmp x!=y listen
+    irq nowait 0
+.wrap

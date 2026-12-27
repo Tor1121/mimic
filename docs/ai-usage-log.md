@@ -1738,3 +1738,13 @@ list of what the AI got wrong with what caught each.
 The AI wrote the Verilog, the model, the tests and the documents, and
 proposed most of the design. That division is stated on the first page of
 [ai-usage.md](ai-usage.md) and is not changed by anything here.
+
+## December 27 · January preparation
+
+The owner requested one predeclared evening, simulation on two candidates
+and a draft for review. Codex selected twelve captures, adapted the Pico
+loader and session checker, integrated the optional keyboard and wrote
+the run sheet. It exercised simulated SPI and damaged captures. The first
+keyboard simulation hit a runtime library mismatch in the bundled launcher,
+so the retry used the native simulator binary. No physical results were
+collected and no held-out scores or chip sources changed.
