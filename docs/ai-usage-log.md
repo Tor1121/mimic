@@ -1793,3 +1793,12 @@ The owner ran it on the Pico W on December 26. **Claude** compared the readings
 with the prediction: 269 of 270 cases agree. It traced the one that differs to a
 tick lost before the I2C program's first bit, found four rules that would explain
 it, and wrote a test that tells them apart. The rule itself is not yet measured.
+
+## Stopped-tick PIO pair experiment
+
+Codex inspected the public discrepancy and refill hypotheses, replayed the
+earlier experiments to infer coverage, wrote the directed matrix, host,
+reader, tests and documentation, and froze predictions before measurement.
+It compared the unchanged model with Verilog, injected isolated delay
+faults, compiled the reader and rehearsed the host with simulated readings.
+No Pico was connected. Physical timing and Windows USB operation remain open.
