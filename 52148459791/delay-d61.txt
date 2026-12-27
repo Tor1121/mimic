@@ -123,28 +123,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2891
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-  Metal3     61346                                                              
-  Metal4         0                                                              
-------------------                                                              
-        425503                                                                  
-                                                                                
-                                                                                
-[INFO DRT-0195] Start 53rd stubborn tiles iteration.                            
-    Completing 10% with 3 violations.                                           
-    elapsed time = 00:05:36, memory = 2573.29 (MB).                             
-    Completing 20% with 3 violations.                                           
-    elapsed time = 00:10:34, memory = 2560.13 (MB).                             
-    Completing 30% with 3 violations.                                           
-    elapsed time = 00:13:23, memory = 2562.73 (MB).                             
-    Completing 40% with 3 violations.                                           
-    elapsed time = 00:17:18, memory = 2593.39 (MB).                             
-    Completing 50% with 3 violations.                                           
-    elapsed time = 00:20:59, memory = 2561.35 (MB).                             
-    Completing 60% with 3 violations.                                           
-    elapsed time = 00:25:14, memory = 2622.99 (MB).                             
-    Completing 70% with 3 violations.                                           
-    elapsed time = 00:30:28, memory = 2613.26 (MB).                             
-    Completing 80% with 3 violations.                                           
-    elapsed time = 00:32:58, memory = 2573.61 (MB).                             
-    Completing 90% with 3 violations.                                           
-    elapsed time = 00:37:15, memory = 2562.79 (MB).
++ repair_antennas sg13cmos5l_antennanp -ratio_margin 10 -allow_congestion       
+[INFO GRT-0012] Found 17 antenna violations.                                    
+[INFO DPL-0501] Legalized with 0 moves: displacement total 47.0 u, max 19.3 u;  
+HPWL 2607949.9 -> 2607961.6 u (+0.0 %).                                         
+[INFO DPL-0500] Runtime: 0.22s                                                  
+[INFO GRT-0015] Inserted 20 diodes.                                             
++ detailed_route -droute_end_iter 60 -or_seed 42 -verbose 1 -output_drc         
+/home/runner/work/mimic/mimic/runs/wokwi/46-project-repairrouting/tmpefmvqus7/ru
+ns/wokwi/01-openroad-detailedrouting/drt-run-1/tt_um_tor1121_mimic.drc          
+[INFO DRT-0024]   Complete GatPoly.                                             
+[INFO DRT-0024]   Complete Cont.                                                
+[INFO DRT-0024]   Complete Metal1.                                              
+[INFO DRT-0024]   Complete Via1.                                                
+[INFO DRT-0024]   Complete Metal2.                                              
+[INFO DRT-0024]   Complete Via2.                                                
+[INFO DRT-0024]   Complete Metal3.                                              
+[INFO DRT-0024]   Complete Via3.                                                
+[INFO DRT-0024]   Complete Metal4.                                              
+[INFO DRT-0024]   Complete TopVia1.                                             
+[INFO DRT-0024]   Complete TopMetal1.                                           
+[INFO DRT-0165] Start pin access.                                               
+[INFO DRT-0078]   Complete 673 pins.                                            
+[INFO DRT-0081]   Complete 89 unique inst patterns.                             
+[INFO DRT-0082]   Complete 10000 groups.                                        
+[INFO DRT-0082]   Complete 20000 groups.
