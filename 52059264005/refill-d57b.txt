@@ -35,7 +35,9 @@
  34 openroad-repairdesignpostgpl           done            +   6.2 min
  35 odb-manualglobalplacement              done            +   6.2 min
  36 openroad-detailedplacement             done            +   6.3 min
- 37 openroad-cts                           RUNNING/FAILED  +   6.3 min
+ 37 openroad-cts                           done            +   6.8 min
+ 38 openroad-stamidpnr-1                   done            +   7.2 min
+ 39 openroad-resizertimingpostcts          RUNNING/FAILED  +  10.7 min
 
 ## Area
 synthesis: 506,085 um^2
@@ -49,35 +51,37 @@ synthesis: 506,085 um^2
      [INFO GPL-1012] Total routability artificial inflation: 141039.90 (+24.95%)
  34 openroad-repairdesignpostgpl             40265 cells      705,247 um^2
  36 openroad-detailedplacement               40265 cells      705,247 um^2
+ 37 openroad-cts                             40938 cells      729,532 um^2
+ 39 openroad-resizertimingpostcts            45881 cells      810,250 um^2
 
 ## Metrics
-clock__skew__worst_setup                                     3.54752
-design__instance__area                                       705247
-design__instance__area__stdcell                              565064
-design__instance__count                                      40265
-design__instance__count__stdcell                             40264
-design__instance__utilization                                0.58373
-design__instance__utilization__stdcell                       0.529091
-design__max_cap_violation__count                             1
-design__max_fanout_violation__count                          41
-design__max_slew_violation__count                            1594
-power__total                                                 0.0246433
-timing__hold__tns                                            -3697.39
+clock__skew__worst_setup                                     0.720634
+design__instance__area                                       729532
+design__instance__area__stdcell                              589350
+design__instance__count                                      40938
+design__instance__count__stdcell                             40937
+design__instance__utilization                                0.603831
+design__instance__utilization__stdcell                       0.551831
+design__max_cap_violation__count                             0
+design__max_fanout_violation__count                          0
+design__max_slew_violation__count                            0
+power__total                                                 0.0200505
+timing__hold__tns                                            -27.5722
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -64.10269474450381
 timing__hold__tns__corner:nom_slow_1p08V_125C                -29.297800570410402
-timing__hold__tns__corner:nom_typ_1p20V_25C                  -3697.39
-timing__hold__wns                                            -8.45851
+timing__hold__tns__corner:nom_typ_1p20V_25C                  -27.5722
+timing__hold__wns                                            -0.622033
 timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.4546232408099344
 timing__hold__wns__corner:nom_slow_1p08V_125C                -0.6554507122580505
-timing__hold__wns__corner:nom_typ_1p20V_25C                  -8.45851
-timing__hold__ws                                             -8.45851
+timing__hold__wns__corner:nom_typ_1p20V_25C                  -0.622033
+timing__hold__ws                                             -0.622033
 timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.4546232408099344
 timing__hold__ws__corner:nom_slow_1p08V_125C                 -0.6554507122580505
-timing__hold__ws__corner:nom_typ_1p20V_25C                   -8.45851
-timing__hold_vio__count                                      3321
+timing__hold__ws__corner:nom_typ_1p20V_25C                   -0.622033
+timing__hold_vio__count                                      104
 timing__hold_vio__count__corner:nom_fast_1p32V_m40C          1307
 timing__hold_vio__count__corner:nom_slow_1p08V_125C          61
-timing__hold_vio__count__corner:nom_typ_1p20V_25C            3321
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            104
 timing__setup__tns                                           0
 timing__setup__tns__corner:nom_fast_1p32V_m40C               -118595.52222438963
 timing__setup__tns__corner:nom_slow_1p08V_125C               -333507.4965169527
@@ -86,42 +90,42 @@ timing__setup__wns                                           0
 timing__setup__wns__corner:nom_fast_1p32V_m40C               -52.36400261612961
 timing__setup__wns__corner:nom_slow_1p08V_125C               -128.36899906397093
 timing__setup__wns__corner:nom_typ_1p20V_25C                 0
-timing__setup__ws                                            4.72016
+timing__setup__ws                                            5.48659
 timing__setup__ws__corner:nom_fast_1p32V_m40C                -52.36400261612961
 timing__setup__ws__corner:nom_slow_1p08V_125C                -128.36899906397093
-timing__setup__ws__corner:nom_typ_1p20V_25C                  4.72016
-timing__setup_r2r__ws                                        4.72016
+timing__setup__ws__corner:nom_typ_1p20V_25C                  5.48659
+timing__setup_r2r__ws                                        9.66428
 timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -52.364002
 timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -128.369003
-timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              4.72016
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              9.66428
 timing__setup_vio__count                                     0
 timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2827
 timing__setup_vio__count__corner:nom_slow_1p08V_125C         2891
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO CTS-0207]  Dummy loads inserted 0                                         
-[INFO CTS-0098] Clock net "u_core.g_sm\[0\].u_fifo.g_word\[2\].word_clk"        
-[INFO CTS-0099]  Sinks 32                                                       
-[INFO CTS-0100]  Leaf buffers 0                                                 
-[INFO CTS-0101]  Average sink wire length 135.05 um                             
-[INFO CTS-0102]  Path depth 2 - 2                                               
-[INFO CTS-0207]  Dummy loads inserted 0                                         
-[INFO CTS-0098] Clock net "u_core.g_sm\[0\].u_fifo.g_word\[1\].word_clk"        
-[INFO CTS-0099]  Sinks 32                                                       
-[INFO CTS-0100]  Leaf buffers 0                                                 
-[INFO CTS-0101]  Average sink wire length 139.75 um                             
-[INFO CTS-0102]  Path depth 2 - 2                                               
-[INFO CTS-0207]  Dummy loads inserted 0                                         
-[INFO CTS-0098] Clock net "u_core.g_sm\[0\].u_fifo.g_word\[0\].word_clk"        
-[INFO CTS-0099]  Sinks 32                                                       
-[INFO CTS-0100]  Leaf buffers 0                                                 
-[INFO CTS-0101]  Average sink wire length 143.15 um                             
-[INFO CTS-0102]  Path depth 2 - 2                                               
-[INFO CTS-0207]  Dummy loads inserted 0                                         
-[INFO CTS-0033] Balancing latency for clock clk                                 
-[INFO CTS-0036]  inserted 9 delay buffers                                       
-[INFO CTS-0037] Total number of delay buffers: 9                                
-[INFO CTS-0500] Runtime: 10.35s                                                 
-[INFO] Repairing long wires on clock nets…                                      
-[INFO RSZ-0058] Using max wire length 4286um.
++ read_liberty -corner nom_typ_1p20V_25C                                        
+/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a
+26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x32_c2_bm_bist_
+typ_1p20V_25C.lib                                                               
+Reading OpenROAD database at                                                    
+'/home/runner/work/mimic/mimic/runs/wokwi/39-openroad-resizertimingpostcts/tt_um
+_tor1121_mimic.odb'…                                                            
++ read_db                                                                       
+/home/runner/work/mimic/mimic/runs/wokwi/39-openroad-resizertimingpostcts/tt_um_
+tor1121_mimic.odb                                                               
++ read_current_sdc                                                              
+Reading design constraints file at                                              
+'/nix/store/ni2qafajx9cb0qcqlrxyvp84850ymj5i-python3-3.13.13-env/lib/python3.13/
+site-packages/librelane/scripts/base.sdc'…                                      
++ read_sdc                                                                      
+/nix/store/ni2qafajx9cb0qcqlrxyvp84850ymj5i-python3-3.13.13-env/lib/python3.13/s
+ite-packages/librelane/scripts/base.sdc                                         
+[INFO] Using clock clk                                                          
+[INFO] Setting output delay to: 4.1666666                                       
+[INFO] Setting input delay to: 4.1666666                                        
+[INFO] Setting load to: 0.006                                                   
+[INFO] Setting clock uncertainty to: 0.25                                       
+[INFO] Setting clock transition to: 0.15                                        
+[INFO] Setting timing derate to: 5.0%                                           
++ estimate_parasitics -placement
