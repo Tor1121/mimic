@@ -66,9 +66,26 @@ find about "RP2040 PIO" applies here. [All nine instructions](isa.md) has the de
 
 ## A protocol of your own
 
-Anything with a drawing of its timing will do: a servo, an old game
-controller, a keypad, a sensor from your drawer. Start from the example
-*A square wave* and change both boxes.
+Anything with a drawing of its timing will do. Start from the example
+*A square wave* and change both boxes. No idea yet? Take one of these.
+
+| For | Try | What makes it interesting |
+| --- | --- | --- |
+| A first own program | **A hobby servo**: a pulse of 1 to 2 milliseconds, every 20 | Two angles, one program |
+| | **An old telephone dial**: 3 short breaks for a 3, 10 for a 0, ten a second | Dial a whole number, with a pause between digits |
+| | **Morse**: a dash is three dots long | Send your name |
+| Some experience | [**A Super Nintendo controller**](https://www.nesdev.org/wiki/SNES_controller) | Three wires, sixteen bits in a row. Be the console, or the controller |
+| | [**A four-digit clock display**, TM1637](https://akizukidenshi.com/goodsaffix/TM1637_V2.4_EN.PDF) | Nearly I2C, but not quite. It answers after every byte |
+| | [**The Game Boy's link cable**](https://gbdev.io/pandocs/Serial_Data_Transfer_%28Link_Cable%29.html) | Both sides send at the same time |
+| A lot of experience | [**The aircraft bus MIL-STD-1553B**](https://ibiblio.org/apollo/Shuttle/MIL-STD-1553B.pdf) | A megabit a second, a start mark that breaks the code's own rule, and an answer due within 12 microseconds |
+| | [**Film timecode, LTC**](https://pub.smpte.org/doc/st12-1/20080207-pub/S012m-1-2008corr.pdf) | It should read at any speed, and backwards too |
+| | [**The airbag sensor interface PSI5**](https://psi5.org/overview) | Manchester code with a checksum of three bits |
+| | [**Microchip's programming wire, UPDI**](https://onlinedocs.microchip.com/oxy/GUID-BD668D46-A7E4-40CA-8B1D-4EB24BAA33C3-en-US-4/GUID-87D1FF13-EAB7-4B0E-8791-8297DE6A98D6.html) | One wire for both directions, and the first byte sets the speed |
+
+We have not programmed any of the seven linked ones, so we do not know whether
+they fit. Finding out is the point, and "it does not fit, because ..." is a
+full answer. Tell us your choice **before** you start, so that we count it
+either way. Only the signals matter here. Voltages and connectors do not.
 
 - One program has room for 32 instructions. The chip runs four at once.
 - One run may last 400,000 clocks. Set `sim.clk_hz` and `cfg.set_clkdiv` so
