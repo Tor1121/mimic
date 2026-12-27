@@ -224,12 +224,12 @@ def test_the_wiring_tables_are_the_board_s(pico_examples):
     have = {re.sub(r"[`*]", "", name).strip().replace(", 5 V", ""): int(pad) for name, pad, _, _ in rows}
     light, sensors, extra = parts_light, parts_sensors, parts_extra
     assert have == {
-        "SDA": light.SDA, "SCL": light.SCL, "DC": light.DC, "CS": light.CS, "RES": light.RST,
-        "DIN": light.LEDS, "DOUT": light.LEDS_BACK, "DATA": sensors.DHT, "DQ (middle)": sensors.DQ,
-        "Receiver OUT": parts_infrared.RECEIVER, "2N2222 base": parts_infrared.LED,
+        "Display DIN": light.SDA, "Display CLK": light.SCL, "DC": light.DC, "CS": light.CS, "RST": light.RST,
+        "DIN": light.LEDS, "DOUT": light.LEDS_BACK, "DATA": sensors.DHT, "DQ": sensors.DQ,
+        "Receiver OUT": parts_infrared.RECEIVER, "Sender input": parts_infrared.LED,
         "DT": sensors.HX_DATA, "SCK": sensors.HX_CLOCK, "CLK": sensors.ENCODER + 1,
-        "CTX (D)": parts_buses.CAN_TXD, "CRX (R)": parts_buses.CAN_RXD,
-        "First module DI": parts_buses.DI, "First module RO": parts_buses.RO, "First module DE": parts_buses.DE,
+        "CAN transmit input": parts_buses.CAN_TXD, "CAN receive output": parts_buses.CAN_RXD,
+        "First module DI": parts_buses.DI, "First module RO": parts_buses.RO, "First module enable": parts_buses.DE,
         "Second module RO, only for rs485": parts_buses.RO2,
         "sound, PCM5102 | BCK": extra.I2S_BCK, "sound | LCK": extra.I2S_LRCK, "sound | DIN": extra.I2S_DIN,
         "phy, LAN8720 | MDC": extra.MDC, "phy | MDIO": extra.MDIO,
@@ -267,14 +267,15 @@ def test_display_that_does_not_answer(monkeypatch, pico_examples, fault, says):
     desk = Desk(monkeypatch, Panel(**DISPLAY, **fault), 1000000, longest_ms=1)
     assert not desk.run("display", size=(8, 2), scl_hz=500000)
     assert any(line.endswith(says) for line in desk.said), desk.said
+    assert any("picture only" in line for line in desk.said)
 
 
 # ---- the LED stick ----------------------------------------------------------------
 
-@pytest.mark.parametrize("leds", [8, 10, 16])
+@pytest.mark.parametrize("leds", [8, 10, 16, 60])
 def test_strip(monkeypatch, pico_examples, leds, tmp_path):
     stick = LedStick(8, 11, leds)
-    desk = Desk(monkeypatch, stick, 16000000, spi=True, longest_ms=1)
+    desk = Desk(monkeypatch, stick, 16000000, spi=True, longest_ms=2.5)
     assert desk.run("strip", leds=leds, look_ms=0), desk.said
     desk.again("strip", tmp_path, leds=leds, look_ms=0)
     assert stick.frames == 6 and stick.shown == [0x140000] * leds
@@ -541,7 +542,7 @@ def modbus_run(monkeypatch, verdict=0x600D, damage=0, **options):
     write = request(0x11, 6, 0, 4, 0xBE, 0xEF)
     last = request(0x11, 6, 0, 15, verdict >> 8, verdict & 255)
     master = Master([fixed, (write, write), (request(0x11, 3, 0, 4, 0, 1), request(0x11, 3, 2, 0xBE, 0xEF)), (last, last)])
-    pair = Pair(2, (3,), 10, 9600, master.hear)
+    pair = Pair(2, 3, 10, 9600, master.hear)
     desk = Desk(monkeypatch, pair, 9600 * 32, pause_us=150)
 
     def person(line):
@@ -599,10 +600,10 @@ def test_the_laptop_s_modbus_program():
 # ---- DMX512 -----------------------------------------------------------------------------------------
 
 def test_two_rs485_modules(monkeypatch, tmp_path):
-    desk = Desk(monkeypatch, Pair(2, (1, 3), 10, 250000), 2000000, pause_us=150)
+    desk = Desk(monkeypatch, Pair(2, 3, 10, 250000, ro2=1), 2000000, pause_us=150)
     assert desk.run("rs485", frames=3), desk.said
     desk.again("rs485", tmp_path, frames=3)
-    desk = Desk(monkeypatch, Pair(2, (1, 3), 10, 250000, broken=True), 2000000, pause_us=150)
+    desk = Desk(monkeypatch, Pair(2, 3, 10, 250000, ro2=1, broken=True), 2000000, pause_us=150)
     assert not desk.run("rs485", frames=2)
     assert "RS-485 frame 0: the second module gave nothing" in desk.said
 
@@ -625,7 +626,7 @@ class Lamp:
 
 def test_dmx(monkeypatch, tmp_path):
     lamp = Lamp()
-    desk = Desk(monkeypatch, Pair(2, (3,), 10, 250000, lamp.hear, stop_bits=2, think_us=5000), 2000000, pause_us=150)
+    desk = Desk(monkeypatch, Pair(2, 3, 10, 250000, lamp.hear, stop_bits=2, think_us=5000), 2000000, pause_us=150)
     assert desk.run("dmx", frames=4), desk.said
     desk.again("dmx", tmp_path, frames=4)
     assert lamp.count == 4 and desk.part.collisions == 0
@@ -633,10 +634,10 @@ def test_dmx(monkeypatch, tmp_path):
 
 def test_dmx_faults(monkeypatch):
     lamp = Lamp(spoil=2)
-    desk = Desk(monkeypatch, Pair(2, (3,), 10, 250000, lamp.hear, stop_bits=2, think_us=5000), 2000000)
+    desk = Desk(monkeypatch, Pair(2, 3, 10, 250000, lamp.hear, stop_bits=2, think_us=5000), 2000000)
     assert not desk.run("dmx", frames=4)
     assert "DMX512: 1 of 4 frames answered in a row: WRONG" in desk.said
-    desk = Desk(monkeypatch, Pair(2, (3,), 10, 250000), 2000000)
+    desk = Desk(monkeypatch, Pair(2, 3, 10, 250000), 2000000)
     assert not desk.run("dmx", frames=4, seconds=0.03, wait_ms=5)
     assert "DMX512: 0 of 4 frames answered in a row: WRONG" in desk.said
 
@@ -797,18 +798,18 @@ def test_can_at_48_mhz(monkeypatch):
 
 
 def test_dmx_at_48_mhz(monkeypatch):
-    desk = Desk(monkeypatch, Pair(2, (3,), 10, 250000, Lamp().hear, stop_bits=2, think_us=4000), BOARD)
+    desk = Desk(monkeypatch, Pair(2, 3, 10, 250000, Lamp().hear, stop_bits=2, think_us=4000), BOARD)
 
     def person(line):
-        desk.pause = 150 * 48 if line.startswith("DMX512: start") else 0
+        desk.pause = 150 * 48 if line.startswith("DMX512: keep") else 0
     desk.person = person
     assert desk.run("dmx", frames=1), desk.said
 
 
 # ---- three parts at once ---------------------------------------------------------------------------------
 
-def three(monkeypatch, leds=8, moves=40, slow_us=0):
-    panel, stick = Panel(**DISPLAY), LedStick(8, 11, leds)
+def three(monkeypatch, leds=8, moves=40, slow_us=0, one_way=False):
+    panel, stick = Panel(**DISPLAY, one_way=one_way), LedStick(8, 11, leds)
     knob = Knob(13, 14, list(range(1, moves + 1)), step_us=200, bounce_us=3)
     desk = Desk(monkeypatch, Together(panel, stick, knob), 8000000, longest_ms=0.5)
 
@@ -828,7 +829,7 @@ def test_three_parts_at_once(monkeypatch, pico_examples, tmp_path):
                frames=6)
     summary = desk.said[-2]
     sent, right, both = (int(re.search(p, summary).group(1)) for p in (
-        r"(\d+) stick frames", r"(\d+) of \d+ stick", r"(\d+) of them while"))
+        r"(\d+) strip frames", r"(\d+) of \d+ strip", r"(\d+) of them while"))
     assert sent == right >= 6 and both >= 2, summary            # pixels and LED data really were on the wires together
     assert panel.on and len({colour for colour in panel.picture.values()}) == 2
 
@@ -845,3 +846,41 @@ def test_the_demo_fits(pico_examples):
     assert words == [2, 4, 3, 24] and max(words) <= R.IMEM_WORDS
     page = (SW.parent / "docs" / "parts-tests.md").read_text()
     assert "2, 4, 3 and 24" in page and "33 of the 128" in page and sum(words) == 33
+
+
+def test_full_panel(monkeypatch, pico_examples):
+    panel = Panel(**DISPLAY)
+    desk = Desk(monkeypatch, panel, 1000000, longest_ms=1, pause_us=25)
+    assert desk.run("display"), desk.said
+    assert panel.on and panel.picture == {(x, y): BARS[x // 30] for x in range(240) for y in range(320)}
+
+
+def test_full_video(monkeypatch, pico_examples):
+    panel, strip = Panel(**DISPLAY), LedStick(8, 11, 8)
+    knob = Knob(13, 14, list(range(1, 130)), step_us=100, bounce_us=3)
+    desk = Desk(monkeypatch, Together(panel, strip, knob), 8000000, longest_ms=1, pause_us=5)
+
+    def person(line):
+        if line.startswith("Turn the knob"):
+            knob.turning = True
+
+    desk.person = person
+    assert desk.run("video"), desk.said
+    assert panel.on and strip.frames >= 50
+    assert set(panel.picture) == {(x, y) for x in range(240) for y in range(320)}
+    assert {panel.picture[x, 319] for x in range(240)} == {0, 0x07FF}
+
+
+def test_video_without_readback(monkeypatch, pico_examples):
+    ok, desk, panel, strip = three(monkeypatch, one_way=True)
+    assert not ok and any("picture only" in line for line in desk.said)
+    assert panel.on and len(panel.picture) == 16 * 32 and strip.frames >= 6
+
+
+def test_joined_enable():
+    pair = Pair(2, 3, 10, 250000, ro2=1)
+    pair.chip = type("Chip", (), dict(pads_oe=4, pads_out=1 << 10))
+    assert pair.pads() == 1 << 3  # DI low, local RO pulled high, second RO low
+    pair.chip.pads_out = 0
+    pair.sending = [0]
+    assert pair.pads() == 0       # both hear the adapter

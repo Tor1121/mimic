@@ -8,7 +8,7 @@ from mimic.drivers.modbus import ModbusDevice, ModbusTx
 import parts_lib as lib
 
 CAN_TXD, CAN_RXD = 4, 5
-DI, RO, DE = 2, 3, 10                               # the first RS-485 module
+DI, RO, DE = 2, 3, 10                               # first MAX3485, DE and /RE joined
 RO2 = 1                                             # the second one's receiver
 
 
@@ -170,7 +170,7 @@ def dmx(host, log, clk_hz, frames=20, seconds=40, wait_ms=300):
     laptop (sw/pc/parts_dmx.py) answers only a frame it has read without a
     fault, with every level the other way round."""
     line = DmxLine(host, clk_hz, RO)
-    log("DMX512: start sw/pc/parts_dmx.py on the laptop now. %d s." % seconds)
+    log("DMX512: keep sw/pc/parts_dmx.py running on the laptop. %d s." % seconds)
     good = asked = 0
     late = lib.Until(seconds * 1000)
     while good < frames and not late.over():
