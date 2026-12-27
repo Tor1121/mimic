@@ -57,7 +57,7 @@
  56 odb-cellfrequencytables                done            + 271.1 min
  57 openroad-rcx                           done            + 271.3 min
  58 openroad-stapostpnr                    done            + 272.3 min
- 59 mimic-openroad-irdropreport            RUNNING/FAILED  + 272.7 min
+ 59 mimic-openroad-irdropreport            done            + 273.4 min
 
 ## Area
 synthesis: 505,207 um^2
@@ -560,28 +560,28 @@ Violator List
 [setup in-reg] uio_in[2] -> _54074_/D : -0.031843
 
 ## Tail of the flow log
-'/home/runner/work/mimic/mimic/runs/wokwi/56-odb-cellfrequencytables/tt_um_tor11
-21_mimic.odb'…                                                                  
-+ read_db                                                                       
-/home/runner/work/mimic/mimic/runs/wokwi/56-odb-cellfrequencytables/tt_um_tor112
-1_mimic.odb                                                                     
-[INFO ODB-0227] LEF file:                                                       
-/home/runner/work/mimic/mimic/runs/wokwi/59-mimic-openroad-irdropreport/tmpwbmur
-ox1/mimic_check.lef, created 1 library cells                                    
-Using the SRAM check master for u_core.u_store.u_sram                           
-+ read_current_sdc                                                              
-Reading design constraints file at                                              
-'/nix/store/ni2qafajx9cb0qcqlrxyvp84850ymj5i-python3-3.13.13-env/lib/python3.13/
-site-packages/librelane/scripts/base.sdc'…                                      
-+ read_sdc                                                                      
-/nix/store/ni2qafajx9cb0qcqlrxyvp84850ymj5i-python3-3.13.13-env/lib/python3.13/s
-ite-packages/librelane/scripts/base.sdc                                         
-[INFO] Using clock clk                                                          
-[INFO] Setting output delay to: 4.1666666                                       
-[INFO] Setting input delay to: 4.1666666                                        
-[INFO] Setting load to: 0.006                                                   
-[INFO] Setting clock uncertainty to: 0.25                                       
-[INFO] Setting clock transition to: 0.15                                        
-[INFO] Setting timing derate to: 5.0%                                           
-[INFO] Using voltage extracted from lib (1.2V) for power nets and 0V for ground 
-nets…
+                    (to reduce congestion) for net: clk (and 8                  
+                    similar warnings)                                           
+[03:00:20] WARNING  [OpenROAD.GlobalRouting] [GRT-0115] Global       flow.py:701
+                    routing finished with congestion. Check the                 
+                    congestion regions in the DRC Viewer.                       
+[03:00:20] WARNING  [OpenROAD.DiodeInsertion] [GRT-0296] Disabled    flow.py:701
+                    NDR (to reduce congestion) for net: clk_regs                
+                    (and 8 similar warnings)                                    
+[03:00:20] WARNING  [OpenROAD.DetailedRouting] [DRT-0349]            flow.py:701
+                    LEF58_ENCLOSURE with no CUTCLASS is not                     
+                    supported. Skipping for layer Cont (and 13                  
+                    similar warnings)                                           
+[03:00:20] WARNING  [OpenROAD.DetailedRouting] [DRT-0418] Term       flow.py:701
+                    u_core.u_store.u_sram/A_DIN[16] has no pins on              
+                    routing grid (and 175 similar warnings)                     
+[03:00:20] WARNING  [Checker.WireLength] Threshold for               flow.py:701
+                    Threshold-surpassing long wires is not set. The             
+                    checker will be skipped.                                    
+[03:00:20] WARNING  [Mimic.OpenROAD.IRDropReport] 'VSRC_LOC_FILES'   flow.py:701
+                    was not given a value, which may make the                   
+                    results of IR drop analysis inaccurate. If you              
+                    are not integrating a top-level chip for                    
+                    manufacture, you may ignore this warning,                   
+                    otherwise, see the documentation for                        
+                    'VSRC_LOC_FILES'.
