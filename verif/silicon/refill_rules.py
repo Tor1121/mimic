@@ -26,6 +26,13 @@ RULES = {
     "to-null": lambda before, n, t, dest: dest == 3,
 }
 
+# What the Pico does (pio_refill-2026-12-26.txt). None of the five rules above
+# gave all 800 readings. The nearest, past-threshold, missed the 40 where a
+# threshold of 32 is passed: the count stops at 32, so it cannot go past it. This
+# correction was made after the readings. All 4,200 cases of pairs/ agree with it.
+def measured(before, n, t, dest):
+    return min(32, before + n) > t
+
 
 def changed(model, waits):
     """The model, but where `waits` says so the refill comes a tick later."""

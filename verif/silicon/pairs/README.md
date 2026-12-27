@@ -7,14 +7,20 @@ model predicts PC 4 then 5. Seeing 4 twice would mean the next instruction
 took longer. The mirror test **126** shifts nine bits into the input
 register, pushes a word and immediately executes another IN.
 
-**No reading has been taken yet.** These are predictions. The first attempt,
-on December 26, stopped at the start check before it measured anything: the
-Pico had just been plugged in and every register was at its reset value, but
-the instruction memory did not read as zeros. That part of the check is gone,
-since every case writes the words that it runs. Only the first line of
+**The Pico answered on December 26: 445. One rule, past-threshold, gives all
+4,200 cases, both runs of each.** The model as it was gives all but the 84
+that ask this question. So among 3,767 pairs of steps never measured before,
+this was the only rule that the model did not know. The
+[readings](readings-2026-12-26.txt) are kept as printed.
+
+The first attempt that evening stopped at the start check before it measured
+anything: the Pico had just been plugged in and every register was at its reset
+value, but the instruction memory did not read as zeros. That part of the check
+is gone, since every case writes the words that it runs. Only the first line of
 [expected.tsv](expected.tsv) changed with it, the hash of the board script.
 No prediction did.
-The earlier Pico results motivated the test. They do not settle the rule.
+The earlier Pico results motivated the test. [pio_refill.py](../pio_refill.py) settles the rest of the rule: the count
+stops at 32, so a threshold of 32 cannot be passed.
 
 ## Run on a bare Pico W
 

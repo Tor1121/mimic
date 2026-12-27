@@ -122,3 +122,13 @@ def test_open_rules_and_fast_coverage():
         a,b,k,status = row.split()
         assert int(k) % 5 == 0 and 0 <= int(k) < len(table)
         assert status == ("old" if (a,b) in prior else "missing")
+
+
+def test_the_pico_follows_one_rule(capsys):
+    """Read on December 26. The model without that rule misses 84 cases."""
+    _, table = host.expected()
+    assert host.compare((BASE / "readings-2026-12-26.txt").read_text(), table)
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[-7:-2] == ["model 84 different", "past-threshold 0 different", "count-past-32 80 different",
+                            "takes-32 72 different", "to-null 56 different"]
+    assert lines[-2:] == ["0 outside all rules, 0 repeat mismatches", "whole-file fit past-threshold"]
