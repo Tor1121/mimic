@@ -1,0 +1,90 @@
+## Steps reached
+  1 verilator-lint                         done            +   0.0 min
+  2 checker-linttimingconstructs           done            +   0.0 min
+  3 checker-linterrors                     done            +   0.0 min
+  4 checker-lintwarnings                   done            +   0.0 min
+  5 yosys-jsonheader                       done            +   0.0 min
+  6 yosys-synthesis                        done            +   1.5 min
+  7 checker-yosysunmappedcells             done            +   1.5 min
+  8 checker-yosyssynthchecks               done            +   1.5 min
+  9 checker-netlistassignstatements        done            +   1.5 min
+ 10 openroad-checksdcfiles                 done            +   1.5 min
+ 11 openroad-checkmacroinstances           done            +   1.5 min
+ 12 openroad-staprepnr                     done            +   2.0 min
+ 13 openroad-floorplan                     RUNNING/FAILED  +   2.1 min
+
+## Area
+synthesis: 506,085 um^2
+ 13 openroad-floorplan                       33403 cells      646,348 um^2  util 0.535
+
+## Metrics
+clock__skew__worst_setup                                     1.4427726088876243
+design__instance__area                                       506084.733
+design__instance__count                                      33403
+design__max_cap_violation__count                             56
+design__max_fanout_violation__count                          1121
+design__max_slew_violation__count                            9554
+power__total                                                 0.0176039170473814
+timing__hold__tns                                            -64.10269474450381
+timing__hold__tns__corner:nom_fast_1p32V_m40C                -64.10269474450381
+timing__hold__tns__corner:nom_slow_1p08V_125C                -29.297800570410402
+timing__hold__tns__corner:nom_typ_1p20V_25C                  -24.111904266798145
+timing__hold__wns                                            -0.6554507122580505
+timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.4546232408099344
+timing__hold__wns__corner:nom_slow_1p08V_125C                -0.6554507122580505
+timing__hold__wns__corner:nom_typ_1p20V_25C                  -0.518404334133175
+timing__hold__ws                                             -0.6554507122580505
+timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.4546232408099344
+timing__hold__ws__corner:nom_slow_1p08V_125C                 -0.6554507122580505
+timing__hold__ws__corner:nom_typ_1p20V_25C                   -0.518404334133175
+timing__hold_vio__count                                      1454
+timing__hold_vio__count__corner:nom_fast_1p32V_m40C          1307
+timing__hold_vio__count__corner:nom_slow_1p08V_125C          61
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            86
+timing__setup__tns                                           -333507.4965169527
+timing__setup__tns__corner:nom_fast_1p32V_m40C               -118595.52222438963
+timing__setup__tns__corner:nom_slow_1p08V_125C               -333507.4965169527
+timing__setup__tns__corner:nom_typ_1p20V_25C                 -211207.30395320454
+timing__setup__wns                                           -128.36899906397093
+timing__setup__wns__corner:nom_fast_1p32V_m40C               -52.36400261612961
+timing__setup__wns__corner:nom_slow_1p08V_125C               -128.36899906397093
+timing__setup__wns__corner:nom_typ_1p20V_25C                 -85.12373979968689
+timing__setup__ws                                            -128.36899906397093
+timing__setup__ws__corner:nom_fast_1p32V_m40C                -52.36400261612961
+timing__setup__ws__corner:nom_slow_1p08V_125C                -128.36899906397093
+timing__setup__ws__corner:nom_typ_1p20V_25C                  -85.12373979968689
+timing__setup_r2r__ws                                        -128.369003
+timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -52.364002
+timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -128.369003
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              -85.123741
+timing__setup_vio__count                                     8545
+timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2827
+timing__setup_vio__count__corner:nom_slow_1p08V_125C         2891
+timing__setup_vio__count__corner:nom_typ_1p20V_25C           2827
+
+## Tail of the flow log
+  Buffer                                    3       21.77                       
+  Inverter                               1527     8311.77                       
+  Clock gate cell                          40     1088.64                       
+  Sequential cell                        5991   224668.08                       
+  Multi-Input combinational cell        25841   272074.72                       
+  Total                                 33403   646347.68                       
+Writing OpenROAD database to                                                    
+'/home/runner/work/mimic/mimic/runs/wokwi/13-openroad-floorplan/tt_um_tor1121_mi
+mic.odb'…                                                                       
+Writing netlist to                                                              
+'/home/runner/work/mimic/mimic/runs/wokwi/13-openroad-floorplan/tt_um_tor1121_mi
+mic.nl.v'…                                                                      
+Writing powered netlist to                                                      
+'/home/runner/work/mimic/mimic/runs/wokwi/13-openroad-floorplan/tt_um_tor1121_mi
+mic.pnl.v'…                                                                     
+Writing layout to                                                               
+'/home/runner/work/mimic/mimic/runs/wokwi/13-openroad-floorplan/tt_um_tor1121_mi
+mic.def'…                                                                       
+Writing timing constraints to                                                   
+'/home/runner/work/mimic/mimic/runs/wokwi/13-openroad-floorplan/tt_um_tor1121_mi
+mic.sdc'…                                                                       
+──────────────────────────────── Dump RC Values ────────────────────────────────
+[05:07:08] VERBOSE  Running 'OpenROAD.DumpRCValues' at              step.py:1140
+                    'runs/wokwi/14-openroad-dumprcvalues'…                      
+[05:07:08] VERBOSE  OpenROAD will use 5 threads                  openroad.py:571
