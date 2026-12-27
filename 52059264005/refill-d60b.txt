@@ -45,7 +45,7 @@
  44 openroad-repairantennas                done            +  17.1 min
  45 openroad-stamidpnr-3                   done            +  17.5 min
  46 project-repairrouting                  done            + 179.9 min
- 47 openroad-detailedrouting               RUNNING/FAILED  + 179.9 min
+ 47 openroad-detailedrouting               RUNNING/FAILED  + 204.7 min
 
 ## Area
 synthesis: 506,085 um^2
@@ -74,12 +74,12 @@ Total           613689        479664           78.16%            13 /  5 / 7053
 [INFO GRT-0018] Total wirelength: 4957351 um
 
 ## Detailed routing
-violations per iteration: 3427 1760 1655 199 96
-current iteration: 100% with 96 violations
-elapsed per report: 00:00:00 00:00:21 00:00:00 00:03:03 00:02:29 00:01:21 00:02:06 00:00:56
-Viol/Layer      Metal2 Metal3 Metal4
-Metal Spacing       24      2      0
-Short               35     31      4
+violations per iteration: 3427 1760 1655 199 96 23 23 0
+current iteration: 100% with 0 violations
+elapsed per report: 00:01:21 00:02:06 00:00:56 00:00:41 00:00:32 00:10:23 00:21:35 00:02:31
+Viol/Layer      Metal2 Metal3
+Metal Spacing        1      0
+Short                8     14
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -133,28 +133,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2891
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-  Metal3     62008                                                              
-  Metal4         0                                                              
-------------------                                                              
-        425795                                                                  
-                                                                                
-                                                                                
-[INFO DRT-0195] Start 7th stubborn tiles iteration.                             
-    Completing 10% with 23 violations.                                          
-    elapsed time = 00:00:21, memory = 2391.51 (MB).                             
-    Completing 20% with 23 violations.                                          
-    elapsed time = 00:01:15, memory = 2375.64 (MB).                             
-    Completing 30% with 23 violations.                                          
-    elapsed time = 00:01:42, memory = 2435.07 (MB).                             
-    Completing 40% with 23 violations.                                          
-    elapsed time = 00:01:53, memory = 2435.07 (MB).                             
-    Completing 50% with 23 violations.                                          
-    elapsed time = 00:02:35, memory = 2379.50 (MB).                             
-    Completing 60% with 23 violations.                                          
-    elapsed time = 00:03:07, memory = 2408.91 (MB).                             
-    Completing 70% with 23 violations.                                          
-    elapsed time = 00:03:34, memory = 2420.34 (MB).                             
-    Completing 80% with 23 violations.                                          
-    elapsed time = 00:05:06, memory = 2444.08 (MB).                             
-    Completing 90% with 23 violations.                                          
-    elapsed time = 00:06:40, memory = 2522.58 (MB).
+(MB), peak = 2651.09 (MB)                                                       
+[INFO DRT-0245] skipped writing guide updates to database.                      
+[INFO DRT-0181] Start track assignment.                                         
+[INFO DRT-0184] Done with 157710 vertical wires in 5 frboxes and 226996         
+horizontal wires in 2 frboxes.                                                  
+[INFO DRT-0186] Done with 51411 vertical wires in 5 frboxes and 51040 horizontal
+wires in 2 frboxes.                                                             
+[INFO DRT-0182] Complete track assignment.                                      
+[INFO DRT-0267] cpu time = 00:00:45, elapsed time = 00:00:21, memory = 2778.61  
+(MB), peak = 2780.73 (MB)                                                       
+[INFO DRT-0187] Start routing data preparation.                                 
+[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 2778.61  
+(MB), peak = 2780.73 (MB)                                                       
+[INFO DRT-0194] Start detail routing.                                           
+[INFO DRT-0195] Start 0th optimization iteration.                               
+    Completing 10% with 0 violations.                                           
+    elapsed time = 00:00:07, memory = 2781.59 (MB).                             
+    Completing 20% with 0 violations.                                           
+    elapsed time = 00:00:18, memory = 2846.03 (MB).                             
+    Completing 30% with 14 violations.                                          
+    elapsed time = 00:00:28, memory = 2955.00 (MB).                             
+    Completing 40% with 14 violations.                                          
+    elapsed time = 00:00:37, memory = 2973.06 (MB).                             
+    Completing 50% with 14 violations.                                          
+    elapsed time = 00:00:47, memory = 3066.43 (MB).
