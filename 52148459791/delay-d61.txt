@@ -44,7 +44,7 @@
  43 odb-diodesonports                      done            +  16.3 min
  44 openroad-repairantennas                done            +  18.5 min
  45 openroad-stamidpnr-3                   done            +  18.8 min
- 46 project-repairrouting                  RUNNING/FAILED  + 330.3 min
+ 46 project-repairrouting                  RUNNING/FAILED  + 332.2 min
 
 ## Area
 synthesis: 506,085 um^2
@@ -62,7 +62,7 @@ synthesis: 506,085 um^2
  39 openroad-resizertimingpostcts            45770 cells      807,514 um^2
  41 openroad-globalrouting                   45770 cells      807,514 um^2
  44 openroad-repairantennas                  45848 cells      807,938 um^2
- 46 project-repairrouting                   160475 cells    1,199,792 um^2
+ 46 project-repairrouting                    45973 cells      809,774 um^2
 
 ## Global routing
 Metal2          183275        162655           88.75%             1 /  2 / 260
@@ -124,28 +124,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2891
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
-└─────────────────────────────────┴────────────────────────────────────────────┘
-                             Buffers by Cell Master                             
-┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┓
-┃ Buffer                                                      ┃ Count          ┃
-┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━┩
-│ sg13cmos5l_buf_1                                            │ 5066           │
-│ sg13cmos5l_buf_16                                           │ 365            │
-│ sg13cmos5l_buf_2                                            │ 804            │
-│ sg13cmos5l_buf_4                                            │ 1078           │
-│ sg13cmos5l_buf_8                                            │ 301            │
-│ sg13cmos5l_dlygate4sd3_1                                    │ 4746           │
-└─────────────────────────────────────────────────────────────┴────────────────┘
-───────────────── Parasitic Resistance/Capacitance Extraction ──────────────────
-[23:29:05] VERBOSE  Running 'OpenROAD.RCX' at                       step.py:1140
-                    'runs/wokwi/46-project-repairrouting/tmpefmvqus             
-                    7/runs/wokwi/08-openroad-rcx'…                              
-[23:29:05] INFO     Running RCX for corners matching nom_*      openroad.py:2252
-                    (/home/runner/work/mimic/mimic/runs/wokwi/4                 
-                    6-project-repairrouting/tmpefmvqus7/runs/wo                 
-                    kwi/08-openroad-rcx/nom/rcx.log)…                           
-[23:29:05] VERBOSE  OpenROAD will use 5 threads                  openroad.py:571
-[23:29:05] VERBOSE  Logging subprocess to                           step.py:1340
-                    'runs/wokwi/46-project-repairrouting/tmpefmvqus             
-                    7/runs/wokwi/08-openroad-rcx/nom/rcx.log'…
+[INFO DRT-0036] Via2 guide region query size = 0.                               
+[INFO DRT-0036] Metal3 guide region query size = 91748.                         
+[INFO DRT-0036] Via3 guide region query size = 0.                               
+[INFO DRT-0036] Metal4 guide region query size = 18261.                         
+[INFO DRT-0036] TopVia1 guide region query size = 0.                            
+[INFO DRT-0036] TopMetal1 guide region query size = 0.                          
+[INFO DRT-0179] Init gr pin query.                                              
+[INFO DRT-0267] cpu time = 00:00:01, elapsed time = 00:00:00, memory = 703.67   
+(MB), peak = 760.66 (MB)                                                        
+[INFO DRT-0245] skipped writing guide updates to database.                      
+[INFO DRT-0181] Start track assignment.                                         
+[INFO DRT-0184] Done with 159342 vertical wires in 5 frboxes and 228482         
+horizontal wires in 2 frboxes.                                                  
+[INFO DRT-0186] Done with 52735 vertical wires in 5 frboxes and 51656 horizontal
+wires in 2 frboxes.                                                             
+[INFO DRT-0182] Complete track assignment.                                      
+[INFO DRT-0267] cpu time = 00:00:42, elapsed time = 00:00:20, memory = 1650.38  
+(MB), peak = 1649.98 (MB)                                                       
+[INFO DRT-0187] Start routing data preparation.                                 
+[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 1650.42  
+(MB), peak = 1649.98 (MB)                                                       
+[INFO DRT-0194] Start detail routing.                                           
+[INFO DRT-0195] Start 0th optimization iteration.                               
+    Completing 10% with 0 violations.                                           
+    elapsed time = 00:00:13, memory = 1729.54 (MB).
