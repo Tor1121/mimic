@@ -44,7 +44,8 @@
  43 odb-diodesonports                      done            +  22.9 min
  44 openroad-repairantennas                done            +  25.6 min
  45 openroad-stamidpnr-3                   done            +  26.1 min
- 46 project-repairrouting                  RUNNING/FAILED  + 297.2 min
+ 46 project-repairrouting                  done            + 299.8 min
+ 47 openroad-detailedrouting               RUNNING/FAILED  + 299.8 min
 
 ## Area
 synthesis: 506,085 um^2
@@ -62,7 +63,7 @@ synthesis: 506,085 um^2
  39 openroad-resizertimingpostcts            45812 cells      808,996 um^2
  41 openroad-globalrouting                   45812 cells      808,996 um^2
  44 openroad-repairantennas                  45889 cells      809,415 um^2
- 46 project-repairrouting                   160112 cells    1,199,792 um^2
+ 46 project-repairrouting                    45905 cells      809,502 um^2
 
 ## Global routing
 Metal2          183275        163850           89.40%             2 /  2 / 851
@@ -71,6 +72,9 @@ Metal4          178284         92129           51.68%             2 /  1 / 147
 Total           613623        484416           78.94%            14 /  5 / 8006
 [INFO GRT-0022] Global adjustment: 30%
 [INFO GRT-0018] Total wirelength: 5007520 um
+
+## Detailed routing
+violations per iteration: (none yet)
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -124,28 +128,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2891
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-                    'runs/wokwi/46-project-repairrouting/tmpjj7_ums             
-                    4/runs/wokwi/08-openroad-rcx/nom/rcx.log'…                  
-[10:03:05] INFO     Finished RCX for corners matching nom_*.    openroad.py:2261
-────────────────────── Static Timing Analysis (Post-PnR) ───────────────────────
-[10:03:05] VERBOSE  Running 'OpenROAD.STAPostPNR' at                step.py:1140
-                    'runs/wokwi/46-project-repairrouting/tmpjj7_ums             
-                    4/runs/wokwi/09-openroad-stapostpnr'…                       
-[10:03:05] INFO     Starting STA for the nom_fast_1p32V_m40C     openroad.py:810
-                    timing corner…                                              
-[10:03:05] INFO     Starting STA for the nom_slow_1p08V_125C     openroad.py:810
-                    timing corner…                                              
-[10:03:05] INFO     Starting STA for the nom_typ_1p20V_25C       openroad.py:810
-                    timing corner…                                              
-[10:03:05] VERBOSE  Logging subprocess to                           step.py:1340
-                    'runs/wokwi/46-project-repairrouting/tmpjj7_ums             
-                    4/runs/wokwi/09-openroad-stapostpnr/nom_fast_1p             
-                    32V_m40C/sta.log'…                                          
-[10:03:05] VERBOSE  Logging subprocess to                           step.py:1340
-                    'runs/wokwi/46-project-repairrouting/tmpjj7_ums             
-                    4/runs/wokwi/09-openroad-stapostpnr/nom_typ_1p2             
-                    0V_25C/sta.log'…                                            
-[10:03:05] VERBOSE  Logging subprocess to                           step.py:1340
-                    'runs/wokwi/46-project-repairrouting/tmpjj7_ums             
-                    4/runs/wokwi/09-openroad-stapostpnr/nom_slow_1p             
-                    08V_125C/sta.log'…
+[INFO DRT-0024]   Complete Cont.                                                
+[INFO DRT-0024]   Complete Metal1.                                              
+[INFO DRT-0024]   Complete Via1.                                                
+[INFO DRT-0024]   Complete Metal2.                                              
+[INFO DRT-0024]   Complete Via2.                                                
+[INFO DRT-0024]   Complete Metal3.                                              
+[INFO DRT-0024]   Complete Via3.                                                
+[INFO DRT-0024]   Complete Metal4.                                              
+[INFO DRT-0024]   Complete TopVia1.                                             
+[INFO DRT-0024]   Complete TopMetal1.                                           
+[INFO DRT-0033] GatPoly shape region query size = 0.                            
+[INFO DRT-0033] Cont shape region query size = 0.                               
+[INFO DRT-0033] Metal1 shape region query size = 1190052.                       
+[INFO DRT-0033] Via1 shape region query size = 35670.                           
+[INFO DRT-0033] Metal2 shape region query size = 15957.                         
+[INFO DRT-0033] Via2 shape region query size = 35670.                           
+[INFO DRT-0033] Metal3 shape region query size = 14270.                         
+[INFO DRT-0033] Via3 shape region query size = 35670.                           
+[INFO DRT-0033] Metal4 shape region query size = 7577.                          
+[INFO DRT-0033] TopVia1 shape region query size = 0.                            
+[INFO DRT-0033] TopMetal1 shape region query size = 0.                          
+[INFO DRT-0165] Start pin access.                                               
+[INFO DRT-0078]   Complete 712 pins.                                            
+[INFO DRT-0081]   Complete 96 unique inst patterns.                             
+[INFO DRT-0082]   Complete 10000 groups.
