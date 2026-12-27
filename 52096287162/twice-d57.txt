@@ -44,7 +44,7 @@
  43 odb-diodesonports                      done            +  19.1 min
  44 openroad-repairantennas                done            +  22.3 min
  45 openroad-stamidpnr-3                   done            +  22.8 min
- 46 project-repairrouting                  RUNNING/FAILED  + 265.6 min
+ 46 project-repairrouting                  RUNNING/FAILED  + 302.3 min
 
 ## Area
 synthesis: 506,085 um^2
@@ -124,28 +124,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2891
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Total wire length on LAYER Metal3 = 1632256 um.                                 
-Total wire length on LAYER Metal4 = 776558 um.                                  
-Total wire length on LAYER TopMetal1 = 0 um.                                    
-Total number of vias = 427248.                                                  
-Up-via summary (total 427248):                                                  
-                                                                                
-------------------                                                              
- GatPoly         0                                                              
-  Metal1    173311                                                              
-  Metal2    191719                                                              
-  Metal3     62218                                                              
-  Metal4         0                                                              
-------------------                                                              
-        427248                                                                  
-                                                                                
-                                                                                
-[INFO DRT-0195] Start 1st optimization iteration.                               
-    Completing 10% with 41 violations.                                          
-    elapsed time = 00:00:10, memory = 2805.06 (MB).                             
-    Completing 20% with 41 violations.                                          
-    elapsed time = 00:00:23, memory = 2843.02 (MB).                             
-    Completing 30% with 23 violations.                                          
-    elapsed time = 00:00:36, memory = 2836.89 (MB).                             
-    Completing 40% with 23 violations.                                          
-    elapsed time = 00:00:50, memory = 2808.41 (MB).
+  Sequential cell                        5991   224668.08                       
+  Multi-Input combinational cell        25841   272355.96                       
+  Total                                 46060   812278.19                       
+Writing OpenROAD database to                                                    
+'/home/runner/work/mimic/mimic/runs/wokwi/46-project-repairrouting/again-apply/t
+t_um_tor1121_mimic.odb'…                                                        
+Writing netlist to                                                              
+'/home/runner/work/mimic/mimic/runs/wokwi/46-project-repairrouting/again-apply/t
+t_um_tor1121_mimic.nl.v'…                                                       
+Writing powered netlist to                                                      
+'/home/runner/work/mimic/mimic/runs/wokwi/46-project-repairrouting/again-apply/t
+t_um_tor1121_mimic.pnl.v'…                                                      
+Writing layout to                                                               
+'/home/runner/work/mimic/mimic/runs/wokwi/46-project-repairrouting/again-apply/t
+t_um_tor1121_mimic.def'…                                                        
+Writing timing constraints to                                                   
+'/home/runner/work/mimic/mimic/runs/wokwi/46-project-repairrouting/again-apply/t
+t_um_tor1121_mimic.sdc'…                                                        
+──────────────────── Guide through traffic around the SRAM ─────────────────────
+[15:44:34] VERBOSE  Running 'Mimic.AvoidSRAM' at                    step.py:1140
+                    'runs/wokwi/46-project-repairrouting/guides-fin             
+                    al'…                                                        
+[15:44:34] VERBOSE  Logging subprocess to                           step.py:1340
+                    'runs/wokwi/46-project-repairrouting/guides-fin             
+                    al/mimic-avoidsram.log'…
