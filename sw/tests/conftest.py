@@ -43,7 +43,7 @@ def pico_timing(request, monkeypatch, pico_loads):
         sim.model_bus.write = record
 
     monkeypatch.setattr(Sim, "__init__", configure)
-    yield
+    yield mode
     # Either order works. Selecting just one mode skips the pair comparison.
     key = request.node.nodeid.replace(f"compat{mode:02x}", "compat")
     assert loads == pico_loads.setdefault(key, loads)

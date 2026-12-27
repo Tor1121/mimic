@@ -1874,6 +1874,8 @@ and ran both in step through every Pico experiment again.
 Codex inventoried 56 PIO programs, added protocol and output checks for
 16, ran the tests with both register settings and replayed the model's
 inputs on the Verilog. Five in-memory faults tested which timing rules
-the checks could distinguish. The I²C period assertion still fails at
-divider one with Pico timing. [Results and limits](pico-programs.md).
+the checks could distinguish. One I²C period test failed with Pico timing
+at one clock per instruction. Claude found that the owner's Pico readings
+show the same later look at a pin, and made the test expect 33 clocks there
+and 32 otherwise. [Results and limits](pico-programs.md).
 No board was connected.

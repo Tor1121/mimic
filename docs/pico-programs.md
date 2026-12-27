@@ -1,9 +1,9 @@
 # Pico programs with measured timing
 
-**All 56 programs produced the expected data or pin patterns in both modes.
-One I²C timing check failed.** With Pico timing, a data bit took 33 clocks
-where the test expected 32. The controller still wrote and read the right
-bytes. The Verilog reproduced the extra clock.
+**All 56 programs produced the expected data or pin patterns in both modes.**
+One result differs between the modes. At one clock per instruction, an I²C
+data bit takes 33 clocks with Pico timing and 32 without. The bytes are
+right in both, and the Verilog has the same extra clock.
 
 The count is right. The pinned files contain 34 programs from pico-examples
 and 22 from three other projects. We count each program declaration once,
@@ -31,14 +31,24 @@ instruction tick per chip clock. Count from zero at the first clock of
   This repeats on each data bit. The test subtracts 140 from 172 with the
   bits off and 144 from 177 with them on.
 
-**The bench assumes a fixed period at divider one.** Repeating the transfer
+**The test first expected 32 in both modes, and failed.** Repeating the transfer
 with the input stage alone (`0x10`) gave 33 clocks. With the other rules alone
 (`0x40`) it gave 32. START hold and STOP setup were both ten clocks in all
 four runs. The [driver](../sw/mimic/drivers/i2c.py) leaves the input
 synchronisers enabled. The extra clock follows the [input timing rule](registers.md)
 even when the slave releases SCL immediately. A driver calculating speed
-from 32 clocks per bit would overestimate it here. The test still requires
-32 and fails. No driver, model or program was adjusted.
+from 32 clocks per bit would overestimate it here.
+
+**A Pico shows the same later look.** On the owner's Pico, `WAIT PIN` went on
+one clock after `WAIT GPIO` for the same edge
+([readings](../verif/silicon/pio_input_age-2026-12-26.txt)). The I²C program
+itself was not timed on a Pico at one clock per instruction. The test now
+expects 33 there and 32 without Pico timing. No driver, model or program was
+adjusted.
+
+**At two clocks per instruction or more the modes agree.** The later look
+then falls inside the same instruction. The test checks this at 2, 3 and 8.
+A bus at 400 kbit/s needs a divider of 3 or more on this chip.
 
 ## What each test checks
 
@@ -69,7 +79,7 @@ only. The other 40 already had a behavior check.
 | `hello` | P | GPIO | pass | pass | `hello`, driven levels |
 | `hub75_row` | P | HUB75 | pass | pass | `M/hub75_row_select_and_output_enable_pulse`, row and enable times |
 | `hub75_data_rgb888` | P | HUB75 | pass | pass | `M/hub75_pixel_data_with_the_bit_plane_patched_into_the_program`, pixel samples after same patch |
-| `i2c` | P | I²C | pass | bytes pass, period fails | `I/write_then_read_back`, I2CSlave and decode_i2c and timing test above |
+| `i2c` | P | I²C | pass | pass, 33 clocks a bit at divider one | `I/write_then_read_back`, I2CSlave and decode_i2c and timing test above |
 | `set_scl_sda` | P | I²C START and STOP | pass | pass | `I/write_then_read_back`, I2CSlave and decode_i2c |
 | `nec_receive` | P | NEC infrared | pass | pass | `M/nec_infrared_remote_through_a_demodulating_receiver`, demodulator and frame comparison |
 | `nec_carrier_burst` | P | NEC infrared | pass | pass | `M/nec_infrared_remote_through_a_demodulating_receiver`, demodulator and frame comparison |
@@ -120,14 +130,13 @@ only. The other 40 already had a behavior check.
 ## What the tests would catch
 
 [Five faults](../sw/tests/pico_faults.py) changed the model in memory, one
-rule per run, with the register still reading `0x50`. **No passing protocol
-test failed under any of them.** Only the I²C period assertion changed its
-verdict. It passed when we removed the extra input clock. This is a test
-that can spot the difference but currently rewards the old behavior.
+rule per run, with the register still reading `0x50`. **Only the I²C
+period test noticed one of them.** It fails when the extra input clock is
+removed.
 
 Restoring the old `IRQ WAIT` behavior, dropping the parent delay before
 `EXEC`, applying the fractional divider carry early or refilling immediately
-past the pull threshold each left the same single failure. A change in the
+past the pull threshold each went unnoticed here. A change in the
 first edge can leave every decoded byte intact. Keep the dedicated
 [instruction timing tests](../sw/tests/test_silicon_readings.py).
 
@@ -135,8 +144,7 @@ first edge can leave every decoded byte intact. Keep the dedicated
 
 Set up the [pinned sources and assembler](check-it-yourself.md#pico-programs)
 and install sigrok-cli. The two-mode run also checks the words. The single-mode
-run below measures just the Pico timing clocks. The I²C failure makes both
-commands return a nonzero status.
+run below measures just the Pico timing clocks.
 
 ```sh
 make -C verif/replay
@@ -149,11 +157,9 @@ do
 done
 ```
 
-**The Verilog agreed on all 1,208,156 clocks** across 133 simulated chips
-in 122 measured-mode cases. The [recorder](../verif/replay/README.md)
-checked pad values, output enables and host read answers, including all
-1,569 clocks of the failing I²C case. The 117 cases using the imported
-programs account for 1,064,514 clocks. The same parameterized tests also
-run five local controls (one LED program and four I²C settings), adding
-143,642 clocks. All 122 cases passed with the bits off. With the bits on,
-121 passed and one failed. This comparison uses simulation only.
+**The Verilog agreed on all 1,227,047 clocks** across 136 simulated chips
+in 125 cases with Pico timing. The [recorder](../verif/replay/README.md)
+checked pad values, output enables and host read answers. The 120 cases
+using the imported programs account for 1,083,405 clocks. Five local
+controls (one LED program and four I²C settings) add 143,642. All 125 cases
+passed in both modes. This comparison uses simulation only.
