@@ -11,7 +11,7 @@ Pico writes its side-set once and Mimic repeats it. That matters only if
 another machine writes the same pin meanwhile. `MEASURED` in
 [PIO_COMPAT](registers.md#pio_compat) makes Mimic do as the Pico does. The
 first theorem below uses the reset settings. A [second unbounded
-comparison](#the-measured-comparison-at-0x40) proves the four timing
+comparison](#the-measured-comparison-at-0x40) proves the five timing
 rules on the trial chip against a separate written step.
 
 The proof compares Mimic with a written specification. It cannot establish
@@ -382,7 +382,8 @@ The tick comparison checks queue requests and data at the machine interface.
 **SM0, SM1, SM2 and SM3 match the [MEASURED step](../verif/formal/program/measured_step.sv)
 on every system clock from reset, without a depth limit**, with only
 [MEASURED](registers.md#pio_compat) set at the trial chip's machine
-interface. Commit `474d35d` records the reference before comparison.
+interface. Commit `474d35d` records the first four timing rules and
+`bc005c2` adds the OUT refill rule before comparison with the trial RTL.
 The [comparison](../verif/formal/program/compare.sv) checks the state
 and actions of Theorem 1, including both pin masks and every written bit.
 **There is no allowance for extra IRQ WAIT writes.** The original proof
@@ -412,6 +413,16 @@ connect `pads_now` to `pins[15:0]` and use the original written step.
   The two inputs are independent on every clock. The proof checks which
   sample each instruction uses even when the two disagree. Virtual pins
   16–31 have only one input, the upper half of `pins`.
+* **OUT refill.** With autopull on, start below the pull threshold and
+  count the bits shifted by a successful OUT. Compare the total **capped
+  at 32** with the threshold. If the next TX word is available, an exact
+  hit takes it immediately. Going strictly past leaves the shifted OSR in
+  place for this tick. With the same settings and data still available,
+  the next tick can refill. A following OUT stalls on that tick and
+  retries. A following NOP proceeds. A threshold of 32 can only be hit,
+  never passed. With MEASURED off, both a hit and an overshoot take the
+  word immediately. The comparison checks the TX request, OSR data and
+  count, stall and PC on each clock.
 * **Forcing** a word into a stopped machine with no pending word or IRQ
   wait is included, even during a delay and with arbitrary timing bits.
   The word runs in the next system-clock slot, bypasses the divider and
@@ -447,6 +458,17 @@ The [input-age probe](../verif/silicon/pio_input_age.py) raised GPIO6
 at clocks 5, 6 and 11. In [all three cases](../verif/silicon/pio_input_age-2026-12-26.txt)
 JMP PIN saw high three clocks later. IN and MOV saw it four clocks later.
 The marker after WAIT GPIO rose one clock before the marker after WAIT PIN.
+
+The [public I2C discrepancy](../verif/silicon/public/README.md#the-case-that-differs)
+led to [800 programs](../verif/silicon/pio_refill.py) run twice on the
+Pico W. The [readings](../verif/silicon/pio_refill-2026-12-26.txt) give
+the PC after each tick, the remaining TX level and final X, Y and OSR.
+The probe varied the threshold (8, 16, 24 or 32), shift direction and
+length, destination (X or NULL) and next instruction (OUT Y, OUT EXEC,
+NOP or PULL). The original immediate refill prediction missed 264 cases.
+Deferring only past the threshold missed 40 until the count was capped
+at 32. That last correction came **after** the readings. The resulting
+rule agrees with all 800 cases and the [4,200 pairs](../verif/silicon/pairs/README.md).
 
 The [IRQ probe](../verif/silicon/pio_irq_release.py) recorded [127 rows at
 125 MHz](../verif/silicon/pio_irq_release-2026-12-25.txt). The two
@@ -494,11 +516,13 @@ The RP2040 lacks that instruction.
 
 The records do not establish the effect of every mid-period divider
 change, nested EXEC sequence or forced EXEC timing. The release measurements
-do
-not settle every divider phase, fractional divider, flag index or rapid
+do not settle every divider phase, fractional divider, flag index or rapid
 reassertion. Extending B and C to other instructions, delay counts, FIFO
 settings and simultaneous events is a prediction. So are the precise
-intermediate busy clocks.
+intermediate busy clocks. The refill probe infers timing from the visible
+results. It does not observe an internal pop wire or cover every threshold,
+destination or interruption. TX data and availability are machine inputs.
+The proof makes no promise that a missing word arrives by the next tick.
 
 Theorem 1's machine boundary, equal inputs, configuration limits and
 no-restart rule still apply. The host may inject only as described above.
@@ -556,6 +580,7 @@ test passed before the comparison was run again.
 ```sh
 sh verif/formal/program/run.sh measured
 sh verif/formal/program/run.sh sm0 sm1 sm2 sm3
+python3 verif/formal/program/refill.py --traces /tmp/refill
 ```
 
 **All 16 covers reached on each machine** by step 5 from reset.
@@ -590,6 +615,80 @@ the stalled phase update on a poll and was caught at depth 4.
 **Only fault 32 escaped.** It flips retry data when the write mask is
 zero. Fault 35 actually repeats the write and was caught. See the
 [individual results](../verif/formal/program/measured-faults.txt).
+
+### OUT refill traces and faults
+
+The [refill runner](../verif/formal/program/refill.py) saves four SM0
+witnesses from reset. Each starts with a NOP that loads `0x12345678`.
+The next word is `0xdeadbeef`. Shifting right, the first successful
+`OUT Y, 4` from this word puts 15 in Y. The requested observations
+select examples only. The induction and fault checks use no such constraints.
+
+| Trace | Threshold | What happens |
+| --- | --- | --- |
+| [Exact](../verif/formal/program/refill/exact.vcd) | 8 | OUT X, 8 pops the second word. OUT Y, 4 proceeds on the next tick. |
+| [Past, then OUT](../verif/formal/program/refill/past-out.vcd) | 8 | OUT X, 9 leaves count 9. OUT Y, 4 pops while stalled at PC 2, then succeeds at the same PC. |
+| [Past, then NOP](../verif/formal/program/refill/past-nop.vcd) | 8 | OUT X, 9 leaves count 9. NOP pops and advances the PC. OUT Y, 4 proceeds. |
+| [Saturation](../verif/formal/program/refill/cap-32.vcd) | 32 | After OUT X, 7, OUT NULL, 32 brings the count to 32 and refills on that tick. OUT Y, 4 proceeds. |
+
+**Both incorrect references fail with the unmodified trial chip.** At SAT step 3,
+[omitting the rule](../verif/formal/program/refill/without-rule.vcd)
+predicts a pop on OUT X, 9 when the machine makes none.
+[Deferring at or past](../verif/formal/program/refill/at-or-past.vcd)
+predicts no pop on OUT X, 8 when the machine takes the word. Compare
+`pop` with `tx_pop` in the traces. Only the reference parameter changes
+for each control.
+
+The [generator](../verif/mutation/mutate.py) produced seven edits to
+`out_past` (lines 705–706) and six to the changed line of `refill` (708).
+The runner also planted all five edits to the unchanged first line of
+`refill` (707). Each ran alone in a temporary RTL copy. **Every edit failed
+the MEASURED comparison on all four machines within four steps including
+reset.** That gives 72 counterexamples. The
+[results by line and column](../verif/formal/program/refill/results.txt)
+identify each edit and the check that caught it. No refill fault remains
+open. The earlier retry-data fault 32 is separate.
+
+### Rechecking the trial RTL
+
+The full [program suite](../verif/formal/program/run.sh) passed again,
+including isolation, as did the machine, watchdog, FIFO and pin-plan
+proofs. The [deadline runner](../verif/formal/programs/run.py) passed
+for I²C, 1-Wire, SPI, USB and CAN, including the expected counterexamples.
+The separate [USB checks](../verif/formal/programs/usb.py) passed at
+low and full speed, with both late replies detected. These checks retain
+their own settings and bounds.
+
+The [equivalence checks](../verif/mutation/e2double/prove.py) passed.
+For the 14 historical [machine edits](../verif/mutation/unnoticed/step.py),
+the lines had moved since `f1e4157`. Matching the unchanged source lines
+for each edit and its control gave 14 equivalent steps and 14 detected
+controls. A separate comparison against `2b64ced` found equal outputs
+and next state from arbitrary shared state on all four machines with
+all options off. Selecting MEASURED distinguished the two versions on
+every machine.
+
+In an offline replay with the [core bridge](../verif/silicon/third_check.py)
+at `0x50` (MEASURED and INPUT_STAGE), both runs of the 800 refill cases
+and 4,200 pair cases reproduced the saved readings. The model and Verilated
+core agreed on the bridge's observations for 350,404 and 1,829,329 clocks
+respectively. The unbounded machine proof above uses `0x40`.
+
+The [E1 issue runner](../verif/formal/e1/properties.py) stops before the
+solver because its SHA-256 identifies the preceding machine file. A
+temporary copy pinned to the trial digest passed on all four machines.
+All eight witness conditions were reached on each machine.
+All ten planted faults were detected. The checked-in runner still
+requires its original file. Run these commands from the repository root.
+
+```sh
+work=$(mktemp -d)
+cp verif/formal/e1/observations.vh "$work/"
+old=acf9b457ba5dad642648c73821a2674418a1887b6db660bf3710955d393ae138
+trial=d89874925f002d313450ca0d5086f05317ec57017e1ee9248a0194c5c588fc7f
+sed "s/$old/$trial/" verif/formal/e1/properties.py > "$work/properties.py"
+python3 "$work/properties.py" . "$work/results"
+```
 
 [measured-raw]: https://github.com/Tor1121/mimic/blob/881dd3ad9399d93e8ec04030a3b3f2be54c75a4b/experiments/design3/pico/measured/2026-12-22/raw.txt
 [measured-d3y]: https://github.com/Tor1121/mimic/blob/881dd3ad9399d93e8ec04030a3b3f2be54c75a4b/experiments/design3/merge/irqwait/comparison.tsv

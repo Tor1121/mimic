@@ -1854,3 +1854,16 @@ Claude added after seeing the readings.
 
 **Claude** then put the rule into the model and the Verilog, for MEASURED only,
 and ran both in step through every Pico experiment again.
+
+## December 26. Checking the OUT refill rule
+
+Codex wrote the MEASURED reference from the stated rule and Pico W records
+and committed it before inspecting the RTL change. It reran the clock
+comparison on all four machines in both modes, generated four example
+traces, checked two wrong references and planted the generator's 18 edits
+to the refill logic in temporary copies. It wrote the proof notes and
+rechecked the machine-dependent proofs. It replayed both refill experiments
+against the model and Verilated core. The E1 runner pins an older
+machine file. Codex ran a temporary copy pinned to this trial with the
+same assertions, witnesses and faults. No board was connected. The RTL,
+model, predictions, readings and existing tests were left as supplied.

@@ -1,0 +1,24 @@
+exact reached
+past-out reached
+past-nop reached
+cap-32 reached
+without-rule counterexample
+at-or-past counterexample
+mimic_sm.v:705:30 & -> | SM0 SM1 SM2 SM3 caught by compare.sv (MEASURED, depth 4)
+mimic_sm.v:705:41 & -> | SM0 SM1 SM2 SM3 caught by compare.sv (MEASURED, depth 4)
+mimic_sm.v:705:47 == -> != SM0 SM1 SM2 SM3 caught by compare.sv (MEASURED, depth 4)
+mimic_sm.v:706:21 & -> | SM0 SM1 SM2 SM3 caught by compare.sv (MEASURED, depth 4)
+mimic_sm.v:706:32 < -> >= SM0 SM1 SM2 SM3 caught by compare.sv (MEASURED, depth 4)
+mimic_sm.v:706:47 & -> | SM0 SM1 SM2 SM3 caught by compare.sv (MEASURED, depth 4)
+mimic_sm.v:706:60 != -> == SM0 SM1 SM2 SM3 caught by compare.sv (MEASURED, depth 4)
+mimic_sm.v:707:26 & -> | SM0 SM1 SM2 SM3 caught by compare.sv (MEASURED, depth 4)
+mimic_sm.v:707:37 & -> | SM0 SM1 SM2 SM3 caught by compare.sv (MEASURED, depth 4)
+mimic_sm.v:707:39 ~ removed SM0 SM1 SM2 SM3 caught by compare.sv (MEASURED, depth 4)
+mimic_sm.v:707:52 & -> | SM0 SM1 SM2 SM3 caught by compare.sv (MEASURED, depth 4)
+mimic_sm.v:707:65 >= -> < SM0 SM1 SM2 SM3 caught by compare.sv (MEASURED, depth 4)
+mimic_sm.v:708:19 & -> | SM0 SM1 SM2 SM3 caught by compare.sv (MEASURED, depth 4)
+mimic_sm.v:708:21 ~ removed SM0 SM1 SM2 SM3 caught by compare.sv (MEASURED, depth 4)
+mimic_sm.v:708:31 & -> | SM0 SM1 SM2 SM3 caught by compare.sv (MEASURED, depth 4)
+mimic_sm.v:708:33 ~ removed SM0 SM1 SM2 SM3 caught by compare.sv (MEASURED, depth 4)
+mimic_sm.v:708:43 & -> | SM0 SM1 SM2 SM3 caught by compare.sv (MEASURED, depth 4)
+mimic_sm.v:708:45 ~ removed SM0 SM1 SM2 SM3 caught by compare.sv (MEASURED, depth 4)
