@@ -44,7 +44,7 @@
  43 odb-diodesonports                      done            +  16.3 min
  44 openroad-repairantennas                done            +  18.5 min
  45 openroad-stamidpnr-3                   done            +  18.8 min
- 46 project-repairrouting                  RUNNING/FAILED  +  18.8 min
+ 46 project-repairrouting                  RUNNING/FAILED  + 330.3 min
 
 ## Area
 synthesis: 506,085 um^2
@@ -62,6 +62,7 @@ synthesis: 506,085 um^2
  39 openroad-resizertimingpostcts            45770 cells      807,514 um^2
  41 openroad-globalrouting                   45770 cells      807,514 um^2
  44 openroad-repairantennas                  45848 cells      807,938 um^2
+ 46 project-repairrouting                   160475 cells    1,199,792 um^2
 
 ## Global routing
 Metal2          183275        162655           88.75%             1 /  2 / 260
@@ -123,28 +124,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2891
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-  Metal1    173689                                                              
-  Metal2    190746                                                              
-  Metal3     61341                                                              
-  Metal4         0                                                              
-------------------                                                              
-        425776                                                                  
-                                                                                
-                                                                                
-[INFO DRT-0195] Start 1st optimization iteration.                               
-    Completing 10% with 1424 violations.                                        
-    elapsed time = 00:00:09, memory = 2871.67 (MB).                             
-    Completing 20% with 1424 violations.                                        
-    elapsed time = 00:00:18, memory = 2899.14 (MB).                             
-    Completing 30% with 1170 violations.                                        
-    elapsed time = 00:00:27, memory = 2828.31 (MB).                             
-    Completing 40% with 1170 violations.                                        
-    elapsed time = 00:00:39, memory = 2856.70 (MB).                             
-    Completing 50% with 1170 violations.                                        
-    elapsed time = 00:00:50, memory = 2819.31 (MB).                             
-    Completing 60% with 851 violations.                                         
-    elapsed time = 00:01:00, memory = 2904.37 (MB).                             
-    Completing 70% with 851 violations.                                         
-    elapsed time = 00:01:10, memory = 2852.94 (MB).                             
-    Completing 80% with 637 violations.                                         
-    elapsed time = 00:01:22, memory = 2832.32 (MB).
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+└─────────────────────────────────┴────────────────────────────────────────────┘
+                             Buffers by Cell Master                             
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┓
+┃ Buffer                                                      ┃ Count          ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━┩
+│ sg13cmos5l_buf_1                                            │ 5066           │
+│ sg13cmos5l_buf_16                                           │ 365            │
+│ sg13cmos5l_buf_2                                            │ 804            │
+│ sg13cmos5l_buf_4                                            │ 1078           │
+│ sg13cmos5l_buf_8                                            │ 301            │
+│ sg13cmos5l_dlygate4sd3_1                                    │ 4746           │
+└─────────────────────────────────────────────────────────────┴────────────────┘
+───────────────── Parasitic Resistance/Capacitance Extraction ──────────────────
+[23:29:05] VERBOSE  Running 'OpenROAD.RCX' at                       step.py:1140
+                    'runs/wokwi/46-project-repairrouting/tmpefmvqus             
+                    7/runs/wokwi/08-openroad-rcx'…                              
+[23:29:05] INFO     Running RCX for corners matching nom_*      openroad.py:2252
+                    (/home/runner/work/mimic/mimic/runs/wokwi/4                 
+                    6-project-repairrouting/tmpefmvqus7/runs/wo                 
+                    kwi/08-openroad-rcx/nom/rcx.log)…                           
+[23:29:05] VERBOSE  OpenROAD will use 5 threads                  openroad.py:571
+[23:29:05] VERBOSE  Logging subprocess to                           step.py:1340
+                    'runs/wokwi/46-project-repairrouting/tmpefmvqus             
+                    7/runs/wokwi/08-openroad-rcx/nom/rcx.log'…
