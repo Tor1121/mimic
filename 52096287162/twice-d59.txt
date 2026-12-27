@@ -44,7 +44,8 @@
  43 odb-diodesonports                      done            +  19.8 min
  44 openroad-repairantennas                done            +  22.2 min
  45 openroad-stamidpnr-3                   done            +  22.6 min
- 46 project-repairrouting                  RUNNING/FAILED  + 221.5 min
+ 46 project-repairrouting                  done            + 239.2 min
+ 47 openroad-detailedrouting               RUNNING/FAILED  + 239.2 min
 
 ## Area
 synthesis: 506,085 um^2
@@ -71,6 +72,9 @@ Metal4          178284         92712           52.00%             2 /  2 / 152
 Total           614026        488353           79.53%            12 /  5 / 7517
 [INFO GRT-0022] Global adjustment: 30%
 [INFO GRT-0018] Total wirelength: 5063349 um
+
+## Detailed routing
+violations per iteration: (none yet)
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -124,28 +128,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2891
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-  Metal1    174620                                                              
-  Metal2    191303                                                              
-  Metal3     63718                                                              
-  Metal4         0                                                              
-------------------                                                              
-        429641                                                                  
-                                                                                
-                                                                                
-[INFO DRT-0195] Start 3rd optimization iteration.                               
-    Completing 10% with 1249 violations.                                        
-    elapsed time = 00:00:06, memory = 2612.19 (MB).                             
-    Completing 20% with 1249 violations.                                        
-    elapsed time = 00:00:20, memory = 2627.71 (MB).                             
-    Completing 30% with 857 violations.                                         
-    elapsed time = 00:00:36, memory = 2520.87 (MB).                             
-    Completing 40% with 857 violations.                                         
-    elapsed time = 00:00:39, memory = 2520.87 (MB).                             
-    Completing 50% with 857 violations.                                         
-    elapsed time = 00:00:46, memory = 2557.33 (MB).                             
-    Completing 60% with 733 violations.                                         
-    elapsed time = 00:01:02, memory = 2579.26 (MB).                             
-    Completing 70% with 733 violations.                                         
-    elapsed time = 00:01:15, memory = 2587.46 (MB).                             
-    Completing 80% with 462 violations.                                         
-    elapsed time = 00:02:33, memory = 2548.20 (MB).
+[INFO DRT-0168] Init region query.                                              
+[INFO DRT-0024]   Complete GatPoly.                                             
+[INFO DRT-0024]   Complete Cont.                                                
+[INFO DRT-0024]   Complete Metal1.                                              
+[INFO DRT-0024]   Complete Via1.                                                
+[INFO DRT-0024]   Complete Metal2.                                              
+[INFO DRT-0024]   Complete Via2.                                                
+[INFO DRT-0024]   Complete Metal3.                                              
+[INFO DRT-0024]   Complete Via3.                                                
+[INFO DRT-0024]   Complete Metal4.                                              
+[INFO DRT-0024]   Complete TopVia1.                                             
+[INFO DRT-0024]   Complete TopMetal1.                                           
+[INFO DRT-0033] GatPoly shape region query size = 0.                            
+[INFO DRT-0033] Cont shape region query size = 0.                               
+[INFO DRT-0033] Metal1 shape region query size = 1190639.                       
+[INFO DRT-0033] Via1 shape region query size = 35670.                           
+[INFO DRT-0033] Metal2 shape region query size = 15957.                         
+[INFO DRT-0033] Via2 shape region query size = 35670.                           
+[INFO DRT-0033] Metal3 shape region query size = 14270.                         
+[INFO DRT-0033] Via3 shape region query size = 35670.                           
+[INFO DRT-0033] Metal4 shape region query size = 7577.                          
+[INFO DRT-0033] TopVia1 shape region query size = 0.                            
+[INFO DRT-0033] TopMetal1 shape region query size = 0.                          
+[INFO DRT-0165] Start pin access.                                               
+[INFO DRT-0078]   Complete 712 pins.
