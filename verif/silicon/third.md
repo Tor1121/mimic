@@ -2,7 +2,9 @@
 
 The [single prediction](third_expected.txt) comes from the trial branch's
 unmodified model at PIO_COMPAT = 0x50 (MEASURED and INPUT_STAGE).
-**Third-set hardware readings are pending.** The compatibility register
+**The Pico W gave exactly what was predicted: 0 of 2,048 pairs differ.** The
+[readings](third-2026-12-26.txt) are from December 26, both runs of every
+pair agree, and nothing was changed after them. The compatibility register
 belongs to the model and trial RTL. The Pico script never accesses it.
 
 ## Gaps in the first two sets
@@ -167,7 +169,7 @@ readings and exclude the control.
 |---|---:|---:|---:|---:|
 | First | 2048 | 3006754 | 0 | 0 |
 | Second | 2048 | 3215968 | 0 | 0 |
-| Third | 2048 | 2652256 | 0 | Pending |
+| Third | 2048 | 2652256 | 0 | 0 |
 
 Total 8,874,978 clocks, including the control and both trials in each
 suite. The second suite also replays its delayed windows. There were

@@ -1770,3 +1770,7 @@ clock with the core. It compiled the upload with mpy-cross, audited
 the sampler and stalls, replayed the host commands offline and used
 in-memory faults as negative controls. No new hardware readings were
 taken. Board runtime remains unverified.
+
+The owner then ran it on the Pico W. **Claude** compared the readings with the
+prediction: no pair differs. It saved them and added the test that repeats
+the comparison.

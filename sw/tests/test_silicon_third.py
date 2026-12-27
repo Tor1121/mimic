@@ -55,3 +55,8 @@ def test_third_detects_each_fault(fault):
     got = third_faults.exercise(fault, range(-1, 48))
     assert got[-1] == want[-1]
     assert any(row != want[k] for k, row in got.items())
+
+
+def test_the_pico_gave_the_third_prediction():
+    """All 2,048 pairs and the control, both runs, read on December 26."""
+    assert not third.compare((SILICON / "third-2026-12-26.txt").read_text())
