@@ -44,7 +44,8 @@
  43 odb-diodesonports                      done            +  19.1 min
  44 openroad-repairantennas                done            +  22.3 min
  45 openroad-stamidpnr-3                   done            +  22.8 min
- 46 project-repairrouting                  RUNNING/FAILED  + 302.3 min
+ 46 project-repairrouting                  done            + 302.3 min
+ 47 openroad-detailedrouting               RUNNING/FAILED  + 302.3 min
 
 ## Area
 synthesis: 506,085 um^2
@@ -71,6 +72,9 @@ Metal4          178284         90470           50.74%             2 /  2 / 153
 Total           613536        481121           78.42%            14 /  6 / 6924
 [INFO GRT-0022] Global adjustment: 30%
 [INFO GRT-0018] Total wirelength: 4963291 um
+
+## Detailed routing
+violations per iteration: (none yet)
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -124,28 +128,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2891
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-  Sequential cell                        5991   224668.08                       
-  Multi-Input combinational cell        25841   272355.96                       
-  Total                                 46060   812278.19                       
-Writing OpenROAD database to                                                    
-'/home/runner/work/mimic/mimic/runs/wokwi/46-project-repairrouting/again-apply/t
-t_um_tor1121_mimic.odb'…                                                        
-Writing netlist to                                                              
-'/home/runner/work/mimic/mimic/runs/wokwi/46-project-repairrouting/again-apply/t
-t_um_tor1121_mimic.nl.v'…                                                       
-Writing powered netlist to                                                      
-'/home/runner/work/mimic/mimic/runs/wokwi/46-project-repairrouting/again-apply/t
-t_um_tor1121_mimic.pnl.v'…                                                      
-Writing layout to                                                               
-'/home/runner/work/mimic/mimic/runs/wokwi/46-project-repairrouting/again-apply/t
-t_um_tor1121_mimic.def'…                                                        
-Writing timing constraints to                                                   
-'/home/runner/work/mimic/mimic/runs/wokwi/46-project-repairrouting/again-apply/t
-t_um_tor1121_mimic.sdc'…                                                        
-──────────────────── Guide through traffic around the SRAM ─────────────────────
-[15:44:34] VERBOSE  Running 'Mimic.AvoidSRAM' at                    step.py:1140
-                    'runs/wokwi/46-project-repairrouting/guides-fin             
-                    al'…                                                        
-[15:44:34] VERBOSE  Logging subprocess to                           step.py:1340
-                    'runs/wokwi/46-project-repairrouting/guides-fin             
-                    al/mimic-avoidsram.log'…
+[INFO DRT-0035]   Complete Metal2 (guide).                                      
+[INFO DRT-0035]   Complete Via2 (guide).                                        
+[INFO DRT-0035]   Complete Metal3 (guide).                                      
+[INFO DRT-0035]   Complete Via3 (guide).                                        
+[INFO DRT-0035]   Complete Metal4 (guide).                                      
+[INFO DRT-0035]   Complete TopVia1 (guide).                                     
+[INFO DRT-0035]   Complete TopMetal1 (guide).                                   
+[INFO DRT-0036] GatPoly guide region query size = 0.                            
+[INFO DRT-0036] Cont guide region query size = 0.                               
+[INFO DRT-0036] Metal1 guide region query size = 136368.                        
+[INFO DRT-0036] Via1 guide region query size = 0.                               
+[INFO DRT-0036] Metal2 guide region query size = 140689.                        
+[INFO DRT-0036] Via2 guide region query size = 0.                               
+[INFO DRT-0036] Metal3 guide region query size = 91436.                         
+[INFO DRT-0036] Via3 guide region query size = 0.                               
+[INFO DRT-0036] Metal4 guide region query size = 17859.                         
+[INFO DRT-0036] TopVia1 guide region query size = 0.                            
+[INFO DRT-0036] TopMetal1 guide region query size = 0.                          
+[INFO DRT-0179] Init gr pin query.                                              
+[INFO DRT-0267] cpu time = 00:00:02, elapsed time = 00:00:01, memory = 703.71   
+(MB), peak = 764.21 (MB)                                                        
+[INFO DRT-0245] skipped writing guide updates to database.                      
+[INFO DRT-0181] Start track assignment.                                         
+[INFO DRT-0184] Done with 158548 vertical wires in 5 frboxes and 227804         
+horizontal wires in 2 frboxes.
