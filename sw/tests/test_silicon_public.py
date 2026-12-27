@@ -6,7 +6,7 @@ import sys
 import pytest
 
 PUBLIC = Path(__file__).resolve().parents[2] / "verif/silicon/public"
-sys.path.insert(0, str(PUBLIC))
+sys.path[:0] = [str(PUBLIC), str(PUBLIC.parent)]
 import corpus
 import public_pio as host
 
@@ -78,3 +78,27 @@ def test_board_cleanup_on_error():
     with pytest.raises(KeyboardInterrupt):
         env["run"]([120] + [0]*8 + [12, 0])
     assert all(mem[k] == v for k, v in old.items())
+
+
+def test_the_pico_differs_in_one_case(capsys):
+    """Read on December 26. The difference is kept, not scored away."""
+    assert host.compare((PUBLIC / "readings-2026-12-26.txt").read_text())
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[-3] == "120 field 5 expected 7 got 6"
+    assert lines[-1].startswith("1 of 270 different")
+
+
+def test_the_refill_test_tells_its_rules_apart():
+    import refill_rules as rules
+    table = rules.expected()
+    names = list(rules.RULES)
+    assert all(len(table[n]) == 800 for n in names)
+    for k, a in enumerate(names):
+        for b in names[k + 1:]:
+            assert sum(table[a][j] != table[b][j] for j in range(800)) >= 50
+    text = ["# refill"] + [f"{k} {t} {row}" for k, row in table["takes-32"].items() for t in (0, 1)]
+    assert rules.compare("\r\n".join(text + ["# done", ""])) == ["takes-32"]
+    with pytest.raises(ValueError):
+        rules.compare("\n".join(text))
+    got = rules.readings(rules.RULES["model"])
+    assert {k: v[0] for k, v in got.items()} == table["model"]

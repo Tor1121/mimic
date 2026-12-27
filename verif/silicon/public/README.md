@@ -1,8 +1,11 @@
 # Public PIO on a bare Pico W
 
-**Hardware readings pending.** The only prediction is [expected.txt](expected.txt),
-from the unchanged trial model at PIO_COMPAT 0x50. Preserve it after measurement.
-There are 87 declarations and 270 cases, each run twice.
+**269 of 270 cases gave what was predicted, and one did not.** The programs were
+written by other people: 87 of them, in 270 cases, each run twice on December 26.
+The [readings](readings-2026-12-26.txt) and the only
+[prediction](expected.txt), made before them from the unchanged trial model at
+PIO_COMPAT 0x50, are both kept as they were. The case that differs is
+[explained below](#the-case-that-differs).
 
 ## Run from the checkout root in Windows Command Prompt
 
@@ -121,6 +124,34 @@ concerns 25 cases. The prediction itself is unchanged.
 [slow_wires.py](slow_wires.py) looked for every such case: with wires that take
 20 to 150 clocks to move, 11 or 12 of the 270 cases change, all in these eight
 programs.
+
+## The case that differs
+
+Case 120 is an I2C program. With the clock stopped between ticks the Pico is
+behind the model, by one tick or a few. Case 120 alone cannot say how many.
+
+Two more cases of the same program can. In 121 and 122 the wires that the
+program itself pulls low move later on the Pico than in the model, by 2 clocks
+at 1.375 clocks per tick and by 3 at 2.996. One tick lost before the first bit
+gives every one of these edges. No lost tick, or two, does not. A slow wire is not
+the reason: no wire has moved yet when the tick is lost.
+
+The program does one thing before its first bit that no other case here does,
+nor any pair of the first and third random sets. One `out` runs past the pull
+threshold, and another `out` follows at once. The model has the next word ready
+in time and the Pico, it seems, does not. That is a guess until it is measured.
+Four rules fit equally well, since the program does this only once.
+[pio_refill.py](../pio_refill.py) runs 800 small programs that tell them apart,
+and [refill_rules.py](../refill_rules.py) holds the predictions of each rule,
+made before the first run:
+
+```cmd
+py -m mpremote connect COM9 run verif\silicon\pio_refill.py > refill-readings.txt
+py verif\silicon\refill_rules.py compare refill-readings.txt
+```
+
+Of the readings that are not scored, 13 of the 25 with a weakly pulled wire
+differ at full speed, as [expected](#wires-on-a-weak-pull-decided-before-any-reading).
 
 ## Offline evidence
 

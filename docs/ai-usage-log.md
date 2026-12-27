@@ -1771,6 +1771,10 @@ the sampler and stalls, replayed the host commands offline and used
 in-memory faults as negative controls. No new hardware readings were
 taken. Board runtime remains unverified.
 
+The owner then ran it on the Pico W. **Claude** compared the readings with the
+prediction: no pair differs. It saved them and added the test that repeats
+the comparison.
+
 ## Public PIO bare-board experiment, before measurement
 
 Codex reused the public declaration inventory and pinned sources, inspected
@@ -1784,3 +1788,8 @@ remain unverified.
 **Claude** reviewed it before any reading. It simulated wires that move slowly
 on a weak pull and found 12 cases that would have differed for that reason
 alone. Their eight programs are now scored with the clock stopped only.
+
+The owner ran it on the Pico W on December 26. **Claude** compared the readings
+with the prediction: 269 of 270 cases agree. It traced the one that differs to a
+tick lost before the I2C program's first bit, found four rules that would explain
+it, and wrote a test that tells them apart. The rule itself is not yet measured.
