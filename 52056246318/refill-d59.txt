@@ -42,7 +42,9 @@
  41 openroad-globalrouting                 done            +  16.4 min
  42 openroad-checkantennas                 done            +  16.5 min
  43 odb-diodesonports                      done            +  16.5 min
- 44 openroad-repairantennas                RUNNING/FAILED  +  18.5 min
+ 44 openroad-repairantennas                done            +  18.7 min
+ 45 openroad-stamidpnr-3                   done            +  19.1 min
+ 46 project-repairrouting                  RUNNING/FAILED  +  19.1 min
 
 ## Area
 synthesis: 506,085 um^2
@@ -70,19 +72,19 @@ Total           614026        488353           79.53%            12 /  5 / 7517
 [INFO GRT-0018] Total wirelength: 5063349 um
 
 ## Metrics
-antenna__violating__nets                                     28
-clock__skew__worst_setup                                     0.73259
-design__instance__area                                       809259
-design__instance__area__stdcell                              669076
-design__instance__count                                      45888
-design__instance__count__stdcell                             45887
-design__instance__utilization                                0.669821
-design__instance__utilization__stdcell                       0.626482
+antenna__violating__nets                                     0
+clock__skew__worst_setup                                     0.784856
+design__instance__area                                       809515
+design__instance__area__stdcell                              669332
+design__instance__count                                      45935
+design__instance__count__stdcell                             45934
+design__instance__utilization                                0.670032
+design__instance__utilization__stdcell                       0.626721
 design__max_cap_violation__count                             0
-design__max_fanout_violation__count                          0
+design__max_fanout_violation__count                          1
 design__max_slew_violation__count                            0
-power__total                                                 0.0214629
-route__antenna_violation__count                              28
+power__total                                                 0.0228367
+route__antenna_violation__count                              0
 timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -64.10269474450381
 timing__hold__tns__corner:nom_slow_1p08V_125C                -29.297800570410402
@@ -91,10 +93,10 @@ timing__hold__wns                                            0
 timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.4546232408099344
 timing__hold__wns__corner:nom_slow_1p08V_125C                -0.6554507122580505
 timing__hold__wns__corner:nom_typ_1p20V_25C                  0
-timing__hold__ws                                             0.566478
+timing__hold__ws                                             0.276244
 timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.4546232408099344
 timing__hold__ws__corner:nom_slow_1p08V_125C                 -0.6554507122580505
-timing__hold__ws__corner:nom_typ_1p20V_25C                   0.566478
+timing__hold__ws__corner:nom_typ_1p20V_25C                   0.276244
 timing__hold_vio__count                                      0
 timing__hold_vio__count__corner:nom_fast_1p32V_m40C          1307
 timing__hold_vio__count__corner:nom_slow_1p08V_125C          61
@@ -107,42 +109,42 @@ timing__setup__wns                                           0
 timing__setup__wns__corner:nom_fast_1p32V_m40C               -52.36400261612961
 timing__setup__wns__corner:nom_slow_1p08V_125C               -128.36899906397093
 timing__setup__wns__corner:nom_typ_1p20V_25C                 0
-timing__setup__ws                                            5.28281
+timing__setup__ws                                            5.10739
 timing__setup__ws__corner:nom_fast_1p32V_m40C                -52.36400261612961
 timing__setup__ws__corner:nom_slow_1p08V_125C                -128.36899906397093
-timing__setup__ws__corner:nom_typ_1p20V_25C                  5.28281
-timing__setup_r2r__ws                                        9.65421
+timing__setup__ws__corner:nom_typ_1p20V_25C                  5.10739
+timing__setup_r2r__ws                                        9.54965
 timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -52.364002
 timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -128.369003
-timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              9.65421
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              9.54965
 timing__setup_vio__count                                     0
 timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2827
 timing__setup_vio__count__corner:nom_slow_1p08V_125C         2891
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-_typ_1p20V_25C.lib'…                                                            
-+ read_liberty -corner nom_typ_1p20V_25C                                        
-/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a
-26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x32_c2_bm_bist_
-typ_1p20V_25C.lib                                                               
-Reading OpenROAD database at                                                    
-'/home/runner/work/mimic/mimic/runs/wokwi/44-openroad-repairantennas/1-openroad-
-diodeinsertion/tt_um_tor1121_mimic.odb'…                                        
-+ read_db                                                                       
-/home/runner/work/mimic/mimic/runs/wokwi/44-openroad-repairantennas/1-openroad-d
-iodeinsertion/tt_um_tor1121_mimic.odb                                           
-+ read_current_sdc                                                              
-Reading design constraints file at                                              
-'/nix/store/ni2qafajx9cb0qcqlrxyvp84850ymj5i-python3-3.13.13-env/lib/python3.13/
-site-packages/librelane/scripts/base.sdc'…                                      
-+ read_sdc                                                                      
-/nix/store/ni2qafajx9cb0qcqlrxyvp84850ymj5i-python3-3.13.13-env/lib/python3.13/s
-ite-packages/librelane/scripts/base.sdc                                         
-[INFO] Using clock clk                                                          
-[INFO] Setting output delay to: 4.1666666                                       
-[INFO] Setting input delay to: 4.1666666                                        
-[INFO] Setting load to: 0.006                                                   
-[INFO] Setting clock uncertainty to: 0.25                                       
-[INFO] Setting clock transition to: 0.15                                        
-[INFO] Setting timing derate to: 5.0%
+                                ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^                
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^                
+                    ^^^^^^^^^^^^^                                               
+                              File                                              
+                    "/home/runner/work/mimic/mimic/verif/layout/                
+                    obstacle.py", line 326, in run                              
+                                count = preflight(original,                     
+                    report)                                                     
+                              File                                              
+                    "/home/runner/work/mimic/mimic/verif/layout/                
+                    obstacle.py", line 315, in preflight                        
+                                original.bridge(shapes,                         
+                    grid["right"], grid["top"], grid["pitch"],                  
+                    index)                                                      
+                                ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^                
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^                   
+                              File                                              
+                    "/home/runner/work/mimic/mimic/verif/layout/                
+                    obstacle.py", line 41, in bridge                            
+                                raise ValueError("expected                      
+                    crossings of both edges")                                   
+                            ValueError: expected crossings of                   
+                    both edges                                                  
+                                                                                
+[04:50:02] ERROR    LibreLane will now quit.                     __main__.py:186
