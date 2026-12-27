@@ -123,28 +123,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2891
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO DRT-0036] Via1 guide region query size = 0.                               
-[INFO DRT-0036] Metal2 guide region query size = 141997.                        
-[INFO DRT-0036] Via2 guide region query size = 0.                               
-[INFO DRT-0036] Metal3 guide region query size = 93185.                         
-[INFO DRT-0036] Via3 guide region query size = 0.                               
-[INFO DRT-0036] Metal4 guide region query size = 18998.                         
-[INFO DRT-0036] TopVia1 guide region query size = 0.                            
-[INFO DRT-0036] TopMetal1 guide region query size = 0.                          
-[INFO DRT-0179] Init gr pin query.                                              
-[INFO DRT-0267] cpu time = 00:00:02, elapsed time = 00:00:01, memory = 3360.58  
-(MB), peak = 3542.98 (MB)                                                       
-[INFO DRT-0245] skipped writing guide updates to database.                      
-[INFO DRT-0181] Start track assignment.                                         
-[INFO DRT-0184] Done with 160995 vertical wires in 5 frboxes and 230179         
-horizontal wires in 2 frboxes.                                                  
-[INFO DRT-0186] Done with 52610 vertical wires in 5 frboxes and 52255 horizontal
-wires in 2 frboxes.                                                             
-[INFO DRT-0182] Complete track assignment.                                      
-[INFO DRT-0267] cpu time = 00:00:58, elapsed time = 00:00:26, memory = 3552.32  
-(MB), peak = 3551.88 (MB)                                                       
-[INFO DRT-0187] Start routing data preparation.                                 
-[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 3552.32  
-(MB), peak = 3551.88 (MB)                                                       
-[INFO DRT-0194] Start detail routing.                                           
-[INFO DRT-0195] Start 0th optimization iteration.
+Up-via summary (total 429485):                                                  
+                                                                                
+------------------                                                              
+ GatPoly         0                                                              
+  Metal1    174428                                                              
+  Metal2    191292                                                              
+  Metal3     63765                                                              
+  Metal4         0                                                              
+------------------                                                              
+        429485                                                                  
+                                                                                
+                                                                                
+[INFO DRT-0195] Start 1st optimization iteration.                               
+    Completing 10% with 1167 violations.                                        
+    elapsed time = 00:00:12, memory = 3676.21 (MB).                             
+    Completing 20% with 1167 violations.                                        
+    elapsed time = 00:00:25, memory = 3676.21 (MB).                             
+    Completing 30% with 938 violations.                                         
+    elapsed time = 00:00:38, memory = 3676.21 (MB).                             
+    Completing 40% with 938 violations.                                         
+    elapsed time = 00:00:54, memory = 3695.79 (MB).                             
+    Completing 50% with 938 violations.                                         
+    elapsed time = 00:01:09, memory = 3676.21 (MB).                             
+    Completing 60% with 703 violations.                                         
+    elapsed time = 00:01:25, memory = 3707.96 (MB).
