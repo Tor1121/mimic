@@ -76,7 +76,9 @@ def test_blind_round_summaries_distinguish_fresh_sessions_from_archive_access():
     assert excluded == ["mdio"] and excluded[0] not in judged
     for path in ("README.md", "docs/tour.md", "docs/held-out-3.md"):
         page = " ".join(read(path).split())
-        assert "same AI model that built the chip" in page and "fresh sessions" in page, path
+        # The results page is a record and keeps its first wording.
+        writer = "built the chip" if "held-out" in path else "wrote the chip's code"
+        assert f"same AI model that {writer}" in page and "fresh sessions" in page, path
         assert "Round two could read round one's archived runs" in page, path
         assert f"Of the {len(judged) + len(excluded)} left, MDIO" in page, path
         assert f"{len(judged)} eligible" in page, path
