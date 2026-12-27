@@ -44,7 +44,7 @@
  43 odb-diodesonports                      done            +  13.1 min
  44 openroad-repairantennas                done            +  14.9 min
  45 openroad-stamidpnr-3                   done            +  15.3 min
- 46 project-repairrouting                  RUNNING/FAILED  +  15.3 min
+ 46 project-repairrouting                  RUNNING/FAILED  + 198.0 min
 
 ## Area
 synthesis: 505,207 um^2
@@ -62,6 +62,7 @@ synthesis: 505,207 um^2
  39 openroad-resizertimingpostcts            45509 cells      807,916 um^2
  41 openroad-globalrouting                   45509 cells      807,916 um^2
  44 openroad-repairantennas                  45569 cells      808,243 um^2
+ 46 project-repairrouting                    45593 cells      808,374 um^2
 
 ## Global routing
 Metal2          183275        158963           86.73%             1 /  2 / 282
@@ -123,28 +124,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2900
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-  Metal1    172096                                                              
-  Metal2    185926                                                              
-  Metal3     58460                                                              
-  Metal4         0                                                              
-------------------                                                              
-        416482                                                                  
+                    Mimic.SplitLongNets failed with an                          
+                    unexpected error. Please check                              
+                    'runs/wokwi/46-project-repairrouting/apply/m                
+                    imic-splitlongnets.log' and unless you wrote                
+                    the step yourself, file an issue.                           
+                    Last 10 lines:                                              
+                            "split_signal $net "                                
+                                (procedure "repair_signals" line                
+                    43)                                                         
+                                invoked from within                             
+                            "repair_signals                                     
+                    $::env(MIMIC_REPAIR_NETS)                                   
+                    $::env(MIMIC_REPAIR_SIZES)"                                 
+                                invoked from within                             
+                            "if {[llength ]} {                                  
+                                source                                          
+                    $::env(SCRIPTS_DIR)/openroad/common/io.tcl                  
+                                read_current_odb                                
+                                source                                          
+                    $::env(SCRIPTS_DIR)/ope..."                                 
+                                (file                                           
+                    "/home/runner/work/mimic/mimic/src/mimic_rep                
+                    air.tcl" line 202)                                          
                                                                                 
-                                                                                
-[INFO DRT-0195] Start 6th stubborn tiles iteration.                             
-    Completing 10% with 35 violations.                                          
-    elapsed time = 00:00:11, memory = 3679.54 (MB).                             
-    Completing 20% with 35 violations.                                          
-    elapsed time = 00:00:27, memory = 3654.10 (MB).                             
-    Completing 30% with 35 violations.                                          
-    elapsed time = 00:01:26, memory = 3677.31 (MB).                             
-    Completing 40% with 35 violations.                                          
-    elapsed time = 00:02:51, memory = 3679.88 (MB).                             
-    Completing 50% with 35 violations.                                          
-    elapsed time = 00:04:13, memory = 3735.81 (MB).                             
-    Completing 60% with 4 violations.                                           
-    elapsed time = 00:04:49, memory = 3711.93 (MB).                             
-    Completing 70% with 4 violations.                                           
-    elapsed time = 00:04:55, memory = 3711.93 (MB).                             
-    Completing 80% with 4 violations.                                           
-    elapsed time = 00:05:03, memory = 3711.93 (MB).
+[01:44:29] ERROR    LibreLane will now quit.                     __main__.py:186
