@@ -1768,3 +1768,12 @@ intact. Routing the CAN receiver to the wrong unit made the peer miss it.
 With separate units, CAN still spoiled HDLC's bit stuffing. The
 [Verilog replay](../verif/replay/together-2026-12-27.tsv) matched all
 521,030 clocks, including the failures. No physical tests were run.
+
+## December 27, 2026: a name that the assembler refuses
+
+The [challenge page](your-turn.md) showed `jmp !y, zero`. The assembler keeps
+`zero` for itself, so the first person who followed the page got an error.
+Claude renamed the line, named the words to avoid and added
+[a test](../sw/tests/test_web.py) that assembles every instruction in the table.
+The same person could not tell what `pull` and `out` do, or why a low pulse came
+out too long. The page now explains both with a small example.
