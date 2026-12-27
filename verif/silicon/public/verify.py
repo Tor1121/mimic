@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 import corpus
 from corpus import HERE
+from public_pio import WEAK
 
 sys.path.insert(0, str(HERE.parent))
 import third_check as lock
@@ -97,6 +98,11 @@ def projection(line, fast):
     return line.split()[2:] if fast else line.partition("|")[0].split()[2:]
 
 
+def scored(key, line, fast):
+    """Without the full-speed part where a wire hangs on a weak pull."""
+    return line.partition("|")[0].split()[10:] if key // 10 in WEAK else projection(line, fast)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("cache", type=Path)
@@ -126,7 +132,7 @@ def main():
     for name, future in jobs.items():
         mutant = future.result()
         bad = [k for k, (fast, lines) in rows.items()
-               if projection(lines[0], fast) != projection(mutant[k][1][0], fast)]
+               if scored(k, lines[0], fast) != scored(k, mutant[k][1][0], fast)]
         print(name, len(bad), "cases", len({k//10 for k in bad}), "programs", sorted({k//10 for k in bad}), flush=True)
 
 

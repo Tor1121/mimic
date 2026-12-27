@@ -10,6 +10,13 @@ import time
 from corpus import HERE, assemble, case, PROFILES, LATE, settings
 
 
+# These release a wire and leave it to the pad's own weak pull. How long it then
+# takes to move is up to the wire, not to the PIO, and the prediction has it move
+# at once. Decided before any reading: score only their stopped-clock state, where
+# microseconds pass between two ticks. slow_wires.py finds them.
+WEAK = (12, 13, 38, 39, 52, 53, 54, 55)
+
+
 class Pico:
     """USB serial using the Windows API and the MicroPython raw REPL."""
 
@@ -101,7 +108,7 @@ def compare(raw):
     if next(lines, "") != "# public 125000000":
         raise ValueError("missing or wrong board clock")
     bad = {}
-    phase = 0
+    phase = weak = 0
     want = expected()
     for k, prediction in want.items():
         trials = []
@@ -123,18 +130,26 @@ def compare(raw):
                 if max(counts) > 8 or len(state) != 15 + sum(counts) + extra:
                     raise ValueError(f"malformed FIFO record at {k}")
             trials.append(row[2:] if "|" in prediction else row[2:sep])
+        if k // 10 in WEAK:
+            weak += trials[0] != prediction or trials[1] != prediction
+            # Leave out the eight sample words and the full-speed state.
+            end = prediction.index("|") if "|" in prediction else len(prediction)
+            trials = [trial[8:end] for trial in trials]
+            prediction = prediction[8:end]
         if trials[0] != trials[1]:
             bad[k] = "repeats differ"
         elif trials[0] != prediction:
             j = next((j for j, (a, b) in enumerate(zip(trials[0], prediction)) if a != b), None)
             bad[k] = "length" if j is None else f"field {j} expected {prediction[j]} got {trials[0][j]}"
-        if "|" not in prediction and fast[0] != fast[1]:
+        if "|" not in want[k] and k // 10 not in WEAK and fast[0] != fast[1]:
             phase += 1
             print(k, "free-running end state varied")
     if list(lines) != ["# done"]:
         raise ValueError("incomplete or extra readings")
     for k, reason in bad.items():
         print(k, reason)
+    print("not scored:", weak, "of", sum(k // 10 in WEAK for k in want),
+          "full-speed readings of wires on a weak pull differ")
     print(len(bad), "of", len(want), "different,", phase, "unscored end-state variations")
     return bool(bad)
 

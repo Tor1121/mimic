@@ -1780,3 +1780,7 @@ simulated clocks against the Verilated core and ran four in-memory negative
 controls. It compiled the reader with mpy-cross and rehearsed capture with
 a simulated serial port. No board was connected. Windows and board timing
 remain unverified.
+
+**Claude** reviewed it before any reading. It simulated wires that move slowly
+on a weak pull and found 12 cases that would have differed for that reason
+alone. Their eight programs are now scored with the clock stopped only.

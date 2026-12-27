@@ -43,6 +43,12 @@ def test_frozen_format_and_repeat_check():
             lines.append(f"{k} {trial} " + " ".join(fields))
     lines.append("# done")
     assert not host.compare("\n".join(lines))
+    # A wire on a weak pull is not scored at full speed, but its state is.
+    first = next(j for j, line in enumerate(lines) if line.startswith("121 0 "))
+    for field, wrong in ((2, False), (12, True)):
+        changed = lines[first].split()
+        changed[field] = str(int(changed[field]) ^ 1)
+        assert host.compare("\n".join(lines[:first] + [" ".join(changed)] + lines[first+1:])) == wrong
     altered = lines[2].split()
     altered[2] = str(int(altered[2]) ^ 1)
     lines[2] = " ".join(altered)

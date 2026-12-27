@@ -102,11 +102,25 @@ CPU after a 100 microsecond sleep. Both state blocks contain the following.
   that suffix cannot be detected. Shift counters and internal stalls are hidden.
 
 The prediction omits the repeat index. Both repeats must match it.
-For 194 cases it includes the full-speed state. Eligibility requires both
+For 194 cases it includes the full-speed state, scored in 174. Eligibility requires both
 dividers at most four and unchanged execution state over the last 128 of
 768 simulated running clocks. This is a stability heuristic. The other
 76 raw end states are retained and repeat variations reported separately,
-since the CPU stop phase is uncontrolled. All 270 score samples and stepped state.
+since the CPU stop phase is uncontrolled. All 270 score the stepped state, and
+245 the samples too.
+
+### Wires on a weak pull, decided before any reading
+
+Programs 12, 13, 38, 39 and 52–55 release a wire and leave it to the pad's own
+weak resistor. It then takes time to move. The prediction has it move at
+once, so their full-speed readings would differ for a reason that is not PIO.
+Only their stopped-clock state is scored, where microseconds pass between two
+ticks. The other readings are kept and counted on a line of their own. That
+concerns 25 cases. The prediction itself is unchanged.
+
+[slow_wires.py](slow_wires.py) looked for every such case: with wires that take
+20 to 150 clocks to move, 11 or 12 of the 270 cases change, all in these eight
+programs.
 
 ## Offline evidence
 
@@ -135,7 +149,7 @@ Counts use only scored fields, with duplicate declarations counted by ID.
 |---|---:|---:|
 | Old IRQ WAIT release | 5 | 2 (93, 94) |
 | Drop parent EXEC delay | 0 | 0 |
-| Apply fractional carry early | 142 | 72 |
+| Apply fractional carry early | 127 | 64 |
 | Bypass input staging | 9 | 5 (8, 18, 94–96) |
 
 The EXEC sites in 12, 48 and 51 have zero parent delay. This suite
