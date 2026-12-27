@@ -10,7 +10,7 @@ Tested through 4 MHz at 40 MHz, with at least five clocks per half bit.
 Start with both lines high. The image initializes the first 1..1024
 bytes. Write any remaining location before the first read of it.
 
-Uses machines 0 and 1, the CRC unit, IRQs 4 and 5 and the entire store.
+Uses machines 0 and 1, the CRC unit, IRQs 4 and 5 and one entire store bank.
 Keep other clients of the store and the SPI port idle until stop().
 """
 from .. import isa, regs as R

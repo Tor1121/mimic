@@ -1,0 +1,4 @@
+sim/test_bench_session.py::test_the_first_packet_after_the_switch_counts	1	520204	identical
+sim/test_bench_session.py::test_the_bench_session	1	3807457	identical
+sim/test_bench_session.py::test_a_state_that_is_lost_twice_is_the_only_one_missing	1	2244457	identical
+sim/test_bench_session.py::test_session_leaves_upper_bank_intact	1	2374278	identical

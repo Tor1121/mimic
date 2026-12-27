@@ -1,17 +1,25 @@
 """Concurrent wire traffic and two smaller, experimental page layouts."""
+from contextlib import nullcontext
+import zlib
+
 import pytest
 
+import test_ethernet as eth
+import test_hdlc as hdlc
+import test_modbus as mb
 from mimic import isa, peers_can, peers_usb, regs as R
 from mimic.asm import assemble, assemble_one
 from mimic.drivers.can import CanNode, CanRx, CanTx
 from mimic.drivers.dmx import DmxTx
+from mimic.drivers.hdlc import HdlcRx, HdlcTx, residue
+from mimic.drivers.modbus import ModbusDevice, ModbusTx
 from mimic.drivers.ps2 import Ps2Keyboard
 from mimic.drivers.usb_device import _low_speed_programs, token_word
 from mimic.host import SMConfig
 from mimic.peers import decode_dmx
 from mimic.sim import Sim
 from test_can import Bus, PROGS, RXD, TXD
-from util import EXAMPLES, example, start
+from util import EXAMPLES, decode_uart, example, start
 
 HZ = 48_000_000
 
@@ -97,6 +105,260 @@ def test_can_and_uart():
     assert peer.heard == [(0x123, b"\x00\xff", False)] and not peer.errors
     first, end = check_uart(sim, t)
     assert first < sim.line(TXD).index(0, t) < end
+
+
+def fault_check(fault, message):
+    """Only the named peer check may fail when the fault is present."""
+    return pytest.raises(AssertionError, match=message) if fault else nullcontext()
+
+
+def overlap(*windows):
+    assert max(a for a, b in windows) < min(b for a, b in windows)
+
+
+def modbus_wire(sim, pin, start_at, body):
+    line = sim.wave(pin)[start_at:]
+    got = bytes(decode_uart(line, mb.BIT))
+    assert got == body + mb.crc16(body), "Modbus bytes or CRC"
+    first = start_at + line.index(0)
+    return first, first + len(got) * 10 * mb.BIT
+
+
+def sender_on_b(name):
+    """Select parameter set B for both the data and CRC of this sender."""
+    prog = assemble((EXAMPLES / (name + ".pio")).read_text())[name + "_tx"]
+    for value in (1, 3):
+        # Ignore delay and side-set bits when finding SET PINS.
+        indices = [i for i, word in enumerate(prog.instructions)
+                   if word & 0xe0ff == isa.encode_set(isa.SET_PINS, value)]
+        index, = indices
+        prog.instructions[index] |= 4
+    return prog
+
+
+@pytest.mark.parametrize("fault", [False, True], ids=["separate", "wrong-route"])
+def test_can_modbus(fault):
+    peer = peers_can.Node(48)
+    bus = Bus(peer)
+    sim = bus.sim
+    h = sim.host
+    h.crc_route(0 if fault else 1 << 3)
+    # Both drivers initialise both parameter sets. Let CAN keep A, then
+    # restore MODBUS in B and raise control pin 26 during its data and CRC.
+    prog = sender_on_b("modbus")
+    tx = ModbusTx(h, 3, prog, 8, mb.DIV)
+    node = CanNode(h, PROGS, TXD, RXD, HZ, 1e6)
+    h.crc_config(1, 16, 0x8005, init_ones=True)
+    sim.run(600)
+    t = len(sim.out)
+    payload = b"\x00\xffCAN"
+    peer.send(0x321, payload)
+    tx.send(mb.FRAMES[0])
+    sim.run(6500)
+    received = node.poll()
+    # The peer samples the ACK slot itself, after the stuffed CRC.
+    start_can = next(i for i in range(t, len(bus.seen)) if bus.seen[i][1] == 0)
+    ack = start_can + (len(peers_can.frame(0x321, payload)) - 9) * 48
+    with fault_check(fault, "CAN ACK"):
+        assert peer.acked == [True] and not peer.errors, "CAN ACK"
+    if not fault:
+        assert received == [(0x321, payload, False)] and not node.rx.bad
+        overlap((start_can, ack), modbus_wire(sim, 8, t, mb.FRAMES[0]))
+
+
+@pytest.mark.parametrize("fault", [False, True], ids=["separate", "wrong-route"])
+def test_two_modbus_devices(fault):
+    lines = [mb.Line(), mb.Line()]
+    sim = Sim(pads=lambda: lines[0].level() << 1 | lines[1].level() << 3)
+    sim.host.crc_route(0 if fault else 0b1100)
+    a, b = [ModbusDevice(sim.host, mb.PROGS, pin + 1, pin, mb.DIV, address=addr,
+                         rx_sm=pin, tx_sm=pin + 1) for pin, addr in [(0, 17), (2, 34)]]
+    b.rx.cfg.set_jmp_pin(R.VPIN_AUX_OK)
+    b.rx.listen()
+    a.registers[0], b.registers[0] = 0x1234, 0xbeef
+    # poll() waits for the reply to finish. Service the second line during
+    # that wait so that even the two replies overlap.
+    b.wait = lambda: sim.run(16)
+
+    def service_b():
+        sim.run(16)
+        b.poll()
+
+    a.wait = service_b
+    sim.run(500)
+    t = len(sim.out)
+    for line, addr in zip(lines, (17, 34)):
+        line.frame(bytes([addr, 3, 0, 0, 0, 1]))
+    end = t + len(lines[0].samples) - 40 * mb.BIT
+    # Drain both FIFOs during the requests. Leave at least 3.5 characters
+    # of silence before servicing the end markers.
+    while len(sim.out) < end:
+        sim.run(64)
+        a.poll()
+        b.poll()
+    sim.run(35 * mb.BIT)
+    a.poll()
+    b.poll()
+    sim.run(3000)
+    with fault_check(fault, "Modbus bytes or CRC"):
+        left = modbus_wire(sim, 0, t, bytes.fromhex("11 03 02 12 34"))
+        right = modbus_wire(sim, 2, t, bytes.fromhex("22 03 02 be ef"))
+    if not fault:
+        overlap(left, right)
+        delays = [first - end for first, _ in (left, right)]
+        assert all(35 * mb.BIT <= delay < 55 * mb.BIT for delay in delays)
+        assert delays == [1213, 1253]
+
+
+def spi_start(sim):
+    start(sim, example("spi_mode0"), 3, out_pins=(9, 1), sideset_pins=(10,),
+          in_pins=(6,), out_shift=(False, True, 8), in_shift=(False, True, 8), clkdiv=(32,))
+
+
+def rises(wave, t):
+    return [i for i in range(t, len(wave)) if wave[i] and not wave[i - 1]]
+
+
+def spi_window(sim, t):
+    edges = rises(sim.wave(10), t)
+    data = sim.wave(9)
+    assert [data[i] for i in edges] == [0, 1, 1, 0, 1, 0, 0, 1]
+    assert sim.host.get(3) == 0xff
+    return edges[0], edges[-1]
+
+
+@pytest.mark.parametrize("spi", [False, True], ids=["alone", "with-spi"])
+@pytest.mark.parametrize("fault", [False, True], ids=["separate", "wrong-route"])
+def test_hdlc_duplex(spi, fault):
+    wires = hdlc.Wires()
+    sim = Sim(pads=lambda: wires.pads() << 2 | 1 << 6)
+    h = sim.host
+    h.crc_route(0 if fault else 1)
+    tx = HdlcTx(h, 0, hdlc.PROGS["hdlc_tx"], hdlc.DATA, hdlc.CLOCK, div=12)
+    rx = HdlcRx(h, 1, hdlc.PROGS["hdlc_rx"], 4)
+    if spi:
+        spi_start(sim)
+    sim.run(500)
+    t = len(sim.out)
+    incoming, outgoing = b"\x7e\xffin", b"\xff\xf8out"
+    wires.bits(hdlc.wire_bits(incoming))
+    tx.send(outgoing)
+    sim.run(350)
+    if spi:
+        h.put(3, 0x69 << 24)
+    sim.run(2600)
+    edges = rises(sim.wave(hdlc.CLOCK), t)
+    peer_edges = rises(sim.line(5), t)
+    windows = [(edges[0], edges[-1]), (peer_edges[0], peer_edges[-1])]
+    if spi:
+        windows.append(spi_window(sim, t))
+    overlap(*windows)
+    bits = hdlc.sampled(sim, t)
+    received = rx.poll()
+    with fault_check(fault, "HDLC frame check"):
+        assert hdlc.frames_in(bits) == [(outgoing, True)], "HDLC frame check"
+        assert received == [(incoming, True)], "HDLC frame check"
+    if not fault:
+        assert bits == hdlc.wire_bits(outgoing)
+
+
+@pytest.mark.parametrize("spi", [False, True], ids=["alone", "with-spi"])
+@pytest.mark.parametrize("fault", [False, True], ids=["separate", "wrong-bank"])
+def test_ethernet_uart_capture(spi, fault):
+    line = mb.Line()
+    sim = Sim(pads=lambda: line.level() << 1 | 1 << 6)
+    h = sim.host
+    # Fractional divider nearest to 20 million half-bits/s at 48 MHz.
+    div = round(HZ / 20e6 * 256) / 256
+    start(sim, assemble((EXAMPLES / "ethernet_tx.pio").read_text())["ethernet_tx"], 2,
+          out_pins=(eth.TD, 2), set_pins=(eth.TD, 2), sideset_pins=(R.VPIN_CRC_LSB,),
+          out_shift=(True, True, 16), clkdiv=(div,), coder=(), crc=())
+    h.crc_config(0, 32, 0x04C11DB7, init_ones=True, send_inverted=True)
+    h.coder_config(nrzi=False, stuff=0, idle=0, manchester=True)
+    start(sim, example("uart_rx"), 1, in_pins=(1,), jmp_pin=(1,), clkdiv=(2,),
+          in_shift=(True, False, 32), host_width=(16, True))
+    if spi:
+        spi_start(sim)
+    frame = eth.frame_of(1514)
+    words = [62, len(frame) * 8 - 2, 0x5555, 0x5555, 0x5555, 0xd555]
+    words += [int.from_bytes(frame[i:i+2], "little") for i in range(0, len(frame), 2)]
+    h.store_write(0, words)
+    # The UART writes ahead of the Ethernet reader in the wrong-bank run.
+    incoming = bytes(i % 256 for i in range(300))
+    h.store_banks(host=1, rx=int(not fault))
+    h.store_write(400, [0xdead] * len(incoming))
+    h.stream_rx(1, 400, len(incoming))
+    h.stream_tx(2, 0, len(words))
+    sim.run(100)
+    t = len(sim.out)
+    h.bus.write(R.IRQ_FORCE, 1 << 4)
+    sim.run(500)
+    for byte in incoming:
+        line.byte(byte, bit=16)
+    sim.run(300)
+    if spi:
+        h.put(3, 0x69 << 24)
+    sim.run(60000)
+    assert h.stream_left() == h.stream_left(rx=True) == (0, False)
+    driven = [i for i in range(t, len(sim.out)) if sim.oe[i] & 3 << eth.TD]
+    first = next(i for i in driven if sim.out[i] & 3 << eth.TD)
+    uart_first = sim.line(1).index(0, t)
+    windows = [(first, driven[-1]), (uart_first, uart_first + len(line.samples))]
+    if spi:
+        windows.append(spi_window(sim, t))
+    overlap(*windows)
+    # Sample the differential pair at the centre of each half-bit, then
+    # use the Ethernet peer to check Manchester transitions and the tail.
+    wave = []
+    for k in range(16 * (len(frame) + 12) + 12):
+        i = first + int((k + 0.5) * div)
+        pair = sim.out[i] >> eth.TD
+        wave.append((pair & 1, pair >> 1 & 1, sim.oe[i] >> eth.TD & 3 == 3))
+    got = eth.as_bytes(eth.decode(wave))
+    assert got[:8] == b"\x55" * 7 + b"\xd5"
+    assert got[-4:] == zlib.crc32(got[8:-4]).to_bytes(4, "little")
+    with fault_check(fault, "Ethernet payload"):
+        assert got[8:-4] == frame, "Ethernet payload"
+    if not fault:
+        assert h.store_read(400, len(incoming)) == [b << 8 for b in incoming]
+        h.store_banks()
+        assert h.store_read(0, len(words)) == words
+
+
+@pytest.mark.parametrize("fault", [False, True], ids=["separate", "wrong-route"])
+def test_can_hdlc_coder_conflict(fault):
+    """Keep CAN's coder setting. Even a separate CRC cannot fix HDLC stuffing."""
+    peer = peers_can.Node(48)
+    bus = Bus(peer)
+    sim = bus.sim
+    h = sim.host
+    h.crc_route(0b1010 if fault else 0b1000)
+    prog = sender_on_b("hdlc")
+    tx = HdlcTx(h, 3, prog, hdlc.DATA, hdlc.CLOCK, div=24)
+    node = CanNode(h, PROGS, TXD, RXD, HZ, 1e6)
+    h.crc_config(1, 16, 0x1021, residue=residue(), init_ones=True, send_inverted=True)
+    sim.run(600)
+    t = len(sim.out)
+    peer.send(0x321, b"\x00\xffCAN")
+    data = b"\x00\x00\xff"
+    tx.send(data)
+    sim.run(6500)
+    received = node.poll()
+    edges = rises(sim.wave(hdlc.CLOCK), t)
+    dominant = [i for i in range(t, len(bus.seen)) if bus.seen[i][1] == 0]
+    overlap((dominant[0], dominant[-1]), (edges[0], edges[-1]))
+    with fault_check(fault, "CAN ACK"):
+        assert peer.acked == [True] and not peer.errors, "CAN ACK"
+    if not fault:
+        assert received == [(0x321, b"\x00\xffCAN", False)]
+        bits = hdlc.sampled(sim, t)
+        assert bits[7:13] == [0, 0, 0, 0, 0, 1]  # stuff after five equal levels
+        assert hdlc.frames_in(bits) == []
+        assert bits != hdlc.wire_bits(data)
+        # The last zero of the opening flag starts the run. Removing
+        # CAN's stuff bits recovers the right data and even the right FCS.
+        raw = [byte >> bit & 1 for byte in data + hdlc.fcs(data) for bit in range(8)]
+        assert peers_can.unstuff(bits[7:-8]) == [0] + raw
 
 
 def pages(host, sm, first, second):

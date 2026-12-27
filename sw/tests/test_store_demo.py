@@ -105,7 +105,7 @@ def test_other_contents_and_other_addresses(seed):
 @pytest.mark.parametrize("part,pause", [("streams", PICO), ("pages", PICO), ("look-up", PICO // 10)])
 def test_at_a_pico_s_pace(part, pause):
     """200 microseconds for every register access, as from MicroPython.
-    (Looking up at a tenth of that: it fills and reads the whole store,
+    (Looking up at a tenth of that: it fills and reads one store bank,
     two thousand accesses, and would run for minutes here.)"""
     ok, lines = go(desk(pause), parts=(part,))
     assert ok, lines

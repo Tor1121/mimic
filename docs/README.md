@@ -30,7 +30,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | [memory-waiver.md](memory-waiver.md) | Which memory errors can pass and what checks the rest of the chip |
 | [two-step-check.md](two-step-check.md) | Why the memory's power is checked with two tool versions, and what the check-only outline changes |
 | [timing-margins.md](timing-margins.md) | Setup and hold at all three corners of the frozen layout |
-| [running-together.md](running-together.md) | Protocol resources, five simultaneous combinations and two page experiments |
+| [running-together.md](running-together.md) | Which transfers overlap on four machines, how to assign the CRC units and store halves, and which pairs clash |
 | [protocols.md](protocols.md) | Every protocol, the program that speaks it, and how far each was tested |
 | [program-limits.md](program-limits.md) | 25 program and driver changes, timing measurements, the [latest ten](program-limits.md#third-batch-in-priority-order) and the remaining limits |
 | [external-parts.md](external-parts.md) | What to wire between the demo board and each bus |

@@ -76,7 +76,7 @@ lists the supported encodings and exceptions.
 | Feeds FIFOs with DMA, one bus cycle per word; writes bytes and half-words that the bus repeats across the 32-bit word | Streamed SPI transactions with 1, 2 or 4 bytes per FIFO word, repeated the same way; narrow reads from either end of the word. Built. |
 | Inverts a pad's level or output enable in the GPIO override muxes (open-drain I2C, SPI clock polarity, inverted UART) | Per-pad invert of level, output enable and input. Built. |
 | Takes what one machine received and hands it to another (a protocol bridge is a loop in C) | FIFO links: a machine's TX FIFO can be fed by the RX FIFO of the machine before it, a word a clock, with no host in the path. Built. |
-| Computes checksums (CRCs), inserts stuff bits, does NRZI coding | Two CRC units and a line coder, controlled and read through pin numbers 24 to 27 (section 7). Built. |
+| Computes checksums (CRCs), inserts stuff bits, does NRZI coding | Two CRC units controlled through pins 24 to 26, with results on 24, 25, 28 and 29. Shared line coder settings in `CODER_CTRL` (section 7). Built. |
 | Combines pins in software (USB's "both lines low") | One dedicated pin number for that case (section 7). Built. General lookup tables on the pins were considered and postponed: USB turned out not to need them. |
 | Captures traces with DMA into RAM | The [logic analyser](logic-analyser.md) fills linked queues. The store variant also captures samples before the trigger |
 
@@ -1559,8 +1559,9 @@ example, stuffs after five 1s.
 level and a 3-bit count of consecutive 1s. Our first model had one coder
 shared by all machines, like the CRC unit. That requires every listening
 machine to take each bit on the same clock, and it broke as soon as one
-machine ran at four ticks per bit and the others at two. With the state
-kept per machine there is nothing to share.
+machine ran at four ticks per bit and the others at two. Each machine now keeps its own
+state. The [coder settings](registers.md#line-coder) still apply to
+every machine, as the [CAN and HDLC test](../sw/tests/test_together.py#L329-L361) shows.
 
 **Stuff bits and loop counters.** A typical bit loop is a one-bit shift
 followed by `jmp x-- loop`, which counts the bits. A stuff bit is an extra

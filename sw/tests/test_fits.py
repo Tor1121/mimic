@@ -18,6 +18,12 @@ import test_together as trials
     ("spi dmx", (2, 8), 4, 0, 0),
     ("uart spi dmx ps2", (4, 2, 8, 5), 7, 1, 0),
     ("can uart", (21, 30, 10, 4), 3, 0, 1),
+    ("can modbus-tx", (21, 30, 10, 15), 3, 0, 2),
+    ("modbus-device modbus-device", (14, 15, 14, 15), 4, 0, 2),
+    ("hdlc-tx hdlc-rx", (22, 22), 4, 0, 2),
+    ("hdlc-tx hdlc-rx spi", (22, 22, 2), 7, 0, 2),
+    ("ethernet-send uart-rx", (25, 9), 3, 1063, 1),
+    ("ethernet-send uart-rx spi", (25, 9, 2), 6, 1063, 1),
 ])
 def test_concurrent_trials(names, sizes, pins, store, crc):
     roles = names.split()
@@ -53,9 +59,20 @@ def test_paper_only(names, words, pins):
     ("can-tx modbus-rx", "startup"),
     ("can-rx hdlc-rx", "CRC"),
     ("can uart midi", "machines"),
+    ("modbus-tx modbus-rx hdlc-rx", "two CRC units"),
+    ("can modbus-tx spi", "machines"),
+    ("modbus-device modbus-device spi", "machines"),
+    ("hdlc-tx ethernet-send", "line coder"),
+    ("ethernet-send uart-rx:0", "store addresses overlap"),
+    ("can-paged usb-paged:1", "page bank"),
+    ("can-paged ethernet-send:1", "TX stream"),
+    ("buffered-spi-target=8:1 jtag-store", "RX stream / lookup"),
+    ("net-keyboard spi", "machines"),
+    ("pdi analyser-store:1 bcd", "store exceeds 2048"),
     ("usb-full uart", "machines"),
     ("ethernet-ping uart", "machines"),
     ("can dmx-rx", "IRQ 4"),
+    ("ethernet-send:1 buffered-i2c-listener=800", "IRQ 4"),
     ("uart spi@8,10,6", "overlapping pins"),
     ("can@8,9 uart", "bidirectional"),
     ("sda2506 sda2506", "pin comparator"),
@@ -88,6 +105,63 @@ def test_core_and_board_are_different_questions():
     assert fits.assess(ports, board=True).verdict == "UNKNOWN"
     assert "quad reads" in str(fits.assess(ports, quad_reads=True))
     assert "host IRQ" in str(fits.assess(ports, host_irq=True))
+
+
+def test_every_concurrent_profile_has_a_successful_replay():
+    log = fits.SW.parent / "verif/replay/together-2026-12-27.tsv"
+    cases = set()
+    for line in log.read_text().splitlines():
+        node, chips, clocks, verdict = line.split("\t")
+        assert chips == "1" and int(clocks) > 0 and verdict == "identical"
+        cases.add(node)
+    for roles, case in fits.TRIALS.items():
+        report = fits.assess(roles)
+        assert report.verdict == "FITS"
+        assert report.evidence == "test_together.py::" + case
+        assert "tests/" + report.evidence in cases
+        assert callable(getattr(trials, case.split("[")[0]))
+        assert not fits.assess(roles, board=True).evidence
+
+
+def test_only_measured_maps_pass():
+    assert fits.assess(["can-node", "modbus-tx"]).wiring == {"can": (4, 5), "modbus-tx": (8,)}
+    assert fits.assess(["modbus-device"] * 2).wiring == {"modbus-device": (0, 1), "modbus-device-1": (2, 3)}
+    for spec in ("hdlc-tx hdlc-rx spi@9,10,7", "hdlc-rx modbus-tx", "hdlc-tx spi",
+                 "modbus-tx modbus-rx", "ethernet-send:1 uart-rx:0", "can-paged:1",
+                 "ethernet-send:1 buffered-spi-target=800", "ethernet-send spi"):
+        assert fits.assess(spec.split()).verdict == "UNKNOWN"
+    assert fits.assess(["hdlc-tx", "hdlc-rx", "spi"], board=True).verdict == "UNKNOWN"
+    assert fits.assess(["hdlc-tx", "hdlc-rx@4,7"]).verdict == "DOES NOT FIT"
+
+
+def test_store_banks_and_network_keyboard():
+    r = fits.assess(["ethernet-send:0", "uart-rx:1", "spi"])
+    assert r.verdict == "FITS" and r.banks == (763, 300) and r.clock == 48
+    assert "1063/2048" in str(r) and "1/2" in str(r)
+    assert fits.assess(["ethernet-send"]).clock == 20
+    assert fits.assess(["ethernet-send:2"]).verdict == "DOES NOT FIT"
+    assert fits.assess(["ethernet-send", "uart-rx:0"]).verdict == "DOES NOT FIT"
+    keyboard = fits.assess(["net-keyboard"], mhz=48)
+    assert keyboard.verdict == "FITS" and keyboard.words == (32, 32, 32, 30)
+    assert (keyboard.pins, keyboard.crc, keyboard.banks) == (3, 1, (1024, 0))
+    assert fits.assess(["net-keyboard"], mhz=40).verdict == "UNKNOWN"
+    assert fits.assess(["net-keyboard:1"]).verdict == "UNKNOWN"
+
+
+def test_one_bank_per_engine():
+    def check(**changes):
+        errors = []
+        fits.check_store([replace(fits.ROLES["spi"], store=1024, **changes)], errors)
+        return " ".join(errors)
+
+    assert not check(wide=True, tx=512)
+    assert "512 pairs" in check(wide=True, tx=513)
+    assert not check(tx=1023) and not check(rx=1023)
+    assert "1023 words" in check(tx=1024) and "1023 words" in check(rx=1024)
+    assert not check(pages=(0, 32))
+    assert "0..31" in check(pages=(31, 33))
+    assert "exceed reservation" in check(pages=(0, 1), wide=True, tx=497)
+    assert "outside selected bank" in check(ranges=((1000, 1100),))
 
 
 def test_paged_trials():
