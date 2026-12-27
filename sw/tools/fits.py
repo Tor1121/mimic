@@ -33,7 +33,12 @@ class Role:
     flags: str = ""
     resources: tuple = ()
     mhz: int = None
-    ranges: tuple = ()  # half-open. Default reservation starts at zero.
+    ranges: tuple = ()  # half-open, local to bank. Default starts at zero.
+    bank: int = 0
+    pages: tuple = ()  # half-open range of saved page numbers
+    tx: int = 0        # stream lengths in FIFO entries
+    rx: int = 0
+    wide: bool = False
 
 
 def catalogue():
@@ -109,7 +114,7 @@ def catalogue():
     add("can-errors", [programs["can_checked_tx"], programs["can_extended_rx"], runs,
                        programs["can_finish"]], 2, flags="034567", **can)
     add("can-paged", [20, programs["can_rx"]], 2, store=72, mhz=48,
-        resources=("pin comparator", "TX stream"), flags="567", **can)
+        resources=("pin comparator",), pages=(0, 2), tx=4, wide=True, flags="567", **can)
 
     usb = dict(crc=True, coder="USB", flags="01234567")
     low = usb_device._low_speed_programs(programs)
@@ -119,7 +124,7 @@ def catalogue():
         return [p["usb_" + name] for name in ("token", "data", "in", "hs")]
 
     add("usb-low", device(low), 2, **usb)
-    add("usb-paged", device(low)[:2] + [13], 2, store=86, mhz=48, resources=("TX stream",),
+    add("usb-paged", device(low)[:2] + [13], 2, store=86, mhz=48, pages=(0, 2), tx=11, wide=True,
         crc=True, coder="USB", flags="034567")
     add("usb usb-full", device(full), 2, mhz=48, resources=("pin comparator",), **usb)
     add("usb-interrupt usb-keyboard", device(full)[:3] + [usb_reports._program(1)], 2,
@@ -130,24 +135,33 @@ def catalogue():
     eth = dict(crc=True, coder="Manchester", flags="45", mhz=40)
     add("ethernet ethernet-linked", "ethernet_rx relay relay ethernet_tx", 3, **eth)
     add("ethernet-store", "ethernet_store_rx relay relay ethernet_tx", 3, store=761,
-        resources=("RX stream",), **eth)
+        rx=761, **eth)
     add("ethernet-ping", "ethernet_store_rx relay relay ethernet_tx_fcs", 3, store=761,
-        resources=("RX stream",), **eth)
+        rx=761, **eth)
     add("ethernet-burst", "ethernet_burst_rx relay relay ethernet_tx_fcs", 3, store=1023,
-        resources=("RX stream",), **eth)
+        rx=1023, **eth)
     add("ethernet-send", "ethernet_tx", 2, store=763, crc=True, coder="Manchester",
-        flags="4", mhz=20, resources=("TX stream",))
+        flags="4", mhz=20, tx=763)
+
+    # Resident phase only. SM0 uses the same CRC for Ethernet and then USB.
+    resident = SW.parent / "flow/fpga/de10_standard/net_keyboard/resident.pio"
+    pages = list(assemble(resident.read_text()).values())
+    sm0 = {0, 1, 5, 6, 7, 8}
+    largest = [max(len(p.instructions) for i, p in enumerate(pages[:32]) if (i in sm0) == first)
+               for first in (True, False)]
+    add("net-keyboard", largest + pages[32:], 3, store=1024, pages=(0, 32), mhz=48,
+        crc=True, coder="Manchester", flags="01234567", resources=("pin comparator", "second comparator"))
 
     lookup = ("lookup", "quiet bus")
     add("jtag-store", [jtag_store._program(3)], 4, store=256, resources=lookup)
     add("cjtag", [cjtag._select(1), cjtag._scan(1)], 2, store=258,
         ranges=((0, 256), (1022, 1024)), resources=lookup, flags="01")
     add("swd-target", swd_target.programs().values(), 2, store=128, crc=True, resources=lookup)
-    add("sda2506", "sda_bus", 3, store=192, mhz=40, resources=("lookup", "pin comparator"))
+    add("sda2506", "sda_bus", 3, store=192, pages=(4, 6), mhz=40, resources=("lookup", "pin comparator"))
     add("z80", [z80_ram._program()], 16, store=32, mhz=40, resources=lookup)
     add("bcd", "seven_segment", 13, store=32, resources=("lookup",))
     pages = [len(p.instructions) for name, p in dcf77.programs().items() if name != "dcf_marks"]
-    add("dcf77", [max(pages), programs["dcf_marks"]], 1, store=704, crc=True,
+    add("dcf77", [max(pages), programs["dcf_marks"]], 1, store=704, pages=(14, 22), crc=True,
         flags="4567", resources=lookup)
     add("pdi", "pdi_char pdi_memory", 2, store=1024, crc=True, flags="45", mhz=40, resources=lookup)
     add("i2c-memory m24c02 ds1307 pcf8563 tca6408a mcp23017 edid", i2c_memory.programs().values(),
@@ -222,15 +236,29 @@ def catalogue():
 
 ROLES = catalogue()
 for name in ("spi-target", "i2c-target", "i2c-listener"):
-    ROLES["buffered-" + name] = replace(ROLES[name], store=None, resources=("RX stream",))
+    ROLES["buffered-" + name] = replace(ROLES[name], store=None, rx=None)
 
-# The direct-bus trials in test_together.py. Pin order is output(s)
-# then input for SPI and CAN. Only the four-way trial streams the UART.
-TRIALS = (("uart", "spi"), ("uart", "dmx"), ("spi", "dmx"),
-          ("uart", "spi", "dmx", "ps2"), ("can", "uart"))
+# Exact direct-bus profiles and their successful replay cases. Do not
+# infer a subset, an extra port or an alternative wiring from a trial.
+TRIALS = {
+    ("uart", "spi"): "test_parallel_outputs[uart+spi]",
+    ("uart", "dmx"): "test_parallel_outputs[uart+dmx]",
+    ("spi", "dmx"): "test_parallel_outputs[spi+dmx]",
+    ("uart", "spi", "dmx", "ps2"): "test_parallel_outputs[uart+spi+dmx+ps2]",
+    ("can", "uart"): "test_can_and_uart",
+    ("can", "modbus-tx"): "test_can_modbus[separate]",
+    ("modbus-device", "modbus-device"): "test_two_modbus_devices[separate]",
+    ("hdlc-tx", "hdlc-rx"): "test_hdlc_duplex[separate-alone]",
+    ("hdlc-tx", "hdlc-rx", "spi"): "test_hdlc_duplex[separate-with-spi]",
+    ("ethernet-send", "uart-rx"): "test_ethernet_uart_capture[separate-alone]",
+    ("ethernet-send", "uart-rx", "spi"): "test_ethernet_uart_capture[separate-with-spi]",
+}
 ALIASES = {"uart-tx": "uart", "ps2-tx": "ps2", "dmx-tx": "dmx", "can-node": "can",
            "spi-controller": "spi"}
-PADS = {"uart": (8,), "spi": (9, 10, 6), "dmx": (11,), "ps2": (0, 1), "can": (4, 5)}
+PADS = {"uart": (8,), "spi": (9, 10, 6), "dmx": (11,), "ps2": (0, 1), "can": (4, 5),
+        "modbus-tx": (8,), "modbus-device": (0, 1), "hdlc-tx": (2, 3), "hdlc-rx": (4, 5),
+        "ethernet-send": (4, 5), "uart-rx": (1,)}
+INPUTS = {"spi": 1, "can": 1, "modbus-device": 1, "hdlc-rx": 2, "uart-rx": 1}
 
 
 def reservation(name, value):
@@ -246,10 +274,9 @@ def reservation(name, value):
         raise ValueError("unexpected reservation")
     incoming, _, replies = value.partition("+")
     count, reply = int(incoming), int(replies or 0)
-    if count > 1023 or (replies and name.endswith("listener")):
+    if replies and name.endswith("listener"):
         raise ValueError("invalid capture reservation")
-    return replace(role, store=count + reply,
-                   resources=("RX stream", "TX stream") if reply else ("RX stream",))
+    return replace(role, store=count + reply, rx=count, tx=reply)
 
 
 def total(values):
@@ -267,6 +294,8 @@ class Report:
     reasons: list
     wiring: dict
     clock: int = None
+    banks: tuple = (None, None)
+    evidence: str = ""
 
     def __str__(self):
         def show(n):
@@ -274,11 +303,14 @@ class Report:
 
         sizes = " + ".join(map(show, self.words))
         lines = [f"machines {show(self.machines)}/4   instruction words {show(total(self.words))} ({sizes})",
-                 f"pins {show(self.pins)}   store words {show(self.store)}/1024   CRC users {show(self.crc)}/1"]
+                 f"pins {show(self.pins)}   store words {show(self.store)}/2048   CRC users {show(self.crc)}/2",
+                 "   ".join(f"bank {i}: {show(n)}/1024" for i, n in enumerate(self.banks))]
         if self.clock:
             lines.append(f"trial clock {self.clock} MHz")
         if self.wiring:
             lines.append("core pads " + "  ".join(f"{k} {','.join(map(str, v))}" for k, v in self.wiring.items()))
+        if self.evidence:
+            lines.append(f"tested by {self.evidence}")
         return "\n".join(lines + [self.verdict] + self.reasons)
 
 
@@ -288,21 +320,26 @@ def check_pins(names, overrides, board, quad_reads, host_irq, errors, unknown):
     for name, assignment in zip(names, overrides):
         if name not in PADS:
             continue
-        pads = assignment or PADS[name]
+        default = (2, 3) if name == "modbus-device" and name in wiring else PADS[name]
+        pads = assignment or default
         if len(pads) != len(PADS[name]) or max(pads) > 15:
             errors.append(f"invalid pads for {name}")
+        elif name == "ethernet-send" and (pads[0] >= 7 or pads[1] != pads[0] + 1):
+            errors.append("Ethernet needs an adjacent bidirectional pair")
+        elif name == "hdlc-rx" and pads[1] != pads[0] + 1:
+            errors.append("HDLC receive needs an adjacent clock")
         elif name == "ps2" and max(pads) >= 8:
             errors.append("PS/2 needs bidirectional pads")
         elif name == "can" and (pads[0] >= 8 or pads[1] != pads[0] + 1):
             errors.append("CAN needs bidirectional TX and adjacent RX")
         # Pads 0..7 are bidirectional. Above that number an input and
         # an output at the same index are different physical pins.
-        nout = len(pads) - int(name in ("spi", "can"))
+        nout = len(pads) - INPUTS.get(name, 0)
         outputs.update(pads[:nout])
         positions = {(n, n >= 8 and i >= nout) for i, n in enumerate(pads)}
         if len(positions) != len(pads) or used.intersection(positions):
             errors.append(f"overlapping pins for {name}")
-        if pads != PADS[name]:
+        if pads != default:
             unknown.append(f"unmeasured {name} pad map")
         used.update(positions)
         wiring[name if name not in wiring else f"{name}-{len(wiring)}"] = pads
@@ -319,11 +356,54 @@ def check_pins(names, overrides, board, quad_reads, host_irq, errors, unknown):
     return wiring
 
 
+def check_store(roles, errors):
+    """Each engine selects one bank, even if the other bank is empty."""
+    usage = tuple(total([r.store for r in roles if r.bank == bank]) for bank in (0, 1))
+    if sum(r.store or 0 for r in roles) > 2048:
+        errors.append("store exceeds 2048 words")
+    for bank in (0, 1):
+        if sum(r.store or 0 for r in roles if r.bank == bank) > 1024:
+            errors.append(f"store exceeds 1024 words in bank {bank}")
+    occupied = [set(), set()]
+    for r in roles:
+        if r.bank not in (0, 1):
+            errors.append("invalid store bank")
+            continue
+        addresses = set()
+        for lo, hi in r.ranges or ((0, r.store or 0),):
+            if not 0 <= lo <= hi <= 1024:
+                errors.append("store range outside selected bank")
+                continue
+            span = range(lo, hi)
+            if not addresses.isdisjoint(span) or not occupied[r.bank].isdisjoint(span):
+                errors.append(f"store addresses overlap in bank {r.bank}")
+            addresses.update(span)
+        occupied[r.bank].update(addresses)
+        page_words = 0
+        if r.pages:
+            first, end = r.pages
+            if not 0 <= first < end <= 32:
+                errors.append("pages must be in 0..31 of one bank")
+            elif not addresses.issuperset(range(32 * first, 32 * end)):
+                errors.append("saved pages outside reservation")
+            page_words = 32 * (end - first)
+        if (r.rx or 0) > 1023 or (not r.wide and r.tx > 1023):
+            errors.append("narrow stream limited to 1023 words per bank")
+        if r.wide and r.tx > 512:
+            errors.append("wide TX stream limited to 512 pairs per bank")
+        if r.store is not None and page_words + (r.rx or 0) + r.tx * (2 if r.wide else 1) > r.store:
+            errors.append("pages and streams exceed reservation")
+    if len({r.bank for r in roles if r.pages}) > 1:
+        errors.append("all page loads share one page bank selector")
+    return usage
+
+
 def assess(specs, mhz=None, board=False, quad_reads=False, host_irq=False):
     roles, names, errors, unknown = [], [], [], []
-    overrides = []
+    overrides, banks = [], []
     for spec in specs:
         request, at, pads = spec.lower().partition("@")
+        request, colon, bank = request.partition(":")
         name, sep, value = request.replace("_", "-").partition("=")
         name = {"dmx512": "dmx", "ps/2": "ps2"}.get(name, name)
         if name not in ROLES:
@@ -349,15 +429,30 @@ def assess(specs, mhz=None, board=False, quad_reads=False, host_irq=False):
                 errors.append(f"invalid pads for {name}")
             else:
                 assignment = tuple(map(int, pads.split(",")))
+        if colon and bank not in ("0", "1"):
+            errors.append("invalid store bank")
+        banks.append(int(bank) if bank in ("0", "1") else None)
         overrides.append(assignment)
         names.append(canonical)
         roles.append(role)
 
     trial = next((case for case in TRIALS if sorted(case) == sorted(names)), None)
     wiring = check_pins(names, overrides, board, quad_reads, host_irq, errors, unknown)
-    if trial and len(trial) == 4:
+    if trial and "ps2" in trial:
         i = names.index("uart")
-        roles[i] = replace(roles[i], store=1, resources=("TX stream",))
+        roles[i] = replace(roles[i], store=1, tx=1)
+    if trial and "ethernet-send" in trial:
+        i = names.index("ethernet-send")
+        roles[i] = replace(roles[i], mhz=48)
+        i = names.index("uart-rx")
+        roles[i] = replace(roles[i], store=300, rx=300, bank=1, ranges=((400, 700),))
+    for i, (role, bank) in enumerate(zip(roles, banks)):
+        if bank is not None:
+            if not role.store:
+                errors.append(f"{names[i]} has no store reservation")
+            elif bank != role.bank:
+                unknown.append(f"unmeasured {names[i]} bank selection")
+                roles[i] = replace(role, bank=bank)
 
     words = tuple(w for r in roles for w in r.words)
     pins = [r.pins for r in roles]
@@ -369,25 +464,24 @@ def assess(specs, mhz=None, board=False, quad_reads=False, host_irq=False):
         errors.append("a machine exceeds 32 instruction words")
     if sum(p or 0 for p in pins) > 24:
         errors.append("more than 24 independent physical pin positions")
-    if sum(s or 0 for s in stores) > 1024:
-        errors.append("store exceeds 1024 words")
-    if crc > 1:
-        errors.append("only one CRC unit")
-    elif crc and "can-tx" in names:
-        errors.append("CAN send configures CRC at startup")
+    usage = check_store(roles, errors)
+    if crc > 2:
+        errors.append("more than two CRC units")
+    if crc and "can-tx" in names:
+        errors.append("CAN send configures both CRC parameter sets at startup")
+    if any(r.coder == "CAN" for r in roles) and any(n.startswith("hdlc-") for n in names):
+        errors.append("stock CAN and HDLC drivers overwrite each other's CRC parameters at startup")
     if len({r.coder for r in roles if r.coder}) > 1:
         errors.append("incompatible line coder settings")
 
-    occupied = set()
     shared = Counter()
     for r in roles:
-        for lo, hi in r.ranges or ((0, r.store or 0),):
-            space = range(lo, min(hi, 1024))
-            if not occupied.isdisjoint(space):
-                errors.append("store addresses overlap")
-            occupied.update(space)
+        if r.tx:
+            shared["TX stream"] += 1
+        if r.rx is None or r.rx:
+            shared["RX stream / lookup"] += 1
         shared.update("IRQ " + flag for flag in r.flags)
-        shared.update("RX stream / lookup" if x in ("RX stream", "lookup") else x for x in r.resources)
+        shared.update("RX stream / lookup" if x == "lookup" else x for x in r.resources)
     for resource, count in shared.items():
         if count > 1:
             errors.append("shared " + resource)
@@ -395,7 +489,7 @@ def assess(specs, mhz=None, board=False, quad_reads=False, host_irq=False):
         unknown.append("exclusive store and host bus idle time unverified")
 
     clocks = {r.mhz for r in roles if r.mhz}
-    if trial or (len(names) == 1 and wiring):
+    if trial or (len(names) == 1 and wiring and not clocks):
         clocks.add(48)
     if len(clocks) > 1:
         errors.append("incompatible profile clocks")
@@ -415,14 +509,21 @@ def assess(specs, mhz=None, board=False, quad_reads=False, host_irq=False):
         # An unrecognised role is not a zero-cost role.
         return Report(None, words + (None,), None, None, None, verdict, errors or unknown, {})
     clock = next(iter(clocks)) if len(clocks) == 1 else None
-    return Report(len(words), words, total(pins), total(stores), crc, verdict, errors or unknown, wiring, clock)
+    evidence = ""
+    if verdict == "FITS":
+        if trial:
+            evidence = "test_together.py::" + TRIALS[trial]
+        elif names == ["net-keyboard"]:
+            evidence = "net_keyboard/sim/test_bench_session.py"
+    return Report(len(words), words, total(pins), total(stores), crc, verdict, errors or unknown,
+                  wiring, clock, usage, evidence)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, epilog=(
         "Use buffered-spi-target=RX+TX, buffered-i2c-target=RX+TX, buffered-i2c-listener=RX, "
         "z80=BANKS, amulet=SLOTS or rfm12=BYTES. Defaults to the core at the trial clock. "
-        "For uart, spi, dmx, ps2 and can, use @ to assign outputs first, then inputs."))
+        "Use :0 or :1 for a store bank, then @ to assign mapped outputs first, then inputs."))
     parser.add_argument("roles", nargs="*", help="optional @pad,pad,... for mapped roles")
     parser.add_argument("--list", action="store_true")
     parser.add_argument("--mhz", type=int)

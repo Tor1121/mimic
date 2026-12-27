@@ -239,7 +239,7 @@ class StoreAnalyser:
     `after` further samples and as much history as fits. Only sampled
     levels count, so pulses shorter than five clocks may be missed.
 
-    Requires exclusive use of the store (overwrites its contents), the
+    Requires exclusive use of the store (overwrites the selected bank), the
     chosen machine, its FIFOs and PIN_MATCH. Keep other machines from
     feeding or draining these FIFOs. A host that monopolises the core
     bus can stall sampling. read() reports a gap in that case.

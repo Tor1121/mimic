@@ -7,7 +7,7 @@
 ; out when receiving. The CRC unit (CRC-15) checks every frame on the bus,
 ; so that a good one can be acknowledged in the bit right after it; no host
 ; on the far side of SPI could answer that fast. When sending, the CRC is
-; the host's: it has the frame in front of it anyway, and the one CRC unit
+; the host's: it has the frame in front of it anyway, and the node's CRC unit
 ; is busy checking our own frame as it goes out.
 ;
 ; The coder's idle level is 0: both programs leave the start bit out of the

@@ -60,7 +60,7 @@ the reply in turn.
 clock 36 using the previous clock's bus level, so the receiver must
 pull the bus low by clock 35 and hold it through that sample.
 
-Without the CRC unit a second machine used all 1,024 store words as a
+Without the CRC unit a second machine used all 1,024 words of one store half as a
 table to update the check on each bit. Without the coder a loop counted
 equal bits and skipped each inserted bit. It sampled earlier and left
 more time for the reply, but needed the payload length in advance.

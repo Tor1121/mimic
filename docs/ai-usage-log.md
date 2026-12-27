@@ -1756,3 +1756,15 @@ the run sheet. It exercised simulated SPI and damaged captures. The first
 keyboard simulation hit a runtime library mismatch in the bundled launcher,
 so the retry used the native simulator binary. No physical results were
 collected and no held-out scores or chip sources changed.
+
+## December 27 · Running protocols together on the 4 KB chip
+
+The request was to measure overlapping transfers, check the resource
+counter and separate simulation results from board evidence. Codex added
+[peer checks and planted faults](../sw/tests/test_together.py), updated
+[the counter](../sw/tools/fits.py) and rewrote [the guide](running-together.md).
+The first fault in the CAN and HDLC trial left the CAN acknowledgement
+intact. Routing the CAN receiver to the wrong unit made the peer miss it.
+With separate units, CAN still spoiled HDLC's bit stuffing. The
+[Verilog replay](../verif/replay/together-2026-12-27.tsv) matched all
+521,030 clocks, including the failures. No physical tests were run.
