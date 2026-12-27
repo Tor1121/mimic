@@ -44,7 +44,7 @@
  43 odb-diodesonports                      done            +  24.4 min
  44 openroad-repairantennas                done            +  28.0 min
  45 openroad-stamidpnr-3                   done            +  28.7 min
- 46 project-repairrouting                  RUNNING/FAILED  + 324.8 min
+ 46 project-repairrouting                  RUNNING/FAILED  + 327.8 min
 
 ## Area
 synthesis: 505,207 um^2
@@ -62,7 +62,7 @@ synthesis: 505,207 um^2
  39 openroad-resizertimingpostcts            45460 cells      807,751 um^2
  41 openroad-globalrouting                   45460 cells      807,751 um^2
  44 openroad-repairantennas                  45528 cells      808,121 um^2
- 46 project-repairrouting                   160045 cells    1,199,792 um^2
+ 46 project-repairrouting                    45540 cells      808,187 um^2
 
 ## Global routing
 Metal2          183275        158521           86.49%             2 /  2 / 243
@@ -124,28 +124,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2900
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-                    'runs/wokwi/46-project-repairrouting/tmpog9rt7m             
-                    l/runs/wokwi/08-openroad-rcx/nom/rcx.log'…                  
-[03:52:53] INFO     Finished RCX for corners matching nom_*.    openroad.py:2261
-────────────────────── Static Timing Analysis (Post-PnR) ───────────────────────
-[03:52:53] VERBOSE  Running 'OpenROAD.STAPostPNR' at                step.py:1140
-                    'runs/wokwi/46-project-repairrouting/tmpog9rt7m             
-                    l/runs/wokwi/09-openroad-stapostpnr'…                       
-[03:52:53] INFO     Starting STA for the nom_fast_1p32V_m40C     openroad.py:810
-                    timing corner…                                              
-[03:52:53] INFO     Starting STA for the nom_slow_1p08V_125C     openroad.py:810
-                    timing corner…                                              
-[03:52:53] INFO     Starting STA for the nom_typ_1p20V_25C       openroad.py:810
-                    timing corner…                                              
-[03:52:53] VERBOSE  Logging subprocess to                           step.py:1340
-                    'runs/wokwi/46-project-repairrouting/tmpog9rt7m             
-                    l/runs/wokwi/09-openroad-stapostpnr/nom_slow_1p             
-                    08V_125C/sta.log'…                                          
-[03:52:53] VERBOSE  Logging subprocess to                           step.py:1340
-                    'runs/wokwi/46-project-repairrouting/tmpog9rt7m             
-                    l/runs/wokwi/09-openroad-stapostpnr/nom_fast_1p             
-                    32V_m40C/sta.log'…                                          
-[03:52:53] VERBOSE  Logging subprocess to                           step.py:1340
-                    'runs/wokwi/46-project-repairrouting/tmpog9rt7m             
-                    l/runs/wokwi/09-openroad-stapostpnr/nom_typ_1p2             
-                    0V_25C/sta.log'…
+                    Mimic.SplitLongNets failed with an                          
+                    unexpected error. Please check                              
+                    'runs/wokwi/46-project-repairrouting/apply/m                
+                    imic-splitlongnets.log' and unless you wrote                
+                    the step yourself, file an issue.                           
+                    Last 10 lines:                                              
+                            "split_signal $net "                                
+                                (procedure "repair_signals" line                
+                    43)                                                         
+                                invoked from within                             
+                            "repair_signals                                     
+                    $::env(MIMIC_REPAIR_NETS)                                   
+                    $::env(MIMIC_REPAIR_SIZES)"                                 
+                                invoked from within                             
+                            "if {[llength ]} {                                  
+                                source                                          
+                    $::env(SCRIPTS_DIR)/openroad/common/io.tcl                  
+                                read_current_odb                                
+                                source                                          
+                    $::env(SCRIPTS_DIR)/ope..."                                 
+                                (file                                           
+                    "/home/runner/work/mimic/mimic/src/mimic_rep                
+                    air.tcl" line 202)                                          
+                                                                                
+[03:55:08] ERROR    LibreLane will now quit.                     __main__.py:186
