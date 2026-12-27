@@ -15,84 +15,116 @@
  14 openroad-dumprcvalues                  done            +   2.4 min
  15 odb-checkmacroantennaproperties        done            +   2.4 min
  16 odb-setpowerconnections                done            +   2.4 min
- 17 odb-manualmacroplacement               RUNNING/FAILED  +   2.4 min
+ 17 odb-manualmacroplacement               done            +   2.4 min
+ 18 openroad-cutrows                       done            +   2.4 min
+ 19 openroad-tapendcapinsertion            done            +   2.4 min
+ 20 odb-addpdnobstructions                 done            +   2.4 min
+ 21 openroad-generatepdn                   done            +   2.5 min
+ 22 project-extendpowerstripes             done            +   2.5 min
+ 23 mimic-sramcheckpowergrid               done            +   2.8 min
+ 24 odb-removepdnobstructions              done            +   2.8 min
+ 25 odb-addroutingobstructions             done            +   2.8 min
+ 26 openroad-globalplacementskipio         done            +   2.8 min
+ 27 openroad-ioplacement                   done            +   2.8 min
+ 28 odb-customioplacement                  done            +   2.8 min
+ 29 odb-applydeftemplate                   done            +   2.8 min
+ 30 openroad-globalplacement               done            +   4.5 min
+ 31 odb-writeverilogheader                 done            +   4.5 min
+ 32 checker-powergridviolations            done            +   4.5 min
+ 33 openroad-stamidpnr                     done            +   5.0 min
+ 34 openroad-repairdesignpostgpl           done            +   5.3 min
+ 35 odb-manualglobalplacement              done            +   5.3 min
+ 36 openroad-detailedplacement             done            +   5.4 min
+ 37 openroad-cts                           done            +   5.8 min
+ 38 openroad-stamidpnr-1                   done            +   6.3 min
+ 39 openroad-resizertimingpostcts          RUNNING/FAILED  +   6.3 min
 
 ## Area
 synthesis: 506,085 um^2
  13 openroad-floorplan                       33403 cells      646,348 um^2  util 0.535
+ 18 openroad-cutrows                         33403 cells      646,348 um^2
+ 19 openroad-tapendcapinsertion              33403 cells      646,348 um^2
+ 21 openroad-generatepdn                     33403 cells      646,348 um^2
+ 30 openroad-globalplacement                 38383 cells      682,496 um^2
+     [INFO GPL-0023] Placement target density:       0.5900
+     [INFO GPL-0057] Target density at minimum routing congestion: 0.7274
+     [INFO GPL-1012] Total routability artificial inflation: 169246.95 (+29.94%)
+ 34 openroad-repairdesignpostgpl             40316 cells      706,031 um^2
+ 36 openroad-detailedplacement               40316 cells      706,031 um^2
+ 37 openroad-cts                             40988 cells      729,244 um^2
 
 ## Metrics
-clock__skew__worst_setup                                     1.4427726088876243
-design__instance__area                                       646348
-design__instance__area__stdcell                              506165
-design__instance__count                                      33403
-design__instance__count__stdcell                             33402
-design__instance__utilization                                0.53498
-design__instance__utilization__stdcell                       0.473942
-design__max_cap_violation__count                             56
-design__max_fanout_violation__count                          1121
-design__max_slew_violation__count                            9554
-power__total                                                 0.0176039170473814
-timing__hold__tns                                            -64.10269474450381
+clock__skew__worst_setup                                     0.733555
+design__instance__area                                       729244
+design__instance__area__stdcell                              589061
+design__instance__count                                      40988
+design__instance__count__stdcell                             40987
+design__instance__utilization                                0.603593
+design__instance__utilization__stdcell                       0.551561
+design__max_cap_violation__count                             0
+design__max_fanout_violation__count                          0
+design__max_slew_violation__count                            0
+power__total                                                 0.0200543
+timing__hold__tns                                            -25.5809
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -64.10269474450381
 timing__hold__tns__corner:nom_slow_1p08V_125C                -29.297800570410402
-timing__hold__tns__corner:nom_typ_1p20V_25C                  -24.111904266798145
-timing__hold__wns                                            -0.6554507122580505
+timing__hold__tns__corner:nom_typ_1p20V_25C                  -25.5809
+timing__hold__wns                                            -0.625188
 timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.4546232408099344
 timing__hold__wns__corner:nom_slow_1p08V_125C                -0.6554507122580505
-timing__hold__wns__corner:nom_typ_1p20V_25C                  -0.518404334133175
-timing__hold__ws                                             -0.6554507122580505
+timing__hold__wns__corner:nom_typ_1p20V_25C                  -0.625188
+timing__hold__ws                                             -0.625188
 timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.4546232408099344
 timing__hold__ws__corner:nom_slow_1p08V_125C                 -0.6554507122580505
-timing__hold__ws__corner:nom_typ_1p20V_25C                   -0.518404334133175
-timing__hold_vio__count                                      1454
+timing__hold__ws__corner:nom_typ_1p20V_25C                   -0.625188
+timing__hold_vio__count                                      100
 timing__hold_vio__count__corner:nom_fast_1p32V_m40C          1307
 timing__hold_vio__count__corner:nom_slow_1p08V_125C          61
-timing__hold_vio__count__corner:nom_typ_1p20V_25C            86
-timing__setup__tns                                           -333507.4965169527
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            100
+timing__setup__tns                                           0
 timing__setup__tns__corner:nom_fast_1p32V_m40C               -118595.52222438963
 timing__setup__tns__corner:nom_slow_1p08V_125C               -333507.4965169527
-timing__setup__tns__corner:nom_typ_1p20V_25C                 -211207.30395320454
-timing__setup__wns                                           -128.36899906397093
+timing__setup__tns__corner:nom_typ_1p20V_25C                 0
+timing__setup__wns                                           0
 timing__setup__wns__corner:nom_fast_1p32V_m40C               -52.36400261612961
 timing__setup__wns__corner:nom_slow_1p08V_125C               -128.36899906397093
-timing__setup__wns__corner:nom_typ_1p20V_25C                 -85.12373979968689
-timing__setup__ws                                            -128.36899906397093
+timing__setup__wns__corner:nom_typ_1p20V_25C                 0
+timing__setup__ws                                            5.65207
 timing__setup__ws__corner:nom_fast_1p32V_m40C                -52.36400261612961
 timing__setup__ws__corner:nom_slow_1p08V_125C                -128.36899906397093
-timing__setup__ws__corner:nom_typ_1p20V_25C                  -85.12373979968689
-timing__setup_r2r__ws                                        -128.369003
+timing__setup__ws__corner:nom_typ_1p20V_25C                  5.65207
+timing__setup_r2r__ws                                        9.62331
 timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -52.364002
 timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -128.369003
-timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              -85.123741
-timing__setup_vio__count                                     8545
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              9.62331
+timing__setup_vio__count                                     0
 timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2827
 timing__setup_vio__count__corner:nom_slow_1p08V_125C         2891
-timing__setup_vio__count__corner:nom_typ_1p20V_25C           2827
+timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-                    odb-checkmacroantennaproperties.log'…                       
-──────────────────────────── Set Power Connections ─────────────────────────────
-[10:44:40] VERBOSE  Running 'Odb.SetPowerConnections' at            step.py:1140
-                    'runs/wokwi/16-odb-setpowerconnections'…                    
-[10:44:40] VERBOSE  Logging subprocess to                           step.py:1340
-                    'runs/wokwi/16-odb-setpowerconnections/odb-setp             
-                    owerconnections.log'…                                       
-──────────────────────────── Manual Macro Placement ────────────────────────────
-[10:44:41] VERBOSE  Running 'Odb.ManualMacroPlacement' at           step.py:1140
-                    'runs/wokwi/17-odb-manualmacroplacement'…                   
-[10:44:41] VERBOSE  Logging subprocess to                           step.py:1340
-                    'runs/wokwi/17-odb-manualmacroplacement/odb-man             
-                    ualmacroplacement.log'…                                     
-Placing the following macros:                                                   
-{'u_core.u_store.u_sram': ['u_core.u_store.u_sram', 3360, 3780, 'FS']}          
-Design name: tt_um_tor1121_mimic                                                
-Placing u_core.u_store.u_sram                                                   
-Successfully placed 1 instances.                                                
-─────────────────────────────────── Cut Rows ───────────────────────────────────
-[10:44:42] VERBOSE  Running 'OpenROAD.CutRows' at                   step.py:1140
-                    'runs/wokwi/18-openroad-cutrows'…                           
-[10:44:42] VERBOSE  OpenROAD will use 5 threads                  openroad.py:571
-[10:44:42] VERBOSE  Logging subprocess to                           step.py:1340
-                    'runs/wokwi/18-openroad-cutrows/openroad-cutrow             
-                    s.log'…
+ite-packages/librelane/scripts/base.sdc                                         
+[INFO] Using clock clk                                                          
+[INFO] Setting output delay to: 4.1666666                                       
+[INFO] Setting input delay to: 4.1666666                                        
+[INFO] Setting load to: 0.006                                                   
+[INFO] Setting clock uncertainty to: 0.25                                       
+[INFO] Setting clock transition to: 0.15                                        
+[INFO] Setting timing derate to: 5.0%                                           
++ repair_timing -verbose -setup -setup_margin                                   
+0.05000000000000000277555756156289135105907917022705078125 -max_buffer_percent  
+50.0                                                                            
+[INFO RSZ-0100] Repair move sequence: UnbufferMove SizeUpMove SwapPinsMove      
+BufferMove CloneMove SplitLoadMove                                              
+[INFO RSZ-0098] No setup violations found                                       
+[INFO RSZ-0505] Runtime: 5.59s                                                  
++ repair_timing -verbose -hold -setup_margin                                    
+0.05000000000000000277555756156289135105907917022705078125 -hold_margin 0.3     
+-max_buffer_percent 50.0                                                        
+[INFO RSZ-0046] Found 2946 endpoints with hold violations.                      
+Iteration | Resized | Buffers | Cloned Gates |   Area   |   WNS   |   TNS   |   
+Endpoint                                                                        
+--------------------------------------------------------------------------------
+------                                                                          
+        0 |       0 |       0 |            0 |    +0.0% |  -0.875 | -65.993 |   
+u_core.u_store.u_sram/A_DIN[31]
