@@ -137,13 +137,21 @@ gives every one of these edges. No lost tick, or two, does not. A slow wire is n
 the reason: no wire has moved yet when the tick is lost.
 
 The program does one thing before its first bit that no other case here does,
-nor any pair of the first and third random sets. One `out` runs past the pull
-threshold, and another `out` follows at once. The model has the next word ready
-in time and the Pico, it seems, does not. That is a guess until it is measured.
-Four rules fit equally well, since the program does this only once.
-[pio_refill.py](../pio_refill.py) runs 800 small programs that tell them apart,
-and [refill_rules.py](../refill_rules.py) holds the predictions of each rule,
-made before the first run:
+nor any pair of the three random sets. One `out` runs past the pull threshold,
+and another `out` follows at once. The model had the next word ready in time.
+The Pico does not.
+
+**Measured the same evening.** [pio_refill.py](../pio_refill.py) ran 800 small
+programs, and its [readings](../pio_refill-2026-12-26.txt) give the rule:
+
+> An `out` that ends exactly on the threshold gets the next word in its own
+> tick. One that goes past it gets the word a tick later, and an `out` in that
+> next tick has to wait. The count stops at 32, so a threshold of 32 cannot be passed.
+
+Five rules were written down before the run, and none gave all 800. The nearest,
+past the threshold, missed 40, which are the ones with a threshold of 32. The
+sentence about 32 was added after the readings. The rule as it stands gives all
+800, and all [4,200 cases](../pairs/README.md) of a second test made without it.
 
 ```cmd
 py -m mpremote connect COM9 run verif\silicon\pio_refill.py > refill-readings.txt
