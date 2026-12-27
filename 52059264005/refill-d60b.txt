@@ -123,28 +123,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2891
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-  Metal3     61492                                                              
-  Metal4         0                                                              
-------------------                                                              
-        424592                                                                  
-                                                                                
-                                                                                
-[INFO DRT-0195] Start 9th stubborn tiles iteration.                             
-    Completing 10% with 42 violations.                                          
-    elapsed time = 00:00:15, memory = 2320.43 (MB).                             
-    Completing 20% with 42 violations.                                          
-    elapsed time = 00:00:29, memory = 2240.48 (MB).                             
-    Completing 30% with 42 violations.                                          
-    elapsed time = 00:00:48, memory = 2345.77 (MB).                             
-    Completing 40% with 42 violations.                                          
-    elapsed time = 00:01:16, memory = 2444.27 (MB).                             
-    Completing 50% with 42 violations.                                          
-    elapsed time = 00:02:41, memory = 2574.87 (MB).                             
-    Completing 60% with 42 violations.                                          
-    elapsed time = 00:05:14, memory = 2619.96 (MB).                             
-    Completing 70% with 42 violations.                                          
-    elapsed time = 00:06:27, memory = 2805.93 (MB).                             
-    Completing 80% with 42 violations.                                          
-    elapsed time = 00:07:21, memory = 2925.28 (MB).                             
-    Completing 90% with 42 violations.                                          
-    elapsed time = 00:08:39, memory = 3054.74 (MB).
+[INFO DRT-0035]   Complete Metal2 (guide).                                      
+[INFO DRT-0035]   Complete Via2 (guide).                                        
+[INFO DRT-0035]   Complete Metal3 (guide).                                      
+[INFO DRT-0035]   Complete Via3 (guide).                                        
+[INFO DRT-0035]   Complete Metal4 (guide).                                      
+[INFO DRT-0035]   Complete TopVia1 (guide).                                     
+[INFO DRT-0035]   Complete TopMetal1 (guide).                                   
+[INFO DRT-0036] GatPoly guide region query size = 0.                            
+[INFO DRT-0036] Cont guide region query size = 0.                               
+[INFO DRT-0036] Metal1 guide region query size = 136021.                        
+[INFO DRT-0036] Via1 guide region query size = 0.                               
+[INFO DRT-0036] Metal2 guide region query size = 140240.                        
+[INFO DRT-0036] Via2 guide region query size = 0.                               
+[INFO DRT-0036] Metal3 guide region query size = 91392.                         
+[INFO DRT-0036] Via3 guide region query size = 0.                               
+[INFO DRT-0036] Metal4 guide region query size = 17984.                         
+[INFO DRT-0036] TopVia1 guide region query size = 0.                            
+[INFO DRT-0036] TopMetal1 guide region query size = 0.                          
+[INFO DRT-0179] Init gr pin query.                                              
+[INFO DRT-0267] cpu time = 00:00:02, elapsed time = 00:00:00, memory = 3077.43  
+(MB), peak = 3161.12 (MB)                                                       
+[INFO DRT-0245] skipped writing guide updates to database.                      
+[INFO DRT-0181] Start track assignment.                                         
+[INFO DRT-0184] Done with 158224 vertical wires in 5 frboxes and 227413         
+horizontal wires in 2 frboxes.
