@@ -123,6 +123,16 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2891
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
+(MB), peak = 2728.12 (MB)                                                       
+Total wire length = 3394787 um.                                                 
+Total wire length on LAYER Metal1 = 80949 um.                                   
+Total wire length on LAYER Metal2 = 912798 um.                                  
+Total wire length on LAYER Metal3 = 1624997 um.                                 
+Total wire length on LAYER Metal4 = 776041 um.                                  
+Total wire length on LAYER TopMetal1 = 0 um.                                    
+Total number of vias = 425489.                                                  
+Up-via summary (total 425489):                                                  
+                                                                                
 ------------------                                                              
  GatPoly         0                                                              
   Metal1    173569                                                              
@@ -133,18 +143,8 @@ timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
         425489                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 27th stubborn tiles iteration.                            
+[INFO DRT-0195] Start 32nd stubborn tiles iteration.                            
     Completing 10% with 4 violations.                                           
-    elapsed time = 00:00:47, memory = 2525.05 (MB).                             
+    elapsed time = 00:00:42, memory = 2520.34 (MB).                             
     Completing 20% with 4 violations.                                           
-    elapsed time = 00:01:32, memory = 2553.88 (MB).                             
-    Completing 30% with 4 violations.                                           
-    elapsed time = 00:02:36, memory = 2551.78 (MB).                             
-    Completing 40% with 4 violations.                                           
-    elapsed time = 00:03:10, memory = 2587.08 (MB).                             
-    Completing 50% with 4 violations.                                           
-    elapsed time = 00:04:04, memory = 2606.61 (MB).                             
-    Completing 60% with 4 violations.                                           
-    elapsed time = 00:04:49, memory = 2616.47 (MB).                             
-    Completing 70% with 4 violations.                                           
-    elapsed time = 00:05:49, memory = 2574.37 (MB).
+    elapsed time = 00:01:24, memory = 2554.99 (MB).
