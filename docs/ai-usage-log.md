@@ -1706,6 +1706,14 @@ proven equivalent. Written as a script, that proof failed: the registers do
 differ after reset, and what holds is that nobody reads them then. The script
 now proves that instead.
 
+## December 26. A page for people who have never seen the chip
+
+The owner wanted to ask others to try the chip. **Claude** wrote
+[the page](your-turn.md) and three challenges for the browser page, each with
+a check that says what is wrong. It solved them itself
+([tests](../sw/tests/test_web.py)). Nobody outside the project had tried them
+then.
+
 ## What does not rest on the AI
 
 The programs under test are Raspberry Pi's own, unmodified. The second

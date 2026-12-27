@@ -1,0 +1,109 @@
+# Your turn: make the chip speak something
+
+**You can write a program for Mimic in your browser in ten minutes. Nothing to
+install. What runs is the model of the chip, not the chip itself.** Three small challenges say PASS when your
+program is right, and tell you what is wrong when it is not. After that, pick
+a protocol of your own.
+
+A *protocol* is an agreement about when a wire goes high and low, and what
+that means. Mimic is a chip whose pins you program one tick at a time, so a
+new protocol is a short program.
+
+## Start
+
+1. Open [the playground](https://tor1121.github.io/mimic/play/). The first
+   visit loads about 13 MB.
+2. Choose **Challenge 1** under *Example* and press **Run**.
+3. Read what it printed, change the program in the upper box, run again.
+
+Copy your program somewhere before you close the page. It is not saved.
+
+| Challenge | What you build | About |
+| --- | --- | --- |
+| [1. Your first pulse](https://tor1121.github.io/mimic/play/?example=challenge-1) | A pin that is high for 3 microseconds and low for 5 | 10 minutes |
+| [2. A television remote](https://tor1121.github.io/mimic/play/?example=challenge-2) | A Sony remote's message, 12 bits as long and short pulses | 30 to 60 minutes |
+| [3. A distance sensor](https://tor1121.github.io/mimic/play/?example=challenge-3) | A trigger pulse, then a measurement of the answer | 30 to 60 minutes |
+
+The times are guesses. Yours will tell us better.
+
+## What you need to know
+
+The upper box is the **program**, which one of the chip's four machines runs.
+The lower box is the **script**: Python that plays the computer beside the
+chip. In the challenges you only change the program.
+
+Each instruction takes one tick. `[5]` after it waits five more.
+
+| Write | It does |
+| --- | --- |
+| `set pins, 1` | Makes the pin high (`0` makes it low) |
+| `set x, 11` | Puts a number from 0 to 31 in the counter `x` (there is also `y`) |
+| `jmp x--, again` | If `x` is not 0, jumps to the line named `again`. Counts `x` down either way |
+| `jmp !y, zero` | Jumps to `zero` if `y` is 0 |
+| `jmp pin, high` | Jumps to `high` while the input pin is high |
+| `wait 1 pin 0` | Waits until the input pin is high |
+| `pull block` | Takes the next number the script has sent, or waits for one |
+| `out y, 1` | Moves the next bit of that number into `y` |
+| `mov x, ~null` | Fills `x` with ones |
+| `mov isr, x` then `push` | Sends `x` back to the script |
+
+A name with a colon, such as `again:`, marks a line to jump to. Lines after
+`;` are notes. The program starts again at `.wrap_target` when it reaches
+`.wrap`.
+
+Two things catch everyone. `set x, 11` with `jmp x--` goes round 12 times, not
+11. And every instruction between two pulses takes a tick, so take those
+ticks off the wait.
+
+These are the Raspberry Pi Pico's PIO instructions. Most of what you
+find about "RP2040 PIO" applies here. [All nine instructions](isa.md) has the details.
+
+## A protocol of your own
+
+Anything with a drawing of its timing will do: a servo, an old game
+controller, a keypad, a sensor from your drawer. Start from the example
+*A square wave* and change both boxes.
+
+- One program has room for 32 instructions. The chip runs four at once.
+- One run may last 400,000 clocks. Set `sim.clk_hz` and `cfg.set_clkdiv` so
+  that a tick is a useful length, as the challenges do.
+- Decide first how you will know that it is right. Let the script measure the
+  pin, as in challenge 2, or compare the picture with the data sheet.
+- [Protocols we have done](protocols.md) shows what exists already.
+  [A new protocol from nothing](tutorial.md) follows one from the timing
+  diagram to a test.
+
+## On your own computer instead
+
+You need Python 3.9 or later and an editor. The first line of these prints the
+program to finish, so save it as `my.pio`. The second one checks it.
+
+```sh
+git clone https://github.com/Tor1121/mimic && cd mimic
+python3 web/runner.py challenge-1
+python3 web/runner.py challenge-1 my.pio
+```
+
+On Windows write `py` in place of `python3`.
+
+## Tell us how it went
+
+Please write back even if you gave up. Where you got stuck helps us most.
+
+```
+Challenges passed (1, 2, 3):
+My own protocol, and did it work:
+Minutes spent, roughly, for each:
+Where I got stuck, or what was unclear:
+Used PIO or assembly before (yes / a little / no):
+Used an AI tool, and for what:
+May you name me (no / yes, as ...):
+My program:
+```
+
+**What we do with it.** We count every answer, also the unfinished ones, and
+name nobody who did not say yes. Your program stays yours. We ask before any
+of it goes into this repository.
+
+Please do not look at `sw/tests/test_web.py` first. It has one solution of
+each challenge.

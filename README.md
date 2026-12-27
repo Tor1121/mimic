@@ -35,6 +35,7 @@ Every attempt is published, failures included:
 [4](docs/held-out-4.md) and [4B](docs/held-out-4b.md).
 
 **[Try the chip's model in your browser](https://tor1121.github.io/mimic/play/)**,
+[write a program for it yourself](docs/your-turn.md) with three small challenges,
 see [six demonstrations](docs/demo.md) in five minutes, or take the
 [fifteen-minute tour](docs/tour.md) of the evidence.
 
@@ -199,7 +200,8 @@ total to **34** device protocols.
 | To see it working | [docs/demo.md](docs/demo.md) | 5 min |
 | The evidence, and what has not been shown | [docs/tour.md](docs/tour.md) | 15 min |
 | To understand the chip from one digital logic course | [docs/start-here.md](docs/start-here.md) | 20 min |
-| To build a protocol yourself, mistakes included | [docs/tutorial.md](docs/tutorial.md) | 20 min |
+| To try it yourself, with a check that says PASS | [docs/your-turn.md](docs/your-turn.md) | 10 min and up |
+| To follow one protocol from nothing, mistakes included | [docs/tutorial.md](docs/tutorial.md) | 20 min |
 | Why it is built this way | [docs/architecture.md](docs/architecture.md). Each section starts with a short summary | 1 h+ |
 | To check our claims on your computer | [docs/check-it-yourself.md](docs/check-it-yourself.md) | 1–3 min and up |
 
