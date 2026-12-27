@@ -123,10 +123,6 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2891
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Total wire length on LAYER Metal1 = 76337 um.                                   
-Total wire length on LAYER Metal2 = 900523 um.                                  
-Total wire length on LAYER Metal3 = 1625647 um.                                 
-Total wire length on LAYER Metal4 = 783625 um.                                  
 Total wire length on LAYER TopMetal1 = 0 um.                                    
 Total number of vias = 424592.                                                  
 Up-via summary (total 424592):                                                  
@@ -141,10 +137,14 @@ Up-via summary (total 424592):
         424592                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 8th guides tiles iteration.                               
+[INFO DRT-0195] Start 9th stubborn tiles iteration.                             
     Completing 10% with 42 violations.                                          
-    elapsed time = 00:00:00, memory = 2199.74 (MB).                             
+    elapsed time = 00:00:13, memory = 2313.23 (MB).                             
+    Completing 20% with 42 violations.                                          
+    elapsed time = 00:00:26, memory = 2300.07 (MB).                             
     Completing 30% with 42 violations.                                          
-    elapsed time = 00:00:00, memory = 2199.74 (MB).                             
+    elapsed time = 00:00:42, memory = 2342.02 (MB).                             
+    Completing 40% with 42 violations.                                          
+    elapsed time = 00:01:04, memory = 2463.43 (MB).                             
     Completing 50% with 42 violations.                                          
-    elapsed time = 00:00:01, memory = 2199.74 (MB).
+    elapsed time = 00:02:21, memory = 2595.23 (MB).
