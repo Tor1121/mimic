@@ -45,7 +45,17 @@
  44 openroad-repairantennas                done            +  22.2 min
  45 openroad-stamidpnr-3                   done            +  22.6 min
  46 project-repairrouting                  done            + 239.2 min
- 47 openroad-detailedrouting               RUNNING/FAILED  + 239.2 min
+ 47 openroad-detailedrouting               done            + 251.2 min
+ 48 odb-removeroutingobstructions          done            + 251.2 min
+ 49 openroad-checkantennas-1               done            + 251.4 min
+ 50 checker-trdrc                          done            + 251.4 min
+ 51 odb-reportdisconnectedpins             done            + 251.4 min
+ 52 checker-disconnectedpins               done            + 251.4 min
+ 53 odb-reportwirelength                   done            + 251.4 min
+ 54 checker-wirelength                     done            + 251.4 min
+ 55 openroad-fillinsertion                 done            + 251.5 min
+ 56 odb-cellfrequencytables                done            + 251.5 min
+ 57 openroad-rcx                           RUNNING/FAILED  + 251.5 min
 
 ## Area
 synthesis: 506,085 um^2
@@ -64,6 +74,7 @@ synthesis: 506,085 um^2
  41 openroad-globalrouting                   45888 cells      809,259 um^2
  44 openroad-repairantennas                  45935 cells      809,515 um^2
  46 project-repairrouting                    45992 cells      810,331 um^2
+ 47 openroad-detailedrouting                 45993 cells      810,389 um^2
 
 ## Global routing
 Metal2          183275        165603           90.36%             1 /  2 / 675
@@ -74,24 +85,29 @@ Total           614026        488353           79.53%            12 /  5 / 7517
 [INFO GRT-0018] Total wirelength: 5063349 um
 
 ## Detailed routing
-violations per iteration: (none yet)
-current iteration: 10% with 0 violations
-elapsed per report: 00:02:41 00:00:01 00:00:25 00:00:00
+violations per iteration: 619 223 181 21 15 15 0
+current iteration: 100% with 0 violations
+elapsed per report: 00:02:18 00:02:11 00:00:24 00:01:35 00:00:05 00:00:05 00:01:54 00:08:36
+Viol/Layer      Metal2 Metal3
+Metal Spacing        1      0
+Short                9      5
 
 ## Metrics
 antenna__violating__nets                                     0
 clock__skew__worst_setup                                     0.784856
-design__instance__area                                       809515
-design__instance__area__stdcell                              669332
-design__instance__count                                      45935
-design__instance__count__stdcell                             45934
-design__instance__utilization                                0.670032
-design__instance__utilization__stdcell                       0.626721
+design__instance__area                                       1199790
+design__instance__area__stdcell                              670207
+design__instance__count                                      159952
+design__instance__count__stdcell                             45992
+design__instance__utilization                                0.670756
+design__instance__utilization__stdcell                       0.62754
 design__max_cap_violation__count                             0
 design__max_fanout_violation__count                          1
 design__max_slew_violation__count                            0
 power__total                                                 0.0228367
 route__antenna_violation__count                              0
+route__drc_errors                                            0
+route__wirelength                                            3402804
 timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -64.10269474450381
 timing__hold__tns__corner:nom_slow_1p08V_125C                -29.297800570410402
@@ -130,28 +146,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2891
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Total wire length on LAYER TopMetal1 = 0 um.                                    
-Total number of vias = 430060.                                                  
-Up-via summary (total 430060):                                                  
-                                                                                
-------------------                                                              
- GatPoly         0                                                              
-  Metal1    174686                                                              
-  Metal2    191348                                                              
-  Metal3     64026                                                              
-  Metal4         0                                                              
-------------------                                                              
-        430060                                                                  
-                                                                                
-                                                                                
-[INFO DRT-0195] Start 3rd optimization iteration.                               
-    Completing 10% with 181 violations.                                         
-    elapsed time = 00:00:01, memory = 2402.57 (MB).                             
-    Completing 20% with 181 violations.                                         
-    elapsed time = 00:00:02, memory = 2453.53 (MB).                             
-    Completing 30% with 110 violations.                                         
-    elapsed time = 00:00:04, memory = 2397.69 (MB).                             
-    Completing 40% with 110 violations.                                         
-    elapsed time = 00:00:06, memory = 2434.13 (MB).                             
-    Completing 50% with 110 violations.                                         
-    elapsed time = 00:00:08, memory = 2409.21 (MB).
+                                  Cells by SCL                                  
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ SCL                             ┃ Count                                      ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+└─────────────────────────────────┴────────────────────────────────────────────┘
+                             Buffers by Cell Master                             
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┓
+┃ Buffer                                                      ┃ Count          ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━┩
+│ sg13cmos5l_buf_1                                            │ 5037           │
+│ sg13cmos5l_buf_16                                           │ 349            │
+│ sg13cmos5l_buf_2                                            │ 822            │
+│ sg13cmos5l_buf_4                                            │ 1077           │
+│ sg13cmos5l_buf_8                                            │ 319            │
+│ sg13cmos5l_dlygate4sd3_1                                    │ 4918           │
+└─────────────────────────────────────────────────────────────┴────────────────┘
+───────────────── Parasitic Resistance/Capacitance Extraction ──────────────────
+[14:53:48] VERBOSE  Running 'OpenROAD.RCX' at                       step.py:1140
+                    'runs/wokwi/57-openroad-rcx'…                               
+[14:53:48] INFO     Running RCX for corners matching nom_*      openroad.py:2252
+                    (/home/runner/work/mimic/mimic/runs/wokwi/5                 
+                    7-openroad-rcx/nom/rcx.log)…                                
+[14:53:48] VERBOSE  OpenROAD will use 5 threads                  openroad.py:571
+[14:53:48] VERBOSE  Logging subprocess to                           step.py:1340
+                    'runs/wokwi/57-openroad-rcx/nom/rcx.log'…
