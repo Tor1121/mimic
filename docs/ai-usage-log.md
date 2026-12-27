@@ -208,7 +208,8 @@ seen the chip.
 
 **Codex** wrote the additions to the chip, proved or disproved Claude's
 verdicts on planted faults, tested features in pairs and
-[protocols together](running-together.md), and prepared the January session.
+[protocols together](running-together.md), prepared the January session and
+fitted the bench tests to the [parts the owner chose](parts-checklist.md).
 
 **Claude** ran the layouts, moved the version onto `main`, and wrote the
 [tests for ordinary parts](parts-tests.md), the memory checks and the

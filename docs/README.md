@@ -38,6 +38,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | [bench-session.md](bench-session.md) | Wire and run the 48 MHz DE10-Standard experiments from a Pico W |
 | [january-evening.md](january-evening.md) | Twelve saved logic captures and an optional network keyboard |
 | [parts-tests.md](parts-tests.md) | Wire an ordinary sensor, display or bus, run one command, read PASS or FAIL. Simulated so far |
+| [parts-checklist.md](parts-checklist.md) | Afternoon wiring order, commands and photographs |
 | [isa.md](isa.md) | The instruction set, precisely, and where it differs from the Pico's |
 | [registers.md](registers.md) | Every setting of the chip, with a worked example |
 | [debugger.md](debugger.md) | Stop one machine, inspect its registers and queues, step or run to an address |
