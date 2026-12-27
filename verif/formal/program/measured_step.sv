@@ -8,12 +8,14 @@
 // A-D below refer to verif/silicon/pio_irq_release-2026-12-25.txt and
 // pio_irq_release.py at ade5675e4563482ad4ec5eeb72da3027f0c44895.
 // All inputs are pre-edge state or environment, never implementation decode.
-// The three switches are for negative controls only. Each restores one
-// old prediction without changing the environment or any assertion.
+// Non-default parameters are for negative controls only. They change
+// one prediction without changing the environment or any assertion.
 module measured_step #(
     parameter SPEND_EXEC = 1,
     parameter LATE_CARRY = 1,
-    parameter SPLIT_INPUTS = 1
+    parameter SPLIT_INPUTS = 1,
+    parameter DEFER_PAST = 1,
+    parameter DEFER_EQUAL = 0
 ) (
     input [1:0] id,
     input [31:0] clkdiv, execctrl, shiftctrl, pinctrl,
@@ -147,6 +149,23 @@ module measured_step #(
     assign exec_status = forced || blocked;
     assign new_blocked = !restart && !inject && (issue ? pending && word_stall : blocked);
 
+    // verif/silicon/public/README.md, "The case that differs", and
+    // pio_refill-2026-12-26.txt. Compare the SATURATED count with the
+    // pull threshold. For example 7 + 32 ends at 32, exactly on a
+    // threshold of 32. Both five-bit encodings use zero to mean 32.
+    wire [5:0] threshold = shiftctrl[29:25] == 0 ? 6'd32 : {1'b0, shiftctrl[29:25]};
+    wire [5:0] length = instruction[4:0] == 0 ? 6'd32 : {1'b0, instruction[4:0]};
+    wire [6:0] shifted = {1'b0, no} + length;
+    wire [5:0] after_out = shifted > 32 ? 6'd32 : shifted[5:0];
+    wire shifting = issue && instruction[15:13] == 3 && shiftctrl[17] && no < threshold;
+    wire defer = shifting && ((DEFER_PAST && after_out > threshold) ||
+                              (DEFER_EQUAL && after_out == threshold));
+    // A successful OUT reads the OSR. Its only use of TX availability
+    // is the automatic refill. Withhold that transfer for this tick.
+    // On the next tick the ordinary empty-OSR rules apply, including
+    // a stall and refill if another OUT tries to shift.
+    wire [3:0] available = defer ? 4'd0 : tx_level;
+
     // Only decode the translated action. Never rewrite a held word or
     // translate data destined for the slot (3.5.7, D3X 029-035/043-049).
     wire [15:0] ordinary_latch;
@@ -155,7 +174,7 @@ module measured_step #(
     // idle on cycles where clock enable is low". Substitute a nonzero
     // delay only on a poll, never on an idle clock that must hold delay.
     pio_step ordinary (
-        .pins(inputs_seen), .new_remaining(),
+        .pins(inputs_seen), .tx_level(available), .new_remaining(),
         .fetched(action(fetched)), .latch(action(latch)), .instruction(),
         .waiting(1'b0), .delay(poll ? 5'd1 : delay),
         .new_delay(ordinary_delay), .stall(word_stall), .new_latch(ordinary_latch),
