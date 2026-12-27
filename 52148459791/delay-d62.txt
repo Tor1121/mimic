@@ -44,7 +44,7 @@
  43 odb-diodesonports                      done            +  19.7 min
  44 openroad-repairantennas                done            +  22.4 min
  45 openroad-stamidpnr-3                   done            +  22.9 min
- 46 project-repairrouting                  RUNNING/FAILED  +  22.9 min
+ 46 project-repairrouting                  RUNNING/FAILED  + 264.5 min
 
 ## Area
 synthesis: 506,085 um^2
@@ -62,6 +62,7 @@ synthesis: 506,085 um^2
  39 openroad-resizertimingpostcts            45858 cells      808,802 um^2
  41 openroad-globalrouting                   45858 cells      808,802 um^2
  44 openroad-repairantennas                  45913 cells      809,101 um^2
+ 46 project-repairrouting                    45927 cells      809,177 um^2
 
 ## Global routing
 Metal2          183275        163867           89.41%             1 /  2 / 310
@@ -123,28 +124,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2891
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-  Metal3     62302                                                              
-  Metal4         0                                                              
-------------------                                                              
-        427151                                                                  
-                                                                                
-                                                                                
-[INFO DRT-0195] Start 3rd optimization iteration.                               
-    Completing 10% with 196 violations.                                         
-    elapsed time = 00:00:01, memory = 3259.52 (MB).                             
-    Completing 20% with 196 violations.                                         
-    elapsed time = 00:00:02, memory = 3259.52 (MB).                             
-    Completing 30% with 156 violations.                                         
-    elapsed time = 00:00:53, memory = 3259.52 (MB).                             
-    Completing 40% with 156 violations.                                         
-    elapsed time = 00:00:56, memory = 3294.52 (MB).                             
-    Completing 50% with 156 violations.                                         
-    elapsed time = 00:00:57, memory = 3295.96 (MB).                             
-    Completing 60% with 114 violations.                                         
-    elapsed time = 00:01:04, memory = 3296.90 (MB).                             
-    Completing 70% with 114 violations.                                         
-    elapsed time = 00:01:08, memory = 3293.76 (MB).                             
-    Completing 80% with 65 violations.                                          
-    elapsed time = 00:01:13, memory = 3261.54 (MB).                             
-    Completing 90% with 65 violations.                                          
-    elapsed time = 00:01:15, memory = 3263.23 (MB).
+                    congestion regions in the DRC Viewer.                       
+[22:23:15] WARNING  [OpenROAD.DiodeInsertion] [GRT-0296] Disabled    flow.py:701
+                    NDR (to reduce congestion) for net: clk (and 8              
+                    similar warnings)                                           
+[22:23:15] WARNING  [OpenROAD.DetailedRouting] [DRT-0349]            flow.py:701
+                    LEF58_ENCLOSURE with no CUTCLASS is not                     
+                    supported. Skipping for layer Cont (and 6                   
+                    similar warnings)                                           
+[22:23:15] WARNING  [OpenROAD.DetailedRouting] [DRT-0418] Term       flow.py:701
+                    u_core.u_store.u_sram/A_DIN[16] has no pins on              
+                    routing grid (and 87 similar warnings)                      
+[22:23:15] WARNING  [Mimic.SplitLongNets] [DPL-0701]                 flow.py:701
+                    NegotiationLegalizer did not fully converge.                
+                    Violations remain: 30                                       
+[22:23:15] WARNING  [Mimic.SplitLongNets] [DPL-0005] Overlap check   flow.py:701
+                    failed (21).                                                
+[22:23:15] WARNING  [Mimic.SplitLongNets] [DPL-0011] Padding check   flow.py:701
+                    failed (21).                                                
+[22:23:15] ERROR    The following error was encountered while    __main__.py:189
+                    running the flow:                                           
+                    Mimic.SplitLongNets failed with the                         
+                    following errors:                                           
+                    [DPL-0033] detailed placement checks failed                 
+                    during check placement.                                     
+[22:23:15] ERROR    LibreLane will now quit.                     __main__.py:190
