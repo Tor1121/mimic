@@ -7,14 +7,13 @@ repository.
 
 ## Who did what
 
-**The owner ran the project and made its decisions.** He chose to build on
+**The owner ran the project.** He chose to build on
 Raspberry Pi's PIO and settled the architecture in a discussion with the AI
 before any code was written. He chose what to build and in what order, set
 the rules the work had to keep, decides what goes into the chip, did all the
 work on real hardware and brought in outside criticism. Three times he went
 on after the AI had advised against it, and all three are in the chip:
-receiving Ethernet, 48 MHz, and the version with two CRC units and a larger
-memory.
+receiving Ethernet, 48 MHz, and the version with two CRC units.
 
 **He directed two AI tools, and they did the writing.** Claude, by Anthropic,
 worked as a coding agent. It wrote the Verilog, the software model, the tests
@@ -48,7 +47,7 @@ did the work.
 | Dec 11 | Four data lines for the FIFOs go in, after he asked twice what speaks against them. The memory's look-up is built |
 | Dec 12 | A second AI tool, set up by him, to check the first one's work |
 | Dec 17 | The second tool's 48 MHz design goes into the chip. Full-speed USB needs that clock |
-| Dec 24 | The version with two CRC units and a larger memory is laid out again, when the AI advised waiting. One layout met every target |
+| Dec 24 | The version with two CRC units is laid out again, when the AI advised waiting. One layout met every target |
 
 **On hardware, the owner** put six questions to a real RP2040 on a
 Raspberry Pi Pico. One answer differed from the AI's model and from the
