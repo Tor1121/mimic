@@ -1878,3 +1878,6 @@ reader, and froze the unchanged model's predictions before any board run.
 It compared the model with Verilog clock by clock and removed each of five
 rules in memory to test whether the traces could show the difference.
 The desktop checks used simulated registers. No Pico readings were taken.
+
+The owner ran it on his Pico W on December 27: 0 of 3,000 cases differed, and
+both runs of every case agreed. **Claude** compared the file again and saved it.

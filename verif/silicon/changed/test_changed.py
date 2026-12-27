@@ -114,3 +114,11 @@ def test_cleanup(fail):
     with pytest.raises(ValueError, match="in use"):
         env["batch"](0, [1])
     assert regs[b] == 1
+
+
+def test_the_pico_gave_every_predicted_trace(capsys):
+    """The readings of December 27, 2026, against predictions made before them."""
+    header = "# changed " + changed.digest(changed.EXPECTED.read_text())
+    raw = (changed.HERE / "readings-2026-12-27.txt").read_text(encoding="ascii")
+    assert not changed.compare(raw, changed.expected(changed.BOARD.read_text()), header)
+    assert "0 of 3000 different, 0 repeat mismatches" in capsys.readouterr().out

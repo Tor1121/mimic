@@ -1,8 +1,13 @@
 # Does a different setting expose another PIO timing rule?
 
-**We do not know yet. No Pico has run these 3,000 cases.** Changing
-how many bits trigger a refill can move the next OUT by one tick. Can we
-find another such rule by changing settings on real programs?
+**No. A Pico W ran all 3,000 cases twice on December 27, 2026, and none
+differed from the predictions.** They were written down before the first
+run. The [readings](readings-2026-12-27.txt) are kept as printed.
+
+Changing how many bits trigger a refill can move the next OUT by one tick.
+Could another such rule show up when we change settings on real programs?
+It did not in these cases. That does not prove that none exists: the
+settings and steps that were not tried are listed below.
 
 ## Run on a Pico W
 
@@ -22,8 +27,7 @@ py verif\silicon\changed\changed.py compare changed-readings.txt
 The first command downloads missing [public inputs](../public/sources.csv)
 from raw.githubusercontent.com, checks their hashes, runs each case twice
 and compares. The second compares offline. No packages are needed.
-Ten minutes allows four seconds per batch of 20, including USB. Actual
-board time and Windows serial operation are unmeasured.
+We allowed ten minutes for it. The time of the real run was not noted.
 
 [board.py](board.py) checks reset registers before each batch. Instruction
 memory can contain anything. We write the words we use. After success or
