@@ -44,7 +44,7 @@
  43 odb-diodesonports                      done            +  19.1 min
  44 openroad-repairantennas                done            +  22.3 min
  45 openroad-stamidpnr-3                   done            +  22.8 min
- 46 project-repairrouting                  RUNNING/FAILED  + 265.0 min
+ 46 project-repairrouting                  RUNNING/FAILED  + 265.6 min
 
 ## Area
 synthesis: 506,085 um^2
@@ -62,7 +62,7 @@ synthesis: 506,085 um^2
  39 openroad-resizertimingpostcts            45881 cells      810,250 um^2
  41 openroad-globalrouting                   45881 cells      810,250 um^2
  44 openroad-repairantennas                  45960 cells      810,680 um^2
- 46 project-repairrouting                   159926 cells    1,199,792 um^2
+ 46 project-repairrouting                    46052 cells      812,062 um^2
 
 ## Global routing
 Metal2          183275        162835           88.85%             1 /  2 / 343
@@ -124,28 +124,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2891
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-                    'runs/wokwi/46-project-repairrouting/tmpld2rrx9             
-                    f/runs/wokwi/09-openroad-stapostpnr/nom_fast_1p             
-                    32V_m40C/filter_unannotated.log'…                           
-[15:07:16] INFO     Finished STA for the nom_typ_1p20V_25C       openroad.py:825
-                    timing corner.                                              
-[15:07:16] VERBOSE  Logging subprocess to                           step.py:1340
-                    'runs/wokwi/46-project-repairrouting/tmpld2rrx9             
-                    f/runs/wokwi/09-openroad-stapostpnr/nom_typ_1p2             
-                    0V_25C/filter_unannotated.log'…                             
-┏━━━━━━━━━━━━━━━━━━━━━━┳━━━━┳━━━━┳━━━━┳━━━━┳━━━━┳━━━┳━━━━┳━━━┳━━━━┳━━━┳━━━━┳━━━┓
-┃                      ┃    ┃    ┃    ┃    ┃ of ┃   ┃    ┃   ┃    ┃ … ┃    ┃   ┃
-┃                      ┃    ┃ R… ┃    ┃    ┃ w… ┃   ┃ R… ┃   ┃    ┃ … ┃    ┃   ┃
-┃                      ┃ H… ┃ to ┃    ┃ H… ┃ r… ┃ … ┃ to ┃   ┃ S… ┃ … ┃ M… ┃ … ┃
-┃                      ┃ W… ┃ R… ┃ H… ┃ V… ┃ to ┃ … ┃ R… ┃ … ┃ V… ┃ … ┃ C… ┃ … ┃
-┃ Corner/Group         ┃ S… ┃ P… ┃ T… ┃ C… ┃ r… ┃ … ┃ P… ┃ … ┃ C… ┃ … ┃ V… ┃ … ┃
-┡━━━━━━━━━━━━━━━━━━━━━━╇━━━━╇━━━━╇━━━━╇━━━━╇━━━━╇━━━╇━━━━╇━━━╇━━━━╇━━━╇━━━━╇━━━┩
-│ Overall              │ 0… │ 0… │ 0… │ 0  │ 0  │ … │ -… │ … │ 1… │ … │ 7  │ … │
-│ nom_fast_1p32V_m40C  │ 0… │ 0… │ 0… │ 0  │ 0  │ … │ 9… │ … │ 0  │ 0 │ 7  │ 1 │
-│ nom_slow_1p08V_125C  │ 0… │ 0… │ 0… │ 0  │ 0  │ … │ -… │ … │ 1… │ … │ 6  │ … │
-│ nom_typ_1p20V_25C    │ 0… │ 0… │ 0… │ 0  │ 0  │ … │ 9… │ … │ 0  │ 0 │ 6  │ 8 │
-└──────────────────────┴────┴────┴────┴────┴────┴───┴────┴───┴────┴───┴────┴───┘
-[15:07:17] INFO     Saving views to                                 state.py:209
-                    '/home/runner/work/mimic/mimic/runs/wokwi/46-pr             
-                    oject-repairrouting/tmpld2rrx9f/runs/wokwi/fina             
-                    l'…
+[INFO DRT-0035]   Complete Metal1 (guide).                                      
+[INFO DRT-0035]   Complete Via1 (guide).                                        
+[INFO DRT-0035]   Complete Metal2 (guide).                                      
+[INFO DRT-0035]   Complete Via2 (guide).                                        
+[INFO DRT-0035]   Complete Metal3 (guide).                                      
+[INFO DRT-0035]   Complete Via3 (guide).                                        
+[INFO DRT-0035]   Complete Metal4 (guide).                                      
+[INFO DRT-0035]   Complete TopVia1 (guide).                                     
+[INFO DRT-0035]   Complete TopMetal1 (guide).                                   
+[INFO DRT-0036] GatPoly guide region query size = 0.                            
+[INFO DRT-0036] Cont guide region query size = 0.                               
+[INFO DRT-0036] Metal1 guide region query size = 136368.                        
+[INFO DRT-0036] Via1 guide region query size = 0.                               
+[INFO DRT-0036] Metal2 guide region query size = 140743.                        
+[INFO DRT-0036] Via2 guide region query size = 0.                               
+[INFO DRT-0036] Metal3 guide region query size = 91539.                         
+[INFO DRT-0036] Via3 guide region query size = 0.                               
+[INFO DRT-0036] Metal4 guide region query size = 17920.                         
+[INFO DRT-0036] TopVia1 guide region query size = 0.                            
+[INFO DRT-0036] TopMetal1 guide region query size = 0.                          
+[INFO DRT-0179] Init gr pin query.                                              
+[INFO DRT-0267] cpu time = 00:00:02, elapsed time = 00:00:01, memory = 702.79   
+(MB), peak = 763.78 (MB)                                                        
+[INFO DRT-0245] skipped writing guide updates to database.                      
+[INFO DRT-0181] Start track assignment.
