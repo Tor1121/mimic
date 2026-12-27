@@ -9,6 +9,12 @@ A *protocol* is an agreement about when a wire goes high and low, and what
 that means. Mimic is a chip whose pins you program one tick at a time, so a
 new protocol is a short program.
 
+| You | Start with |
+| --- | --- |
+| Never programmed a chip | [Challenge 1](#start). Stopping after it is fine |
+| Know some electronics or code | Challenges 1 to 3 |
+| Have written PIO, firmware or Verilog | [A protocol of your own](#a-protocol-of-your-own), and try to find what the chip cannot do |
+
 ## Start
 
 1. Open [the playground](https://tor1121.github.io/mimic/play/). The first
@@ -69,9 +75,18 @@ controller, a keypad, a sensor from your drawer. Start from the example
   that a tick is a useful length, as the challenges do.
 - Decide first how you will know that it is right. Let the script measure the
   pin, as in challenge 2, or compare the picture with the data sheet.
-- [Protocols we have done](protocols.md) shows what exists already.
+- [Protocols we have done](protocols.md) shows what exists already. One that is
+  not there tells us most.
   [A new protocol from nothing](tutorial.md) follows one from the timing
   diagram to a test.
+
+**For experienced people, a stricter version.** Write down the protocol before
+you start, and keep to it. Take the timing from its specification, not from
+somebody's code. Write the receiver from the specification too, not from your
+own program, so that one misreading does not hide in both. Then tell us what
+fitted, what did not, and which instruction or setting you missed.
+[The instructions](isa.md) and [the registers](registers.md) are all you
+should need. If they are not enough, that is worth knowing too.
 
 ## On your own computer instead
 
