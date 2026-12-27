@@ -2,9 +2,8 @@
 """The laptop's side of the CAN test (docs/parts-tests.md): answer every
 frame from Mimic with all its data bits turned round.
 
-    pip install python-can pyserial
-    python3 sw/pc/parts_can.py slcan COM7            an adapter that is a serial port (slcan firmware)
-    python3 sw/pc/parts_can.py gs_usb 0              candleLight firmware (needs: pip install "python-can[gs-usb]")
+    pip install "python-can[gs-usb]"
+    python3 sw/pc/parts_can.py gs_usb 0              DSD TECH SH-C30A, candleLight firmware
     python3 sw/pc/parts_can.py socketcan can0        Linux, after: sudo ip link set can0 up type can bitrate 125000
 
 The adapter's own CAN controller acknowledges the frames, checks their CRC

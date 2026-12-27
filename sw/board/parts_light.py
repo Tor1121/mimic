@@ -1,8 +1,8 @@
-"""An ST7789 display and a WS2812B LED stick (docs/parts-tests.md).
+"""An ST7789 display and a WS2812B LED strip (docs/parts-tests.md).
 
 A picture alone proves little to a script, so each part has to answer. The
 display returns its own identity and a register we have just written. The
-stick returns, at its data output, exactly the colours that were meant for
+strip returns, at its data output, exactly the colours that were meant for
 LEDs beyond its last one.
 """
 from mimic import regs as R
@@ -12,7 +12,7 @@ import parts_programs
 import pico_examples
 
 SDA, SCL, DC, CS, RST = 7, 12, 13, 14, 15           # the display's wires
-LEDS, LEDS_BACK = 8, 11                             # the stick's data input, and its data output
+LEDS, LEDS_BACK = 8, 11                             # the strip's data input, and its data output
 
 BLOCK = 96                                          # store words for each of eight colours
 STRIP_AT = 8 * BLOCK                                # and above them a frame for a long strip
@@ -25,7 +25,7 @@ PALETTE = (WHITE, YELLOW, CYAN, GREEN, MAGENTA, RED, BLUE, BLACK)
 class Display:
     """One machine: Raspberry Pi's st7789_lcd to write, lcd_read to ask."""
 
-    def __init__(self, host, sm, clk_hz, size=(240, 240), scl_hz=3000000):
+    def __init__(self, host, sm, clk_hz, size=(240, 320), scl_hz=3000000):
         self.host, self.sm, self.size = host, sm, size
         self.div, self.read_div = clk_hz / (2 * scl_hz), clk_hz / 4000000       # 1 MHz to read
         self.bits = 0
@@ -146,10 +146,12 @@ class Display:
             back = self.ask(0x0B, 8)
             log("display register: wrote %02x, read %02x: %s" % (value, back, lib.verdict(back == value)))
             good = good and back == value
+        if not good:
+            log("Display readback failed. If the image is visible, record picture only.")
         return good
 
 
-def display(host, log, clk_hz, size=(240, 240), scl_hz=3000000):
+def display(host, log, clk_hz, size=(240, 320), scl_hz=3000000):
     lcd = Display(host, 0, clk_hz, size, scl_hz)
     lcd.start()
     ok = lcd.answers(log)
@@ -241,5 +243,5 @@ def strip(host, log, clk_hz, leds=8, look_ms=300):
     got = [w for w in line.came_back() if w]        # (a frame that is no whole number of words ends in a few zeros)
     log("%d colours for %d LEDs: %s came back, expected nothing: %s"
         % (leds, leds, " ".join("%06x" % w for w in got) or "nothing", lib.verdict(not got)))
-    log("Look at the stick: every LED is dim green now.")
+    log("Look at the strip: every LED is dim green now.")
     return ok and not got

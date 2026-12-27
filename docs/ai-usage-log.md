@@ -1768,3 +1768,14 @@ intact. Routing the CAN receiver to the wrong unit made the peer miss it.
 With separate units, CAN still spoiled HDLC's bit stuffing. The
 [Verilog replay](../verif/replay/together-2026-12-27.tsv) matched all
 521,030 clocks, including the failures. No physical tests were run.
+
+## December 27 · Parts for the afternoon bench session
+
+Codex updated the [wiring guide](parts-tests.md) and added an
+[afternoon checklist](parts-checklist.md). The scripts drew a full
+240×320 picture in simulation, and missing readback still failed. The
+60-LED model needed more than the one millisecond of simulated sleep
+used for a short strip. The bus model now holds the first receiver high
+during transmission and leaves the second listening. A simulated USB
+device checked the CAN command. The actual strip rating is unknown.
+Nothing has been connected or measured.
