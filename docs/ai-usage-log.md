@@ -1802,3 +1802,55 @@ using in-memory model changes, checked the sampled transitions against
 the writer outputs, tested rule sensitivity, compiled the assembled script
 with mpy-cross and rehearsed the host command with offline replay. It did
 not run hardware. The new measurements and board runtime remain open.
+
+## Third bare-board experiment, before measurement
+
+Codex inventoried gaps in the first two paired writer sets and wrote
+a third generator, reader integration, regression tests and a Verilator
+bridge for the lockstep testbench. It generated a single prediction
+from the unchanged model at PIO_COMPAT 0x50 and compared each simulated
+clock with the core. It compiled the upload with mpy-cross, audited
+the sampler and stalls, replayed the host commands offline and used
+in-memory faults as negative controls. No new hardware readings were
+taken. Board runtime remains unverified.
+
+The owner then ran it on the Pico W. **Claude** compared the readings with the
+prediction: no pair differs. It saved them and added the test that repeats
+the comparison.
+
+## Public PIO bare-board experiment, before measurement
+
+Codex reused the public declaration inventory and pinned sources, inspected
+initializers, wrote the fetcher, test profiles, reader, comparator and tests,
+and generated predictions with the unchanged model at 0x50. It compared
+simulated clocks against the Verilated core and ran four in-memory negative
+controls. It compiled the reader with mpy-cross and rehearsed capture with
+a simulated serial port. No board was connected. Windows and board timing
+remain unverified.
+
+**Claude** reviewed it before any reading. It simulated wires that move slowly
+on a weak pull and found 12 cases that would have differed for that reason
+alone. Their eight programs are now scored with the clock stopped only.
+
+The owner ran it on the Pico W on December 26. **Claude** compared the readings
+with the prediction: 269 of 270 cases agree. It traced the one that differs to a
+tick lost before the I2C program's first bit, found four rules that would explain
+it, and wrote a test that tells them apart. The rule itself is not yet measured.
+
+## Stopped-tick PIO pair experiment
+
+Codex inspected the public discrepancy and refill hypotheses, replayed the
+earlier experiments to infer coverage, wrote the directed matrix, host,
+reader, tests and documentation, and froze predictions before measurement.
+It compared the unchanged model with Verilog, injected isolated delay
+faults, compiled the reader and rehearsed the host with simulated readings.
+No Pico was connected. Physical timing and Windows USB operation remain open.
+
+The owner ran it, and pio_refill.py, on the Pico W on December 26. **Claude**
+repaired the start check, which had stopped the first attempt, and compared the
+readings. One of the five rules gives all 4,200 cases. For the 800 of
+pio_refill.py it needed one more sentence, about a threshold of 32, which
+Claude added after seeing the readings.
+
+**Claude** then put the rule into the model and the Verilog, for MEASURED only,
+and ran both in step through every Pico experiment again.

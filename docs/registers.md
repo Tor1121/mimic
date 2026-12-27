@@ -332,12 +332,14 @@ it. Set it while all machines are stopped, and restart them afterwards.
 | 3 | `PAD_INPUTS` | Pins 16 to 31 read zero, as on a chip without our additions |
 | 4 | `INPUT_STAGE` | One more clock between a pad and the instructions that find it through `IN_BASE`: `IN`, `MOV` from pins and `WAIT PIN`. `JMP PIN` and `WAIT GPIO` see it a clock sooner, as [measured](../verif/silicon/pio_input_age-2026-12-26.txt) |
 | 5 | | Reserved, reads zero |
-| 6 | `MEASURED` | `IRQ WAIT` side-sets once and looks at its flag on every clock, and a forced instruction keeps the interrupted delay, as [measured](../verif/silicon/pio_irq_release-2026-12-25.txt) on a Pico W. A delay on `MOV EXEC` or `OUT EXEC` is spent before the child runs, and a fractional divider makes its longer period [one tick later](../verif/silicon/machines.md). `SM_INSTR` reads the word at the program counter |
+| 6 | `MEASURED` | `IRQ WAIT` side-sets once and looks at its flag on every clock, and a forced instruction keeps the interrupted delay, as [measured](../verif/silicon/pio_irq_release-2026-12-25.txt) on a Pico W. A delay on `MOV EXEC` or `OUT EXEC` is spent before the child runs, and a fractional divider makes its longer period [one tick later](../verif/silicon/machines.md). An `OUT` that goes past the pull threshold gets its next word [one tick later](../verif/silicon/public/README.md#the-case-that-differs). `SM_INSTR` reads the word at the program counter |
 | 7 | `V0` | `MOV PINDIRS` and `WAIT JMPPIN`, which the RP2040 lacks, do nothing |
 
 **Bits 4 and 6 together are a Pico's timing.** With both set the model prints
-what a Pico W printed for [4,096 random pairs of
-programs](../sw/tests/test_silicon_readings.py), on every sampled clock.
+what a Pico W printed for 6,144 random pairs of programs, for [270 cases of 87
+programs by other people](../verif/silicon/public/README.md), and for [4,200
+short programs](../verif/silicon/pairs/README.md) made to cover what the
+others had missed.
 
 With bit 6 set, the watchdog can restart a program in the middle of an
 `IRQ WAIT` that has a delay. The first instruction after that restart can
