@@ -45,7 +45,9 @@
  44 openroad-repairantennas                done            +  22.3 min
  45 openroad-stamidpnr-3                   done            +  22.8 min
  46 project-repairrouting                  done            + 302.3 min
- 47 openroad-detailedrouting               RUNNING/FAILED  + 302.3 min
+ 47 openroad-detailedrouting               done            + 318.6 min
+ 48 odb-removeroutingobstructions          done            + 318.6 min
+ 49 openroad-checkantennas-1               RUNNING/FAILED  + 318.6 min
 
 ## Area
 synthesis: 506,085 um^2
@@ -64,6 +66,7 @@ synthesis: 506,085 um^2
  41 openroad-globalrouting                   45881 cells      810,250 um^2
  44 openroad-repairantennas                  45960 cells      810,680 um^2
  46 project-repairrouting                    46052 cells      812,062 um^2
+ 47 openroad-detailedrouting                 46060 cells      812,278 um^2
 
 ## Global routing
 Metal2          183275        162835           88.85%             1 /  2 / 343
@@ -74,24 +77,28 @@ Total           613536        481121           78.42%            14 /  6 / 6924
 [INFO GRT-0018] Total wirelength: 4963291 um
 
 ## Detailed routing
-violations per iteration: (none yet)
-current iteration: 10% with 0 violations
-elapsed per report: 00:03:39 00:00:01 00:00:28 00:00:00
+violations per iteration: 1279 422 381 41 8 4 4 0
+current iteration: 100% with 0 violations
+elapsed per report: 00:02:49 00:00:56 00:01:00 00:00:13 00:00:05 00:00:05 00:03:25 00:11:48
+Viol/Layer      Metal3
+Short                4
 
 ## Metrics
 antenna__violating__nets                                     0
 clock__skew__worst_setup                                     0.77352
-design__instance__area                                       810680
-design__instance__area__stdcell                              670497
-design__instance__count                                      45960
-design__instance__count__stdcell                             45959
-design__instance__utilization                                0.670997
-design__instance__utilization__stdcell                       0.627812
+design__instance__area                                       812278
+design__instance__area__stdcell                              672095
+design__instance__count                                      46060
+design__instance__count__stdcell                             46059
+design__instance__utilization                                0.67232
+design__instance__utilization__stdcell                       0.629309
 design__max_cap_violation__count                             0
 design__max_fanout_violation__count                          1
 design__max_slew_violation__count                            0
 power__total                                                 0.022823
 route__antenna_violation__count                              0
+route__drc_errors                                            0
+route__wirelength                                            3385595
 timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -64.10269474450381
 timing__hold__tns__corner:nom_slow_1p08V_125C                -29.297800570410402
@@ -130,28 +137,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2891
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Total wire length on LAYER Metal3 = 1631837 um.                                 
-Total wire length on LAYER Metal4 = 774685 um.                                  
-Total wire length on LAYER TopMetal1 = 0 um.                                    
-Total number of vias = 427540.                                                  
-Up-via summary (total 427540):                                                  
-                                                                                
-------------------                                                              
- GatPoly         0                                                              
-  Metal1    173409                                                              
-  Metal2    191799                                                              
-  Metal3     62332                                                              
-  Metal4         0                                                              
-------------------                                                              
-        427540                                                                  
-                                                                                
-                                                                                
-[INFO DRT-0195] Start 4th guides tiles iteration.                               
-    Completing 10% with 41 violations.                                          
-    elapsed time = 00:00:00, memory = 2296.18 (MB).                             
-    Completing 20% with 41 violations.                                          
-    elapsed time = 00:00:00, memory = 2296.18 (MB).                             
-    Completing 30% with 41 violations.                                          
-    elapsed time = 00:00:00, memory = 2296.18 (MB).                             
-    Completing 40% with 41 violations.                                          
-    elapsed time = 00:00:01, memory = 2296.18 (MB).
+_typ_1p20V_25C.lib'…                                                            
++ read_liberty -corner nom_typ_1p20V_25C                                        
+/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a
+26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x32_c2_bm_bist_
+typ_1p20V_25C.lib                                                               
+Reading OpenROAD database at                                                    
+'/home/runner/work/mimic/mimic/runs/wokwi/48-odb-removeroutingobstructions/tt_um
+_tor1121_mimic.odb'…                                                            
++ read_db                                                                       
+/home/runner/work/mimic/mimic/runs/wokwi/48-odb-removeroutingobstructions/tt_um_
+tor1121_mimic.odb                                                               
++ read_current_sdc                                                              
+Reading design constraints file at                                              
+'/nix/store/ni2qafajx9cb0qcqlrxyvp84850ymj5i-python3-3.13.13-env/lib/python3.13/
+site-packages/librelane/scripts/base.sdc'…                                      
++ read_sdc                                                                      
+/nix/store/ni2qafajx9cb0qcqlrxyvp84850ymj5i-python3-3.13.13-env/lib/python3.13/s
+ite-packages/librelane/scripts/base.sdc                                         
+[INFO] Using clock clk                                                          
+[INFO] Setting output delay to: 4.1666666                                       
+[INFO] Setting input delay to: 4.1666666                                        
+[INFO] Setting load to: 0.006                                                   
+[INFO] Setting clock uncertainty to: 0.25                                       
+[INFO] Setting clock transition to: 0.15                                        
+[INFO] Setting timing derate to: 5.0%
