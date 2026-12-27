@@ -33,20 +33,17 @@ did the work.
 
 | When | A decision of the owner's |
 | --- | --- |
-| Dec 4 | The order of work: make the design smaller, then add features, speed last. The features: FIFO links, then the CRC unit and line coder (so that USB becomes possible) |
-| Dec 5 | Ethernet sending at once, receiving later on its own branch; a test on an FPGA board, for which he bought the parts |
-| Dec 6 | Each new feature on a branch, merged only after a clean build and his yes. In this way: CAN, Ethernet receiving, the 40 MHz clock |
-| Dec 7 | A logic analyser as a program, with no new hardware |
-| Dec 7 | The plan for speed: finish and test this design on the FPGA board first, try a redesign afterwards on a branch |
-| Dec 7 | The rule his Pico measurement showed to be wrong is changed in the chip, once its build has passed (it passed on December 8) |
-| Dec 8 | Demonstrations with pictures of the wires before more features; a check of keyboard support in the original low-speed control device (the later digital keyboard uses full speed); every document read through for mistakes before anything else is added |
-| Dec 8 | Of three ways on for the USB device, the one that changes no hardware: a program on a computer reads a board's switches and sets its lights through it. And `info.yaml` to name the 40 MHz the build guarantees |
-| Dec 9 | A memory macro for the chip is studied, on branches outside `main`. When one of the flow's checks stopped that build on the macro itself, he was shown what it reported and decided how to go on: past it, with an exact check of our own in its place |
-| Dec 9 | The measurement led to a report about the RP2040 emulator. Release 1.4.4 fixed it |
-| Dec 10 | Another try at 48 MHz, which the AI had called too large to try then. It made the chip slower |
-| Dec 11 | Four data lines for the FIFOs go in, after he asked twice what speaks against them. The memory's look-up is built |
-| Dec 12 | A second AI tool, set up by him, to check the first one's work |
-| Dec 17 | The second tool's 48 MHz design goes into the chip. Full-speed USB needs that clock |
+| Dec 1 | The chip is built on Raspberry Pi's PIO, so that existing programs run on it |
+| Dec 4 | The order of work: area, then features, then speed. USB is a goal, so the FIFO links, CRC unit and line coder come first |
+| Dec 5 | Ethernet in both directions, and a test on an FPGA board |
+| Dec 6 | Each feature on its own branch, merged only after a clean build and his approval |
+| Dec 7 | The logic analyser is a program and takes no hardware. The rule that his Pico measurement disproved is changed in the chip |
+| Dec 8 | Evidence before more features: demonstrations with pictures of the wires, and every document checked |
+| Dec 9 | The chip gets a memory block. When a layout check stopped on the block itself, he decided to go on with an exact check in its place |
+| Dec 10 | 48 MHz is tried again, against the AI's advice. This try made the chip slower |
+| Dec 11 | Four data lines for a faster host link, and look-ups in the memory |
+| Dec 12 | A second AI tool checks the work of the first |
+| Dec 17 | The 48 MHz design goes into the chip. He had given the second tool a branch to find it |
 | Dec 24 | The version with two CRC units is laid out again, when the AI advised waiting. One layout met every target |
 
 **On hardware, the owner** put six questions to a real RP2040 on a
