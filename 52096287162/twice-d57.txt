@@ -44,7 +44,7 @@
  43 odb-diodesonports                      done            +  19.1 min
  44 openroad-repairantennas                done            +  22.3 min
  45 openroad-stamidpnr-3                   done            +  22.8 min
- 46 project-repairrouting                  RUNNING/FAILED  +  22.8 min
+ 46 project-repairrouting                  RUNNING/FAILED  + 265.0 min
 
 ## Area
 synthesis: 506,085 um^2
@@ -62,6 +62,7 @@ synthesis: 506,085 um^2
  39 openroad-resizertimingpostcts            45881 cells      810,250 um^2
  41 openroad-globalrouting                   45881 cells      810,250 um^2
  44 openroad-repairantennas                  45960 cells      810,680 um^2
+ 46 project-repairrouting                   159926 cells    1,199,792 um^2
 
 ## Global routing
 Metal2          183275        162835           88.85%             1 /  2 / 343
@@ -123,28 +124,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2891
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Up-via summary (total 426287):                                                  
-                                                                                
-------------------                                                              
- GatPoly         0                                                              
-  Metal1    172992                                                              
-  Metal2    191396                                                              
-  Metal3     61899                                                              
-  Metal4         0                                                              
-------------------                                                              
-        426287                                                                  
-                                                                                
-                                                                                
-[INFO DRT-0195] Start 6th stubborn tiles iteration.                             
-    Completing 10% with 3 violations.                                           
-    elapsed time = 00:00:12, memory = 3358.65 (MB).                             
-    Completing 20% with 3 violations.                                           
-    elapsed time = 00:00:23, memory = 3322.91 (MB).                             
-    Completing 30% with 3 violations.                                           
-    elapsed time = 00:00:37, memory = 3325.54 (MB).                             
-    Completing 40% with 3 violations.                                           
-    elapsed time = 00:00:48, memory = 3299.43 (MB).                             
-    Completing 50% with 3 violations.                                           
-    elapsed time = 00:01:03, memory = 3321.12 (MB).                             
-    Completing 60% with 3 violations.                                           
-    elapsed time = 00:01:27, memory = 3320.37 (MB).
+                    'runs/wokwi/46-project-repairrouting/tmpld2rrx9             
+                    f/runs/wokwi/09-openroad-stapostpnr/nom_fast_1p             
+                    32V_m40C/filter_unannotated.log'…                           
+[15:07:16] INFO     Finished STA for the nom_typ_1p20V_25C       openroad.py:825
+                    timing corner.                                              
+[15:07:16] VERBOSE  Logging subprocess to                           step.py:1340
+                    'runs/wokwi/46-project-repairrouting/tmpld2rrx9             
+                    f/runs/wokwi/09-openroad-stapostpnr/nom_typ_1p2             
+                    0V_25C/filter_unannotated.log'…                             
+┏━━━━━━━━━━━━━━━━━━━━━━┳━━━━┳━━━━┳━━━━┳━━━━┳━━━━┳━━━┳━━━━┳━━━┳━━━━┳━━━┳━━━━┳━━━┓
+┃                      ┃    ┃    ┃    ┃    ┃ of ┃   ┃    ┃   ┃    ┃ … ┃    ┃   ┃
+┃                      ┃    ┃ R… ┃    ┃    ┃ w… ┃   ┃ R… ┃   ┃    ┃ … ┃    ┃   ┃
+┃                      ┃ H… ┃ to ┃    ┃ H… ┃ r… ┃ … ┃ to ┃   ┃ S… ┃ … ┃ M… ┃ … ┃
+┃                      ┃ W… ┃ R… ┃ H… ┃ V… ┃ to ┃ … ┃ R… ┃ … ┃ V… ┃ … ┃ C… ┃ … ┃
+┃ Corner/Group         ┃ S… ┃ P… ┃ T… ┃ C… ┃ r… ┃ … ┃ P… ┃ … ┃ C… ┃ … ┃ V… ┃ … ┃
+┡━━━━━━━━━━━━━━━━━━━━━━╇━━━━╇━━━━╇━━━━╇━━━━╇━━━━╇━━━╇━━━━╇━━━╇━━━━╇━━━╇━━━━╇━━━┩
+│ Overall              │ 0… │ 0… │ 0… │ 0  │ 0  │ … │ -… │ … │ 1… │ … │ 7  │ … │
+│ nom_fast_1p32V_m40C  │ 0… │ 0… │ 0… │ 0  │ 0  │ … │ 9… │ … │ 0  │ 0 │ 7  │ 1 │
+│ nom_slow_1p08V_125C  │ 0… │ 0… │ 0… │ 0  │ 0  │ … │ -… │ … │ 1… │ … │ 6  │ … │
+│ nom_typ_1p20V_25C    │ 0… │ 0… │ 0… │ 0  │ 0  │ … │ 9… │ … │ 0  │ 0 │ 6  │ 8 │
+└──────────────────────┴────┴────┴────┴────┴────┴───┴────┴───┴────┴───┴────┴───┘
+[15:07:17] INFO     Saving views to                                 state.py:209
+                    '/home/runner/work/mimic/mimic/runs/wokwi/46-pr             
+                    oject-repairrouting/tmpld2rrx9f/runs/wokwi/fina             
+                    l'…
