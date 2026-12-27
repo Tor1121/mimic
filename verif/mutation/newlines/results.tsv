@@ -1,0 +1,525 @@
+edit	verdict	by
+mimic_store.v:116:37 1'b1 -> 1'b0	caught	lockstep
+mimic_store.v:116:44 << -> >>	caught	lockstep
+mimic_store.v:116:54 << -> >>	caught	lockstep
+mimic_store.v:126:27 >= -> <	caught	pins unnoticed/host.sv
+mimic_store.v:126:43 && -> ||	caught	pins unnoticed/host.sv
+mimic_store.v:129:25 || -> &&	caught	lockstep
+mimic_store.v:129:35 == -> !=	caught	pins unnoticed/host.sv
+mimic_store.v:129:51 || -> &&	caught	lockstep
+mimic_store.v:130:24 | -> &	caught	pins unnoticed/host.sv
+mimic_store.v:130:32 && -> ||	caught	pins unnoticed/host.sv
+mimic_store.v:130:43 || -> &&	caught	pins unnoticed/host.sv
+mimic_store.v:153:9 if (!h_bus && !(own && bank_addr)) -> if (1'b0)	caught	pins unnoticed/host.sv
+mimic_store.v:153:9 if (!h_bus && !(own && bank_addr)) -> if (1'b1)	caught	lockstep
+mimic_store.v:153:13 ! removed	caught	pins unnoticed/host.sv
+mimic_store.v:153:20 && -> ||	caught	lockstep
+mimic_store.v:153:23 ! removed	caught	pins unnoticed/host.sv
+mimic_store.v:153:29 && -> ||	caught	lockstep
+mimic_store.v:186:54 32'd1 -> 32'd0	caught	lockstep
+mimic_store.v:187:42 28'd0 -> 28'd1	caught	lockstep
+mimic_store.v:207:57 1'b1 -> 1'b0	caught	macro
+mimic_store.v:207:104 ~ removed	caught	macro
+mimic_store.v:209:22 10'd0 -> 10'd1	harmless by reading	
+mimic_store.v:209:42 32'd0 -> 32'd1	harmless by reading	
+mimic_store.v:209:61 32'd0 -> 32'd1	harmless by reading	
+mimic_store.v:213:27 < -> >=	caught	lockstep
+mimic_store.v:213:41 + -> -	cannot be built	
+mimic_store.v:213:67 32'd0 -> 32'd1	caught	lockstep
+mimic_store.v:215:9 if (m_wen && !m_bank) -> if (1'b0)	caught	pins unnoticed/host.sv
+mimic_store.v:215:9 if (m_wen && !m_bank) -> if (1'b1)	caught	pins window/host.sv
+mimic_store.v:215:19 && -> ||	caught	pins window/host.sv
+mimic_store.v:215:22 ! removed	caught	pins unnoticed/host.sv
+mimic_store.v:216:9 if (m_wen && m_bank) -> if (1'b0)	caught	lockstep
+mimic_store.v:216:9 if (m_wen && m_bank) -> if (1'b1)	caught	lockstep
+mimic_store.v:216:19 && -> ||	caught	lockstep
+mimic_store.v:217:9 if (m_ren && !m_wen) -> if (1'b0)	caught	pins unnoticed/host.sv
+mimic_store.v:217:9 if (m_ren && !m_wen) -> if (1'b1)	harmless by reading	
+mimic_store.v:217:19 && -> ||	harmless by reading	
+mimic_store.v:217:22 ! removed	caught	pins unnoticed/host.sv
+mimic_store.v:219:5 assign both = ~(...)	caught	pins unnoticed/host.sv
+mimic_store.v:259:36 && -> ||	caught	lockstep
+mimic_store.v:259:47 && -> ||	caught	lockstep
+mimic_store.v:259:50 | -> &	caught	lockstep
+mimic_store.v:259:59 & -> |	caught	lockstep
+mimic_store.v:269:27 < -> >=	caught	pins unnoticed/host.sv
+mimic_store.v:269:41 + -> -	cannot be built	
+mimic_store.v:270:17 if (n_pend[i] && !n_picked && (!prefer_highe) -> if (1'b0)	caught	pins unnoticed/host.sv
+mimic_store.v:270:17 if (n_pend[i] && !n_picked && (!prefer_highe) -> if (1'b1)	caught	pins unnoticed/host.sv
+mimic_store.v:270:31 && -> ||	caught	pins unnoticed/host.sv
+mimic_store.v:270:34 ! removed	caught	pins unnoticed/host.sv
+mimic_store.v:270:44 && -> ||	caught	pins unnoticed/host.sv
+mimic_store.v:270:48 ! removed	caught	pins unnoticed/host.sv
+mimic_store.v:270:63 || -> &&	caught	pins unnoticed/host.sv
+mimic_store.v:284:9 if (bank_write && h_wdata[0] != bank[0]) -> if (1'b0)	caught	lockstep
+mimic_store.v:284:9 if (bank_write && h_wdata[0] != bank[0]) -> if (1'b1)	caught	pins unnoticed/host.sv
+mimic_store.v:284:24 && -> ||	caught	pins unnoticed/host.sv
+mimic_store.v:284:38 != -> ==	caught	lockstep
+mimic_store.v:284:61 1'b1 -> 1'b0	caught	lockstep
+mimic_store.v:285:9 if (f_rx && bank[2] == bank[0] && rx_addr ==) -> if (1'b0)	caught	lockstep
+mimic_store.v:285:9 if (f_rx && bank[2] == bank[0] && rx_addr ==) -> if (1'b1)	caught	pins unnoticed/host.sv
+mimic_store.v:285:18 && -> ||	caught	lockstep
+mimic_store.v:285:29 == -> !=	caught	lockstep
+mimic_store.v:285:40 && -> ||	caught	lockstep
+mimic_store.v:285:51 == -> !=	caught	lockstep
+mimic_store.v:285:70 1'b1 -> 1'b0	caught	lockstep
+mimic_store.v:341:21 4'd0 -> 4'd1	caught	pins unnoticed/host.sv
+mimic_store.v:347:13 if (bank_write) -> if (1'b0)	caught	lockstep
+mimic_store.v:347:13 if (bank_write) -> if (1'b1)	caught	pins unnoticed/host.sv
+mimic_store.v:349:17 if (!tx_run && !tx_have) -> if (1'b0)	caught	lockstep
+mimic_store.v:349:17 if (!tx_run && !tx_have) -> if (1'b1)	caught	lockstep
+mimic_store.v:349:21 ! removed	caught	lockstep
+mimic_store.v:349:29 && -> ||	caught	lockstep
+mimic_store.v:349:32 ! removed	caught	lockstep
+mimic_store.v:350:17 if (!rx_run) -> if (1'b0)	caught	lockstep
+mimic_store.v:350:17 if (!rx_run) -> if (1'b1)	caught	lockstep
+mimic_store.v:350:21 ! removed	caught	lockstep
+mimic_store.v:351:17 if (hold == 0) -> if (1'b0)	caught	lockstep
+mimic_store.v:351:17 if (hold == 0) -> if (1'b1)	caught	lockstep
+mimic_store.v:351:26 == -> !=	caught	lockstep
+mimic_store.v:376:13 ! removed	caught	lockstep
+mimic_store.v:376:35 1'b0 -> 1'b1	caught	lockstep
+mimic_store.v:377:14 if (h_we && h_addr == A_PAGE_ORDER) -> if (1'b0)	caught	lockstep
+mimic_store.v:377:14 if (h_we && h_addr == A_PAGE_ORDER) -> if (1'b1)	caught	lockstep
+mimic_store.v:377:23 && -> ||	caught	lockstep
+mimic_store.v:377:33 == -> !=	caught	lockstep
+mimic_store.v:381:5 assign bank_addr = ~(...)	caught	pins unnoticed/host.sv
+mimic_store.v:381:31 == -> !=	caught	pins unnoticed/host.sv
+mimic_store.v:382:5 assign bank_write = ~(...)	caught	pins unnoticed/host.sv
+mimic_store.v:382:30 && -> ||	caught	pins unnoticed/host.sv
+mimic_store.v:382:43 && -> ||	caught	lockstep
+mimic_store.v:382:60 == -> !=	caught	lockstep
+mimic_store.v:382:63 28'd0 -> 28'd1	caught	lockstep
+mimic_store.v:383:5 assign m_bank = ~(...)	harmless by reading	
+mimic_store.v:383:31 || -> &&	caught	lockstep
+mimic_store.v:384:27 || -> &&	caught by a later test	verif/lockstep/store_banks.py
+mimic_store.v:389:5 assign m_dout = ~(...)	caught	pins unnoticed/host.sv
+mimic_crc.v:137:35 + -> -	cannot be built	
+mimic_crc.v:138:25 | -> &	caught	lockstep
+mimic_crc.v:138:33 << -> >>	caught	lockstep
+mimic_crc.v:138:39 << -> >>	caught	lockstep
+mimic_crc.v:142:54 31'd0 -> 31'd1	caught	lockstep
+mimic_crc.v:148:5 assign now = ~(...)	caught	lockstep
+mimic_crc.v:148:28 & -> |	caught	lockstep
+mimic_crc.v:174:51 && -> ||	caught	lockstep
+mimic_crc.v:174:54 | -> &	caught	lockstep
+mimic_crc.v:175:52 && -> ||	caught	lockstep
+mimic_crc.v:175:55 | -> &	caught	lockstep
+mimic_crc.v:176:5 assign now = ~(...)	caught	lockstep
+mimic_crc.v:176:26 && -> ||	caught	lockstep
+mimic_crc.v:183:46 1'b0 -> 1'b1	caught	lockstep
+mimic_crc.v:183:52 | -> &	caught by a later test	verif/lockstep/dual_crc.py
+mimic_crc.v:185:66 32'd0 -> 32'd1	caught	lockstep
+mimic_crc.v:186:5 assign ok = ~(...)	caught	lockstep
+mimic_crc.v:186:20 & -> |	caught	lockstep
+mimic_crc.v:186:36 == -> !=	caught	lockstep
+mimic_crc.v:186:60 == -> !=	caught	lockstep
+mimic_core.v:114:34 & -> |	caught	lockstep
+mimic_core.v:114:36 ~ removed	caught	lockstep
+mimic_core.v:114:50 | -> &	caught	lockstep
+mimic_core.v:114:60 & -> |	caught	lockstep
+mimic_core.v:143:13 ! removed	caught	lockstep
+mimic_core.v:143:34 1'b0 -> 1'b1	proven harmless	verif/mutation/e2double/after_reset.py
+mimic_core.v:144:47 != -> ==	caught	lockstep
+mimic_core.v:144:50 16'd0 -> 16'd1	caught	lockstep
+mimic_core.v:145:27 && -> ||	caught	lockstep
+mimic_core.v:145:37 ^ -> &	caught	lockstep
+mimic_core.v:145:58 & -> |	caught	lockstep
+mimic_core.v:145:80 == -> !=	caught	lockstep
+mimic_core.v:145:83 16'd0 -> 16'd1	caught	lockstep
+mimic_core.v:148:33 1'b0 -> 1'b1	caught	lockstep
+mimic_core.v:149:65 16'd0 -> 16'd1	caught	lockstep
+mimic_core.v:265:42 == -> !=	caught	lockstep
+mimic_core.v:285:39 | -> &	caught	lockstep
+mimic_core.v:387:41 == -> !=	caught	lockstep
+mimic_core.v:387:56 || -> &&	caught	lockstep
+mimic_core.v:387:68 == -> !=	caught	lockstep
+mimic_core.v:391:21 && -> ||	caught	lockstep
+mimic_core.v:409:30 & -> |	caught	lockstep
+mimic_core.v:409:41 == -> !=	caught	lockstep
+mimic_core.v:409:82 & -> |	caught	latch
+mimic_core.v:409:93 == -> !=	caught	latch
+mimic_core.v:418:30 & -> |	caught	lockstep
+mimic_core.v:418:41 == -> !=	caught	lockstep
+mimic_core.v:418:76 & -> |	caught	latch
+mimic_core.v:418:87 == -> !=	caught	latch
+mimic_core.v:421:30 & -> |	caught	lockstep
+mimic_core.v:421:41 == -> !=	caught	lockstep
+mimic_core.v:421:75 & -> |	caught	latch
+mimic_core.v:421:86 == -> !=	caught	latch
+mimic_core.v:424:30 & -> |	caught	lockstep
+mimic_core.v:424:41 == -> !=	caught	lockstep
+mimic_core.v:424:75 & -> |	caught	latch
+mimic_core.v:424:86 == -> !=	caught	latch
+mimic_core.v:427:30 & -> |	caught	lockstep
+mimic_core.v:427:41 == -> !=	caught	lockstep
+mimic_core.v:427:74 & -> |	caught	latch
+mimic_core.v:427:85 == -> !=	caught	latch
+mimic_core.v:430:30 & -> |	caught	lockstep
+mimic_core.v:430:41 == -> !=	caught	lockstep
+mimic_core.v:430:76 & -> |	caught	latch
+mimic_core.v:430:87 == -> !=	caught	latch
+mimic_core.v:437:29 & -> |	caught	lockstep
+mimic_core.v:440:13 ! removed	caught	lockstep
+mimic_core.v:440:34 2'd0 -> 2'd1	caught	lockstep
+mimic_core.v:441:14 if (wr_glob && bus_addr == A_MRX_CLOCK && !m) -> if (1'b0)	caught	lockstep
+mimic_core.v:441:14 if (wr_glob && bus_addr == A_MRX_CLOCK && !m) -> if (1'b1)	caught	lockstep
+mimic_core.v:441:26 && -> ||	caught	lockstep
+mimic_core.v:441:38 == -> !=	caught	lockstep
+mimic_core.v:441:53 && -> ||	caught	lockstep
+mimic_core.v:441:56 ! removed	caught	lockstep
+mimic_core.v:443:37 == -> !=	caught	lockstep
+mimic_core.v:443:40 32'd2 -> 32'd3	caught	lockstep
+mimic_core.v:459:29 < -> >=	caught	lockstep
+mimic_core.v:459:49 + -> -	cannot be built	
+mimic_core.v:460:13 assign route_mask = ~(...)	caught	lockstep
+mimic_core.v:461:13 assign en_write = ~(...)	caught	lockstep
+mimic_core.v:466:13 ! removed	caught	lockstep
+mimic_core.v:467:32 1'b0 -> 1'b1	caught	lockstep
+mimic_core.v:468:14 if (h_we && h_addr == A_CRC_ROUTE && !crc_ct) -> if (1'b0)	caught	lockstep
+mimic_core.v:468:14 if (h_we && h_addr == A_CRC_ROUTE && !crc_ct) -> if (1'b1)	caught	lockstep
+mimic_core.v:468:23 && -> ||	caught	lockstep
+mimic_core.v:468:33 == -> !=	caught	lockstep
+mimic_core.v:468:48 && -> ||	caught	lockstep
+mimic_core.v:469:18 ! removed	caught	lockstep
+mimic_core.v:469:35 && -> ||	caught	lockstep
+mimic_core.v:469:38 ! removed	caught	lockstep
+mimic_core.v:469:55 && -> ||	caught	lockstep
+mimic_core.v:469:58 ! removed	caught	lockstep
+mimic_core.v:469:60 | -> &	caught	lockstep
+mimic_core.v:475:55 & -> |	caught	lockstep
+mimic_core.v:475:57 ~ removed	caught	lockstep
+mimic_core.v:483:55 & -> |	caught	lockstep
+mimic_core.v:504:25 & -> |	caught	lockstep
+mimic_core.v:504:27 ~ removed	caught	lockstep
+mimic_core.v:504:41 | -> &	caught	lockstep
+mimic_core.v:504:58 | -> &	caught	lockstep
+mimic_core.v:504:72 | -> &	caught	lockstep
+mimic_core.v:578:51 30'd0 -> 30'd1	caught	lockstep
+mimic_core.v:579:51 24'd0 -> 24'd1	caught	lockstep
+mimic_core.v:583:50 | -> &	caught	lockstep
+mimic_core.v:583:64 13'd0 -> 13'd1	caught	lockstep
+mimic_core.v:583:95 - -> +	caught	lockstep
+mimic_core.v:583:102 1'b0 -> 1'b1	caught	lockstep
+mimic_core.v:583:123 32'd0 -> 32'd1	caught	lockstep
+mimic_core.v:584:50 | -> &	caught	lockstep
+mimic_core.v:584:75 32'd0 -> 32'd1	caught	lockstep
+mimic_core.v:601:27 && -> ||	caught	lockstep
+mimic_core.v:601:38 == -> !=	caught	lockstep
+mimic_core.v:603:13 ! removed	caught	lockstep
+mimic_core.v:603:43 8'd0 -> 8'd1	caught	lockstep
+mimic_core.v:604:14 if (wr_compat) -> if (1'b0)	caught	lockstep
+mimic_core.v:604:14 if (wr_compat) -> if (1'b1)	caught	lockstep
+mimic_core.v:604:56 & -> |	caught	lockstep
+mimic_core.v:611:13 ! removed	caught	lockstep
+mimic_core.v:611:36 16'd0 -> 16'd1	proven harmless	verif/mutation/e2double/after_reset.py
+mimic_core.v:615:23 < -> >=	caught	pins unnoticed/more.sv
+mimic_core.v:615:37 + -> -	cannot be built	
+mimic_core.v:618:21 ! removed	caught	lockstep
+mimic_core.v:619:29 7'd0 -> 7'd1	proven harmless	verif/mutation/e2double/after_reset.py
+mimic_core.v:620:22 if (!pio_compat[PIO_COMPAT_OUTPUTS_LSB] || () -> if (1'b0)	caught	lockstep
+mimic_core.v:620:22 if (!pio_compat[PIO_COMPAT_OUTPUTS_LSB] || () -> if (1'b1)	caught	lockstep
+mimic_core.v:620:26 ! removed	caught	lockstep
+mimic_core.v:620:62 || -> &&	caught	lockstep
+mimic_core.v:621:37 && -> ||	caught	lockstep
+mimic_core.v:621:40 ! removed	caught	lockstep
+mimic_core.v:622:29 7'd0 -> 7'd1	caught	lockstep
+mimic_core.v:623:22 if (sw_setup && sw_sel_sm && (sw_index == g)) -> if (1'b0)	caught	lockstep
+mimic_core.v:623:22 if (sw_setup && sw_sel_sm && (sw_index == g)) -> if (1'b1)	caught	lockstep
+mimic_core.v:623:35 && -> ||	caught	lockstep
+mimic_core.v:623:48 && -> ||	caught	lockstep
+mimic_core.v:623:61 == -> !=	caught	lockstep
+mimic_core.v:623:67 && -> ||	caught	lockstep
+mimic_core.v:623:78 == -> !=	caught	lockstep
+mimic_core.v:625:13 assign output_modes = ~(...)	caught	pins unnoticed/more.sv
+mimic_mrx.v:52:41 3'd0 -> 3'd1	caught	lockstep
+mimic_mrx.v:55:21 1'b0 -> 1'b1	caught	lockstep
+mimic_mrx.v:55:34 1'b0 -> 1'b1	caught	lockstep
+mimic_mrx.v:59:43 ~ removed	caught	lockstep
+mimic_mrx.v:59:59 3'd0 -> 3'd1	caught	lockstep
+mimic_mrx.v:60:35 3'd5 -> 3'd4	caught	lockstep
+mimic_mrx.v:60:42 3'd1 -> 3'd0	caught	lockstep
+mimic_mrx.v:60:61 3'd0 -> 3'd1	caught	lockstep
+mimic_mrx.v:64:17 if (track) -> if (1'b0)	caught	lockstep
+mimic_mrx.v:64:17 if (track) -> if (1'b1)	caught	lockstep
+mimic_mrx.v:65:36 == -> !=	caught	lockstep
+mimic_mrx.v:65:43 && -> ||	caught	lockstep
+mimic_mrx.v:65:52 < -> >=	caught	lockstep
+mimic_mrx.v:65:54 3'd6 -> 3'd7	caught	lockstep
+mimic_mrx.v:66:48 > -> <=	caught	lockstep
+mimic_mrx.v:66:50 6'd18 -> 6'd19	caught	lockstep
+mimic_mrx.v:66:56 && -> ||	caught	lockstep
+mimic_mrx.v:66:65 < -> >=	caught	lockstep
+mimic_mrx.v:66:67 6'd30 -> 6'd31	caught	lockstep
+mimic_mrx.v:67:48 > -> <=	caught	lockstep
+mimic_mrx.v:67:50 6'd12 -> 6'd13	caught	lockstep
+mimic_mrx.v:67:56 && -> ||	caught	lockstep
+mimic_mrx.v:67:65 < -> >=	caught	lockstep
+mimic_mrx.v:67:67 6'd36 -> 6'd37	caught	lockstep
+mimic_mrx.v:68:31 && -> ||	caught	lockstep
+mimic_mrx.v:68:34 ! removed	caught	lockstep
+mimic_mrx.v:68:42 && -> ||	caught	lockstep
+mimic_mrx.v:68:45 ! removed	caught	lockstep
+mimic_mrx.v:69:21 if (outside) -> if (1'b0)	caught	lockstep
+mimic_mrx.v:69:21 if (outside) -> if (1'b1)	caught	lockstep
+mimic_mrx.v:70:25 if (!s_seen && (acquire ? phase <= 6'd23 : p) -> if (1'b0)	caught	lockstep
+mimic_mrx.v:70:25 if (!s_seen && (acquire ? phase <= 6'd23 : p) -> if (1'b1)	caught	lockstep
+mimic_mrx.v:70:29 ! removed	caught	lockstep
+mimic_mrx.v:70:37 && -> ||	caught	lockstep
+mimic_mrx.v:70:60 6'd23 -> 6'd22	caught by a later test	verif/mutation/e2double/prove.py
+mimic_mrx.v:70:77 6'd17 -> 6'd16	caught	lockstep
+mimic_mrx.v:72:34 1'b0 -> 1'b1	caught	lockstep
+mimic_mrx.v:73:30 if (mid) -> if (1'b0)	caught	lockstep
+mimic_mrx.v:73:30 if (mid) -> if (1'b1)	caught	lockstep
+mimic_mrx.v:74:34 1'b1 -> 1'b0	caught	lockstep
+mimic_mrx.v:76:33 && -> ||	caught	lockstep
+mimic_mrx.v:76:42 >= -> <	caught	lockstep
+mimic_mrx.v:76:45 6'd24 -> 6'd25	proven harmless	verif/mutation/newlines/prove.py
+mimic_mrx.v:76:51 && -> ||	caught	lockstep
+mimic_mrx.v:76:60 < -> >=	caught	lockstep
+mimic_mrx.v:76:62 6'd44 -> 6'd45	caught	lockstep
+mimic_mrx.v:77:33 && -> ||	caught	lockstep
+mimic_mrx.v:77:42 > -> <=	caught	lockstep
+mimic_mrx.v:77:44 6'd4 -> 6'd5	caught	lockstep
+mimic_mrx.v:77:49 && -> ||	caught	lockstep
+mimic_mrx.v:77:58 < -> >=	caught	lockstep
+mimic_mrx.v:77:60 6'd24 -> 6'd25	proven harmless	verif/mutation/newlines/prove.py
+mimic_mrx.v:78:37 + -> -	caught	lockstep
+mimic_mrx.v:78:48 6'd6 -> 6'd7	caught	lockstep
+mimic_mrx.v:78:62 6'd4 -> 6'd5	caught	lockstep
+mimic_mrx.v:78:69 6'd5 -> 6'd4	caught	lockstep
+mimic_mrx.v:81:54 == -> !=	caught	lockstep
+mimic_mrx.v:81:57 2'b11 -> 2'b10	caught	lockstep
+mimic_mrx.v:81:65 2'b00 -> 2'b1	caught	lockstep
+mimic_mrx.v:83:26 if (fast) -> if (1'b0)	caught	lockstep
+mimic_mrx.v:83:26 if (fast) -> if (1'b1)	caught	lockstep
+mimic_mrx.v:84:31 && -> ||	caught	lockstep
+mimic_mrx.v:84:38 >= -> <	caught	lockstep
+mimic_mrx.v:84:41 4'd7 -> 4'd6	caught	lockstep
+mimic_mrx.v:84:46 && -> ||	caught	lockstep
+mimic_mrx.v:84:56 4'd12 -> 4'd13	proven harmless	verif/formal/mrx48_props.v
+mimic_mrx.v:85:21 if (!mid && age >= 4'd12) -> if (1'b0)	caught	lockstep
+mimic_mrx.v:85:21 if (!mid && age >= 4'd12) -> if (1'b1)	caught	lockstep
+mimic_mrx.v:85:25 ! removed	caught	lockstep
+mimic_mrx.v:85:30 && -> ||	caught	lockstep
+mimic_mrx.v:85:37 >= -> <	caught	lockstep
+mimic_mrx.v:85:40 4'd12 -> 4'd13	caught	lockstep
+mimic_mrx.v:87:43 4'd1 -> 4'd0	caught	lockstep
+mimic_mrx.v:87:54 + -> -	caught	lockstep
+mimic_mrx.v:87:56 4'd1 -> 4'd0	caught	lockstep
+mimic_mrx.v:89:21 if (s_q == 3'd3) -> if (1'b0)	caught	lockstep
+mimic_mrx.v:89:21 if (s_q == 3'd3) -> if (1'b1)	caught	lockstep
+mimic_mrx.v:89:29 == -> !=	caught	lockstep
+mimic_mrx.v:89:32 3'd3 -> 3'd2	caught	lockstep
+mimic_mrx.v:90:25 if (!s_seen) -> if (1'b0)	caught	lockstep
+mimic_mrx.v:90:25 if (!s_seen) -> if (1'b1)	caught	lockstep
+mimic_mrx.v:90:29 ! removed	caught	lockstep
+mimic_mrx.v:92:34 1'b0 -> 1'b1	caught	lockstep
+mimic_mrx.v:94:21 if (mid) -> if (1'b0)	caught	lockstep
+mimic_mrx.v:94:21 if (mid) -> if (1'b1)	caught	lockstep
+mimic_mrx.v:95:34 1'b1 -> 1'b0	caught	lockstep
+mimic_mrx.v:96:31 + -> -	caught	lockstep
+mimic_mrx.v:96:39 && -> ||	caught	lockstep
+mimic_mrx.v:96:46 == -> !=	caught	lockstep
+mimic_mrx.v:96:49 3'd2 -> 3'd3	caught	lockstep
+mimic_mrx.v:96:57 3'd0 -> 3'd1	caught	lockstep
+mimic_mrx.v:96:69 && -> ||	caught	lockstep
+mimic_mrx.v:96:76 == -> !=	caught	lockstep
+mimic_mrx.v:96:79 3'd7 -> 3'd6	caught	lockstep
+mimic_mrx.v:96:87 3'd2 -> 3'd3	caught	lockstep
+mimic_mrx.v:96:94 3'd1 -> 3'd0	caught	lockstep
+mimic_mrx.v:141:43 != -> ==	caught	lockstep
+mimic_mrx.v:141:49 && -> ||	caught	lockstep
+mimic_mrx.v:142:40 != -> ==	caught	lockstep
+mimic_mrx.v:142:46 && -> ||	caught	lockstep
+mimic_mrx.v:145:5 assign { = ~(...)	caught	lockstep
+mimic_mrx.v:147:5 assign { = ~(...)	caught	lockstep
+mimic_mrx.v:161:25 3'd0 -> 3'd1	proven harmless	verif/mutation/e2double/after_reset.py
+mimic_sm.v:222:37 != -> ==	caught	lockstep
+mimic_sm.v:222:43 && -> ||	caught	lockstep
+mimic_sm.v:223:37 != -> ==	caught	lockstep
+mimic_sm.v:223:43 && -> ||	caught	lockstep
+mimic_sm.v:224:28 & -> |	caught	pins unnoticed/host.sv
+mimic_sm.v:224:30 ~ removed	caught	lockstep
+mimic_sm.v:224:38 & -> |	caught	lockstep
+mimic_sm.v:224:49 & -> |	caught	lockstep
+mimic_sm.v:225:28 & -> |	caught	pins unnoticed/host.sv
+mimic_sm.v:225:30 ~ removed	caught	lockstep
+mimic_sm.v:225:38 & -> |	caught	lockstep
+mimic_sm.v:225:40 ~ removed	caught	lockstep
+mimic_sm.v:225:50 & -> |	caught	lockstep
+mimic_sm.v:225:59 != -> ==	caught	lockstep
+mimic_sm.v:225:62 5'd0 -> 5'd1	caught	lockstep
+mimic_sm.v:226:28 & -> |	caught	pins unnoticed/more.sv
+mimic_sm.v:226:30 ~ removed	caught	pins unnoticed/host.sv
+mimic_sm.v:226:40 & -> |	caught	pins unnoticed/more.sv
+mimic_sm.v:226:42 ~ removed	caught	pins unnoticed/host.sv
+mimic_sm.v:234:40 && -> ||	caught	lockstep
+mimic_sm.v:234:47 == -> !=	caught	lockstep
+mimic_sm.v:234:50 8'hA1 -> 8'ha0	caught	lockstep
+mimic_sm.v:264:40 != -> ==	caught	lockstep
+mimic_sm.v:264:46 & -> |	caught	lockstep
+mimic_sm.v:265:35 && -> ||	caught	lockstep
+mimic_sm.v:265:39 ! removed	caught	lockstep
+mimic_sm.v:265:47 || -> &&	caught	lockstep
+mimic_sm.v:266:27 ^ -> &	caught	pins window/host.sv
+mimic_sm.v:266:40 && -> ||	caught	lockstep
+mimic_sm.v:266:44 ! removed	caught	pins window/host.sv
+mimic_sm.v:266:52 || -> &&	caught	pins window/host.sv
+mimic_sm.v:267:48 != -> ==	caught	lockstep
+mimic_sm.v:267:54 & -> |	caught	lockstep
+mimic_sm.v:407:17 1'b0 -> 1'b1	caught	pins unnoticed/host.sv
+mimic_sm.v:407:43 & -> |	caught	lockstep
+mimic_sm.v:407:52 & -> |	caught	lockstep
+mimic_sm.v:407:75 1'b0 -> 1'b1	caught	lockstep
+mimic_sm.v:418:9 if (poll_irq) -> if (1'b0)	caught	lockstep
+mimic_sm.v:418:9 if (poll_irq) -> if (1'b1)	caught	pins unnoticed/host.sv
+mimic_sm.v:419:21 1'b1 -> 1'b0	caught	lockstep
+mimic_sm.v:420:18 if (evaluate) -> if (1'b0)	caught	pins unnoticed/host.sv
+mimic_sm.v:420:18 if (evaluate) -> if (1'b1)	caught	lockstep
+mimic_sm.v:442:30 != -> ==	caught	lockstep
+mimic_sm.v:442:41 && -> ||	caught	lockstep
+mimic_sm.v:442:44 ! removed	caught	lockstep
+mimic_sm.v:442:49 && -> ||	caught	lockstep
+mimic_sm.v:442:61 == -> !=	caught	lockstep
+mimic_sm.v:442:64 2'd3 -> 2'd2	caught	lockstep
+mimic_sm.v:482:51 & -> |	caught	lockstep
+mimic_sm.v:509:17 if (idx != 5'd0 && !peek && (!measured || cf) -> if (1'b0)	caught	lockstep
+mimic_sm.v:509:17 if (idx != 5'd0 && !peek && (!measured || cf) -> if (1'b1)	caught	lockstep
+mimic_sm.v:509:25 != -> ==	caught	lockstep
+mimic_sm.v:509:28 5'd0 -> 5'd1	caught	lockstep
+mimic_sm.v:509:33 && -> ||	caught	lockstep
+mimic_sm.v:509:36 ! removed	caught	lockstep
+mimic_sm.v:509:42 && -> ||	caught	lockstep
+mimic_sm.v:509:46 ! removed	caught	lockstep
+mimic_sm.v:509:56 || -> &&	caught	lockstep
+mimic_sm.v:548:21 3'd3 -> 3'd2	caught	lockstep
+mimic_sm.v:548:32 ! removed	caught	lockstep
+mimic_sm.v:561:26 if (phase && !measured) -> if (1'b0)	caught	lockstep
+mimic_sm.v:561:26 if (phase && !measured) -> if (1'b1)	caught	lockstep
+mimic_sm.v:561:36 && -> ||	caught	lockstep
+mimic_sm.v:561:39 ! removed	caught	lockstep
+mimic_sm.v:569:33 ! removed	caught	lockstep
+mimic_sm.v:569:55 1'b1 -> 1'b0	caught	lockstep
+mimic_sm.v:569:75 ! removed	caught	lockstep
+mimic_sm.v:592:36 & -> |	caught	lockstep
+mimic_sm.v:592:49 & -> |	caught	pins unnoticed/more.sv
+mimic_sm.v:592:51 ~ removed	caught	lockstep
+mimic_sm.v:592:57 | -> &	caught	lockstep
+mimic_sm.v:592:63 & -> |	caught	lockstep
+mimic_sm.v:592:65 ~ removed	caught	lockstep
+mimic_sm.v:592:73 & -> |	caught	pins unnoticed/more.sv
+mimic_sm.v:592:75 ~ removed	caught	lockstep
+mimic_sm.v:594:36 & -> |	caught	lockstep
+mimic_sm.v:594:38 ~ removed	caught	pins unnoticed/more.sv
+mimic_sm.v:595:35 6'd2 -> 6'd3	caught	pins unnoticed/more.sv
+mimic_sm.v:595:53 3'd0 -> 3'd1	caught	lockstep
+mimic_sm.v:604:34 & -> |	caught	lockstep
+mimic_sm.v:604:36 ~ removed	caught	lockstep
+mimic_sm.v:604:50 & -> |	caught	pins unnoticed/more.sv
+mimic_sm.v:604:52 ~ removed	caught	lockstep
+mimic_sm.v:604:59 & -> |	caught	pins unnoticed/more.sv
+mimic_sm.v:604:61 ~ removed	caught	lockstep
+mimic_sm.v:604:81 + -> -	caught	lockstep
+mimic_sm.v:617:32 & -> |	caught	pins unnoticed/more.sv
+mimic_sm.v:617:39 & -> |	caught	pins unnoticed/more.sv
+mimic_sm.v:617:54 | -> &	caught	pins unnoticed/more.sv
+mimic_sm.v:617:62 | -> &	caught	pins unnoticed/more.sv
+mimic_sm.v:617:72 & -> |	caught	pins unnoticed/more.sv
+mimic_sm.v:617:74 ~ removed	caught	lockstep
+mimic_sm.v:617:99 32'd0 -> 32'd1	caught	lockstep
+mimic_sm.v:618:32 & -> |	caught	lockstep
+mimic_sm.v:618:39 & -> |	caught	lockstep
+mimic_sm.v:618:54 | -> &	caught	lockstep
+mimic_sm.v:618:64 & -> |	caught	lockstep
+mimic_sm.v:618:90 32'd0 -> 32'd1	caught	lockstep
+mimic_sm.v:662:51 - -> +	caught	lockstep
+mimic_sm.v:663:36 & -> |	caught	lockstep
+mimic_sm.v:663:44 == -> !=	caught	lockstep
+mimic_sm.v:663:50 || -> &&	caught	lockstep
+mimic_sm.v:663:58 < -> >=	caught	lockstep
+mimic_sm.v:664:32 == -> !=	caught	lockstep
+mimic_sm.v:665:46 == -> !=	caught	lockstep
+mimic_sm.v:665:52 & -> |	caught	lockstep
+mimic_sm.v:665:62 & -> |	caught	lockstep
+mimic_sm.v:665:64 ~ removed	caught by a later test	verif/lockstep/output_lockstep.py
+mimic_sm.v:668:30 && -> ||	caught	lockstep
+mimic_sm.v:668:36 == -> !=	caught	lockstep
+mimic_sm.v:668:46 && -> ||	caught	lockstep
+mimic_sm.v:668:52 == -> !=	caught	lockstep
+mimic_sm.v:668:55 3'd0 -> 3'd1	caught	lockstep
+mimic_sm.v:669:5 assign allow_write = ~(...)	caught	pins unnoticed/more.sv
+mimic_sm.v:669:26 ! removed	caught	lockstep
+mimic_sm.v:669:44 || -> &&	caught	lockstep
+mimic_sm.v:670:56 != -> ==	caught	lockstep
+mimic_sm.v:670:66 || -> &&	caught	lockstep
+mimic_sm.v:678:13 ! removed	caught	lockstep
+mimic_sm.v:679:27 1'b0 -> 1'b1	proven harmless	verif/mutation/e2double/after_reset.py
+mimic_sm.v:680:26 32'd0 -> 32'd1	proven harmless	verif/mutation/newlines/prove.py
+mimic_sm.v:681:25 1'b0 -> 1'b1	proven harmless	verif/mutation/newlines/prove.py
+mimic_sm.v:682:25 1'b0 -> 1'b1	proven harmless	verif/mutation/newlines/prove.py
+mimic_sm.v:684:13 if (restart || !cfg_execctrl[17] || fl_go) -> if (1'b0)	caught	lockstep
+mimic_sm.v:684:13 if (restart || !cfg_execctrl[17] || fl_go) -> if (1'b1)	caught	lockstep
+mimic_sm.v:684:25 || -> &&	caught	lockstep
+mimic_sm.v:684:28 ! removed	caught	lockstep
+mimic_sm.v:684:46 || -> &&	caught	lockstep
+mimic_sm.v:685:31 1'b0 -> 1'b1	caught	lockstep
+mimic_sm.v:686:18 if ((wp | wd) && !stall) -> if (1'b0)	caught	lockstep
+mimic_sm.v:686:18 if ((wp | wd) && !stall) -> if (1'b1)	caught	lockstep
+mimic_sm.v:686:26 | -> &	caught	lockstep
+mimic_sm.v:686:32 && -> ||	caught	lockstep
+mimic_sm.v:686:35 ! removed	caught	lockstep
+mimic_sm.v:688:13 if (cfg_execctrl[17] && (wp | wd) && !stall) -> if (1'b0)	caught	lockstep
+mimic_sm.v:688:13 if (cfg_execctrl[17] && (wp | wd) && !stall) -> if (1'b1)	caught	lockstep
+mimic_sm.v:688:34 && -> ||	caught	lockstep
+mimic_sm.v:688:41 | -> &	caught	lockstep
+mimic_sm.v:688:47 && -> ||	caught	lockstep
+mimic_sm.v:688:50 ! removed	caught	lockstep
+mimic_sm.v:767:5 assign wdt_fire = ~(...)	caught	lockstep
+mimic_sm.v:767:33 | -> &	caught	lockstep
+mimic_sm.v:767:45 & -> |	caught	lockstep
+mimic_sm.v:767:53 & -> |	caught	lockstep
+mimic_sm.v:767:66 & -> |	caught	lockstep
+mimic_sm.v:767:75 & -> |	caught	lockstep
+mimic_sm.v:788:13 ! removed	caught	lockstep
+mimic_sm.v:789:27 3'd0 -> 3'd1	caught	lockstep
+mimic_sm.v:790:30 1'b0 -> 1'b1	caught	lockstep
+mimic_sm.v:792:13 if (measured && evaluate && op == OP_IRQ && ) -> if (1'b0)	caught	lockstep
+mimic_sm.v:792:13 if (measured && evaluate && op == OP_IRQ && ) -> if (1'b1)	caught	lockstep
+mimic_sm.v:792:26 && -> ||	caught	lockstep
+mimic_sm.v:792:38 && -> ||	caught	lockstep
+mimic_sm.v:792:44 == -> !=	caught	lockstep
+mimic_sm.v:792:54 && -> ||	caught	lockstep
+mimic_sm.v:792:60 == -> !=	caught	lockstep
+mimic_sm.v:792:63 3'd1 -> 3'd0	caught	lockstep
+mimic_sm.v:794:13 if (restart || force_valid) -> if (1'b0)	caught	lockstep
+mimic_sm.v:794:13 if (restart || force_valid) -> if (1'b1)	caught	lockstep
+mimic_sm.v:794:25 || -> &&	caught	lockstep
+mimic_sm.v:795:34 1'b0 -> 1'b1	caught	lockstep
+mimic_sm.v:796:18 if (evaluate) -> if (1'b0)	caught	lockstep
+mimic_sm.v:796:18 if (evaluate) -> if (1'b1)	caught	lockstep
+mimic_sm.v:797:45 & -> |	caught	lockstep
+mimic_sm.v:797:53 & -> |	caught	lockstep
+mimic_sm.v:797:55 ~ removed	caught	lockstep
+mimic_sm.v:830:13 if (evaluate || poll_irq) -> if (1'b0)	caught	pins unnoticed/host.sv
+mimic_sm.v:830:13 if (evaluate || poll_irq) -> if (1'b1)	caught	pins unnoticed/host.sv
+mimic_sm.v:830:26 || -> &&	caught	pins unnoticed/host.sv
+mimic_sm.v:860:40 && -> ||	caught	lockstep
+mimic_sm.v:860:50 && -> ||	caught	lockstep
+mimic_sm.v:861:21 if (!(measured && forced)) -> if (1'b0)	caught	lockstep
+mimic_sm.v:861:21 if (!(measured && forced)) -> if (1'b1)	caught	lockstep
+mimic_sm.v:861:25 ! removed	caught	lockstep
+mimic_sm.v:861:36 && -> ||	caught	lockstep
+mimic_sm.v:862:44 || -> &&	caught	lockstep
+mimic_sm.v:862:55 && -> ||	caught	lockstep
+mimic_sm.v:862:82 5'd0 -> 5'd1	caught	lockstep
+mimic_sm.v:896:17 if (!measured) -> if (1'b0)	caught	lockstep
+mimic_sm.v:896:17 if (!measured) -> if (1'b1)	caught	lockstep
+mimic_sm.v:896:21 ! removed	caught	lockstep
+mimic_sm.v:896:47 1'b0 -> 1'b1	caught	lockstep
+mimic_sm.v:896:62 5'd0 -> 5'd1	caught	lockstep
+mimic_sm.v:897:28 24'd0 -> 24'd1	caught	lockstep
+mimic_sm.v:904:5 assign cur_instr = ~(...)	caught	pins unnoticed/host.sv
+mimic_sm.v:905:5 assign exec_stalled = ~(...)	caught	lockstep
+mimic_sm.v:905:34 | -> &	caught	lockstep
+mimic_sm.v:905:46 & -> |	caught	lockstep

@@ -29,6 +29,7 @@ SEED0 = int(os.environ.get("SEED0", "1"))
 
 
 STORE_CONTENTS = [0] * 1024     # the store's memory on the model's side, for as long as the simulation runs
+UPPER_CONTENTS = [0] * 1024     # ... and its second half
 
 
 def u(sig):
@@ -106,6 +107,7 @@ class Lockstep:
         self.dut = dut
         self.model = MimicStore()         # the model with the store around it (mimic_core has it inside)
         self.model.mem = STORE_CONTENTS   # one simulation, one memory: a new test finds what the last one left
+        self.model.upper = UPPER_CONTENTS
         self.cycles = 0
         self.history = []       # recent (cycle, pads, bus) for failure reports
         self.coverage = collections.Counter()

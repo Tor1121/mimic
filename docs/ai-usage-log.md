@@ -1665,6 +1665,21 @@ One of the proofs had the old rule in its specification and failed on the
 changed chip. **Claude** corrected that line to what the Pico does, for
 MEASURED only, and added three planted faults, all found.
 
+## December 25. A fault in choosing the memory half that no test saw
+
+Claude planted faults in the lines that the last hardware merge changed. One sent a
+machine's look-ups and writes to the half chosen for the stream out, and no
+test noticed. **Claude** wrote a
+[lockstep test](../verif/lockstep/store_banks.py) that runs that traffic with
+all 16 values of `STORE_BANK` and different words in the two halves. The chip
+agrees with the model on every clock. The fault is caught, and so are three
+like it. The first version failed on the correct chip: the test bench's model
+forgot the second half between two tests.
+
+Two more faults got tests: which level of a coded pair enables an output, and
+a checksum unit's result before its first bit. The chip is right in both. Yosys
+found no difference for two faults in the Ethernet receiver's time window.
+
 ## December 25. The front page was behind the chip
 
 The owner noticed that the front page still told the 40 MHz story of
@@ -1705,6 +1720,48 @@ The repair after routing may delay the enable of a clock gate since last
 night. It stopped there all the same: the script lends some cells another name
 while it works, and **Claude's** check looked for the old one. Its test had
 used only the real name. A new test runs the whole step.
+
+## December 26. Two features at once
+
+The owner requested an isolated verification branch, with the design and
+reference model left unchanged. Codex wrote ten bus scripts and expectations
+from the register and ISA descriptions before opening the implementations.
+It added mixed lockstep programs, full store comparisons and an action-pair
+table. It ran local simulations against pinned main and a separate IRQ-release
+variant, each with its corresponding model.
+
+The first simulator launch mixed incompatible Python and simulator libraries.
+The bundled toolchain worked. The first mixed bank choices put both streams
+in the same half. Codex corrected the choices. A planted fault that blocked
+lookups during page loads survived because the machine doing lookups was
+itself being paged. A new case kept the two machines independent and caught
+the fault on both variants. The [run notes and limits](../verif/lockstep/feature-pairs.md)
+record the checks and the remaining coverage gaps. No hardware was used.
+
+## December 26. Five faults that cannot matter
+
+Five planted faults changed only a reset value, and no check had noticed.
+**Claude** had called them harmless from reading. It then wrote
+[a proof](../verif/mutation/e2double/after_reset.py) for the whole chip. Its
+first version also held the reset's own two flip-flops at zero, which could
+have hidden a difference. They are free now.
+
+## December 26. 524 faults on the newest lines
+
+**Codex** listed the edits, but the unchanged chip did not finish in time on
+its machine. **Claude** ran them on GitHub and sorted the 21 that no check
+noticed ([result](../verif/mutation/newlines/README.md)). It had noted three as
+proven equivalent. Written as a script, that proof failed: the registers do
+differ after reset, and what holds is that nobody reads them then. The script
+now proves that instead.
+
+## December 26. A page for people who have never seen the chip
+
+The owner wanted to ask others to try the chip. **Claude** wrote
+[the page](your-turn.md) and three challenges for the browser page, each with
+a check that says what is wrong. It solved them itself
+([tests](../sw/tests/test_web.py)). Nobody outside the project had tried them
+then.
 
 ## What does not rest on the AI
 

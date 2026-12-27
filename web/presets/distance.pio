@@ -1,0 +1,13 @@
+; Challenge 3. A distance sensor (HC-SR04). One instruction takes 1 microsecond.
+; Send a trigger: high for 10 microseconds. The sensor answers on another pin,
+; high for as long as the sound was on its way. Measure that and "push" it.
+.program distance
+.wrap_target
+    pull block              ; wait until the script asks for a measurement
+    set pins, 1     [9]     ; the trigger: high for 10 microseconds
+    set pins, 0
+    ; your turn: "wait 1 pin 0" waits for the answer to begin,
+    ; "jmp pin somewhere" jumps while it is still high,
+    ; "jmp x--, next" with next: on the following line only counts x down,
+    ; and "push" sends the ISR to the script
+.wrap

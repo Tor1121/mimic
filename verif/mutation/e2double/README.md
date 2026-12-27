@@ -32,6 +32,19 @@ first reading of the code had called this fault harmless.
 
 The verdicts are for one fault at a time, after a reset.
 
+## Five more, about reset values
+
+A second run planted 524 faults in the same version of the chip. Five that no
+check noticed change only what a register holds after reset: `match_b_q`,
+`input_stage` and `mode` in `src/mimic_core.v`, `phase_hi` in
+`src/mimic_mrx.v`, and `held_valid` in `src/mimic_sm.v`.
+
+**None of the five can matter, and that is proven for the whole chip.**
+`after_reset.py` lets such a register hold anything while every other one has
+its reset value. A solver shows that all outputs and all next values are the
+same, for every input. After one clock nothing is left of the fault. The same
+question about the machines' enable bits fails, as it must.
+
 ## Repeat it
 
 From the top of the repository:
@@ -39,6 +52,7 @@ From the top of the repository:
 ```
 python3 -B verif/mutation/e2double/check.py
 python3 -B verif/mutation/e2double/prove.py
+python3 -B verif/mutation/e2double/after_reset.py
 ```
 
 `check.py` needs Icarus Verilog 13 and the foundry's models of the latch cell
@@ -53,3 +67,6 @@ Every block is compared with the settings it has in the chip. A first version
 used the blocks' default settings. The 48 MHz receiver is off by default, so
 there even the fault that matters looked harmless. `prove.py` now ends with
 that fault and stops if it is not found.
+
+`after_reset.py` needs Yosys 0.65, the one in that suite, and takes a quarter
+of a minute.
