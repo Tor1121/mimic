@@ -21,7 +21,7 @@ The picture shows simulated pins. A decoder reads these levels back as data.
    For example, the bus rules tell you how to send a byte. The display’s
    rules tell you which byte lights a particular segment.
 2. **A separate experiment tested 39 protocols.** In the [blind trials](held-out-3.md#the-three-rounds-side-by-side),
-   the same AI model that built the chip wrote the first 16 in fresh
+   the same AI model that wrote the chip's code wrote the first 16 in fresh
    sessions with the frozen repository, a brief and one public
    specification. They could run the decoder without reading its source.
    Round two could read round one's archived runs. Of 24 left after
@@ -429,7 +429,7 @@ fixed it, is section 6 of [architecture.md](architecture.md).
 | Know exactly what an instruction does | [isa.md](isa.md) |
 | Program the chip: every setting | [registers.md](registers.md) |
 | Know what has been tested and how | [verification.md](verification.md) |
-| Know what the AI did and what the human decided | [ai-usage.md](ai-usage.md) |
+| Know what the owner decided and what the AI tools did | [ai-usage.md](ai-usage.md) |
 | Know the current state of the project | [../STATUS.md](../STATUS.md) |
 
 ### What remains untested

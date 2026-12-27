@@ -42,7 +42,7 @@ the count to **19 distinct device protocols**. By December 17 we had
 
 1. **The held-out round: done** (December 10). A public random number
    picked eight protocols from sigrok's list of decoders, and each got a
-   program in one try. The same AI model that built the chip wrote
+   program in one try. The same AI model that wrote the chip's code wrote
    rounds one and two in fresh sessions, one per protocol. Each got the
    frozen checkout with docs, examples and tests, a brief and one public
    specification. It could run the pinned decoder but was told not to

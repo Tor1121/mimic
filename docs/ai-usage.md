@@ -7,19 +7,23 @@ repository.
 
 ## Who did what
 
-An AI (Claude, by Anthropic, working as a coding agent) wrote the Verilog,
-the software model, the tests and the documents, and proposed most of the
-design.
+**The owner ran the project and made its decisions.** He chose to build on
+Raspberry Pi's PIO and settled the architecture in a discussion with the AI
+before any code was written. He chose what to build and in what order, set
+the rules the work had to keep, decides what goes into the chip, did all the
+work on real hardware and brought in outside criticism. Three times he went
+on after the AI had advised against it, and all three are in the chip:
+receiving Ethernet, 48 MHz, and the version with two CRC units and a larger
+memory.
 
-A second AI (Codex, by OpenAI) joined on December 12. It reviewed the
-first one's work, wrote proofs, tests and programs, and tried changes to
-the design on branches of its own. One of those experiments brought the
-chip [from 40 to 48 MHz](codex-experiment.md). The log names it wherever
-it did the work.
-
-The owner ran the project. He chose what to build and in what order, set
-the rules the work had to keep, decides what goes into the chip, did the
-work on real hardware, and brought in outside criticism.
+**He directed two AI tools, and they did the writing.** Claude, by Anthropic,
+worked as a coding agent. It wrote the Verilog, the software model, the tests
+and the documents, worked out the circuits in detail and proposed ways to do
+things for him to choose from. Codex, by OpenAI, joined on December 12. It
+reviewed that work, wrote proofs, tests and programs, and tried changes to the
+design on branches of its own. One of those experiments brought the chip
+[from 40 to 48 MHz](codex-experiment.md). The log names each tool wherever it
+did the work.
 
 | The owner's rules |
 | --- |
@@ -40,6 +44,11 @@ work on real hardware, and brought in outside criticism.
 | Dec 8 | Of three ways on for the USB device, the one that changes no hardware: a program on a computer reads a board's switches and sets its lights through it. And `info.yaml` to name the 40 MHz the build guarantees |
 | Dec 9 | A memory macro for the chip is studied, on branches outside `main`. When one of the flow's checks stopped that build on the macro itself, he was shown what it reported and decided how to go on: past it, with an exact check of our own in its place |
 | Dec 9 | The measurement led to a report about the RP2040 emulator. Release 1.4.4 fixed it |
+| Dec 10 | Another try at 48 MHz, which the AI had called too large to try then. It made the chip slower |
+| Dec 11 | Four data lines for the FIFOs go in, after he asked twice what speaks against them. The memory's look-up is built |
+| Dec 12 | A second AI tool, set up by him, to check the first one's work |
+| Dec 17 | The second tool's 48 MHz design goes into the chip. Full-speed USB needs that clock |
+| Dec 24 | The version with two CRC units and a larger memory is laid out again, when the AI advised waiting. One layout met every target |
 
 **On hardware, the owner** put six questions to a real RP2040 on a
 Raspberry Pi Pico. One answer differed from the AI's model and from the

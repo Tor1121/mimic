@@ -1743,9 +1743,9 @@ list of what the AI got wrong with what caught each.
   emulator. The fault was reported on December 9 and fixed in rp2040js
   1.4.4.
 
-The AI wrote the Verilog, the model, the tests and the documents, and
-proposed most of the design. That division is stated on the first page of
-[ai-usage.md](ai-usage.md) and is not changed by anything here.
+The AI tools wrote the Verilog, the model, the tests and the documents,
+worked out the circuits in detail and proposed ways to do things for him to
+choose from. [ai-usage.md](ai-usage.md) says the same.
 
 ## December 27 · January preparation
 
@@ -1777,3 +1777,11 @@ Claude renamed the line, named the words to avoid and added
 [a test](../sw/tests/test_web.py) that assembles every instruction in the table.
 The same person could not tell what `pull` and `out` do, or why a low pulse came
 out too long. The page now explains both with a small example.
+
+## December 27: who did what, put in better order
+
+**The owner** found that the pages gave the AI tools too much of the credit
+for the design. **Claude** read this log for his decisions and added five
+that [ai-usage.md](ai-usage.md) had left out. That page and the front pages
+now begin with his part, and the summaries say what each side did. The dated
+entries above are unchanged.
