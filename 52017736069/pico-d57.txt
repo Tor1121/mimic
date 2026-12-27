@@ -45,7 +45,19 @@
  44 openroad-repairantennas                done            +  20.4 min
  45 openroad-stamidpnr-3                   done            +  20.8 min
  46 project-repairrouting                  done            + 227.1 min
- 47 openroad-detailedrouting               RUNNING/FAILED  + 227.1 min
+ 47 openroad-detailedrouting               done            + 249.0 min
+ 48 odb-removeroutingobstructions          done            + 249.1 min
+ 49 openroad-checkantennas-1               done            + 249.2 min
+ 50 checker-trdrc                          done            + 249.2 min
+ 51 odb-reportdisconnectedpins             done            + 249.2 min
+ 52 checker-disconnectedpins               done            + 249.2 min
+ 53 odb-reportwirelength                   done            + 249.3 min
+ 54 checker-wirelength                     done            + 249.3 min
+ 55 openroad-fillinsertion                 done            + 249.3 min
+ 56 odb-cellfrequencytables                done            + 249.3 min
+ 57 openroad-rcx                           done            + 249.6 min
+ 58 openroad-stapostpnr                    done            + 250.7 min
+ 59 mimic-openroad-irdropreport            done            + 251.8 min
 
 ## Area
 synthesis: 505,207 um^2
@@ -64,6 +76,8 @@ synthesis: 505,207 um^2
  41 openroad-globalrouting                   45427 cells      806,369 um^2
  44 openroad-repairantennas                  45480 cells      806,657 um^2
  46 project-repairrouting                    45491 cells      806,717 um^2
+ 47 openroad-detailedrouting                 45510 cells      807,078 um^2
+ 57 openroad-rcx                            160365 cells    1,199,792 um^2
 
 ## Global routing
 Metal2          183275        157311           85.83%             1 /  3 / 253
@@ -74,87 +88,500 @@ Total           614059        462024           75.24%            15 /  7 / 7837
 [INFO GRT-0018] Total wirelength: 4797727 um
 
 ## Detailed routing
-violations per iteration: 1956 992 852 255 64
-current iteration: 100% with 64 violations
-elapsed per report: 00:00:00 00:00:21 00:00:00 00:02:54 00:02:26 00:01:10 00:04:20 00:01:28
-Viol/Layer      Metal1 Metal2 Metal3 Metal4
-Metal Spacing        0     16     12      3
-Short                3      8     21      1
+violations per iteration: 1956 992 852 255 64 25 13 13 0
+current iteration: 100% with 0 violations
+elapsed per report: 00:01:10 00:04:20 00:01:28 00:00:21 00:00:11 00:00:11 00:05:51 00:18:57
+Viol/Layer      Metal3
+Metal Spacing        3
+Short               10
 
 ## Metrics
 antenna__violating__nets                                     0
-clock__skew__worst_setup                                     0.777089
-design__instance__area                                       806657
-design__instance__area__stdcell                              666474
-design__instance__count                                      45480
-design__instance__count__stdcell                             45479
-design__instance__utilization                                0.667667
-design__instance__utilization__stdcell                       0.624046
+clock__skew__worst_setup                                     0.746447369487451
+design__instance__area                                       1199790
+design__instance__area__stdcell                              666895
+design__instance__count                                      160365
+design__instance__count__stdcell                             45509
+design__instance__utilization                                0.668016
+design__instance__utilization__stdcell                       0.62444
 design__max_cap_violation__count                             0
 design__max_fanout_violation__count                          0
 design__max_slew_violation__count                            0
-power__total                                                 0.0387799
+power__total                                                 0.04618547856807709
 route__antenna_violation__count                              0
+route__drc_errors                                            0
+route__wirelength                                            3260188
 timing__hold__tns                                            0
-timing__hold__tns__corner:nom_fast_1p32V_m40C                -62.50862759887952
-timing__hold__tns__corner:nom_slow_1p08V_125C                -26.908888323661994
+timing__hold__tns__corner:nom_fast_1p32V_m40C                0
+timing__hold__tns__corner:nom_slow_1p08V_125C                0
 timing__hold__tns__corner:nom_typ_1p20V_25C                  0
 timing__hold__wns                                            0
-timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.46459806761236205
-timing__hold__wns__corner:nom_slow_1p08V_125C                -0.6667961926898696
+timing__hold__wns__corner:nom_fast_1p32V_m40C                0
+timing__hold__wns__corner:nom_slow_1p08V_125C                0
 timing__hold__wns__corner:nom_typ_1p20V_25C                  0
-timing__hold__ws                                             0.435117
-timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.46459806761236205
-timing__hold__ws__corner:nom_slow_1p08V_125C                 -0.6667961926898696
-timing__hold__ws__corner:nom_typ_1p20V_25C                   0.435117
+timing__hold__ws                                             0.23653890626819726
+timing__hold__ws__corner:nom_fast_1p32V_m40C                 0.23653890626819726
+timing__hold__ws__corner:nom_slow_1p08V_125C                 1.0112899692790178
+timing__hold__ws__corner:nom_typ_1p20V_25C                   0.5195696242527782
 timing__hold_vio__count                                      0
-timing__hold_vio__count__corner:nom_fast_1p32V_m40C          1307
-timing__hold_vio__count__corner:nom_slow_1p08V_125C          61
+timing__hold_vio__count__corner:nom_fast_1p32V_m40C          0
+timing__hold_vio__count__corner:nom_slow_1p08V_125C          0
 timing__hold_vio__count__corner:nom_typ_1p20V_25C            0
 timing__setup__tns                                           0
-timing__setup__tns__corner:nom_fast_1p32V_m40C               -118595.52222438963
-timing__setup__tns__corner:nom_slow_1p08V_125C               -333519.4581916087
+timing__setup__tns__corner:nom_fast_1p32V_m40C               0
+timing__setup__tns__corner:nom_slow_1p08V_125C               0
 timing__setup__tns__corner:nom_typ_1p20V_25C                 0
 timing__setup__wns                                           0
-timing__setup__wns__corner:nom_fast_1p32V_m40C               -52.36400261612961
-timing__setup__wns__corner:nom_slow_1p08V_125C               -128.36899906397093
+timing__setup__wns__corner:nom_fast_1p32V_m40C               0
+timing__setup__wns__corner:nom_slow_1p08V_125C               0
 timing__setup__wns__corner:nom_typ_1p20V_25C                 0
-timing__setup__ws                                            4.83314
-timing__setup__ws__corner:nom_fast_1p32V_m40C                -52.36400261612961
-timing__setup__ws__corner:nom_slow_1p08V_125C                -128.36899906397093
-timing__setup__ws__corner:nom_typ_1p20V_25C                  4.83314
-timing__setup_r2r__ws                                        9.63865
-timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -52.364002
-timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -128.369003
-timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              9.63865
+timing__setup__ws                                            0.68983221087932
+timing__setup__ws__corner:nom_fast_1p32V_m40C                5.436427017988611
+timing__setup__ws__corner:nom_slow_1p08V_125C                0.68983221087932
+timing__setup__ws__corner:nom_typ_1p20V_25C                  4.908706913214641
+timing__setup_r2r__ws                                        1.385095
+timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            9.695363
+timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            1.385095
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              9.003758
 timing__setup_vio__count                                     0
-timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2827
-timing__setup_vio__count__corner:nom_slow_1p08V_125C         2900
+timing__setup_vio__count__corner:nom_fast_1p32V_m40C         0
+timing__setup_vio__count__corner:nom_slow_1p08V_125C         0
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
+## Check reports in openroad-stapostpnr
+files: COMMANDS config.json nom_fast_1p32V_m40C/_env_ThreadPoolExecutor-6_0.tcl nom_fast_1p32V_m40C/checks.rpt nom_fast_1p32V_m40C/clock.rpt nom_fast_1p32V_m40C/filter_unannotated.log nom_fast_1p32V_m40C/filter_unannotated.process_stats.json nom_fast_1p32V_m40C/max.rpt nom_fast_1p32V_m40C/min.rpt nom_fast_1p32V_m40C/power.rpt nom_fast_1p32V_m40C/resolved.sdc nom_fast_1p32V_m40C/skew.max.rpt nom_fast_1p32V_m40C/skew.min.rpt nom_fast_1p32V_m40C/sta.log nom_fast_1p32V_m40C/sta.process_stats.json nom_fast_1p32V_m40C/tns.max.rpt nom_fast_1p32V_m40C/tns.min.rpt nom_fast_1p32V_m40C/tt_um_tor1121_mimic__nom_fast_1p32V_m40C.lib nom_fast_1p32V_m40C/tt_um_tor1121_mimic__nom_fast_1p32V_m40C.sdf nom_fast_1p32V_m40C/unpropagated.rpt nom_fast_1p32V_m40C/violator_list.rpt nom_fast_1p32V_m40C/wns.max.rpt nom_fast_1p32V_m40C/wns.min.rpt nom_fast_1p32V_m40C/ws.max.rpt nom_fast_1p32V_m40C/ws.min.rpt nom_slow_1p08V_125C/_env_ThreadPoolExecutor-6_1.tcl nom_slow_1p08V_125C/checks.rpt nom_slow_1p08V_125C/clock.rpt nom_slow_1p08V_125C/filter_unannotated.log nom_slow_1p08V_125C/filter_unannotated.process_stats.json nom_slow_1p08V_125C/max.rpt nom_slow_1p08V_125C/min.rpt nom_slow_1p08V_125C/power.rpt nom_slow_1p08V_125C/resolved.sdc nom_slow_1p08V_125C/skew.max.rpt nom_slow_1p08V_125C/skew.min.rpt nom_slow_1p08V_125C/sta.log nom_slow_1p08V_125C/sta.process_stats.json nom_slow_1p08V_125C/tns.max.rpt nom_slow_1p08V_125C/tns.min.rpt nom_slow_1p08V_125C/tt_um_tor1121_mimic__nom_slow_1p08V_125C.lib nom_slow_1p08V_
+
+### nom_slow_1p08V_125C/checks.rpt (6684 lines)
+
+===========================================================================
+report_checks -unconstrained
+===========================================================================
+======================= nom_slow_1p08V_125C Corner ===================================
+
+Startpoint: _54363_ (rising edge-triggered flip-flop clocked by clk)
+Endpoint: _55083_ (recovery check against rising-edge clock clk)
+Path Group: asynchronous
+Path Type: max
+
+Fanout         Cap        Slew       Delay        Time   Description
+---------------------------------------------------------------------------------------------
+                                  0.000000    0.000000   clock clk (rise edge)
+                                  0.000000    0.000000   clock source latency
+     2    0.282353    0.378782    0.495814    0.495814 ^ clk (in)
+                                                         clk (net)
+                      0.785949    0.000000    0.495814 ^ delaybuf_5_clk/A (sg13cmos5l_buf_8)
+     1    0.085886    0.112514    0.367467    0.863280 ^ delaybuf_5_clk/X (sg13cmos5l_buf_8)
+                                                         delaynet_5_clk (net)
+                      0.138428    0.043195    0.906476 ^ clkbuf_regs_0_clk/A (sg13cmos5l_buf_16)
+     1    0.019908    0.034357    0.158205    1.064680 ^ clkbuf_regs_0_clk/X (sg13cmos5l_buf_16)
+                                                         clk_regs (net)
+                      0.034379    0.001771    1.066451 ^ clkbuf_0_clk_regs/A (sg13cmos5l_buf_16)
+     4    0.179319    0.079319    0.129910    1.196361 ^ clkbuf_0_clk_regs/X (sg13cmos5l_buf_16)
+                                                         clknet_0_clk_regs (net)
+                      0.150878    0.067767    1.264129 ^ clkbuf_2_1_0_clk_regs/A (sg13cmos5l_buf_8)
+     4    0.142999    0.122848    0.203199    1.467328 ^ clkbuf_2_1_0_clk_regs/X (sg13cmos5l_buf_8)
+                                                         clknet_2_1_0_clk_regs (net)
+                      0.223932    0.099521    1.566849 ^ clkbuf_4_5_0_clk_regs/A (sg13cmos5l_buf_8)
+     2    0.086577    0.091758    0.236992    1.803840 ^ clkbuf_4_5_0_clk_regs/X (sg13cmos5l_buf_8)
+                                                         clknet_4_5_0_clk_regs (net)
+                      0.093429    0.010190    1.814030 ^ clkbuf_5_11__f_clk_regs/A (sg13cmos5l_buf_16)
+     7    0.145654    0.077343    0.169017    1.983048 ^ clkbuf_5_11__f_clk_regs/X (sg13cmos5l_buf_16)
+                                                         clknet_5_11__leaf_clk_regs (net)
+                      0.080974    0.013314    1.996362 ^ clkbuf_leaf_67_clk_regs/A (sg13cmos5l_buf_8)
+     7    0.040588    0.051670    0.148751    2.145113 ^ clkbuf_leaf_67_clk_regs/X (sg13cmos5l_buf_8)
+                                                         clknet_leaf_67_clk_regs (net)
+                      0.052332    0.004106    2.149218 ^ _54363_/CLK (sg13cmos5l_dfrbpq_1)
+     2    0.069371    0.441572    0.579866    2.729084 ^ _54363_/Q (sg13cmos5l_dfrbpq_1)
+                                                         rst_ni (net)
+                      0.441621    0.004178    2.733262 ^ hold22421/A (sg13cmos5l_dlygate4sd3_1)
+     1    0.003183    0.057901    0.768743    3.502005 ^ hold22421/X (sg13cmos5l_dlygate4sd3_1)
+                                                         net22420 (net)
+                      0.057901    0.000197    3.502201 ^ hold21282/A (sg13cmos5l_dlygate4sd3_1)
+     6    0.045749    0.306675    0.823213    4.325414 ^ hold21282/X (sg13cmos5l_dlygate4sd3_1)
+                                                         net21281 (net)
+                      0.306690    0.002647    4.328061 ^ place14963/A (sg13cmos5l_buf_1)
+     8    0.055839    0.358971    0.449215    4.777276 ^ place14963/X (sg13cmos5l_buf_1)
+                                                         net14963 (net)
+                      0.359096    0.002699    4.779975 ^ place14962/A (sg13cmos5l_buf_1)
+     8    0.068320    0.436800    0.518311    5.298286 ^ place14962/X (sg13cmos5l_buf_1)
+                                                         net14962 (net)
+                      0.436962    0.007354    5.305640 ^ place14961/A (sg13cmos5l_buf_1)
+     8    0.073419    0.469250    0.555479    5.861119 ^ place14961/X (sg13cmos5l_buf_1)
+                                                         net14961 (net)
+                      0.469257    0.001619    5.862738 ^ place14960/A (sg13cmos5l_buf_1)
+     8    0.063043    0.404310    0.519438    6.382176 ^ place14960/X (sg13cmos5l_buf_1)
+                                                         net14960 (net)
+                      0.404556    0.006128    6.388304 ^ place14959/A (sg13cmos5l_buf_1)
+     7    0.045314    0.294386    0.425226    6.813530 ^ place14959/X (sg13cmos5l_buf_1)
+                                                         net14959 (net)
+                      0.294416    0.003226    6.816756 ^ place14958/A (sg13cmos5l_buf_1)
+     6    0.039264    0.256589    0.369373    7.186129 ^ place14958/X (sg13cmos5l_buf_1)
+                                                         net14958 (net)
+                      0.256788    0.004596    7.190725 ^ place14957/A (sg13cmos5l_buf_1)
+     7    0.043896    0.284217    0.376790    7.567516 ^ place14957/X (sg13cmos5l_buf_1)
+                                                         net14957 (net)
+                      0.284437    0.006866    7.574381 ^ place14956/A (sg13cmos5l_buf_1)
+     5    0.079380    0.506015    0.543272    8.117654 ^ place14956/X (sg13cmos5l_buf_1)
+                                                         net14956 (net)
+                      0.506721    0.016394    8.134048 ^ place14948/A (sg13cmos5l_buf_1)
+     7    0.052774    0.339802    0.480420    8.614468 ^ place14948/X (sg13cmos5l_buf_1)
+                                                         net14948 (net)
+                      0.339817    0.002819    8.617287 ^ place14940/A (sg13cmos5l_buf_1)
+     7    0.048698    0.314057    0.423396    9.040683 ^ place14940/X (sg13cmos5l_buf_1)
+                                                         net14940 (net)
+                      0.314340    0.008201    9.048883 ^ place14939/A (sg13cmos5l_buf_1)
+     3    0.067564    0.432841    0.498379    9.547263 ^ place14939/X (sg13cmos5l_buf_1)
+                                                         net14939 (net)
+                      0.433636    0.016050    9.563313 ^ wire17036/A (sg13cmos5l_buf_4)
+     7    0.132182    0.222842    0.427755    9.991068 ^ wire17036/X (sg13cmos5l_buf_4)
+                                                         net17036 (net)
+                      0.274674    0.085631   10.076699 ^ place14912/A (sg13cmos5l_buf_1)
+     8    0.048783    0.315459    0.406641   10.483340 ^ place14912/X (sg13cmos5l_buf_1)
+                                                         net14912 (net)
+                      0.315582    0.002775   10.486115 ^ place14789/A (sg13cmos5l_buf_1)
+     6    0.048191    0.310900    0.415193   10.901308 ^ place14789/X (sg13cmos5l_buf_1)
+                                                         net14789 (net)
+                      0.311132    0.007394   10.908702 ^ place14788/A (sg13cmos5l_buf_1)
+     8    0.099579    0.633807    0.628831   11.537533 ^ place14788/X (sg13cmos5l_buf_1)
+                                                         net14788 (net)
+                      0.637582    0.041888   11.579421 ^ place14787/A (sg13cmos5l_buf_1)
+     8    0.058338    0.375801    0.535092   12.114513 ^ place14787/X (sg13cmos5l_buf_1)
+                                                         net14787 (net)
+                      0.376033    0.005758   12.120272 ^ place14714/A (sg13cmos5l_buf_1)
+     7    0.066880    0.426526    0.513895   12.634166 ^ place14714/X (sg13cmos5l_buf_1)
+                                                         net14714 (net)
+                      0.426601    0.004980   12.639146 ^ place14644/A (sg13cmos5l_buf_1)
+     8    0.049550    0.320748    0.448866   13.088012 ^ place14644/X (sg13cmos5l_buf_1)
+                                                         net14644 (net)
+                      0.320799    0.004214   13.092226 ^ place14643/A (sg13cmos5l_buf_1)
+     7    0.063137    0.405599    0.479865   13.572091 ^ place14643/X (sg13cmos5l_buf_1)
+                                                         net14643 (net)
+                      0.406266    0.014269   13.586361 ^ place14631/A (sg13cmos5l_buf_1)
+     7    0.049814    0.322258    0.445719   14.032080 ^ place14631/X (sg13cmos5l_buf_1)
+                                                         net14631 (net)
+                      0.322429    0.003997   14.036077 ^ place14628/A (sg13cmos5l_buf_1)
+     8    0.056655    0.364123    0.458468   14.494545 ^ place14628/X (sg13cmos5l_buf_1)
+                                                         net14628 (net)
+                      0.364261    0.003132   14.497676 ^ place14627/A (sg13cmos5l_buf_1)
+     8    0.059247    0.380388    0.479035   14.976712 ^ place14627/X (sg13cmos5l_buf_1)
+                                                         net14627 (net)
+                      0.380464    0.004706   14.981418 ^ _55083_/RESET_B (sg13cmos5l_dfrbpq_1)
+                                             14.981418   data arrival time
+
+                                 20.833334   20.833334   clock clk (rise edge)
+                                  0.000000   20.833334   clock source latency
+     2    0.278940    0.375607    0.468885   21.302219 ^ clk (in)
+                                                         clk (net)
+                      0.815332    0.000000   21.302219 ^ clkbuf_0_clk/A (sg13cmos5l_buf_16)
+     2    0.156455    0.108095    0.334556   21.636774 ^ clkbuf_0_clk/X (sg13cmos5l_buf_16)
+                                                         clknet_0_clk (net)
+                      0.125100    0.030782   21.667557 ^ clkbuf_1_1__f_clk/A (sg13cmos5l_buf_16)
+     6    0.200784    0.076937    0.156266   21.823824 ^ clkbuf_1_1__f_clk/X (sg13cmos5l_buf_16)
+                                                         clknet_1_1__leaf_clk (net)
+                      0.184608    0.076762   21.900585 ^ clkbuf_leaf_6_clk/A (sg13cmos5l_buf_8)
+     4    0.024676    0.046423    0.169866   22.070452 ^ clkbuf_leaf_6_clk/X (sg13cmos5l_buf_8)
+                                                         clknet_leaf_6_clk (net)
+                      0.046431    0.001423   22.071875 ^ u_core.g_sm[2].u_fifo.g_word[2].u_gate/CLK (sg13cmos5l_lgcp_1)
+     1    0.017201    0.124355    0.192264   22.264137 ^ u_core.g_sm[2].u_fifo.g_word[2].u_gate/GCLK (sg13cmos5l_lgcp_1)
+                                                         u_core.g_sm[2].u_fifo.g_word[2].word_clk (net)
+                      0.124372    0.001364   22.265503 ^ clkbuf_0_u_core.g_sm[2].u_fifo.g_word[2].word_clk/A (sg13cmos5l_buf_16)
+     8    0.106507    0.062688    0.160332   22.425835 ^ clkbuf_0_u_core.g_sm[2].u_fifo.g_word[2].word_clk/X (sg13cmos5l_buf_16)
+                                                         clknet_0_u_core.g_sm[2].u_fifo.g_word[2].word_clk (net)
+                      0.064858    0.008471   22.434305 ^ clkbuf_3_6_0_u_core.g_sm[2].u_fifo.g_word[2].word_clk/A (sg13cmos5l_buf_8)
+     4    0.023465    0.039815    0.116771   22.551077 ^ clkbuf_3_6_0_u_core.g_sm[2].u_fifo.g_word[2].word_clk/X (sg13cmos5l_buf_8)
+                                                         clknet_3_6_0_u_core.g_sm[2].u_fifo.g_word[2].word_clk (net)
+                      0.039825    0.001439   22.552515 ^ _55083_/CLK (sg13cmos5l_dfrbpq_1)
+                                 -0.250000   22.302517   clock uncertainty
+                                  0.000000   22.302517   clock reconvergence pessimism
+                                 -0.341105   21.961411   library recovery time
+                                             21.961411   data required time
+---------------------------------------------------------------------------------------------
+                                             21.961411   data required time
+                                            -14.981418   data arrival time
+---------------------------------------------------------------------------------------------
+                                              6.979994   slack (MET)
+
+
+Startpoint: ui_in[4] (input port clocked by clk)
+Endpoint: _53184_ (rising edge-triggered flip-flop clocked by clk)
+Path Group: clk
+Path Type: max
+
+Fanout         Cap        Slew       Delay        Time   Description
+---------------------------------------------------------------------------------------------
+                                  0.000000    0.000000   clock clk (rise edge)
+                                  0.000000    0.000000   clock network delay (propagated)
+                                  4.166667    4.166667 ^ input external delay
+     1    0.002897    0.032638    0.004020    4.170687 ^ ui_in[4] (in)
+                                                         ui_in[4] (net)
+                      0.032638    0.000000    4.170687 ^ input15926/A (sg13cmos5l_buf_1)
+     2    0.104544    0.664696    0.536419    4.707107 ^ input15926/X (sg13cmos5l_buf_1)
+                                                         net15926 (net)
+                      0.670095    0.051035    4.758142 ^ _34767_/B_N (sg13cmos5l_nor2b_1)
+     1    0.010222    0.173877    0.398048    5.156190 ^ _34767_/Y (sg13cmos5l_nor2b_1)
+                                                         _26101_ (net)
+                      0.173880    0.000570    5.156760 ^ _34789_/B1 (sg13cmos5l_a21oi_1)
+     1    0.007020    0.125459    0.118657    5.275417 v _34789_/Y (sg13cmos5l_a21oi_1)
+                                                         _26102_ (net)
+                      0.125460    0.000540    5.275958 v _34800_/B (sg13cmos5l_xnor2_1)
+     3    0.015517    0.215425    0.268999    5.544956 v _34800_/Y (sg13cmos5l_xnor2_1)
+                                                         u_core.raw_in[12] (net)
+                      0.215427    0.001119    5.546075 v _34811_/A1 (sg13cmos5l_mux2_1)
+     1    0.009891    0.090224    0.290564    5.836638 v _34811_/X (sg13cmos5l_mux2_1)
+                                                         u_core.g_sm[0].u_sm.pads_now[12] (net)
+                      0.090232    0.000943    5.837582 v hold20711/A (sg13cmos5l_dlygate4sd3_1)
+     1    0.010977    0.097418    0.697762    6.535344 v hold20711/X (sg13cmos5l_dlygate4sd3_1)
+                                                         net20710 (net)
+                      0.097418    0.000882    6.536226 v wire17028/A (sg13cmos5l_buf_4)
+     6    0.117906    0.165068    0.232588    6.768814 v wire17028/X (sg13cmos5l_buf_4)
+                                                         net17028 (net)
+                      0.200947    0.061042    6.829855 v _34822_/A0 (sg13cmos5l_mux2_1)
+     7    0.130539    0.678343    0.764385    7.594241 v _34822_/X (sg13cmos5l_mux2_1)
+                                                         _26103_ (net)
+                      0.679143    0.020607    7.614848 v place12196/A (sg13cmos5l_buf_1)
+     8    0.090053    0.470188    0.612769    8.227617 v place12196/X (sg13cmos5l_buf_1)
+                                                         net12196 (net)
+                      0.471273    0.019794    8.247411 v _43352_/B2 (sg13cmos5l_a221oi_1)
+     1    0.005362    0.242922    0.387987    8.635398 ^ _43352_/Y (sg13cmos5l_a221oi_1)
+                                                         _02087_ (net)
+                      0.242923    0.000378    8.635776 ^ _43363_/A2 (sg13cmos5l_a21oi_1)
+     1    0.005748    0.152393    0.195268    8.831043 v _43363_/Y (sg13cmos5l_a21oi_1)
+                                                         _02088_ (net)
+                      0.152394    0.000393    8.831436 v _43374_/A2 (sg13cmos5l_a21oi_1)
+     2    0.007961    0.190433    0.210830    9.042266 ^ _43374_/Y (sg13cmos5l_a21oi_1)
+                                                         _02089_ (net)
+                      0.190433    0.000273    9.042539 ^ _43418_/A2 (sg13cmos5l_a21o_2)
+     5    0.070473    0.236951    0.407583    9.450122 ^ _43418_/X (sg13cmos5l_a21o_2)
+                                                         _02093_ (net)
+                      0.237171    0.006266    9.456388 ^ place11872/A (sg13cmos5l_buf_2)
+     5    0.104677    0.341398    0.409088    9.865476 ^ place11872/X (sg13cmos5l_buf_2)
+                                                         net11872 (net)
+                      0.346455    0.035374    9.900850 ^ _50813_/A2 (sg13cmos5l_mux4_1)
+     4    0.039937    0.270998    0.596967   10.497817 ^ _50813_/X (sg13cmos5l_mux4_1)
+                                                         _07312_ (net)
+                      0.271654    0.010264   10.508080 ^ _50831_/A0 (sg13cmos5l_mux4_1)
+     2    0.033156    0.231325    0.521790   11.029871 ^ _50831_/X (sg13cmos5l_mux4_1)
+                                                         _07328_ (net)
+                      0.231463    0.005464   11.035335 ^ _50833_/A2 (sg13cmos5l_a21oi_1)
+     2    0.042490    0.466032    0.479165   11.514500 v _50833_/Y (sg13cmos5l_a21oi_1)
+                                                         _07330_ (net)
+                      0.466240    0.004615   11.519114 v _51156_/A1 (sg13cmos5l_a221oi_1)
+     3    0.028381    0.630773    0.736896   12.256011 ^ _51156_/Y (sg13cmos5l_a221oi_1)
+                                                         _07620_ (net)
+                      0.630774    0.000743   12.256754 ^ hold21488/A (sg13cmos5l_dlygate4sd3_1)
+     2    0.024033    0.176373    0.948724   13.205478 ^ hold21488/X (sg13cmos5l_dlygate4sd3_1)
+                                                         net21487 (net)
+                      0.176466    0.003949   13.209427 ^ _27711_/A1 (sg13cmos5l_mux2_1)
+     1    0.006521    0.068135    0.230695   13.440123 ^ _27711_/X (sg13cmos5l_mux2_1)
+                                                         _10635_ (net)
+                      0.068136    0.000281   13.440403 ^ _27713_/B (sg13cmos5l_xnor2_1)
+     4    0.040946    0.564486    0.482745   13.923148 ^ _27713_/Y (sg13cmos5l_xnor2_1)
+                                                         _10636_ (net)
+                      0.564501    0.002562   13.925711 ^ _30065_/B (sg13cmos5l_nand2_1)
+     1    0.003797    0.120238    0.212984   14.138695 v _30065_/Y (sg13cmos5l_nand2_1)
+                                                         _12689_ (net)
+                      0.120238    0.000157   14.138852 v _30077_/A1 (sg13cmos5l_a221oi_1)
+     1    0.003743    0.186281    0.254414   14.393267 ^ _30077_/Y (sg13cmos5l_a221oi_1)
+                                                         _12700_ (net)
+                      0.186281    0.000288   14.393555 ^ _30103_/C (sg13cmos5l_or3_1)
+     1    0.003657    0.046680    0.186458   14.580012 ^ _30103_/X (sg13cmos5l_or3_1)
+                                                         _12722_ (net)
+                      0.046680    0.000155   14.580167 ^ _30106_/A1 (sg13cmos5l_a21oi_1)
+     1    0.014136    0.172893    0.172770   14.752937 v _30106_/Y (sg13cmos5l_a21oi_1)
+                                                         _12725_ (net)
+                      0.172904    0.001619   14.754557 v _30111_/A1 (sg13cmos5l_o21ai_1)
+     4    0.030989    0.500398    0.509201   15.263757 ^ _30111_/Y (sg13cmos5l_o21ai_1)
+                                                         _12730_ (net)
+                      0.500423    0.003132   15.266889 ^ _41271_/D (sg13cmos5l_nand4_1)
+     3    0.034946    0.682236    0.780080   16.046968 v _41271_/Y (sg13cmos5l_nand4_1)
+                                                         _21209_ (net)
+                      0.682281    0.004905   16.051872 v _41277_/A (sg13cmos5l_nand2_1)
+     7    0.068646    0.531223    0.706706   16.758579 ^ _41277_/Y (sg13cmos5l_nand2_1)
+                                                         _21214_ (net)
+                      0.531246    0.003112   16.761692 ^ place11034/A (sg13cmos5l_buf_1)
+     8    0.040913    0.266860    0.432408   17.194099 ^ place11034/X (sg13cmos5l_buf_1)
+                                                         net11034 (net)
+                      0.266868    0.001947   17.196047 ^ _43059_/A (sg13cmos5l_and2_1)
+     2    0.134631    0.850184    0.809344   18.005390 ^ _43059_/X (sg13cmos5l_and2_1)
+                                                         _22808_ (net)
+                      0.853151    0.043160   18.048550 ^ _43061_/A (sg13cmos5l_nor2_1)
+     1    0.005133    0.168943    0.245398   18.293949 v _43061_/Y (sg13cmos5l_nor2_1)
+                                                         _22810_ (net)
+                      0.168943    0.000556   18.294504 v _43062_/B1 (sg13cmos5l_o21ai_1)
+     1    0.047029    0.735775    0.375595   18.670099 ^ _43062_/Y (sg13cmos5l_o21ai_1)
+                                                         _22811_ (net)
+                      0.735970    0.010481   18.680580 ^ wire15956/A (sg13cmos5l_buf_2)
+     1    0.072674    0.245675    0.489807   19.170387 ^ wire15956/X (sg13cmos5l_buf_2)
+                                                         net15956 (net)
+                      0.251305    0.030953   19.201340 ^ _43082_/A1 (sg13cmos5l_a221oi_1)
+     1    0.009981    0.215719    0.265734   19.467073 v _43082_/Y (sg13cmos5l_a221oi_1)
+                                                         _22829_ (net)
+                      0.215720    0.000895   19.467970 v wire15952/A (sg13cmos5l_buf_2)
+     1    0.042198    0.130784    0.278604   19.746572 v wire15952/X (sg13cmos5l_buf_2)
+                                                         net15952 (net)
+                      0.132004    0.010616   19.757189 v _43118_/A1 (sg13cmos5l_o21ai_1)
+     1    0.022963    0.383802    0.401890   20.159079 ^ _43118_/Y (sg13cmos5l_o21ai_1)
+                                                         _22861_ (net)
+                      0.383824    0.002490   20.161570 ^ _43121_/A (sg13cmos5l_nand2_1)
+     1    0.110143    1.040019    0.987795   21.149364 v _43121_/Y (sg13cmos5l_nand2_1)
+                                                         u_core.pad_out_n[10] (net)
+                      1.048971    0.082725   21.232088 v _53184_/D (sg13cmos5l_dfrbpq_1)
+                                             21.232088   data arrival time
+
+                                 20.833334   20.833334   clock clk (rise edge)
+                                  0.000000   20.833334   clock source latency
+     2    0.278940    0.375607    0.442819   21.276154 ^ clk (in)
+                                                         clk (net)
+                      0.773991    0.000000   21.276154 ^ delaybuf_5_clk/A (sg13cmos5l_buf_8)
+     1    0.083562    0.110332    0.329907   21.606060 ^ delaybuf_5_clk/X (sg13cmos5l_buf_8)
+                                                         delaynet_5_clk (net)
+                      0.134519    0.037437   21.643496 ^ clkbuf_regs_0_clk/A (sg13cmos5l_buf_16)
+     1    0.017584    0.033317    0.140913   21.784410 ^ clkbuf_regs_0_clk/X (sg13cmos5l_buf_16)
+                                                         clk_regs (net)
+                      0.033333    0.001403   21.785812 ^ clkbuf_0_clk_regs/A (sg13cmos5l_buf_16)
+     4    0.174960    0.078032    0.116525   21.902338 ^ clkbuf_0_clk_regs/X (sg13cmos5l_buf_16)
+                                                         clknet_0_clk_regs (net)
+                      0.146429    0.059174   21.961512 ^ clkbuf_2_1_0_clk_regs/A (sg13cmos5l_buf_8)
+     4    0.138640    0.119611    0.181302   22.142815 ^ clkbuf_2_1_0_clk_regs/X (sg13cmos5l_buf_8)
+                                                         clknet_2_1_0_clk_regs (net)
+                      0.163991    0.050077   22.192892 ^ clkbuf_4_6_0_clk_regs/A (sg13cmos5l_buf_8)
+     2    0.093672    0.094924    0.196890   22.389782 ^ clkbuf_4_6_0_clk_regs/X (sg13cmos5l_buf_8)
+                                                         clknet_4_6_0_clk_regs (net)
+                      0.099190    0.014992   22.404774 ^ clkbuf_5_13__f_clk_regs/A (sg13cmos5l_buf_16)
+     7    0.118460    0.066575    0.152479   22.557253 ^ clkbuf_5_13__f_clk_regs/X (sg13cmos5l_buf_16)
+                                                         clknet_5_13__leaf_clk_regs (net)
+                      0.067188    0.004414   22.561666 ^ clkbuf_leaf_91_clk_regs/A (sg13cmos5l_buf_8)
+     7    0.062648    0.067563    0.139536   22.701202 ^ clkbuf_leaf_91_clk_regs/X (sg13cmos5l_buf_8)
+                                                         clknet_leaf_91_clk_regs (net)
+                      0.067676    0.002061   22.703264 ^ _53184_/CLK (sg13cmos5l_dfrbpq_1)
+                                 -0.250000   22.453264   clock uncertainty
+                                  0.000000   22.453264   clock reconvergence pessimism
+                                 -0.531344   21.921921   library setup time
+                                             21.921921   data required time
+---------------------------------------------------------------------------------------------
+                                             21.921921   data required time
+                                            -21.232088   data arrival time
+---------------------------------------------------------------------------------------------
+                                              0.689832   slack (MET)
+
+
+
+
+===========================================================================
+report_checks --slack_max -0.01
+============================================================================
+======================= nom_slow_1p08V_125C Corner ===================================
+
+No paths found.
+
+
+===========================================================================
+ report_check_types -max_slew -max_cap -max_fanout -violators
+============================================================================
+======================= nom_slow_1p08V_125C Corner ===================================
+
+
+
+===========================================================================
+report_parasitic_annotation -report_unannotated
+============================================================================
+Found 15 unannotated drivers.
+ ena
+ clkload0/X
+ clkload1/Y
+ clkload10/Y
+ clkload11/Y
+ clkload12/Y
+ clkload13/Y
+ clkload2/Y
+ clkload3/X
+ clkload4/Y
+ clkload5/Y
+ clkload6/X
+ clkload7/Y
+ clkload8/Y
+ clkload9/Y
+Found 0 partially unannotated drivers.
+
+===========================================================================
+max slew violation count 0
+max fanout violation count 0
+max cap violation count 0
+============================================================================
+
+===========================================================================
+check_setup -verbose -unconstrained_endpoints -multiple_clock -no_clock -no_input_delay -loops -generated_clocks
+===========================================================================
+Warning: There are 3161 unclocked register/latch pins.
+  u_core.g_sm[0].g_word[0].u_word.g_bit[0].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[0].u_word.g_bit[10].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[0].u_word.g_bit[11].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[0].u_word.g_bit[12].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[0].u_word.g_bit[13].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[0].u_word.g_bit[14].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[0].u_word.g_bit[15].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[0].u_word.g_bit[1].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[0].u_word.g_bit[2].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[0].u_word.g_bit[3].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[0].u_word.g_bit[4].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[0].u_word.g_bit[5].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[0].u_word.g_bit[6].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[0].u_word.g_bit[7].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[0].u_word.g_bit[8].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[0].u_word.g_bit[9].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[10].u_word.g_bit[0].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[10].u_word.g_bit[10].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[10].u_word.g_bit[11].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[10].u_word.g_bit[12].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[10].u_word.g_bit[13].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[10].u_word.g_bit[14].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[10].u_word.g_bit[15].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[10].u_word.g_bit[1].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[10].u_word.g_bit[2].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[10].u_word.g_bit[3].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[10].u_word.g_bit[4].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[10].u_word.g_bit[5].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[10].u_word.g_bit[6].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[10].u_word.g_bit[7].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[10].u_word.g_bit[8].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[10].u_word.g_bit[9].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[11].u_word.g_bit[0].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[11].u_word.g_bit[10].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[11].u_word.g_bit[11].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[11].u_word.g_bit[12].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[11].u_word.g_bit[13].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[11].u_word.g_bit[14].genblk1.g_latch.u_latch/GATE
+  u_core.g_sm[0].g_word[11].u_word.g_bit[15].genblk1.g_latch.u_latch/GATE
+
+### nom_slow_1p08V_125C/violator_list.rpt (4 lines)
+
+===========================================================================
+Violator List
+============================================================================
+
 ## Tail of the flow log
-  Metal3     59889                                                              
-  Metal4         0                                                              
-------------------                                                              
-        418405                                                                  
-                                                                                
-                                                                                
-[INFO DRT-0195] Start 8th stubborn tiles iteration.                             
-    Completing 10% with 13 violations.                                          
-    elapsed time = 00:00:47, memory = 2474.36 (MB).                             
-    Completing 20% with 13 violations.                                          
-    elapsed time = 00:01:24, memory = 2373.29 (MB).                             
-    Completing 30% with 13 violations.                                          
-    elapsed time = 00:01:52, memory = 2473.59 (MB).                             
-    Completing 40% with 13 violations.                                          
-    elapsed time = 00:02:18, memory = 2397.58 (MB).                             
-    Completing 50% with 13 violations.                                          
-    elapsed time = 00:02:50, memory = 2372.40 (MB).                             
-    Completing 60% with 13 violations.                                          
-    elapsed time = 00:02:59, memory = 2346.61 (MB).                             
-    Completing 70% with 13 violations.                                          
-    elapsed time = 00:04:23, memory = 2458.58 (MB).                             
-    Completing 80% with 13 violations.                                          
-    elapsed time = 00:04:30, memory = 2420.19 (MB).                             
-    Completing 90% with 13 violations.                                          
-    elapsed time = 00:04:36, memory = 2424.45 (MB).
+                    (to reduce congestion) for net: clk (and 8                  
+                    similar warnings)                                           
+[02:38:20] WARNING  [OpenROAD.GlobalRouting] [GRT-0115] Global       flow.py:701
+                    routing finished with congestion. Check the                 
+                    congestion regions in the DRC Viewer.                       
+[02:38:20] WARNING  [OpenROAD.DiodeInsertion] [GRT-0296] Disabled    flow.py:701
+                    NDR (to reduce congestion) for net: clk_regs                
+                    (and 8 similar warnings)                                    
+[02:38:20] WARNING  [OpenROAD.DetailedRouting] [DRT-0349]            flow.py:701
+                    LEF58_ENCLOSURE with no CUTCLASS is not                     
+                    supported. Skipping for layer Cont (and 13                  
+                    similar warnings)                                           
+[02:38:20] WARNING  [OpenROAD.DetailedRouting] [DRT-0418] Term       flow.py:701
+                    u_core.u_store.u_sram/A_DIN[16] has no pins on              
+                    routing grid (and 175 similar warnings)                     
+[02:38:20] WARNING  [Checker.WireLength] Threshold for               flow.py:701
+                    Threshold-surpassing long wires is not set. The             
+                    checker will be skipped.                                    
+[02:38:20] WARNING  [Mimic.OpenROAD.IRDropReport] 'VSRC_LOC_FILES'   flow.py:701
+                    was not given a value, which may make the                   
+                    results of IR drop analysis inaccurate. If you              
+                    are not integrating a top-level chip for                    
+                    manufacture, you may ignore this warning,                   
+                    otherwise, see the documentation for                        
+                    'VSRC_LOC_FILES'.
