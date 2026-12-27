@@ -72,6 +72,17 @@ sg13cmos5l_antennanp d (.A(b));
         with self.assertRaisesRegex(ValueError, "logic load"):
             verify_buffers(before, after.replace("load (.A(branch)", "load (.A(b)"), ["b"])
 
+    def test_only_nets_to_output_pins_may_leave_the_chip(self):
+        tcl = (ROOT / "src/mimic_repair.tcl").read_text().partition("if {[llength [info commands read_db]]}")[0]
+        tcl += """
+proc port {kind what} { return $kind }
+proc net {kinds what} { set r {}; foreach k $kinds { lappend r [list port $k] }; return $r }
+namespace eval :: { proc unknown {args} { set f [lindex $args 0]; uplevel 1 [list {*}$f {*}[lrange $args 1 end]] } }
+foreach kinds {{} OUTPUT {OUTPUT OUTPUT} INPUT {OUTPUT INPUT} INOUT} { puts [only_output_ports [list net $kinds]] }
+"""
+        out = subprocess.run(["tclsh"], cwd=ROOT, input=tcl, text=True, capture_output=True)
+        self.assertEqual(out.stdout.split(), ["1", "1", "1", "0", "0", "0"], out.stderr)
+
     def test_unsupported_loads(self):
         with self.assertRaisesRegex(ValueError, "receiver"):
             branch([(1, 1, True)] * 9)
