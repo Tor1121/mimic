@@ -1775,3 +1775,5 @@ The [challenge page](your-turn.md) showed `jmp !y, zero`. The assembler keeps
 `zero` for itself, so the first person who followed the page got an error.
 Claude renamed the line, named the words to avoid and added
 [a test](../sw/tests/test_web.py) that assembles every instruction in the table.
+The same person could not tell what `pull` and `out` do, or why a low pulse came
+out too long. The page now explains both with a small example.

@@ -58,9 +58,21 @@ A name with a colon, such as `again:`, marks a line to jump to. `zero`, `one`,
 `is_zero` instead. Lines after `;` are notes. The program starts again at
 `.wrap_target` when it reaches `.wrap`.
 
-Two things catch everyone. `set x, 11` with `jmp x--` goes round 12 times, not
-11. And every instruction between two pulses takes a tick, so take those
-ticks off the wait.
+**How a number becomes bits.** The script drops a number in a queue. `pull`
+takes the whole number out, once. Each `out y, 1` after that hands you its next
+bit. Neither one touches the pin: only `set pins` does.
+
+**How long a pulse is.** The pin keeps its level until the next `set pins`, and
+every instruction on the way takes a tick:
+
+```
+    set pins, 0 [3]     ; 4 ticks low
+    out y, 1            ; 1 more, still low
+    set pins, 1         ; high: it was low for 5 ticks
+```
+
+So take those extra ticks off the wait. If two paths through your program differ,
+count each one. And `set x, 11` with `jmp x--` goes round 12 times, not 11.
 
 These are the Raspberry Pi Pico's PIO instructions. Most of what you
 find about "RP2040 PIO" applies here. [All nine instructions](isa.md) has the details.
