@@ -1770,3 +1770,13 @@ clock with the core. It compiled the upload with mpy-cross, audited
 the sampler and stalls, replayed the host commands offline and used
 in-memory faults as negative controls. No new hardware readings were
 taken. Board runtime remains unverified.
+
+## Public PIO bare-board experiment, before measurement
+
+Codex reused the public declaration inventory and pinned sources, inspected
+initializers, wrote the fetcher, test profiles, reader, comparator and tests,
+and generated predictions with the unchanged model at 0x50. It compared
+simulated clocks against the Verilated core and ran four in-memory negative
+controls. It compiled the reader with mpy-cross and rehearsed capture with
+a simulated serial port. No board was connected. Windows and board timing
+remain unverified.
