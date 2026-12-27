@@ -123,8 +123,6 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2891
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Off Grid             0      0      4      0      0      0      0                
-Recheck           1704      0   7902      0   4367      0   1259                
 Short             3307    239  22305    178   9837     36    416                
 [INFO DRT-0267] cpu time = 04:09:21, elapsed time = 01:04:58, memory = 2332.45  
 (MB), peak = 2392.16 (MB)                                                       
@@ -147,4 +145,6 @@ Up-via summary (total 430061):
         430061                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 1st optimization iteration.
+[INFO DRT-0195] Start 1st optimization iteration.                               
+    Completing 10% with 69047 violations.                                       
+    elapsed time = 00:04:22, memory = 2346.13 (MB).
