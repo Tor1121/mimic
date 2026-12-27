@@ -75,6 +75,8 @@ Total           614420        467381           76.07%            14 /  6 / 7475
 
 ## Detailed routing
 violations per iteration: (none yet)
+current iteration: 10% with 0 violations
+elapsed per report: 00:02:26 00:00:00 00:00:21 00:00:00
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -128,28 +130,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2900
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO DRT-0024]   Complete Cont.                                                
-[INFO DRT-0024]   Complete Metal1.                                              
-[INFO DRT-0024]   Complete Via1.                                                
-[INFO DRT-0024]   Complete Metal2.                                              
-[INFO DRT-0024]   Complete Via2.                                                
-[INFO DRT-0024]   Complete Metal3.                                              
-[INFO DRT-0024]   Complete Via3.                                                
-[INFO DRT-0024]   Complete Metal4.                                              
-[INFO DRT-0024]   Complete TopVia1.                                             
-[INFO DRT-0024]   Complete TopMetal1.                                           
-[INFO DRT-0033] GatPoly shape region query size = 0.                            
-[INFO DRT-0033] Cont shape region query size = 0.                               
-[INFO DRT-0033] Metal1 shape region query size = 1187725.                       
-[INFO DRT-0033] Via1 shape region query size = 35670.                           
-[INFO DRT-0033] Metal2 shape region query size = 15957.                         
-[INFO DRT-0033] Via2 shape region query size = 35670.                           
-[INFO DRT-0033] Metal3 shape region query size = 14270.                         
-[INFO DRT-0033] Via3 shape region query size = 35670.                           
-[INFO DRT-0033] Metal4 shape region query size = 7577.                          
-[INFO DRT-0033] TopVia1 shape region query size = 0.                            
-[INFO DRT-0033] TopMetal1 shape region query size = 0.                          
-[INFO DRT-0165] Start pin access.                                               
-[INFO DRT-0078]   Complete 695 pins.                                            
-[INFO DRT-0081]   Complete 92 unique inst patterns.                             
-[INFO DRT-0082]   Complete 10000 groups.
+Metal Spacing      152      0    169      6      1                              
+Recheck             23      0     28     89      8                              
+Short              231      2    268    867     22                              
+[INFO DRT-0267] cpu time = 00:09:58, elapsed time = 00:02:39, memory = 2247.78  
+(MB), peak = 2366.04 (MB)                                                       
+Total wire length = 3283271 um.                                                 
+Total wire length on LAYER Metal1 = 85489 um.                                   
+Total wire length on LAYER Metal2 = 891447 um.                                  
+Total wire length on LAYER Metal3 = 1604051 um.                                 
+Total wire length on LAYER Metal4 = 702282 um.                                  
+Total wire length on LAYER TopMetal1 = 0 um.                                    
+Total number of vias = 418828.                                                  
+Up-via summary (total 418828):                                                  
+                                                                                
+------------------                                                              
+ GatPoly         0                                                              
+  Metal1    173383                                                              
+  Metal2    186465                                                              
+  Metal3     58980                                                              
+  Metal4         0                                                              
+------------------                                                              
+        418828                                                                  
+                                                                                
+                                                                                
+[INFO DRT-0195] Start 1st optimization iteration.
