@@ -1,4 +1,4 @@
-# board 72415b55e0a2d74f88265dc3d7bf1e239ac1f3b549668d544184bdb8c6d67500
+# board 62f0ccf6248da3a02fdc626d09bcf8a0d016297213a9d96fc01c878e1aaf97a9
 case	split	model	past-threshold	count-past-32	takes-32	to-null	steps
 0	-	456666666 4 64 7686	456666666 4 64 7686	456666666 4 64 7686	456666666 4 64 7686	456666666 4 64 7686	out/x/-/below/F0/AU out/x/-/below/F0/AU irq/set/-/-/F0/AU jmp/always/1/-/F0/AU jmp/always/1/-/F0/AU jmp/always/1/-/F0/AU jmp/always/1/-/F0/AU jmp/always/1/-/F0/AU jmp/always/1/-/F0/AU
 1	-	456666666 3 64 0	456666666 3 64 0	456666666 3 64 0	456666666 3 64 0	456666666 3 64 0	out/x/-/below/F0/AU out/x/-/past/F0/RAU irq/set/-/-/m0/AU jmp/always/1/-/m0/AU jmp/always/1/-/m0/AU jmp/always/1/-/m0/AU jmp/always/1/-/m0/AU jmp/always/1/-/m0/AU jmp/always/1/-/m0/AU

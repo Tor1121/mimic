@@ -117,14 +117,9 @@ def pristine():
         for off, expected in ((0, 65536), (4, 0x1f000), (8, 0xc0000), (12, 0), (20, 0x14000000)):
             if mem32[r+off] != expected:
                 raise ValueError("PIO0 not freshly reset")
-    # Reading SM_INSTR at each PC checks even programs disabled at PC 0.
-    try:
-        for j in range(32):
-            mem32[SM+16] = j
-            if mem32[SM+16]:
-                raise ValueError("PIO0 instruction memory occupied")
-    finally:
-        mem32[SM+16] = 0
+    # The instruction memory is not checked. On December 26 it did not read as
+    # zeros on a Pico just plugged in, although every register above did. The
+    # cases write each word that they run.
 
 
 def batch(ids):

@@ -7,7 +7,13 @@ model predicts PC 4 then 5. Seeing 4 twice would mean the next instruction
 took longer. The mirror test **126** shifts nine bits into the input
 register, pushes a word and immediately executes another IN.
 
-**No hardware was run for this experiment.** These are predictions.
+**No reading has been taken yet.** These are predictions. The first attempt,
+on December 26, stopped at the start check before it measured anything: the
+Pico had just been plugged in and every register was at its reset value, but
+the instruction memory did not read as zeros. That part of the check is gone,
+since every case writes the words that it runs. Only the first line of
+[expected.tsv](expected.tsv) changed with it, the hash of the board script.
+No prediction did.
 The earlier Pico results motivated the test. They do not settle the rule.
 
 ## Run on a bare Pico W
@@ -29,9 +35,8 @@ of 40 cases. To finish in ten minutes each batch needs to average under
 Real elapsed time is unknown.
 
 The reader never configures a GPIO, pad or PIO1. It requires unused PIO0
-in reset state. Before each batch it checks the registers and checks for
-nonzero instruction words by visiting every address with a stopped SM.
-It returns the PC to zero even on rejection. A finally block stops the
+in reset state. Before each batch it checks the registers against their
+reset values. A finally block stops the
 machines, resets just PIO0 and rechecks its defaults after success or an
 exception. A stopped user's program could have hidden state the checks
 cannot read. **Do not run this on a board with other work loaded.** The
@@ -56,7 +61,7 @@ when the final SM0 PCs agree.
 
 [expected.tsv](expected.tsv) was frozen separately in commit
 `62334f10feee7edc65bd49daaa999f08566c344d`. Its first line binds the
-board script by SHA-256. Each row has the case number, a star where rules
+board script by SHA-256, renewed once when the start check changed. Each row has the case number, a star where rules
 disagree, all five readings and the model's tick labels. The model column
 uses unchanged PIO_COMPAT 0x50. The other columns apply the four existing
 refill hypotheses in memory. No observations are used to select constants.

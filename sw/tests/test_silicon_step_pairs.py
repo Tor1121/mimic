@@ -24,11 +24,10 @@ def test_idle_guard_and_cleanup():
                 r = b+200+24*i
                 self.regs.update({r: 65536, r+4: 0x1f000, r+8: 0xc0000, r+20: 0x14000000})
             self.pc = 0
-            self.occupied = False
 
         def __getitem__(self, addr):
             if addr == b+216:
-                return int(self.occupied and self.pc == 21)
+                return self.pc              # not zeros, as on the Pico of December 26
             return self.regs.get(addr, 0)
 
         def __setitem__(self, addr, data):
@@ -55,11 +54,13 @@ def test_idle_guard_and_cleanup():
         raise KeyboardInterrupt
 
     scope["trial"] = interrupt
-    regs.occupied = True
-    with pytest.raises(ValueError):
-        scope["batch"]([0])
-    assert regs.pc == regs.resets == 0
-    regs.occupied = False
+    for addr in (b, b+48, b+200, b+200+24*3+20):   # running, a flag, a clock, a pin setting
+        regs[addr] = initial.get(addr, 0) ^ 1
+        with pytest.raises(ValueError):
+            scope["batch"]([0])
+        assert regs.pc == regs.resets == 0
+        regs[addr] = initial.get(addr, 0)
+        regs.regs = initial.copy()
     with pytest.raises(KeyboardInterrupt):
         scope["batch"]([0])
     assert regs.resets == 1 and regs.regs == initial
