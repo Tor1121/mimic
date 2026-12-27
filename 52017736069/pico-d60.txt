@@ -44,7 +44,7 @@
  43 odb-diodesonports                      done            +  14.2 min
  44 openroad-repairantennas                done            +  16.3 min
  45 openroad-stamidpnr-3                   done            +  16.7 min
- 46 project-repairrouting                  RUNNING/FAILED  +  16.7 min
+ 46 project-repairrouting                  RUNNING/FAILED  + 205.9 min
 
 ## Area
 synthesis: 505,207 um^2
@@ -62,6 +62,7 @@ synthesis: 505,207 um^2
  39 openroad-resizertimingpostcts            45517 cells      807,809 um^2
  41 openroad-globalrouting                   45517 cells      807,809 um^2
  44 openroad-repairantennas                  45577 cells      808,136 um^2
+ 46 project-repairrouting                    45595 cells      808,234 um^2
 
 ## Global routing
 Metal2          183275        161245           87.98%             1 /  2 / 358
@@ -123,28 +124,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2900
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Total wire length on LAYER TopMetal1 = 0 um.                                    
-Total number of vias = 422313.                                                  
-Up-via summary (total 422313):                                                  
+                    Mimic.SplitLongNets failed with an                          
+                    unexpected error. Please check                              
+                    'runs/wokwi/46-project-repairrouting/apply/m                
+                    imic-splitlongnets.log' and unless you wrote                
+                    the step yourself, file an issue.                           
+                    Last 10 lines:                                              
+                            "split_signal $net "                                
+                                (procedure "repair_signals" line                
+                    43)                                                         
+                                invoked from within                             
+                            "repair_signals                                     
+                    $::env(MIMIC_REPAIR_NETS)                                   
+                    $::env(MIMIC_REPAIR_SIZES)"                                 
+                                invoked from within                             
+                            "if {[llength ]} {                                  
+                                source                                          
+                    $::env(SCRIPTS_DIR)/openroad/common/io.tcl                  
+                                read_current_odb                                
+                                source                                          
+                    $::env(SCRIPTS_DIR)/ope..."                                 
+                                (file                                           
+                    "/home/runner/work/mimic/mimic/src/mimic_rep                
+                    air.tcl" line 202)                                          
                                                                                 
-------------------                                                              
- GatPoly         0                                                              
-  Metal1    173137                                                              
-  Metal2    187881                                                              
-  Metal3     61295                                                              
-  Metal4         0                                                              
-------------------                                                              
-        422313                                                                  
-                                                                                
-                                                                                
-[INFO DRT-0195] Start 6th stubborn tiles iteration.                             
-    Completing 10% with 28 violations.                                          
-    elapsed time = 00:00:47, memory = 3182.42 (MB).                             
-    Completing 20% with 28 violations.                                          
-    elapsed time = 00:01:05, memory = 3181.93 (MB).                             
-    Completing 30% with 28 violations.                                          
-    elapsed time = 00:01:38, memory = 3146.65 (MB).                             
-    Completing 40% with 28 violations.                                          
-    elapsed time = 00:02:59, memory = 3185.82 (MB).                             
-    Completing 50% with 28 violations.                                          
-    elapsed time = 00:03:21, memory = 3219.52 (MB).
+[01:52:40] ERROR    LibreLane will now quit.                     __main__.py:186
