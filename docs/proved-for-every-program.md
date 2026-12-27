@@ -666,7 +666,9 @@ for each edit and its control gave 14 equivalent steps and 14 detected
 controls. A separate comparison against `2b64ced` found equal outputs
 and next state from arbitrary shared state on all four machines with
 all options off. Selecting MEASURED distinguished the two versions on
-every machine.
+every machine. The [reset checks](../verif/mutation/e2double/after_reset.py)
+and the [proof for invalid held outputs](../verif/mutation/newlines/prove.py)
+also passed, including their negative controls.
 
 In an offline replay with the [core bridge](../verif/silicon/third_check.py)
 at `0x50` (MEASURED and INPUT_STAGE), both runs of the 800 refill cases
@@ -674,21 +676,13 @@ and 4,200 pair cases reproduced the saved readings. The model and Verilated
 core agreed on the bridge's observations for 350,404 and 1,829,329 clocks
 respectively. The unbounded machine proof above uses `0x40`.
 
-The [E1 issue runner](../verif/formal/e1/properties.py) stops before the
-solver because its SHA-256 identifies the preceding machine file. A
-temporary copy pinned to the trial digest passed on all four machines.
-All eight witness conditions were reached on each machine.
-All ten planted faults were detected. The checked-in runner still
-requires its original file. Run these commands from the repository root.
-
-```sh
-work=$(mktemp -d)
-cp verif/formal/e1/observations.vh "$work/"
-old=acf9b457ba5dad642648c73821a2674418a1887b6db660bf3710955d393ae138
-trial=d89874925f002d313450ca0d5086f05317ec57017e1ee9248a0194c5c588fc7f
-sed "s/$old/$trial/" verif/formal/e1/properties.py > "$work/properties.py"
-python3 "$work/properties.py" . "$work/results"
-```
+The [E1 runner](../verif/formal/e1/run.sh) originally stopped before
+the issue proof because it pinned the previous machine file. The trial
+branch updated the digest in `72779ed`. It matches the one used for the
+first local rerun. The repository runner passed on all four machines,
+reached all eight issue witnesses per machine and caught all ten issue
+faults and all 17 scheduling faults.
+Run `sh verif/formal/e1/run.sh` from the repository root.
 
 [measured-raw]: https://github.com/Tor1121/mimic/blob/881dd3ad9399d93e8ec04030a3b3f2be54c75a4b/experiments/design3/pico/measured/2026-12-22/raw.txt
 [measured-d3y]: https://github.com/Tor1121/mimic/blob/881dd3ad9399d93e8ec04030a3b3f2be54c75a4b/experiments/design3/merge/irqwait/comparison.tsv

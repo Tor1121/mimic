@@ -74,30 +74,37 @@ for text in ("mimic_sm #(.SM_ID(g), .MRX(g == 0), .SUPPORT_COMPAT(1)) u_sm",
     if written.count(text) != 1:
         sys.exit("mimic_core.v has other settings than this comparison: " + text)
 MACHINES = [{"SM_ID": g, "MRX": int(g == 0), "SUPPORT_COMPAT": 1} for g in range(4)]
+RECEIVER = [{"SUPPORT_48": 1}]
 
-with tempfile.TemporaryDirectory() as tmp:
-    original = core(mutate.SRC, Path(tmp) / "original.v")
-    for site in ("core.v:404:35 & -> |", "cfg.v:52:22 if (LATCH) -> if (1'b1)",
-                 "fifo.v:57:42 + -> -", "fifo.v:99:31 4'd0 -> 4'd1"):
-        fault = faults["mimic_" + site]
-        with tempfile.TemporaryDirectory() as planted:
-            if core(mutate.planted(fault, planted), Path(tmp) / "faulty.v") != original:
-                sys.exit("The simplified chips differ: " + fault[-1])
-        print("PASS the simplified chip is the same, byte for byte:", fault[-1], flush=True)
 
-for site in ("sm.v:137:53 3'd5 -> 3'd4", "sm.v:504:25 3'd3 -> 3'd2"):
-    fault = faults["mimic_" + site]
+def harmless(top, chosen, where):
+    """Stop unless the block does the same with this fault, at every setting."""
     with tempfile.TemporaryDirectory() as planted:
-        src = mutate.planted(fault, planted)
-        for settings in MACHINES:
-            if not equivalent("mimic_sm", settings, src):
-                sys.exit(f"Not proved for machine {settings['SM_ID']}: {fault[-1]}")
-    print("PASS equivalent in each of the four machines:", fault[-1], flush=True)
+        src = mutate.planted(faults[where], planted)
+        for settings in chosen:
+            if not equivalent(top, settings, src):
+                sys.exit(f"Not proved with {settings}: {where}")
+    print(f"PASS equivalent at the chip's {len(chosen)} setting(s) of {top}:", where, flush=True)
 
-fault = faults["mimic_mrx.v:70:60 6'd23 -> 6'd22"]
-if not equivalent("mimic_mrx", {"SUPPORT_48": 1}, mutate.SRC):
-    sys.exit("The receiver is not found equal to itself")
-with tempfile.TemporaryDirectory() as planted:
-    if equivalent("mimic_mrx", {"SUPPORT_48": 1}, mutate.planted(fault, planted)):
-        sys.exit("The comparison missed a fault that matters")
-print("PASS the comparison finds the fault that matters:", fault[-1])
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as tmp:
+        original = core(mutate.SRC, Path(tmp) / "original.v")
+        for site in ("core.v:404:35 & -> |", "cfg.v:52:22 if (LATCH) -> if (1'b1)",
+                     "fifo.v:57:42 + -> -", "fifo.v:99:31 4'd0 -> 4'd1"):
+            fault = faults["mimic_" + site]
+            with tempfile.TemporaryDirectory() as planted:
+                if core(mutate.planted(fault, planted), Path(tmp) / "faulty.v") != original:
+                    sys.exit("The simplified chips differ: " + fault[-1])
+            print("PASS the simplified chip is the same, byte for byte:", fault[-1], flush=True)
+
+    for site in ("sm.v:137:53 3'd5 -> 3'd4", "sm.v:504:25 3'd3 -> 3'd2"):
+        harmless("mimic_sm", MACHINES, "mimic_" + site)
+
+    fault = faults["mimic_mrx.v:70:60 6'd23 -> 6'd22"]
+    if not equivalent("mimic_mrx", {"SUPPORT_48": 1}, mutate.SRC):
+        sys.exit("The receiver is not found equal to itself")
+    with tempfile.TemporaryDirectory() as planted:
+        if equivalent("mimic_mrx", {"SUPPORT_48": 1}, mutate.planted(fault, planted)):
+            sys.exit("The comparison missed a fault that matters")
+    print("PASS the comparison finds the fault that matters:", fault[-1])
