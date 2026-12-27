@@ -44,7 +44,7 @@
  43 odb-diodesonports                      done            +  15.2 min
  44 openroad-repairantennas                done            +  17.1 min
  45 openroad-stamidpnr-3                   done            +  17.5 min
- 46 project-repairrouting                  RUNNING/FAILED  +  17.5 min
+ 46 project-repairrouting                  RUNNING/FAILED  + 179.4 min
 
 ## Area
 synthesis: 506,085 um^2
@@ -62,6 +62,7 @@ synthesis: 506,085 um^2
  39 openroad-resizertimingpostcts            45841 cells      809,210 um^2
  41 openroad-globalrouting                   45841 cells      809,210 um^2
  44 openroad-repairantennas                  45892 cells      809,488 um^2
+ 46 project-repairrouting                   160169 cells    1,199,792 um^2
 
 ## Global routing
 Metal2          183275        162404           88.61%             3 /  2 / 601
@@ -123,28 +124,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2891
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-  Metal1    173011                                                              
-  Metal2    190288                                                              
-  Metal3     61464                                                              
-  Metal4         0                                                              
-------------------                                                              
-        424763                                                                  
-                                                                                
-                                                                                
-[INFO DRT-0195] Start 1st optimization iteration.                               
-    Completing 10% with 1238 violations.                                        
-    elapsed time = 00:00:08, memory = 3544.62 (MB).                             
-    Completing 20% with 1238 violations.                                        
-    elapsed time = 00:00:20, memory = 3541.03 (MB).                             
-    Completing 30% with 1060 violations.                                        
-    elapsed time = 00:00:30, memory = 3522.30 (MB).                             
-    Completing 40% with 1060 violations.                                        
-    elapsed time = 00:00:43, memory = 3503.87 (MB).                             
-    Completing 50% with 1060 violations.                                        
-    elapsed time = 00:00:56, memory = 3503.87 (MB).                             
-    Completing 60% with 780 violations.                                         
-    elapsed time = 00:01:08, memory = 3503.87 (MB).                             
-    Completing 70% with 780 violations.                                         
-    elapsed time = 00:01:19, memory = 3538.36 (MB).                             
-    Completing 80% with 567 violations.                                         
-    elapsed time = 00:01:33, memory = 3503.87 (MB).
+Splitting u_core.g_sm\[0\].u_sm.scratch\[8\] at 252.0 459.27 for _56186_/D      
+_56131_/D                                                                       
+Splitting u_core.g_sm\[2\].u_fifo.g_word\[0\].we at 1238.4 117.18 for           
+mimic_repair_0/GATE                                                             
+Splitting u_core.g_sm\[2\].u_sm.scratch\[0\] at 861.12 154.98 for _55452_/D     
+Splitting u_core.g_sm\[2\].u_sm.scratch\[1\] at 875.76 166.32 for _55453_/D     
+_55421_/D                                                                       
+Strengthening _47951_ from sg13cmos5l_inv_1 to sg13cmos5l_inv_2                 
+Strengthening _38660_ from sg13cmos5l_a21o_1 to sg13cmos5l_a21o_2               
+Strengthening place11820 from sg13cmos5l_buf_1 to sg13cmos5l_buf_2              
+Strengthening place11819 from sg13cmos5l_buf_1 to sg13cmos5l_buf_2              
+Strengthening _52004_ from sg13cmos5l_a21oi_1 to sg13cmos5l_a21oi_2             
+Strengthening _42177_ from sg13cmos5l_and2_1 to sg13cmos5l_and2_2               
+Strengthening place11075 from sg13cmos5l_buf_1 to sg13cmos5l_buf_2              
+Strengthening _43758_ from sg13cmos5l_a21oi_1 to sg13cmos5l_a21oi_2             
+Strengthening wire16120 from sg13cmos5l_buf_2 to sg13cmos5l_buf_4               
+Strengthening _44209_ from sg13cmos5l_nand2_1 to sg13cmos5l_nand2_2             
+Strengthening place11074 from sg13cmos5l_buf_1 to sg13cmos5l_buf_2              
+Strengthening wire16060 from sg13cmos5l_buf_2 to sg13cmos5l_buf_4               
+Strengthening _42256_ from sg13cmos5l_nand2_1 to sg13cmos5l_nand2_2             
+Strengthening _37927_ from sg13cmos5l_mux2_1 to sg13cmos5l_mux2_2               
+Strengthening wire17148 from sg13cmos5l_buf_4 to sg13cmos5l_buf_8               
+Strengthening _28568_ from sg13cmos5l_nand2_1 to sg13cmos5l_nand2_2             
+Strengthening _52009_ from sg13cmos5l_nor2_1 to sg13cmos5l_nor2_2               
+Strengthening _28558_ from sg13cmos5l_a21oi_1 to sg13cmos5l_a21oi_2
