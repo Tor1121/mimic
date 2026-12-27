@@ -24,7 +24,8 @@ block. It is zero after reset, and the rest of this page describes that
 setting. With bit 6 set, IRQ WAIT applies side-set once and retires before
 polling. A cleared flag frees the next tick. A force preserves the interrupted
 delay. A delay on MOV EXEC or OUT EXEC is spent before the child runs, and a
-fractional divider applies its carry one tick later. Bit 7 disables MOV
+fractional divider applies its carry one tick later. An OUT that goes past
+the pull threshold gets its next word one tick later. Bit 7 disables MOV
 PINDIRS and WAIT JMPPIN separately. Bit 4 adds one input clock for IN, MOV
 from pins and WAIT PIN. Use the reset setting for the timing examples below.
 
@@ -147,9 +148,15 @@ Two details:
   until a `pull`.
 
 This is what the Pico's datasheet describes (the OSR shifts zeros in, and
-its counter stops at the threshold). It has not been measured on a Pico
-for this project. `sw/tests/test_defined_behaviour.py` has the example
-above as a test on the reference model.
+its counter stops at the threshold). `sw/tests/test_defined_behaviour.py`
+has the example above as a test on the reference model.
+
+**When the next word arrives.** After reset, every `out` that uses the word up
+has the next one ready in its own tick. On a Pico that holds only for an `out`
+that ends exactly on the threshold. One that goes past it gets the word a tick
+later, so an `out` in that next tick waits. We
+[measured](../verif/silicon/public/README.md#the-case-that-differs) it on
+December 26, and PIO_COMPAT bit 6 does the same.
 
 ## Differences from the RP2040
 

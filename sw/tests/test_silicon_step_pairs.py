@@ -70,7 +70,8 @@ def test_model_and_missing_witnesses():
     _, table = host.expected()
     bench = load(Bus("pair-test", None, lock.Mimic))
     for k in (0, 40, 126, 400, 845, 1180, 2100, 4199):
-        assert bench["trial"](k) == table[k][0][0]
+        # Column 1 is the rule that the Pico confirmed. The model has it now.
+        assert bench["trial"](k) == table[k][0][1]
     old = {tuple(r.split("\t")[:2]) for r in (BASE/"prior.tsv").read_text().splitlines()}
     new = set()
     for _, steps in table:

@@ -1808,3 +1808,6 @@ repaired the start check, which had stopped the first attempt, and compared the
 readings. One of the five rules gives all 4,200 cases. For the 800 of
 pio_refill.py it needed one more sentence, about a threshold of 32, which
 Claude added after seeing the readings.
+
+**Claude** then put the rule into the model and the Verilog, for MEASURED only,
+and ran both in step through every Pico experiment again.

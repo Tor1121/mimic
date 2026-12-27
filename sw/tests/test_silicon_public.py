@@ -100,8 +100,6 @@ def test_the_refill_test_tells_its_rules_apart():
     assert rules.compare("\r\n".join(text + ["# done", ""])) == ["takes-32"]
     with pytest.raises(ValueError):
         rules.compare("\n".join(text))
-    got = rules.readings(rules.RULES["model"])
-    assert {k: v[0] for k, v in got.items()} == table["model"]
 
 
 def test_when_an_out_gets_its_next_word():
@@ -110,6 +108,7 @@ def test_when_an_out_gets_its_next_word():
     text = (PUBLIC.parent / "pio_refill-2026-12-26.txt").read_text()
     pico = rules.parse(text)
     assert rules.compare(text) == []            # none of the five rules written before
-    got = rules.readings(rules.measured)
+    # The model has the rule itself now. The table's "model" is the one before.
+    got = rules.readings(rules.RULES["model"])
     assert {k: v[0] for k, v in got.items()} == {k: v[0] for k, v in pico.items()}
     assert all(a == b for a, b in pico.values())
