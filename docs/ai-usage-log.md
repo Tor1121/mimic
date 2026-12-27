@@ -1868,3 +1868,13 @@ Claude added after seeing the readings.
 
 **Claude** then put the rule into the model and the Verilog, for MEASURED only,
 and ran both in step through every Pico experiment again.
+
+## Public PIO programs with changed settings
+
+The owner asked whether changing settings on public programs would expose
+another RP2040 timing rule. **Codex** checked the earlier test generators,
+prepared [3,000 cases](../verif/silicon/changed/README.md) and a two-run
+reader, and froze the unchanged model's predictions before any board run.
+It compared the model with Verilog clock by clock and removed each of five
+rules in memory to test whether the traces could show the difference.
+The desktop checks used simulated registers. No Pico readings were taken.
