@@ -1,11 +1,15 @@
 """The official I2C master (pico-examples i2c.pio, unmodified) against an I2C
 slave model, with the bus decoded independently, and the stall watchdog
 turning a hung bus into an ordinary error."""
+import pytest
+
 from mimic import regs as R
 from mimic.drivers.i2c import I2CMaster
 from mimic.peers import I2CSlave, decode_i2c
 
 from util import Bench, official
+
+pytestmark = pytest.mark.usefixtures("pico_timing")
 
 SDA, SCL = 2, 3
 ADDR = 0x50

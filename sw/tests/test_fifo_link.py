@@ -2,6 +2,8 @@
 FIFO of the next, with no host in the path."""
 import pathlib
 
+import pytest
+
 from mimic import regs as R
 from mimic.asm import assemble
 
@@ -197,6 +199,7 @@ def setup_uart_rx_on(b, sm, pin, div):
     b.host.enable_in_sync(1 << pin)
 
 
+@pytest.mark.usefixtures("pico_timing")
 def test_serial_to_led_strip_through_three_machines():
     """UART in, WS2812 out: a receiver, a machine that packs three bytes into
     a pixel, and the official ws2812.pio, linked in a row. After set-up the

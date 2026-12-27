@@ -21,6 +21,7 @@ from util import Bench, EXAMPLES, example
 
 
 @pytest.mark.parametrize("clock,standard", [(None, False), (40, False), (40, True), (48, False), (48, True)])
+@pytest.mark.usefixtures("pico_timing")
 def test_last_write_nack_then_recovery(clock, standard):
     from test_board_limits import Controller40
     from test_lift_limits import Controller

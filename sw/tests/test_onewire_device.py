@@ -71,6 +71,7 @@ def test_the_rom_code_has_its_crc():
     assert crc8(bytes.fromhex("02 1c b8 01 00 00 00")) == 0xA2      # the worked example of Maxim's application note 27
 
 
+@pytest.mark.usefixtures("pico_timing")
 def test_reset_presence_and_read_rom():
     w = Wire()
     assert w.reset()
@@ -85,6 +86,7 @@ def test_reset_presence_and_read_rom():
     assert w.dev.commands() == [0x33]
 
 
+@pytest.mark.usefixtures("pico_timing")
 def test_the_presence_pulse_and_the_answer_are_in_time():
     w = Wire()
     mark = len(w.level)
@@ -112,6 +114,7 @@ def test_the_presence_pulse_and_the_answer_are_in_time():
             assert 30 <= width <= 45                         # held past the 15 us where a master looks, gone before the slot ends
 
 
+@pytest.mark.usefixtures("pico_timing")
 def test_other_commands_are_passed_on_and_not_answered():
     w = Wire()
     assert w.reset()
@@ -125,6 +128,7 @@ def test_other_commands_are_passed_on_and_not_answered():
     assert w.dev.commands() == [0xF0]
 
 
+@pytest.mark.usefixtures("pico_timing")
 def test_a_reset_in_the_middle_of_the_code():
     w = Wire()
     assert w.reset()
@@ -143,6 +147,7 @@ def test_a_reset_in_the_middle_of_the_code():
     assert w.read(8) == ROM
 
 
+@pytest.mark.usefixtures("pico_timing")
 def test_a_reset_in_the_middle_of_a_command():
     w = Wire()
     assert w.reset()
@@ -156,6 +161,7 @@ def test_a_reset_in_the_middle_of_a_command():
     assert w.dev.commands() == [0x33]
 
 
+@pytest.mark.usefixtures("pico_timing")
 def test_a_master_that_pauses_between_bits():
     """Nothing says how long a master may take between two slots. Here it
     takes a millisecond after every one, four times the watchdog's 256 us,
@@ -176,6 +182,7 @@ def test_a_master_that_pauses_between_bits():
     assert got.to_bytes(8, "little") == ROM
 
 
+@pytest.mark.usefixtures("pico_timing")
 def test_a_wire_stuck_low_and_let_go_is_a_reset():
     """Something shorts the wire for two milliseconds while the device is
     in the middle of its code: afterwards it gives a presence pulse, like
@@ -197,6 +204,7 @@ def test_a_wire_stuck_low_and_let_go_is_a_reset():
 
 @pytest.mark.parametrize("rom", [rom_code(0x01, 0), rom_code(0x01, 0xFFFFFFFFFFFF), bytes(8), b"\xff" * 8,
                                  rom_code(0x28, 0xA55A0FF00FF0)])
+@pytest.mark.usefixtures("pico_timing")
 def test_any_code(rom):
     w = Wire(rom=rom)
     assert w.reset()
@@ -205,6 +213,7 @@ def test_any_code(rom):
 
 
 @pytest.mark.skipif(not sigrok.HAVE, reason="sigrok-cli is not installed")
+@pytest.mark.usefixtures("pico_timing")
 def test_read_by_sigrok():
     """sigrok's 1-Wire decoders, written by other people, on the wire: the
     link layer finds reset, presence and bits, the network layer names the

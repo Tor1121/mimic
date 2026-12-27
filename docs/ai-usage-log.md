@@ -1868,3 +1868,12 @@ Claude added after seeing the readings.
 
 **Claude** then put the rule into the model and the Verilog, for MEASURED only,
 and ran both in step through every Pico experiment again.
+
+### Pico programs with both timing settings
+
+Codex inventoried 56 PIO programs, added protocol and output checks for
+16, ran the tests with both register settings and replayed the model's
+inputs on the Verilog. Five in-memory faults tested which timing rules
+the checks could distinguish. The I²C period assertion still fails at
+divider one with Pico timing. [Results and limits](pico-programs.md).
+No board was connected.

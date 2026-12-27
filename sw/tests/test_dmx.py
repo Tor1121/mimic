@@ -178,6 +178,7 @@ def led_programs():
 
 
 @pytest.mark.parametrize("which", ["ours", "the official ws2812.pio"])
+@pytest.mark.usefixtures("pico_timing")
 def test_a_lighting_desk_drives_an_led_strip_with_no_host(which):
     """dmx_rx on machine 0, an LED strip program on machine 1, a FIFO link
     between them. Three frames from a desk: each comes out as one run of

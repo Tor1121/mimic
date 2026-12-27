@@ -37,6 +37,7 @@ class Wires:
         return levels
 
 
+@pytest.mark.usefixtures("pico_timing")
 def test_long_write_and_sequential_read_across_the_end():
     w = Wires(6)
     payload = bytes((i * 39 + 37) & 255 for i in range(35))
@@ -50,6 +51,7 @@ def test_long_write_and_sequential_read_across_the_end():
     assert w.ram.image() == payload[15:] + bytes(range(20, 241)) + payload[:15]
 
 
+@pytest.mark.usefixtures("pico_timing")
 def test_repeated_start_and_pointer_only_write():
     w = Wires()
     assert w.master.write_blocking(ADDR, b"\x83\xa1\x5c") == 0
@@ -63,6 +65,7 @@ def test_repeated_start_and_pointer_only_write():
     assert w.master.read_blocking(ADDR, 2) == [0xA1, 0x5C]
 
 
+@pytest.mark.usefixtures("pico_timing")
 def test_unaddressed_and_empty_writes_do_not_advance_or_consume_bytes():
     w = Wires(2)
     assert w.master.read_blocking(ADDR, 1) == [0]
