@@ -212,3 +212,15 @@ def test_a_challenge_runs_from_a_terminal(tmp_path):
     mine.write_text(".program first_pulse\n    bogus\n")
     wrong = subprocess.run(tool + [str(mine)], capture_output=True, text=True)
     assert wrong.returncode and "line 2 of the program" in wrong.stderr
+
+
+def test_every_instruction_on_the_challenge_page_assembles_as_written():
+    """The page once named a line `zero`, which the assembler keeps for itself."""
+    from mimic import asm
+    page = (ROOT / "docs" / "your-turn.md").read_text(encoding="utf-8")
+    table = page.split("| Write | It does |")[1].split("\n\n")[0]
+    lines = [code for row in table.splitlines()[2:] for code in re.findall(r"`([^`]+)`", row.split("|")[1])]
+    assert len(lines) >= 11
+    for code in lines:
+        jump = re.fullmatch(r"jmp .*, (\w+)", code)
+        asm.assemble(".program p\n" + (jump[1] + ":\n" if jump else "") + "    " + code + "\n")

@@ -45,7 +45,7 @@ Each instruction takes one tick. `[5]` after it waits five more.
 | `set pins, 1` | Makes the pin high (`0` makes it low) |
 | `set x, 11` | Puts a number from 0 to 31 in the counter `x` (there is also `y`) |
 | `jmp x--, again` | If `x` is not 0, jumps to the line named `again`. Counts `x` down either way |
-| `jmp !y, zero` | Jumps to `zero` if `y` is 0 |
+| `jmp !y, is_zero` | Jumps to `is_zero` if `y` is 0 |
 | `jmp pin, high` | Jumps to `high` while the input pin is high |
 | `wait 1 pin 0` | Waits until the input pin is high |
 | `pull block` | Takes the next number the script has sent, or waits for one |
@@ -53,9 +53,10 @@ Each instruction takes one tick. `[5]` after it waits five more.
 | `mov x, ~null` | Fills `x` with ones |
 | `mov isr, x` then `push` | Sends `x` back to the script |
 
-A name with a colon, such as `again:`, marks a line to jump to. Lines after
-`;` are notes. The program starts again at `.wrap_target` when it reaches
-`.wrap`.
+A name with a colon, such as `again:`, marks a line to jump to. `zero`, `one`,
+`next` and the names of instructions belong to the assembler, so call a line
+`is_zero` instead. Lines after `;` are notes. The program starts again at
+`.wrap_target` when it reaches `.wrap`.
 
 Two things catch everyone. `set x, 11` with `jmp x--` goes round 12 times, not
 11. And every instruction between two pulses takes a tick, so take those
