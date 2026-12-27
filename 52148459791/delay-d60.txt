@@ -44,7 +44,7 @@
  43 odb-diodesonports                      done            +  14.7 min
  44 openroad-repairantennas                done            +  16.6 min
  45 openroad-stamidpnr-3                   done            +  16.9 min
- 46 project-repairrouting                  RUNNING/FAILED  + 177.3 min
+ 46 project-repairrouting                  RUNNING/FAILED  + 214.6 min
 
 ## Area
 synthesis: 506,085 um^2
@@ -62,7 +62,7 @@ synthesis: 506,085 um^2
  39 openroad-resizertimingpostcts            45841 cells      809,210 um^2
  41 openroad-globalrouting                   45841 cells      809,210 um^2
  44 openroad-repairantennas                  45892 cells      809,488 um^2
- 46 project-repairrouting                    46064 cells      812,182 um^2
+ 46 project-repairrouting                    46067 cells      812,198 um^2
 
 ## Global routing
 Metal2          183275        162404           88.61%             3 /  2 / 601
@@ -124,28 +124,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2891
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-+ repair_antennas sg13cmos5l_antennanp -ratio_margin 10 -allow_congestion       
-[INFO GRT-0012] Found 3 antenna violations.                                     
-[INFO DPL-0501] Legalized with 0 moves: displacement total 7.6 u, max 7.6 u;    
-HPWL 2598376.4 -> 2598380.5 u (+0.0 %).                                         
-[INFO DPL-0500] Runtime: 0.18s                                                  
-[INFO GRT-0015] Inserted 3 diodes.                                              
-+ detailed_route -droute_end_iter 60 -or_seed 42 -verbose 1 -output_drc         
++ read_db                                                                       
 /home/runner/work/mimic/mimic/runs/wokwi/46-project-repairrouting/tmpj2c31ouf/ru
-ns/wokwi/01-openroad-detailedrouting/drt-run-1/tt_um_tor1121_mimic.drc          
-[INFO DRT-0024]   Complete GatPoly.                                             
-[INFO DRT-0024]   Complete Cont.                                                
-[INFO DRT-0024]   Complete Metal1.                                              
-[INFO DRT-0024]   Complete Via1.                                                
-[INFO DRT-0024]   Complete Metal2.                                              
-[INFO DRT-0024]   Complete Via2.                                                
-[INFO DRT-0024]   Complete Metal3.                                              
-[INFO DRT-0024]   Complete Via3.                                                
-[INFO DRT-0024]   Complete Metal4.                                              
-[INFO DRT-0024]   Complete TopVia1.                                             
-[INFO DRT-0024]   Complete TopMetal1.                                           
-[INFO DRT-0165] Start pin access.                                               
-[INFO DRT-0078]   Complete 690 pins.                                            
-[INFO DRT-0081]   Complete 92 unique inst patterns.                             
-[INFO DRT-0082]   Complete 10000 groups.                                        
-[INFO DRT-0082]   Complete 20000 groups.
+ns/wokwi/02-odb-removeroutingobstructions/tt_um_tor1121_mimic.odb               
++ read_current_sdc                                                              
+Reading design constraints file at                                              
+'/nix/store/ni2qafajx9cb0qcqlrxyvp84850ymj5i-python3-3.13.13-env/lib/python3.13/
+site-packages/librelane/scripts/base.sdc'…                                      
++ read_sdc                                                                      
+/nix/store/ni2qafajx9cb0qcqlrxyvp84850ymj5i-python3-3.13.13-env/lib/python3.13/s
+ite-packages/librelane/scripts/base.sdc                                         
+[INFO] Using clock clk                                                          
+[INFO] Setting output delay to: 4.1666666                                       
+[INFO] Setting input delay to: 4.1666666                                        
+[INFO] Setting load to: 0.006                                                   
+[INFO] Setting clock uncertainty to: 0.25                                       
+[INFO] Setting clock transition to: 0.15                                        
+[INFO] Setting timing derate to: 5.0%                                           
+─────────────────────────── Report Disconnected Pins ───────────────────────────
+[21:35:24] VERBOSE  Running 'Odb.ReportDisconnectedPins' at         step.py:1140
+                    'runs/wokwi/46-project-repairrouting/tmpj2c31ou             
+                    f/runs/wokwi/04-odb-reportdisconnectedpins'…                
+[21:35:24] VERBOSE  Logging subprocess to                           step.py:1340
+                    'runs/wokwi/46-project-repairrouting/tmpj2c31ou             
+                    f/runs/wokwi/04-odb-reportdisconnectedpins/odb-             
+                    reportdisconnectedpins.log'…
