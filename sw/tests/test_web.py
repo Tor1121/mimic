@@ -17,6 +17,9 @@ import runner    # noqa: E402
 PRESETS = runner.presets()
 WANT = {"uart": "machine 1 received 'H'\nmachine 1 received 'i'\n",
         "square": "try:",
+        "challenge-1": "NOT YET: it should be high for [3]",
+        "challenge-2": "NOT YET:",
+        "challenge-3": "NOT YET: nothing was pushed",
         "demo-uart": "read b'Hi'",
         "demo-usb": "the computer read the name 'Mimic'",
         "demo-can": "found nothing wrong with it",
@@ -126,3 +129,86 @@ def test_both_guides_build_and_check_the_same_directory():
 (cd "$work" && npm install pyodide@{build.PYODIDE_VERSION})
 python3 web/build.py "$work/site" --pyodide "$work/node_modules/pyodide"
 node web/check.mjs "$work/site"''' in guide
+
+
+# One way to do each challenge. Trying them? Then stop reading here.
+SOLVED = {
+    "challenge-1": """
+.program first_pulse
+.wrap_target
+    set pins, 1 [2]
+    set pins, 0 [4]
+.wrap
+""",
+    "challenge-2": """
+.program remote
+.wrap_target
+    pull block
+    set pins, 1     [23]
+    set pins, 0     [3]
+    set x, 11
+bit:
+    out y, 1
+    set pins, 1     [4]
+    jmp !y, end
+    nop             [5]
+end:
+    set pins, 0     [3]
+    jmp x--, bit
+.wrap
+""",
+    "challenge-3": """
+.program distance
+.wrap_target
+    pull block
+    set pins, 1     [9]
+    set pins, 0
+    mov x, ~null
+    wait 1 pin 0
+high:
+    jmp x--, more
+more:
+    jmp pin, high
+    mov isr, x
+    push
+.wrap
+"""}
+
+
+def challenge(name, source):
+    return runner.run(source, next(p for p in PRESETS if p["id"] == name)["script"])
+
+
+@pytest.mark.parametrize("name", SOLVED)
+def test_a_challenge_can_be_passed(name):
+    r = challenge(name, SOLVED[name])
+    assert r["ok"] and "\nPASS." in r["out"], r
+
+
+@pytest.mark.parametrize("name, right, wrong, says", [
+    ("challenge-1", "[4]", "[5]", "low for [6]"),
+    ("challenge-2", "nop             [5]", "nop             [3]", "bit 0 is high for 1000 us"),
+    ("challenge-2", "set x, 11", "set x, 10", "after 11 bits"),
+    ("challenge-2", "jmp !y", "jmp y--", "read something else"),
+    ("challenge-2", "set pins, 0     [3]\n    set x", "set pins, 0     [6]\n    set x", "after 0 bits it is low for 900 us"),
+    ("challenge-2", "[23]", "[11]", "a start should be high for 2400 us"),
+    ("challenge-3", "[9]", "[4]", "the trigger is high for 5 us"),
+    ("challenge-3", "jmp pin, high", "jmp pin, high [1]", "at most 8 us off"),
+    ("challenge-3", "    push\n", "", "nothing was pushed")])
+def test_a_challenge_says_what_is_wrong(name, right, wrong, says):
+    assert SOLVED[name].count(right) >= 1
+    r = challenge(name, SOLVED[name].replace(right, wrong, 1))
+    assert r["ok"] and says in r["out"] and "PASS" not in r["out"], r["out"]
+
+
+def test_a_challenge_runs_from_a_terminal(tmp_path):
+    tool = [sys.executable, "-B", str(ROOT / "web" / "runner.py"), "challenge-1"]
+    start = subprocess.run(tool, capture_output=True, text=True, check=True).stdout
+    assert ".program first_pulse" in start
+    mine = tmp_path / "my.pio"
+    for source, says in ((start, "NOT YET"), (SOLVED["challenge-1"], "PASS")):
+        mine.write_text(source)
+        assert says in subprocess.run(tool + [str(mine)], capture_output=True, text=True, check=True).stdout
+    mine.write_text(".program first_pulse\n    bogus\n")
+    wrong = subprocess.run(tool + [str(mine)], capture_output=True, text=True)
+    assert wrong.returncode and "line 2 of the program" in wrong.stderr

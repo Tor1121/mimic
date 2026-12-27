@@ -183,12 +183,14 @@ def demo(name):
 
 def presets():
     """The examples of the page: for each, its programs (files of
-    sw/examples, as they are) and its script."""
+    sw/examples, as they are) and its script. A challenge has a program to
+    finish, which lies beside its script."""
     out = []
     for p in json.loads((HERE / "presets" / "index.json").read_text()):
         entry = dict(p)
         if "demo" not in p:
-            entry["source"] = "\n".join((SW / "examples" / (n + ".pio")).read_text() for n in p["programs"])
+            files = [HERE / "presets" / p["source"]] if "source" in p else [SW / "examples" / (n + ".pio") for n in p["programs"]]
+            entry["source"] = "\n".join(f.read_text() for f in files)
             entry["script"] = (HERE / "presets" / p["script"]).read_text()
         out.append(entry)
     return out
@@ -220,3 +222,16 @@ def demo_json(name):
 
 def presets_json():
     return json.dumps(presets())
+
+
+if __name__ == "__main__":          # python3 web/runner.py challenge-2 my.pio
+    offered = {p["id"]: p for p in presets() if "demo" not in p}
+    if len(sys.argv) not in (2, 3) or sys.argv[1] not in offered:
+        sys.exit("python3 web/runner.py EXAMPLE [YOUR.pio]\nexamples: " + ", ".join(offered))
+    if len(sys.argv) == 2:
+        print(offered[sys.argv[1]]["source"])
+    else:
+        r = run(pathlib.Path(sys.argv[2]).read_text(), offered[sys.argv[1]]["script"])
+        print(r["out"] + r.get("note", ""))
+        if "error" in r:
+            sys.exit("line %(line)s of the %(where)s: %(message)s" % r["error"])

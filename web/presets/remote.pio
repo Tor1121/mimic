@@ -1,0 +1,10 @@
+; Challenge 2. A television remote control. One instruction takes 100 microseconds.
+; The script puts a 12-bit command in the queue. "pull" takes it, and
+; "out y, 1" moves its next bit into y, lowest bit first.
+.program remote
+.wrap_target
+    pull block              ; wait for a command
+    set pins, 1     [23]    ; the start: high for 24 x 100 microseconds
+    set pins, 0     [5]     ; low for 6 x 100
+    ; your turn: send the 12 bits
+.wrap

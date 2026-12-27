@@ -1,0 +1,8 @@
+; Challenge 1. One instruction takes 1 microsecond here.
+; Make the pin high for 3 microseconds, then low for 5, again and again.
+; This start is high for 1 and low for 1. [n] waits n more microseconds.
+.program first_pulse
+.wrap_target
+    set pins, 1
+    set pins, 0
+.wrap
