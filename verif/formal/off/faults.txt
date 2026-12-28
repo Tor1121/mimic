@@ -1,0 +1,57 @@
+mimic_sm.v edits on lines changed from c64a6f32. mimic_core.v:279 has none.
+Each row gives file:line:column, generated edit and checks that detected it.
+
+off       reset mismatch or SAT counterexample for a shared state transition (SM0-3)
+age       core operand assertion failed in an arbitrary four-sample window (SM0-3)
+measured  compare.sv MEASURED induction obligation failed (first failure at SM0)
+edge      EDGESYNC at divider 1, four steps from reset (SM0)
+archived  prior MEASURED reset comparison at depth 4, SM0-3, from
+          ../program/refill/results.txt. No rerun. Line 707 itself did not change.
+
+The first three checks ran independently for all 30 fresh edits. MEASURED
+stops at its first failing machine. A failing induction step can start from
+an arbitrary invariant state and need not be a reachable bus trace.
+
+mimic_sm.v:373:33 != -> ==  age measured
+mimic_sm.v:373:43 && -> ||  age measured
+mimic_sm.v:373:55 == -> !=  age measured
+mimic_sm.v:373:58 2'd1 -> 2'd0  age measured
+mimic_sm.v:374:57 != -> ==  age measured
+mimic_sm.v:374:62 && -> ||  age measured
+mimic_sm.v:374:65 ! removed  age measured
+mimic_sm.v:705:30 & -> |  archived
+mimic_sm.v:705:41 & -> |  archived
+mimic_sm.v:705:47 == -> !=  archived
+mimic_sm.v:706:21 & -> |  archived
+mimic_sm.v:706:32 < -> >=  archived
+mimic_sm.v:706:47 & -> |  archived
+mimic_sm.v:706:60 != -> ==  archived
+mimic_sm.v:708:19 & -> |  archived
+mimic_sm.v:708:21 ~ removed  archived
+mimic_sm.v:708:31 & -> |  archived
+mimic_sm.v:708:33 ~ removed  archived
+mimic_sm.v:708:43 & -> |  archived
+mimic_sm.v:708:45 ~ removed  archived
+mimic_sm.v:816:24 24'd0 -> 24'd1  off
+mimic_sm.v:816:43 16'd0 -> 16'd1  off measured
+mimic_sm.v:816:63 8'd0 -> 8'd1  off measured
+mimic_sm.v:816:82 1'b0 -> 1'b1  measured
+mimic_sm.v:816:102 1'b0 -> 1'b1  off
+mimic_sm.v:826:36 + -> -  off measured
+mimic_sm.v:826:39 15'd0 -> 15'd1  off measured
+mimic_sm.v:833:29 8'd0 -> 8'd1  off
+mimic_sm.v:833:48 1'b0 -> 1'b1  edge
+mimic_sm.v:837:29 8'd0 -> 8'd1  off measured
+mimic_sm.v:837:48 1'b0 -> 1'b1  measured
+mimic_sm.v:877:45 && -> ||  off measured
+mimic_sm.v:877:48 ! removed  off measured
+mimic_sm.v:877:59 || -> &&  off
+mimic_sm.v:877:70 && -> ||  off
+mimic_sm.v:877:97 5'd0 -> 5'd1  off
+mimic_sm.v:887:13 if (measured & ~active & ~irq[wait_index]) -> if (1'b0)  measured
+mimic_sm.v:887:13 if (measured & ~active & ~irq[wait_index]) -> if (1'b1)  off measured
+mimic_sm.v:887:26 & -> |  off measured
+mimic_sm.v:887:28 ~ removed  measured
+mimic_sm.v:887:36 & -> |  off measured
+mimic_sm.v:887:38 ~ removed  measured
+mimic_sm.v:888:26 1'b0 -> 1'b1  measured

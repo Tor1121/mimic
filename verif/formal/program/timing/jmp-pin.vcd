@@ -1,0 +1,70 @@
+$version Yosys-SMTBMC, selected SM0 signals $end
+$timescale 1ns $end
+$scope module compare $end
+$var wire 1 n4 clk $end
+$var wire 1 n322 dut_stall $end
+$var wire 1 n323 enabled $end
+$var wire 1 n324 evaluate $end
+$var wire 32 n328 execctrl $end
+$var wire 16 n345 instruction $end
+$var wire 1 n351 issue $end
+$var wire 32 n360 new_isr $end
+$var wire 5 n363 new_pc $end
+$var wire 32 n368 new_x $end
+$var wire 16 n377 pads_now $end
+$var wire 5 n380 pc $end
+$var wire 32 n382 pinctrl $end
+$var wire 32 n383 pins $end
+$var wire 1 n398 rising $end
+$var wire 1 n399 run $end
+$var wire 32 n406 shiftctrl $end
+$var wire 1 n607 stall $end
+$var wire 1 n611 tick $end
+$upscope $end
+$enddefinitions $end
+#0
+b1 n4
+b0 n322
+b0 n323
+b0 n324
+b11111111000000011111111111111111 n328
+b0000000000000000 n345
+b0 n351
+b00000000000000000000000000000000 n360
+b00000 n363
+b00000000000000000000000000000000 n368
+b0000000000000000 n377
+b00000 n380
+b01101110000011111111111111111111 n382
+b00000000000000000000000000000000 n383
+b0 n398
+b0 n399
+b00111111111111111111111111111111 n406
+b0 n607
+b0 n611
+#5
+b0 n4
+#10
+b1 n4
+b0 n322
+b1 n323
+b1 n324
+b11100110000000011111000101110000 n328
+b0000000011000010 n345
+b1 n351
+b00000000000000000000000000000000 n360
+b00010 n363
+b00000000000000000000000000000000 n368
+b0000000001000000 n377
+b00000 n380
+b01101110000000110111111111111111 n382
+b11111111110000001111111110111111 n383
+b1 n398
+b1 n399
+b00000000000011101111111111111111 n406
+b0 n607
+b1 n611
+#15
+b0 n4
+#20
+b1 n4

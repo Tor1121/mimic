@@ -65,7 +65,7 @@ module host(input clk);
         .cfg_shiftctrl(32'hc0000), .cfg_pinctrl(32'h14000000),
         .cfg_extctrl(32'b0), .cfg_wdt_limit(24'b0),
         .force_valid(inject), .force_instr(NOP), .mem_instr(actual_word),
-        .pins(32'b0), .irq(8'b0), .tx_level(4'b0), .rx_level(4'b0),
+        .pins(32'b0), .pads_now(16'b0), .irq(8'b0), .tx_level(4'b0), .rx_level(4'b0),
         .tx_data(32'b0), .tx_empty(1'b1), .rx_full(1'b0), .pad_oe(8'b0),
         .cod_nrzi(1'b0), .cod_stuff(3'b0), .cod_idle(1'b0), .cod_manch(1'b0),
         .cod_lvl(1'b0), .mrx_valid(1'b0), .mrx_bit(1'b0),
