@@ -39,7 +39,12 @@
  38 openroad-stamidpnr-1                   done            +   5.7 min
  39 openroad-resizertimingpostcts          done            +   8.5 min
  40 openroad-stamidpnr-2                   done            +   8.9 min
- 41 openroad-globalrouting                 RUNNING/FAILED  +   8.9 min
+ 41 openroad-globalrouting                 done            +  18.1 min
+ 42 openroad-checkantennas                 done            +  18.2 min
+ 43 odb-diodesonports                      done            +  18.2 min
+ 44 openroad-repairantennas                done            +  20.4 min
+ 45 openroad-stamidpnr-3                   done            +  20.8 min
+ 46 project-repairrouting                  RUNNING/FAILED  +  20.8 min
 
 ## Area
 synthesis: 505,943 um^2
@@ -55,22 +60,31 @@ synthesis: 505,943 um^2
  36 openroad-detailedplacement               39965 cells      705,020 um^2
  37 openroad-cts                             40635 cells      727,179 um^2
  39 openroad-resizertimingpostcts            45760 cells      810,868 um^2
+ 41 openroad-globalrouting                   45760 cells      810,868 um^2
+ 44 openroad-repairantennas                  45808 cells      811,130 um^2
 
 ## Global routing
+Metal2          183275        161806           88.29%             1 /  2 / 171
+Metal3          230502        206759           89.70%             5 /  1 / 3854
+Metal4          178284         90143           50.56%             2 /  1 / 114
+Total           614086        477185           77.71%            11 /  5 / 4901
 [INFO GRT-0022] Global adjustment: 30%
+[INFO GRT-0018] Total wirelength: 4915245 um
 
 ## Metrics
-clock__skew__worst_setup                                     0.656729
-design__instance__area                                       810868
-design__instance__area__stdcell                              670686
-design__instance__count                                      45760
-design__instance__count__stdcell                             45759
-design__instance__utilization                                0.671153
-design__instance__utilization__stdcell                       0.627989
+antenna__violating__nets                                     0
+clock__skew__worst_setup                                     1.03505
+design__instance__area                                       811130
+design__instance__area__stdcell                              670947
+design__instance__count                                      45808
+design__instance__count__stdcell                             45807
+design__instance__utilization                                0.671369
+design__instance__utilization__stdcell                       0.628233
 design__max_cap_violation__count                             0
-design__max_fanout_violation__count                          0
+design__max_fanout_violation__count                          1
 design__max_slew_violation__count                            0
-power__total                                                 0.0187859
+power__total                                                 0.0199629
+route__antenna_violation__count                              0
 timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -64.33855230688253
 timing__hold__tns__corner:nom_slow_1p08V_125C                -28.901086786247312
@@ -79,10 +93,10 @@ timing__hold__wns                                            0
 timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.45872235086623486
 timing__hold__wns__corner:nom_slow_1p08V_125C                -0.6660576723130021
 timing__hold__wns__corner:nom_typ_1p20V_25C                  0
-timing__hold__ws                                             0.568563
+timing__hold__ws                                             0.0841628
 timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.45872235086623486
 timing__hold__ws__corner:nom_slow_1p08V_125C                 -0.6660576723130021
-timing__hold__ws__corner:nom_typ_1p20V_25C                   0.568563
+timing__hold__ws__corner:nom_typ_1p20V_25C                   0.0841628
 timing__hold_vio__count                                      0
 timing__hold_vio__count__corner:nom_fast_1p32V_m40C          1320
 timing__hold_vio__count__corner:nom_slow_1p08V_125C          61
@@ -95,42 +109,42 @@ timing__setup__wns                                           0
 timing__setup__wns__corner:nom_fast_1p32V_m40C               -52.40463500362321
 timing__setup__wns__corner:nom_slow_1p08V_125C               -128.4584848186434
 timing__setup__wns__corner:nom_typ_1p20V_25C                 0
-timing__setup__ws                                            4.81924
+timing__setup__ws                                            4.17785
 timing__setup__ws__corner:nom_fast_1p32V_m40C                -52.40463500362321
 timing__setup__ws__corner:nom_slow_1p08V_125C                -128.4584848186434
-timing__setup__ws__corner:nom_typ_1p20V_25C                  4.81924
-timing__setup_r2r__ws                                        9.81005
+timing__setup__ws__corner:nom_typ_1p20V_25C                  4.17785
+timing__setup_r2r__ws                                        9.79354
 timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -52.404636
 timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -128.458481
-timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              9.81005
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              9.79354
 timing__setup_vio__count                                     0
 timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2830
 timing__setup_vio__count__corner:nom_slow_1p08V_125C         2957
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO GRT-0102] Start extra iteration 20/50                                     
-[INFO GRT-0102] Start extra iteration 21/50                                     
-[INFO GRT-0102] Start extra iteration 22/50                                     
-[INFO GRT-0102] Start extra iteration 23/50                                     
-[INFO GRT-0102] Start extra iteration 24/50                                     
-[INFO GRT-0102] Start extra iteration 25/50                                     
-[INFO GRT-0102] Start extra iteration 26/50                                     
-[INFO GRT-0102] Start extra iteration 27/50                                     
-[INFO GRT-0102] Start extra iteration 28/50                                     
-[INFO GRT-0102] Start extra iteration 29/50                                     
-[INFO GRT-0102] Start extra iteration 30/50                                     
-[INFO GRT-0102] Start extra iteration 31/50                                     
-[INFO GRT-0102] Start extra iteration 32/50                                     
-[INFO GRT-0102] Start extra iteration 33/50                                     
-[INFO GRT-0102] Start extra iteration 34/50                                     
-[INFO GRT-0102] Start extra iteration 35/50                                     
-[INFO GRT-0102] Start extra iteration 36/50                                     
-[INFO GRT-0102] Start extra iteration 37/50                                     
-[INFO GRT-0102] Start extra iteration 38/50                                     
-[INFO GRT-0102] Start extra iteration 39/50                                     
-[INFO GRT-0102] Start extra iteration 40/50                                     
-[INFO GRT-0102] Start extra iteration 41/50                                     
-[INFO GRT-0102] Start extra iteration 42/50                                     
-[INFO GRT-0102] Start extra iteration 43/50                                     
-[INFO GRT-0102] Start extra iteration 44/50
+[INFO DRT-0024]   Complete GatPoly.                                             
+[INFO DRT-0024]   Complete Cont.                                                
+[INFO DRT-0024]   Complete Metal1.                                              
+[INFO DRT-0024]   Complete Via1.                                                
+[INFO DRT-0024]   Complete Metal2.                                              
+[INFO DRT-0024]   Complete Via2.                                                
+[INFO DRT-0024]   Complete Metal3.                                              
+[INFO DRT-0024]   Complete Via3.                                                
+[INFO DRT-0024]   Complete Metal4.                                              
+[INFO DRT-0024]   Complete TopVia1.                                             
+[INFO DRT-0024]   Complete TopMetal1.                                           
+[INFO DRT-0033] GatPoly shape region query size = 0.                            
+[INFO DRT-0033] Cont shape region query size = 0.                               
+[INFO DRT-0033] Metal1 shape region query size = 1192435.                       
+[INFO DRT-0033] Via1 shape region query size = 35670.                           
+[INFO DRT-0033] Metal2 shape region query size = 15957.                         
+[INFO DRT-0033] Via2 shape region query size = 35670.                           
+[INFO DRT-0033] Metal3 shape region query size = 14270.                         
+[INFO DRT-0033] Via3 shape region query size = 35670.                           
+[INFO DRT-0033] Metal4 shape region query size = 7577.                          
+[INFO DRT-0033] TopVia1 shape region query size = 0.                            
+[INFO DRT-0033] TopMetal1 shape region query size = 0.                          
+[INFO DRT-0165] Start pin access.                                               
+[INFO DRT-0078]   Complete 668 pins.                                            
+[INFO DRT-0081]   Complete 88 unique inst patterns.
