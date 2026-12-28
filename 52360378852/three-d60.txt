@@ -44,7 +44,8 @@
  43 odb-diodesonports                      done            +  13.9 min
  44 openroad-repairantennas                done            +  16.2 min
  45 openroad-stamidpnr-3                   done            +  16.6 min
- 46 project-repairrouting                  RUNNING/FAILED  + 271.6 min
+ 46 project-repairrouting                  done            + 273.5 min
+ 47 openroad-detailedrouting               RUNNING/FAILED  + 273.5 min
 
 ## Area
 synthesis: 507,353 um^2
@@ -62,7 +63,7 @@ synthesis: 507,353 um^2
  39 openroad-resizertimingpostcts            46028 cells      808,660 um^2
  41 openroad-globalrouting                   46028 cells      808,660 um^2
  44 openroad-repairantennas                  46108 cells      809,096 um^2
- 46 project-repairrouting                   159765 cells    1,199,792 um^2
+ 46 project-repairrouting                    46334 cells      812,590 um^2
 
 ## Global routing
 Metal2          183275        161467           88.10%             1 /  2 / 325
@@ -71,6 +72,11 @@ Metal4          178284         84866           47.60%             1 /  2 / 188
 Total           613708        470318           76.64%            14 /  6 / 8141
 [INFO GRT-0022] Global adjustment: 30%
 [INFO GRT-0018] Total wirelength: 4852051 um
+
+## Detailed routing
+violations per iteration: (none yet)
+current iteration: 10% with 0 violations
+elapsed per report: 00:02:26 00:00:00 00:00:20 00:00:00
 
 ## Metrics
 antenna__violating__nets                                     1
@@ -124,28 +130,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2917
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-                    _/runs/wokwi/09-openroad-stapostpnr'…                       
-[23:15:02] INFO     Starting STA for the nom_fast_1p32V_m40C     openroad.py:810
-                    timing corner…                                              
-[23:15:02] INFO     Starting STA for the nom_slow_1p08V_125C     openroad.py:810
-                    timing corner…                                              
-[23:15:02] INFO     Starting STA for the nom_typ_1p20V_25C       openroad.py:810
-                    timing corner…                                              
-[23:15:02] VERBOSE  Logging subprocess to                           step.py:1340
-                    'runs/wokwi/46-project-repairrouting/tmpjyvgzoe             
-                    _/runs/wokwi/09-openroad-stapostpnr/nom_slow_1p             
-                    08V_125C/sta.log'…                                          
-[23:15:02] VERBOSE  Logging subprocess to                           step.py:1340
-                    'runs/wokwi/46-project-repairrouting/tmpjyvgzoe             
-                    _/runs/wokwi/09-openroad-stapostpnr/nom_fast_1p             
-                    32V_m40C/sta.log'…                                          
-[23:15:02] VERBOSE  Logging subprocess to                           step.py:1340
-                    'runs/wokwi/46-project-repairrouting/tmpjyvgzoe             
-                    _/runs/wokwi/09-openroad-stapostpnr/nom_typ_1p2             
-                    0V_25C/sta.log'…                                            
-[23:15:44] INFO     Finished STA for the nom_slow_1p08V_125C     openroad.py:825
-                    timing corner.                                              
-[23:15:44] VERBOSE  Logging subprocess to                           step.py:1340
-                    'runs/wokwi/46-project-repairrouting/tmpjyvgzoe             
-                    _/runs/wokwi/09-openroad-stapostpnr/nom_slow_1p             
-                    08V_125C/filter_unannotated.log'…
+[INFO DRT-0179] Init gr pin query.                                              
+[INFO DRT-0267] cpu time = 00:00:01, elapsed time = 00:00:00, memory = 703.71   
+(MB), peak = 763.65 (MB)                                                        
+[INFO DRT-0245] skipped writing guide updates to database.                      
+[INFO DRT-0181] Start track assignment.                                         
+[INFO DRT-0184] Done with 156127 vertical wires in 5 frboxes and 225595         
+horizontal wires in 2 frboxes.                                                  
+[INFO DRT-0186] Done with 51853 vertical wires in 5 frboxes and 51157 horizontal
+wires in 2 frboxes.                                                             
+[INFO DRT-0182] Complete track assignment.                                      
+[INFO DRT-0267] cpu time = 00:00:42, elapsed time = 00:00:20, memory = 1607.36  
+(MB), peak = 1606.90 (MB)                                                       
+[INFO DRT-0187] Start routing data preparation.                                 
+[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 1607.41  
+(MB), peak = 1606.90 (MB)                                                       
+[INFO DRT-0194] Start detail routing.                                           
+[INFO DRT-0195] Start 0th optimization iteration.                               
+    Completing 10% with 0 violations.                                           
+    elapsed time = 00:00:08, memory = 1681.80 (MB).                             
+    Completing 20% with 0 violations.                                           
+    elapsed time = 00:00:19, memory = 1991.45 (MB).                             
+    Completing 30% with 110 violations.                                         
+    elapsed time = 00:00:28, memory = 2230.02 (MB).                             
+    Completing 40% with 110 violations.                                         
+    elapsed time = 00:00:38, memory = 2232.46 (MB).
