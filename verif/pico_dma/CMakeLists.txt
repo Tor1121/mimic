@@ -11,7 +11,7 @@ add_custom_command(OUTPUT vectors.h
 add_executable(pico_dma main.c vectors.h)
 target_include_directories(pico_dma PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 pico_generate_pio_header(pico_dma ${CMAKE_CURRENT_SOURCE_DIR}/bench.pio)
-target_link_libraries(pico_dma pico_stdlib hardware_dma hardware_pio)
+target_link_libraries(pico_dma pico_stdlib pico_multicore hardware_dma hardware_pio)
 pico_enable_stdio_usb(pico_dma 1)
 pico_enable_stdio_uart(pico_dma 0)
 pico_add_extra_outputs(pico_dma)

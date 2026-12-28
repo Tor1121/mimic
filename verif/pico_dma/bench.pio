@@ -240,9 +240,11 @@ prefix:
     in pins, 1
     mov x, isr
     jmp x!=y fail
+public pieces:
     set y, 1
 chunk:
     in pins, 1 [1]
+public middle:
     set x, 29 [1]
 body:
     in pins, 1 [2]

@@ -27,8 +27,17 @@ def crc(tmp_path_factory):
         #include "templates.h"
         void frame(unsigned char *p, int answer) { ping_frame(p,answer); }
         unsigned encode(unsigned v, unsigned n) { return nrzi(v,n); }
-        void init(void) { build_crc(); }
-        unsigned usb(unsigned a, unsigned b) { return update(0,a)^update(4,b); }
+        static uint16_t tail[65536];
+        void init(void) { build_crc(); build_tail(tail); }
+        unsigned usb(unsigned a, unsigned b) {
+            return fold_usb(32,1,b,fold_usb(32,0,a,0,tail),tail);
+        }
+        unsigned short_usb(unsigned a, unsigned b) {
+            unsigned crc = fold_usb(16,0,0xffff0000|(a>>16),0,tail);
+            crc = fold_usb(16,1,a,crc,tail);
+            crc = fold_usb(16,2,b>>16,crc,tail);
+            return fold_usb(16,3,b,crc,tail);
+        }
         unsigned can(unsigned i) { return can_step(i); }
     """,
         check=True,
@@ -63,7 +72,16 @@ def put(h, sm, n, dest=None):
 
 @pytest.mark.parametrize("damage", [None, "token", "crc"])
 @pytest.mark.parametrize("variant", [0, 1])
-def test_endpoint(crc, damage, variant):
+@pytest.mark.parametrize("width", [16, 32])
+def test_endpoint(crc, damage, variant, width, monkeypatch):
+    if width == 16:
+        import copy
+
+        ep = copy.deepcopy(PIO["endpoint"])
+        ep.instructions[ep.public["pieces"]] = isa.encode_set(isa.SET_Y, 3)
+        ep.instructions[ep.public["middle"]] = isa.encode_set(isa.SET_X, 13) | (1 << 8)
+        monkeypatch.setitem(PIO, "endpoint", ep)
+    predict = crc.usb if width == 32 else crc.short_usb
     s = Sim()
     h = s.host
     s.pads_in = 2
@@ -71,15 +89,15 @@ def test_endpoint(crc, damage, variant):
     images = dict(v.images())
     token, data, ack = images["setup"], images[f"data{variant}"], images["ack"]
     x, y = word(data[16:48]), word(data[48:80])
-    assert crc.usb(x, y) == word(data[80:96])
+    assert predict(x, y) == word(data[80:96])
     for k in range(64):
         a = (x << 32 | y) ^ (1 << k)
-        assert crc.usb(a >> 32, a & 0xFFFFFFFF) != word(data[80:96])
+        assert predict(a >> 32, a & 0xFFFFFFFF) != word(data[80:96])
     put(h, 0, word(token[:32]), isa.MOVD_Y)
     h.sm_exec(0, isa.encode_out(isa.OUT_NULL, 32))
     put(h, 0, word(data[:16]))
     h.sm_exec(0, isa.encode_set(isa.SET_X, 31))
-    h.put(0, crc.usb(x, y))
+    h.put(0, predict(x, y))
     h.put(0, sum(a << (2 * i) for i, a in enumerate(ack[:16])))
     h.put(0, 32)
     if damage == "token":
@@ -96,7 +114,8 @@ def test_endpoint(crc, damage, variant):
     if damage:
         assert not any(got)
     else:
-        assert [h.get(0), h.get(0)] == [x, y]
+        for pos in range(16, 80, width):
+            assert h.get(0) & ((1 << width) - 1) == word(data[pos : pos + width])
         i = got.index(1)
         assert 8 <= i <= 30
         assert got[i : i + 76 : 4] == ack

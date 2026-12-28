@@ -23,6 +23,7 @@ KEYS = [
     "idle",
     "dma",
     "total",
+    "core1",
     "irq",
     "handler",
     "busy_min",
@@ -34,7 +35,15 @@ KEYS = [
     "late",
     "errors",
 ]
-CASES = [(j, mhz, load) for mhz in (48, 125) for j in JOBS for load in range(2 if j in LIMITS else 1)]
+USB = ("ls", "fs")
+CONFIGS = [(mode, bits) for mode in ("normal", "high", "poll") for bits in (32, 16)]
+CASES = [
+    (j, mhz, load, mode, bits)
+    for mhz in (48, 125)
+    for j in JOBS
+    for mode, bits in (CONFIGS if j in USB else [("base", 0)])
+    for load in range(2 if j in LIMITS else 1)
+]
 
 
 def check(condition, message):
@@ -42,7 +51,7 @@ def check(condition, message):
         raise ValueError(message)
 
 
-def validate(job, mhz, load, d):
+def validate(job, mhz, load, mode, bits, d):
     timed = job in LIMITS
     n = d["n"]
     check(n == (10000 if timed else 4), "wrong trial count")
@@ -57,9 +66,11 @@ def validate(job, mhz, load, d):
     check(0 < d["arm"] < n * 0x1000000, "arm clocks")
     for key in ("total", "dma"):
         check(4 * loops * n <= d[key] < 0xF00000 * n, "elapsed clocks")
-    usb = job in ("ls", "fs")
-    check(d["irq"] == (2 * n if usb else 0), "incorrect interrupt count")
-    check((0 < d["handler"] < 4 * loops) if usb else d["handler"] == 0, "handler clocks")
+    polling = mode == "poll"
+    irq = 64 // bits if job in USB and not polling else 0
+    check(d["irq"] == irq * n, "incorrect interrupt count")
+    check((0 < d["handler"] < 4 * loops) if irq else d["handler"] == 0, "handler clocks")
+    check(d["total"] <= d["core1"] < 0xF00000 * n if polling else d["core1"] == 0, "core 1 clocks")
     check(
         (96 <= d["busy_min"] <= d["busy_max"] < 4 * loops)
         if load
@@ -87,23 +98,27 @@ def validate(job, mhz, load, d):
 
 def parse(text):
     lines = text.splitlines()
-    check(len(lines) == len(CASES) + 2 and lines[0] == "PICO-DMA 1", "missing or extra lines")
+    check(len(lines) == len(CASES) + 2 and lines[0] == "PICO-DMA 2", "missing or extra lines")
     rows = {}
     for key, line in zip(CASES, lines[1:-1]):
-        job, mhz, load = key
+        job, mhz, load, mode, bits = key
         parts = line.split()
         check(
-            len(parts) == len(KEYS) + 5 and parts[:4] == ["CASE", job, str(mhz), str(load)],
+            len(parts) == len(KEYS) + 7
+            and parts[:6] == ["CASE", job, str(mhz), str(load), mode, str(bits)],
             f"expected {key}",
         )
         d = {}
-        for field, token in zip(KEYS, parts[4:-1]):
+        for field, token in zip(KEYS, parts[6:-1]):
             check(re.fullmatch(field + r"=(0|[1-9][0-9]{0,15})", token), f"{key} bad {field}")
             d[field] = int(token.split("=")[1])
         validate(*key, d)
         check(parts[-1] == ("FAIL" if d["late"] else "PASS"), "case verdict")
         rows[key] = d
-    check(rows["capacity", 48, 0]["units"] == rows["capacity", 125, 0]["units"], "changed capacity")
+    check(
+        rows["capacity", 48, 0, "base", 0]["units"] == rows["capacity", 125, 0, "base", 0]["units"],
+        "changed capacity",
+    )
     failed = any(d["late"] for d in rows.values())
     check(lines[-1] == "END PICO-DMA " + ("FAIL" if failed else "PASS"), "final verdict")
     return rows
@@ -112,12 +127,42 @@ def parse(text):
 def costs(d):
     n = d["n"]
     return tuple(
-        Q(x, n) for x in (d["irq"], d["total"] - d["idle"], d["dma"] - d["idle"], d["total"] - d["dma"])
+        Q(x, n)
+        for x in (
+            d["irq"],
+            d["total"] - d["idle"],
+            d["dma"] - d["idle"],
+            d["total"] - d["dma"],
+            d["core1"],
+            d["total"] - d["dma"] + d["core1"],
+        )
     )
 
 
 def times(d, mhz):
     return Q(d["min"], mhz), Q(d["mid_lo"] + d["mid_hi"], 2 * mhz), Q(d["max"], mhz)
+
+
+def best(rows, job, frequencies=(48, 125)):
+    """One real configuration for both loads. Prefer 32 on a timing tie
+    within a mode, then use charged clocks to break ties across modes."""
+
+    def score(key):
+        mhz, mode, bits = key
+        pair = [rows[job, mhz, load, mode, bits] for load in (0, 1)]
+        return (
+            sum(d["late"] for d in pair),
+            max(times(d, mhz)[2] for d in pair),
+            max(times(d, mhz)[1] for d in pair),
+            max(costs(d)[-1] for d in pair),
+        )
+
+    candidates = []
+    for mhz in frequencies:
+        for mode in ("normal", "high", "poll"):
+            wide, short = (mhz, mode, 32), (mhz, mode, 16)
+            candidates.append(short if score(short)[:3] < score(wide)[:3] else wide)
+    return min(candidates, key=score)
 
 
 def main(args=None):
@@ -129,14 +174,16 @@ def main(args=None):
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     print(
-        "job MHz load units arm/msg IRQ/msg gross control net handler_max busy_min..max min/median/max_us missed"
+        "job MHz load mode bits units arm/msg IRQ/msg gross control net0 core1 combined handler_max busy_min..max min/median/max_us missed"
     )
-    for (job, mhz, load), d in rows.items():
+    for (job, mhz, load, mode, bits), d in rows.items():
         timing = "/".join(f"{float(v):.6f}" for v in times(d, mhz)) if job in LIMITS else "-"
         print(
             job,
             mhz,
             load,
+            mode,
+            bits,
             d["units"],
             f"{d['arm'] / d['n']:.2f}",
             *(f"{float(x):.4f}" for x in costs(d)),
@@ -145,6 +192,23 @@ def main(args=None):
             timing,
             d["late"],
         )
+    for job in USB:
+        for freqs in ((48,), (125,), (48, 125)):
+            mhz, mode, bits = best(rows, job, freqs)
+            pair = [rows[job, mhz, load, mode, bits] for load in (0, 1)]
+            print(
+                "BEST" if len(freqs) == 2 else "BEST_AT",
+                job,
+                mhz,
+                mode,
+                bits,
+                "combined_quiet/loaded",
+                "/".join(f"{float(costs(d)[-1]):.4f}" for d in pair),
+                "worst_us",
+                f"{float(max(times(d, mhz)[2] for d in pair)):.6f}",
+                "missed",
+                sum(d["late"] for d in pair),
+            )
     return int(any(d["late"] for d in rows.values()))
 
 

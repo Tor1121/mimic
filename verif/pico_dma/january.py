@@ -12,6 +12,7 @@ from pathlib import Path
 
 import vectors
 from test_mimic import COST, exercise
+from traffic import paths, plans
 
 
 def clocks(job):
@@ -46,6 +47,11 @@ def export(path):
                     "mimic_MHz_by_pico_MHz": {f: str(v) for f, v in clocks(job).items()},
                     "setup": phases[0],
                     "messages": phases[1:],
+                    "alternatives": {
+                        route: [[t.export() for t in phase] for phase in plans(job, phases, route)]
+                        for route in paths(job)
+                        if route != "driver"
+                    },
                 },
                 indent=2,
             )

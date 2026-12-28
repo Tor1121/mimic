@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "pico/stdlib.h"
+#include "pico/multicore.h"
 #include "pico/stdio_usb.h"
 #include "hardware/clocks.h"
 #include "hardware/dma.h"
@@ -23,30 +24,88 @@ static uint32_t waveform[160], received[6500], expected[18], fcs;
 static uint8_t bytes_ring[1024] __attribute__((aligned(1024)));
 static uint32_t lookup[256] __attribute__((aligned(1024)));
 static uint16_t *capture;
-static uint16_t *const can_table = (uint16_t *)0x20020000;
+static uint16_t *const scratch_table = (uint16_t *)0x20020000;
 static uint16_t latency[N];
 static uint32_t can_received[98];
-static volatile uint32_t usb_received[2];
-static volatile uint interrupts, busy, worst_handler, partial;
+static volatile uint32_t usb_received[4];
+static volatile uint pieces, busy, worst_handler, partial;
+enum mode { BASE, NORMAL, HIGH, POLL };
+static const char *modes[] = {"base", "normal", "high", "poll"};
+static enum mode mode;
+static uint chunk;
+static volatile uint poll_request, poll_ready, poll_ticks;
 enum { ACK_BITS = 0x569a5999u, ACK_END = 0x20u };
 static bool failed;
 
 static inline uint ticks(uint start) { return (start - systick_hw->cvr) & 0xffffff; }
 
-static void __not_in_flash_func(packet_irq)(void) {
-    uint t = systick_hw->cvr;
+// CAN and USB run at different times. Reuse the CAN table for the
+// last 16 wire levels, so the short last push costs one lookup.
+static inline __attribute__((always_inline)) void consume(uint width) {
     uint32_t input = pio0->rxf[0];
-    usb_received[interrupts & 1] = input;
-    if (interrupts++ == 0) {
-        partial = update(0, input);
-    } else {
-        pio0->txf[0] = partial ^ update(4, input);
+    uint i = pieces;
+    uint value = fold_usb(width, i, input, partial, scratch_table);
+    if (i == 64 / width - 1) {
+        pio0->txf[0] = value;
         pio0->txf[0] = ACK_BITS;
         pio0->txf[0] = ACK_END;
+    } else {
+        partial = value;
     }
+    // The short first push also carries the preceding PID in its high half.
+    usb_received[i & 3] = width == 16 ? (uint16_t)input : input;
+    pieces = i + 1;
+}
+
+static inline __attribute__((always_inline)) void serve(uint width) {
+    uint t = systick_hw->cvr;
+    consume(width);
     uint cost = ticks(t);
     if (cost > worst_handler)
         worst_handler = cost;
+}
+
+static void __not_in_flash_func(packet_irq)(void) { serve(32); }
+static void __not_in_flash_func(packet_irq16)(void) { serve(16); }
+
+// Core 0 owns request, core 1 owns ready. A bad SETUP produces no
+// words, so stop on release even if the FIFO is still empty.
+static void __not_in_flash_func(poll_packets)(void) {
+    save_and_disable_interrupts();
+    systick_hw->rvr = 0xffffff;
+    systick_hw->cvr = 0;
+    systick_hw->csr = 5;
+    for (;;) {
+        while (!poll_request)
+            __wfe();
+        __dmb();
+        uint width = poll_request;
+        uint t = systick_hw->cvr;
+        __dmb();
+        poll_ready = 1;
+        __sev();
+        while (poll_request) {
+            if (!(pio0->fstat & (1u << PIO_FSTAT_RXEMPTY_LSB))) {
+                if (width == 32)
+                    consume(32);
+                else
+                    consume(16);
+            }
+        }
+        poll_ticks = ticks(t);
+        __dmb();
+        poll_ready = 0;
+        __sev();
+    }
+}
+
+static void poll_set(uint width) {
+    __dmb();
+    poll_request = width;
+    __sev();
+    while (poll_ready != (width != 0))
+        __wfe();
+    __dmb();
 }
 
 static void __not_in_flash_func(other_irq)(void) {
@@ -79,12 +138,12 @@ static void reset_case(void) {
         p->inte0 = 0;
         p->irq = 255;
         pio_clear_instruction_memory(p);
-        pio_sm_set_pindirs_with_mask(p, 0, 0, 0xffff);
-        pio_sm_set_pins_with_mask(p, 0, 0, 0xffff);
+        // Release in groups of five. pins() sets levels before driving again.
+        pio_sm_set_consecutive_pindirs(p, 0, 0, 16, false);
     }
     dut_mask = peer_mask = 1;
     nwords = 0;
-    interrupts = busy = worst_handler = 0;
+    partial = pieces = busy = worst_handler = 0;
 }
 
 static void pins(PIO p, uint first, uint count, uint initial) {
@@ -92,7 +151,7 @@ static void pins(PIO p, uint first, uint count, uint initial) {
         pio_gpio_init(p, i);
     uint mask = ((1u << count) - 1) << first;
     pio_sm_set_pins_with_mask(p, 0, initial << first, mask);
-    pio_sm_set_pindirs_with_mask(p, 0, mask, mask);
+    pio_sm_set_consecutive_pindirs(p, 0, first, count, true);
 }
 
 #define PROGRAM(p, name)                                                                               \
@@ -441,6 +500,11 @@ static void usb_job(bool full, bool loaded, uint corrupt, bool control, uint var
     uint d = (mhz * 256 + (full ? 24 : 3)) / (full ? 48 : 6);
     const uint8_t *v = variant ? data1 : data0;
     PROGRAM(pio0, endpoint);
+    if (chunk == 16) {
+        pio0->instr_mem[base + endpoint_offset_pieces] = pio_encode_set(pio_y, 3);
+        pio0->instr_mem[base + endpoint_offset_middle] =
+            pio_encode_set(pio_x, 13) | pio_encode_delay(1);
+    }
     sm_config_set_clkdiv(&c, d / 256.f);
     sm_config_set_in_shift(&c, false, false, 32);
     sm_config_set_out_pins(&c, 4, 2);
@@ -454,7 +518,7 @@ static void usb_job(bool full, bool loaded, uint corrupt, bool control, uint var
         pio_sm_put(pio0, 0, levels(v + 80, 16));
         pio_sm_put(pio0, 0, ACK_BITS);
         pio_sm_put(pio0, 0, ACK_END);
-    } else {
+    } else if (mode != POLL) {
         pio_set_irq0_source_enabled(pio0, pis_sm0_rx_fifo_not_empty, true);
     }
     symbols = 0;
@@ -486,7 +550,7 @@ static bool usb_ok(bool full) {
 }
 
 struct result {
-    uint elapsed, irq, load, handler, delay, arm;
+    uint elapsed, irq, load, handler, delay, arm, core1;
     bool ok;
 };
 
@@ -525,7 +589,12 @@ static struct result trial(enum job j, bool loaded, bool control, uint corrupt, 
     nvic_hw->icpr = mask;
     nvic_hw->iser = mask;
     __dsb();
+    bool polling = mode == POLL && !control;
+    if (polling)
+        poll_set(chunk);
     uint elapsed = window(iterations, dut_mask, peer_mask);
+    if (polling)
+        poll_set(0);
     nvic_hw->icer = mask;
     pio0->ctrl = pio1->ctrl = 0;
     nvic_hw->iser = saved;
@@ -571,12 +640,16 @@ static struct result trial(enum job j, bool loaded, bool control, uint corrupt, 
         }
         if (j >= LS) {
             const uint8_t *v = variant ? data1 : data0;
-            ok &= usb_ok(j == FS) && interrupts == (control ? 0 : 2);
+            ok &= usb_ok(j == FS) && pieces == (control ? 0 : 64 / chunk);
             if (!control)
-                ok &= usb_received[0] == levels(v + 16, 32) && usb_received[1] == levels(v + 48, 32);
+                for (uint i = 0; i < 64 / chunk; i++)
+                    ok &= usb_received[i] == levels(v + 16 + chunk * i, chunk);
         }
     }
-    return (struct result){elapsed, interrupts, busy, worst_handler, delay, arm, ok};
+    if (polling)
+        ok &= poll_ticks >= elapsed && poll_ticks < 0xf00000;
+    return (struct result){elapsed, polling ? 0 : pieces,     busy, worst_handler, delay,
+                           arm,     polling ? poll_ticks : 0, ok};
 }
 
 static int compare(const void *a, const void *b) { return *(const uint16_t *)a - *(const uint16_t *)b; }
@@ -584,10 +657,10 @@ static int compare(const void *a, const void *b) { return *(const uint16_t *)a -
 static void run(enum job j, bool loaded) {
     uint count = j >= MEMORY ? N : 4;
     uint irq = 0, handler = 0, load_min = ~0u, load_max = 0, late = 0, errors = 0;
-    uint64_t total = 0, baseline = 0, control = 0, arms = 0;
+    uint64_t total = 0, baseline = 0, control = 0, arms = 0, core1 = 0;
     if (j == CAN)
         for (uint i = 0; i < 65536; i++)
-            can_table[i] = can_step(i);
+            scratch_table[i] = can_step(i);
     if (j >= MEMORY)
         errors += !trial(j, loaded, false, 1, 0).ok;
     if (j >= LS)
@@ -600,6 +673,7 @@ static void run(enum job j, bool loaded) {
         baseline += window(iterations, 0, 0);
         nvic_hw->iser = saved;
         arms += b.arm;
+        core1 += b.core1;
         total += b.elapsed;
         control += a.elapsed;
         irq += b.irq;
@@ -612,13 +686,14 @@ static void run(enum job j, bool loaded) {
     }
     qsort(latency, count, sizeof(*latency), compare);
     failed |= errors || late;
-    printf("CASE %s %u %u n=%u units=%u loops=%u arm=%llu idle=%llu dma=%llu total=%llu "
-           "irq=%u handler=%u busy_min=%u busy_max=%u min=%u mid_lo=%u mid_hi=%u max=%u "
-           "late=%u errors=%u %s\n",
-           names[j], mhz, loaded, count, j == CAPACITY ? samples : (j < MEMORY ? 1000 : 1), iterations,
-           arms, baseline, control, total, irq, handler, load_min, load_max, latency[0],
-           latency[count / 2 - 1], latency[count / 2], latency[count - 1], late, errors,
-           errors || late ? "FAIL" : "PASS");
+    printf(
+        "CASE %s %u %u %s %u n=%u units=%u loops=%u arm=%llu idle=%llu dma=%llu total=%llu core1=%llu "
+        "irq=%u handler=%u busy_min=%u busy_max=%u min=%u mid_lo=%u mid_hi=%u max=%u "
+        "late=%u errors=%u %s\n",
+        names[j], mhz, loaded, modes[mode], chunk, count,
+        j == CAPACITY ? samples : (j < MEMORY ? 1000 : 1), iterations, arms, baseline, control, total,
+        core1, irq, handler, load_min, load_max, latency[0], latency[count / 2 - 1], latency[count / 2],
+        latency[count - 1], late, errors, errors || late ? "FAIL" : "PASS");
 }
 
 int main(void) {
@@ -626,7 +701,7 @@ int main(void) {
     while (!stdio_usb_connected())
         sleep_ms(10);
     sleep_ms(500);
-    puts("PICO-DMA 1");
+    puts("PICO-DMA 2");
     extern void *_sbrk(int);
     extern char __StackLimit;
     // Use the remaining main SRAM, including the CAN table, for one capture.
@@ -634,7 +709,7 @@ int main(void) {
     uint bytes = (uintptr_t)&__StackLimit - start;
     capture = _sbrk(bytes);
     samples = bytes / 4 * 2;
-    if ((uintptr_t)capture != start || start > (uintptr_t)can_table ||
+    if ((uintptr_t)capture != start || start > (uintptr_t)scratch_table ||
         (uintptr_t)&__StackLimit != 0x20040000 || (start & 3)) {
         puts("FAIL RAM layout\nEND PICO-DMA FAIL");
         return 1;
@@ -642,10 +717,9 @@ int main(void) {
     systick_hw->rvr = 0xffffff;
     systick_hw->cvr = 0;
     systick_hw->csr = 5;
-    irq_set_exclusive_handler(PIO0_IRQ_0, packet_irq);
+    multicore_launch_core1(poll_packets);
     irq_set_exclusive_handler(PIO1_IRQ_0, other_irq);
-    irq_set_priority(PIO0_IRQ_0, 0x80);
-    irq_set_priority(PIO1_IRQ_0, 0);
+
     for (uint i = 0; i < 1000; i++)
         bytes_ring[(512 + i) % 1024] = ether[i + 8];
     build_crc();
@@ -663,11 +737,27 @@ int main(void) {
         else
             set_sys_clock_khz(125000, true);
         mhz = clock_get_hz(clk_sys) / 1000000;
-        for (enum job j = UART; j <= FS; j++) {
+        mode = BASE;
+        chunk = 0;
+        irq_set_priority(PIO1_IRQ_0, 0);
+        for (enum job j = UART; j < LS; j++) {
             run(j, false);
             if (j >= MEMORY)
                 run(j, true);
         }
+        build_tail(scratch_table);
+        for (enum job j = LS; j <= FS; j++)
+            for (mode = NORMAL; mode <= POLL; mode++) {
+                irq_set_priority(PIO0_IRQ_0, mode == HIGH ? 0 : 0x80);
+                irq_set_priority(PIO1_IRQ_0, mode == HIGH ? 0x80 : 0);
+                for (chunk = 32; chunk >= 16; chunk /= 2) {
+                    irq_handler_t handler = chunk == 32 ? packet_irq : packet_irq16;
+                    irq_set_exclusive_handler(PIO0_IRQ_0, handler);
+                    run(j, false);
+                    run(j, true);
+                    irq_remove_handler(PIO0_IRQ_0, handler);
+                }
+            }
     }
     reset_case();
     printf("END PICO-DMA %s\n", failed ? "FAIL" : "PASS");
