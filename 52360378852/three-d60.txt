@@ -124,28 +124,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2917
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Metal Spacing        1                                                          
-[INFO DRT-0267] cpu time = 00:00:01, elapsed time = 00:00:01, memory = 2459.07  
-(MB), peak = 2655.73 (MB)                                                       
-Total wire length = 3323620 um.                                                 
-Total wire length on LAYER Metal1 = 76185 um.                                   
-Total wire length on LAYER Metal2 = 902523 um.                                  
-Total wire length on LAYER Metal3 = 1605968 um.                                 
-Total wire length on LAYER Metal4 = 738941 um.                                  
-Total wire length on LAYER TopMetal1 = 0 um.                                    
-Total number of vias = 426701.                                                  
-Up-via summary (total 426701):                                                  
-                                                                                
-------------------                                                              
- GatPoly         0                                                              
-  Metal1    174657                                                              
-  Metal2    190543                                                              
-  Metal3     61501                                                              
-  Metal4         0                                                              
-------------------                                                              
-        426701                                                                  
-                                                                                
-                                                                                
-[INFO DRT-0195] Start 11th stubborn tiles iteration.                            
-    Completing 10% with 1 violations.                                           
-    elapsed time = 00:00:15, memory = 2550.46 (MB).
++ check_antennas                                                                
+[INFO ANT-0002] Found 3 net violations.                                         
+[INFO ANT-0001] Found 3 pin violations.                                         
+[INFO] Running antenna repair iteration 1…                                      
++ repair_antennas sg13cmos5l_antennanp -ratio_margin 10 -allow_congestion       
+[INFO GRT-0012] Found 3 antenna violations.                                     
+[INFO DPL-0501] Legalized with 0 moves: displacement total 0.0 u, max 0.0 u;    
+HPWL 2600013.8 -> 2600013.8 u (+0.0 %).                                         
+[INFO DPL-0500] Runtime: 0.19s                                                  
+[INFO GRT-0015] Inserted 3 diodes.                                              
++ detailed_route -droute_end_iter 60 -or_seed 42 -verbose 1 -output_drc         
+/home/runner/work/mimic/mimic/runs/wokwi/46-project-repairrouting/tmpjyvgzoe_/ru
+ns/wokwi/01-openroad-detailedrouting/drt-run-1/tt_um_tor1121_mimic.drc          
+[INFO DRT-0024]   Complete GatPoly.                                             
+[INFO DRT-0024]   Complete Cont.                                                
+[INFO DRT-0024]   Complete Metal1.                                              
+[INFO DRT-0024]   Complete Via1.                                                
+[INFO DRT-0024]   Complete Metal2.                                              
+[INFO DRT-0024]   Complete Via2.                                                
+[INFO DRT-0024]   Complete Metal3.                                              
+[INFO DRT-0024]   Complete Via3.                                                
+[INFO DRT-0024]   Complete Metal4.                                              
+[INFO DRT-0024]   Complete TopVia1.                                             
+[INFO DRT-0024]   Complete TopMetal1.                                           
+[INFO DRT-0165] Start pin access.
