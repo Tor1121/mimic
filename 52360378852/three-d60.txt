@@ -44,7 +44,7 @@
  43 odb-diodesonports                      done            +  13.9 min
  44 openroad-repairantennas                done            +  16.2 min
  45 openroad-stamidpnr-3                   done            +  16.6 min
- 46 project-repairrouting                  RUNNING/FAILED  + 224.6 min
+ 46 project-repairrouting                  RUNNING/FAILED  + 271.6 min
 
 ## Area
 synthesis: 507,353 um^2
@@ -62,7 +62,7 @@ synthesis: 507,353 um^2
  39 openroad-resizertimingpostcts            46028 cells      808,660 um^2
  41 openroad-globalrouting                   46028 cells      808,660 um^2
  44 openroad-repairantennas                  46108 cells      809,096 um^2
- 46 project-repairrouting                    46334 cells      812,590 um^2
+ 46 project-repairrouting                   159765 cells    1,199,792 um^2
 
 ## Global routing
 Metal2          183275        161467           88.10%             1 /  2 / 325
@@ -124,28 +124,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2917
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-horizontal wires in 2 frboxes.                                                  
-[INFO DRT-0186] Done with 51555 vertical wires in 5 frboxes and 51076 horizontal
-wires in 2 frboxes.                                                             
-[INFO DRT-0182] Complete track assignment.                                      
-[INFO DRT-0267] cpu time = 00:00:41, elapsed time = 00:00:19, memory = 2693.33  
-(MB), peak = 2735.80 (MB)                                                       
-[INFO DRT-0187] Start routing data preparation.                                 
-[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 2693.33  
-(MB), peak = 2735.80 (MB)                                                       
-[INFO DRT-0194] Start detail routing.                                           
-[INFO DRT-0195] Start 0th optimization iteration.                               
-    Completing 10% with 0 violations.                                           
-    elapsed time = 00:00:08, memory = 2735.07 (MB).                             
-    Completing 20% with 0 violations.                                           
-    elapsed time = 00:00:18, memory = 2740.87 (MB).                             
-    Completing 30% with 26 violations.                                          
-    elapsed time = 00:00:27, memory = 2845.57 (MB).                             
-    Completing 40% with 26 violations.                                          
-    elapsed time = 00:00:38, memory = 2883.08 (MB).                             
-    Completing 50% with 26 violations.                                          
-    elapsed time = 00:00:48, memory = 2913.05 (MB).                             
-    Completing 60% with 55 violations.                                          
-    elapsed time = 00:00:58, memory = 2949.83 (MB).                             
-    Completing 70% with 55 violations.                                          
-    elapsed time = 00:01:09, memory = 2914.72 (MB).
+                    _/runs/wokwi/09-openroad-stapostpnr'…                       
+[23:15:02] INFO     Starting STA for the nom_fast_1p32V_m40C     openroad.py:810
+                    timing corner…                                              
+[23:15:02] INFO     Starting STA for the nom_slow_1p08V_125C     openroad.py:810
+                    timing corner…                                              
+[23:15:02] INFO     Starting STA for the nom_typ_1p20V_25C       openroad.py:810
+                    timing corner…                                              
+[23:15:02] VERBOSE  Logging subprocess to                           step.py:1340
+                    'runs/wokwi/46-project-repairrouting/tmpjyvgzoe             
+                    _/runs/wokwi/09-openroad-stapostpnr/nom_slow_1p             
+                    08V_125C/sta.log'…                                          
+[23:15:02] VERBOSE  Logging subprocess to                           step.py:1340
+                    'runs/wokwi/46-project-repairrouting/tmpjyvgzoe             
+                    _/runs/wokwi/09-openroad-stapostpnr/nom_fast_1p             
+                    32V_m40C/sta.log'…                                          
+[23:15:02] VERBOSE  Logging subprocess to                           step.py:1340
+                    'runs/wokwi/46-project-repairrouting/tmpjyvgzoe             
+                    _/runs/wokwi/09-openroad-stapostpnr/nom_typ_1p2             
+                    0V_25C/sta.log'…                                            
+[23:15:44] INFO     Finished STA for the nom_slow_1p08V_125C     openroad.py:825
+                    timing corner.                                              
+[23:15:44] VERBOSE  Logging subprocess to                           step.py:1340
+                    'runs/wokwi/46-project-repairrouting/tmpjyvgzoe             
+                    _/runs/wokwi/09-openroad-stapostpnr/nom_slow_1p             
+                    08V_125C/filter_unannotated.log'…
