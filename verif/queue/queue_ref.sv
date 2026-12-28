@@ -24,7 +24,7 @@ module queue_ref #(parameter D=4) (
             if (put && kept == i)
                 words[i*32+:32] <= word_in;
             else if (take && i<2*D-1)
-                words[i*32+:32] <= words[(i+1)*32+:32];
+                words[i*32+:32] <= words >> (32*(i+1));
         end
     end
 endmodule

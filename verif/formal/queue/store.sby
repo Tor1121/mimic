@@ -1,0 +1,21 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 4
+cover: mode cover
+cover: depth 140
+
+[engines]
+smtbmc yices
+
+[script]
+read_verilog -formal -DFORMAL -I. mimic_store.v
+prep -top mimic_store
+async2sync
+
+[files]
+mimic_store.v work/store.v
+../../../src/mimic_regs.vh

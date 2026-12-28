@@ -1,0 +1,16 @@
+
+[options]
+mode prove
+depth 3
+
+[engines]
+smtbmc yices
+
+[script]
+read_verilog -sv -I. mimic_spi.v
+prep -top mimic_spi
+async2sync
+
+[files]
+mimic_spi.v work/narrow.v
+../../../src/mimic_regs.vh

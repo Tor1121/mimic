@@ -372,7 +372,7 @@ The probes sample specific programs and clock alignments. They do not
 characterize every restart, forced word or interrupted delay. There is no proof
 of the silicon, physical latch or pad timing, external host protocol,
 correctness of enabled extensions, isolation through shared resources,
-or end-to-end FIFO storage correctness against an independent queue model.
+or atomicity of a complete SPI read. See the [independent FIFO proof](queue-proof.md) and its limits.
 The tick comparison checks queue requests and data at the machine interface.
 
 ## The MEASURED comparison at 0x40
