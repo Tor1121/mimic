@@ -127,7 +127,7 @@ from before the trigger.
 ## How it was tested
 
 Mostly on the software model of the chip ([sample, relay and trigger checks](../sw/tests/test_logic_analyser.py)
-in `sw/tests/test_logic_analyser.py`, 72 tests). The Verilog is compared with that model clock by clock under
+in `sw/tests/test_logic_analyser.py`, 73 tests). The Verilog is compared with that model clock by clock under
 random programs ([verification.md](verification.md), "Lockstep").
 
 One run goes through the chip's Verilog itself. `sw/board/la_demo.py` is a

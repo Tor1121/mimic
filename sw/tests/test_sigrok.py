@@ -56,6 +56,7 @@ def numbers(lines, prefix="", base=16):
 
 
 # ---- UART, SPI, I2C -----------------------------------------------------------
+@pytest.mark.usefixtures("pico_timing")
 def test_uart(bench):
     """Raspberry Pi's uart_tx: 16 clocks a bit."""
     import test_official_examples as t
@@ -67,6 +68,7 @@ def test_uart(bench):
 
 
 @pytest.mark.parametrize("name,cpha", [("spi_cpha0", 0), ("spi_cpha1", 1)])
+@pytest.mark.usefixtures("pico_timing")
 def test_spi_controller(bench, name, cpha):
     import test_official_examples as t
     t.test_spi(name, 4)
@@ -76,6 +78,7 @@ def test_spi_controller(bench, name, cpha):
 
 
 @pytest.mark.parametrize("name,cpha", [("spi_cpha0_cs", 0), ("spi_cpha1_cs", 1)])
+@pytest.mark.usefixtures("pico_timing")
 def test_spi_controller_with_chip_select(bench, name, cpha):
     """With chip select given to the decoder, it takes bits only while the
     chip is selected."""
@@ -107,6 +110,7 @@ def i2c_events(lines):
     return [x for x in lines if x.startswith(keep)]
 
 
+@pytest.mark.usefixtures("pico_timing")
 def test_i2c_controller(bench):
     """Raspberry Pi's i2c.pio against a modelled target."""
     import test_i2c as t
@@ -119,6 +123,7 @@ def test_i2c_controller(bench):
                    "Start", "Address read: 50", "ACK", "Data read: AD", "ACK", "Data read: BE", "NACK", "Stop"]
 
 
+@pytest.mark.usefixtures("pico_timing")
 def test_i2c_target(bench):
     """The chip as the target: its acknowledgements and the byte it sends."""
     import test_i2c_target as t
@@ -146,6 +151,7 @@ def test_i2c_clone():
 
 
 # ---- LED strips, 1-Wire, infrared, PWM ----------------------------------------
+@pytest.mark.usefixtures("pico_timing")
 def test_ws2812(bench):
     """A tick is two clocks and a bit ten ticks; at 16 million clocks a
     second that is the strip's 1.25 microseconds. sigrok prints red, green,
@@ -158,6 +164,7 @@ def test_ws2812(bench):
     assert out == ["#%02x%02x%02x" % (w >> 8 & 0xFF, w >> 16, w & 0xFF) for w in grb]
 
 
+@pytest.mark.usefixtures("pico_timing")
 def test_apa102(bench):
     """APA102 strips are SPI with 32-bit frames."""
     import test_official_examples as t
@@ -167,6 +174,7 @@ def test_apa102(bench):
     assert numbers(out) == [0x00000000, 0xE5123456, 0xFFFFFFFF]
 
 
+@pytest.mark.usefixtures("pico_timing")
 def test_onewire(bench):
     """A tick is a microsecond. The link layer finds reset, presence and
     bits; the network layer on top of it names the command."""
@@ -178,6 +186,7 @@ def test_onewire(bench):
         "Data: 0xbe", "Data: 0x91", "Data: 0x01", "Data: 0x4b", "Data: 0x46"]
 
 
+@pytest.mark.usefixtures("pico_timing")
 def test_infrared_nec(bench):
     """What the IR receiver module puts out when the three NEC programs
     send. A burst is 21 carrier cycles of four clocks, and NEC's burst is
@@ -190,6 +199,7 @@ def test_infrared_nec(bench):
 
 
 @pytest.mark.parametrize("period,level", [(20, 5), (9, 9), (30, 1)])
+@pytest.mark.usefixtures("pico_timing")
 def test_pwm(bench, period, level):
     import test_official_examples as t
     t.test_pwm(period, level)
@@ -217,6 +227,7 @@ def test_jtag(bench):
                                        ("IR", 0b0101, 4), ("DR", 0x59 << 1 & 0xFF, 8)]
 
 
+@pytest.mark.usefixtures("pico_timing")
 def test_swd(bench):
     """The Raspberry Pi Debug Probe's program against a modelled target.
     sigrok names the registers; the fourth request has a wrong parity bit
@@ -326,7 +337,9 @@ def test_usb_enumeration(bench):
 
 
 # ---- audio, from pico-extras (compared only with the emulator elsewhere) -------------
-def test_i2s():
+@pytest.mark.usefixtures("pico_timing")
+@pytest.mark.parametrize("name", ["audio_i2s", "audio_i2s_swapped"])
+def test_i2s(name):
     """audio_i2s from pico-extras, set up as its own comments say: sixteen
     bits a sample, two samples a word. sigrok's I2S decoder returns every
     sample in order (it starts at the first change of word select, so the
@@ -334,9 +347,11 @@ def test_i2s():
     import test_third_party as t
     from util import Bench, drive, start
     data, bclk, lrclk = 2, 3, 4
+    if name.endswith("_swapped"):
+        bclk, lrclk = lrclk, bclk
     b = Bench()
-    prog = t.third_party("pico-extras__audio_i2s.pio", "audio_i2s")
-    start(b, prog, enable=False, pc=prog.public["entry_point"], out_pins=(data, 1), sideset_pins=(bclk,),
+    prog = t.third_party("pico-extras__audio_i2s.pio", name)
+    start(b, prog, enable=False, pc=prog.public["entry_point"], out_pins=(data, 1), sideset_pins=(min(bclk, lrclk),),
           out_shift=(False, True, 32), clkdiv_int_frac=(2,))
     drive(b, 0, {data: 0, bclk: 0, lrclk: 0})
     words = [0x12345678, 0xFFFF0000, 0x8001A5C3, 0x00007FFF, 0xDEADBEEF]
@@ -401,6 +416,7 @@ def spdif_levels(frames):
     return out
 
 
+@pytest.mark.usefixtures("pico_timing")
 def test_spdif():
     """audio_spdif from pico-extras only turns ones into changes of level;
     the frames are made by the host. Here they are made from the standard,

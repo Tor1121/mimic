@@ -1,0 +1,88 @@
+id,name,entry,wrap_bottom,wrap_top,out,in,join,out_base:count,set_base:count,side_base:bits,optional,side_dirs,in_base,jmp_pin,SM0_GPIO,SM1_GPIO,first_div_256ths,init_evidence
+1,resistor_dac_5bit,0,0,0,R5,r32,T,2:5,2:0,7:0,0,0,2,2,2 3 4 5 6,-,256,embedded init
+2,pio_serialiser,0,0,0,R32,r32,T,2:1,2:0,3:0,0,0,2,2,2,-,256,embedded init
+3,addition,0,0,8,r32,r32,-,2:0,2:0,2:0,0,0,2,2,-,-,256,embedded init
+4,apa102_mini,0,0,1,L32,r32,T,2:1,2:0,3:1,0,0,2,2,2 3,-,256,embedded init
+5,apa102_rgb555,0,0,14,r32,r32,-,2:1,3:1,3:0,0,0,2,2,2 3,-,256,PIO comments and pixel format
+6,clocked_input,0,0,2,r32,L8,R,2:0,2:0,2:0,0,0,2,2,-,2 3,256,embedded init
+7,differential_manchester_tx,0,0,9,R32,r32,T,2:0,2:0,2:1,1,0,2,2,2,-,256,embedded init
+8,differential_manchester_rx,0,5,9,r32,R32,R,2:0,2:0,2:0,0,0,2,2,-,2,256,embedded init
+9,hello,0,0,2,r32,r32,-,2:1,2:0,3:0,0,0,2,2,2,-,256,embedded init
+10,hub75_row,0,0,2,R32,r32,-,2:5,2:0,7:2,0,0,2,2,2 3 4 5 6 7 8,-,256,embedded init
+11,hub75_data_rgb888,0,0,15,R24,l32,T,2:6,2:0,8:1,0,0,2,2,2 3 4 5 6 7 8,-,256,embedded init
+12,i2c,12,12,17,L16,L8,-,2:1,2:1,3:1,1,1,2,2,2 3,-,10000,embedded init
+13,set_scl_sda,0,0,3,r32,r32,-,2:0,2:1,3:1,1,0,2,2,2 3,-,10000,i2c helper in same file
+14,nec_receive,0,0,8,r32,R32,R,2:0,2:0,2:0,0,0,2,2,-,2,1800000,embedded init
+15,nec_carrier_burst,0,0,4,r32,r32,-,2:0,2:1,2:0,0,0,2,2,2,-,210526,embedded init
+16,nec_carrier_control,0,0,10,r32,r32,T,2:0,2:0,2:0,0,0,2,2,-,-,9000000,embedded init
+17,manchester_tx,4,0,5,R32,r32,T,2:0,2:0,2:1,1,0,2,2,2,-,256,embedded init
+18,manchester_rx,0,3,5,r32,R32,R,2:0,2:0,2:0,0,0,2,2,-,2,256,embedded init
+20,blink,0,2,7,r32,r32,-,2:0,2:1,2:0,0,0,2,2,2,-,256,embedded init
+21,pwm,0,0,6,r32,r32,-,2:0,2:0,2:1,1,0,2,2,2,-,256,embedded init and pwm.c
+22,quadrature_encoder,0,15,23,r32,l32,-,2:0,2:0,2:0,0,0,2,2,-,2 3,256,embedded init
+24,spi_cpha0,0,0,1,L8,L8,-,2:1,2:0,3:1,0,0,4,4,2 3,4,256,embedded init
+25,spi_cpha1,0,0,2,L8,L8,-,2:1,2:0,3:1,0,0,4,4,2 3,4,256,embedded init
+26,spi_cpha0_cs,8,0,8,L8,L8,-,2:1,2:0,3:2,0,0,5,5,2 3 4,5,256,embedded init
+27,spi_cpha1_cs,7,0,8,L8,L8,-,2:1,2:0,3:2,0,0,5,5,2 3 4,5,256,embedded init
+28,squarewave,0,0,3,r32,r32,-,2:0,2:1,2:0,0,0,2,2,2,-,640,squarewave.c
+29,squarewave_fast,0,1,2,r32,r32,-,2:0,2:1,2:0,0,0,2,2,2,-,640,squarewave.c adaptation
+30,squarewave_wrap,0,1,2,r32,r32,-,2:0,2:1,2:0,0,0,2,2,2,-,640,squarewave.c adaptation
+31,st7789_lcd,0,0,1,L8,r32,T,2:1,2:0,3:1,0,0,2,2,2 3,-,256,embedded init
+32,uart_rx_mini,0,0,3,r32,R8,R,2:0,2:0,2:0,0,0,2,2,-,2,34722,embedded init
+33,uart_rx,0,0,8,r32,r32,R,2:0,2:0,2:0,0,0,2,2,-,2,34722,embedded init
+34,uart_tx,0,0,3,r32,r32,T,2:1,2:0,2:1,1,0,2,2,2,-,34722,embedded init
+35,ws2812,0,0,3,L24,r32,T,2:0,2:0,2:1,0,0,2,2,2,-,4000,embedded init
+36,ws2812_parallel,0,0,3,R32,r32,T,2:2,2:0,4:0,0,0,2,2,2 3,-,4000,embedded init
+37,autobaud,0,0,7,r32,r32,-,2:0,2:0,2:0,0,0,2,2,-,2,256,embedded init
+38,probe,3,3,10,r32,r32,-,2:1,2:1,3:1,1,0,4,4,2 3,4,256,embedded init
+39,probe,7,7,14,r32,r32,-,2:1,2:1,3:2,1,0,5,5,2 3 4,5,256,embedded init
+40,video_24mhz_composable_default,1,11,13,R32,r32,T,0:16,0:0,16:0,0,0,0,0,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15,-,640,scanvideo.c
+41,video_24mhz_composable_raw1p_2cycle,1,11,13,R32,r32,T,0:16,0:0,16:0,0,0,0,0,0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15,-,640,scanvideo.c
+42,audio_i2s,7,0,7,L32,r32,T,2:1,2:0,3:2,0,0,2,2,2 3 4,-,256,embedded init
+43,audio_i2s_swapped,7,0,7,L32,r32,T,2:1,2:0,3:2,0,0,2,2,2 3 4,-,256,embedded init
+44,pwm_one_bit_dither,7,1,9,r30,r32,-,2:1,2:0,2:1,1,0,2,2,2,-,256,audio_pwm.c
+45,pwm_two_bit_dither,9,1,11,r29,r32,-,2:1,2:0,2:1,1,0,2,2,2,-,256,audio_pwm.c
+46,audio_spdif,0,0,3,R32,r32,-,2:0,2:0,2:1,0,0,2,2,2,-,256,embedded init
+48,video_htiming,0,1,5,R32,r32,-,2:3,2:0,5:1,0,0,2,2,2 3 4 5,-,640,scanvideo.c
+49,video_htiming_states,0,0,3,r32,r32,-,2:0,2:0,2:1,0,0,2,2,2,-,256,timing.pio inline states
+50,sd_clk,0,0,1,r32,r32,-,2:0,2:0,2:1,0,0,2,2,2,-,256,sd_card.c
+51,sd_cmd_or_dat,0,8,15,L32,L32,-,2:1,2:1,3:0,0,0,2,2,2,-,256,sd_card.c
+52,spi_gap0_sample1,0,0,4,L32,L32,-,2:1,2:1,3:1,0,0,4,4,2 3,4,256,cyw43_bus_pio_spi.c
+53,spi_gap01_sample0,0,0,5,L32,L32,-,2:1,2:1,3:1,0,0,4,4,2 3,4,256,cyw43_bus_pio_spi.c
+54,spi_gap010_sample1,0,0,6,L32,L32,-,2:1,2:1,3:1,0,0,4,4,2 3,4,256,cyw43_bus_pio_spi.c
+55,spi_gap0_sample1_regular,0,0,4,L32,L32,-,2:1,2:1,3:1,0,0,4,4,2 3,4,256,cyw43_bus_pio_spi.c
+56,ws2812,0,0,3,L24,r32,-,2:0,2:0,2:1,0,0,2,2,2,-,4000,embedded init
+57,trivial,0,0,0,r32,r32,-,2:1,2:0,3:0,0,0,2,2,2,-,256,single OUT fixture using default shift controls
+68,encoder,0,0,10,r32,l1,R,2:0,2:0,2:0,0,0,3,2,-,2 3,256,encoder.cpp
+69,hub75_row,0,0,4,R32,r32,-,2:5,2:0,7:2,0,0,2,2,2 3 4 5 6 7 8,-,256,embedded init
+70,hub75_row_inverted,0,0,4,R32,r32,-,2:5,2:0,7:2,0,0,2,2,2 3 4 5 6 7 8,-,256,embedded init
+71,hub75_data_rgb888,0,0,15,R32,l32,T,2:6,2:0,8:1,0,0,2,2,2 3 4 5 6 7 8,-,256,embedded init
+72,hub75_row,0,0,2,R32,r32,-,2:5,2:0,7:2,0,0,2,2,2 3 4 5 6 7 8,-,256,embedded init
+73,hub75_row_inverted,0,0,2,R32,r32,-,2:5,2:0,7:2,0,0,2,2,2 3 4 5 6 7 8,-,256,embedded init
+74,hub75_data_rgb888,0,0,15,R32,l32,T,2:6,2:0,8:1,0,0,2,2,2 3 4 5 6 7 8,-,256,embedded init
+75,apa102,0,0,1,L32,r32,T,2:1,2:0,3:1,0,0,2,2,2 3,-,256,apa102.cpp
+76,ws2812,0,0,3,L24,r32,T,2:0,2:0,2:1,0,0,2,2,2,-,4000,ws2812.cpp
+77,pwm_cluster,0,0,4,L32,r32,-,2:2,2:0,4:0,0,0,2,2,2 3,-,256,pwm_cluster.cpp
+78,debug_pwm_cluster,0,0,4,L32,r32,-,2:2,2:0,4:1,0,0,2,2,2 3 4,-,256,pwm_cluster.cpp
+79,spi_cpha0,0,0,1,L8,L8,-,2:1,2:0,3:1,0,0,4,4,2 3,4,256,embedded init
+80,spi_cpha1,0,0,2,L8,L8,-,2:1,2:0,3:1,0,0,4,4,2 3,4,256,embedded init
+81,spi_cpha0_cs,8,0,8,L8,L8,-,2:1,2:0,3:2,0,0,5,5,2 3 4,5,256,embedded init
+82,spi_cpha1_cs,7,0,8,L8,L8,-,2:1,2:0,3:2,0,0,5,5,2 3 4,5,256,embedded init
+83,st7789_parallel,0,0,1,L8,r32,T,2:8,2:0,10:1,0,0,2,2,2 3 4 5 6 7 8 9 10,-,256,st7789.hpp
+84,quadrature_out,0,0,3,r32,r32,-,2:0,2:2,2:0,0,0,2,2,2 3,-,256,embedded init
+85,audio_i2s,7,0,7,L32,r32,-,2:1,2:0,3:2,0,0,2,2,2 3 4,-,256,embedded init
+86,cosmic_unicorn,0,0,23,R32,r32,T,2:4,6:3,9:1,1,0,2,2,2 3 4 5 6 7 8 9,-,256,cosmic_unicorn.cpp
+87,audio_i2s,7,0,7,L32,r32,-,2:1,2:0,3:2,0,0,2,2,2 3 4,-,256,embedded init
+88,galactic_unicorn,0,0,23,R32,r32,T,2:4,6:3,9:1,1,0,2,2,2 3 4 5 6 7 8 9,-,256,galactic_unicorn.cpp
+89,unicorn,0,0,29,r32,r32,T,2:7,9:4,10:1,1,0,2,2,2 3 4 5 6 7 8 9 10 11 12,-,256,pico_unicorn.cpp
+90,audio_i2s,7,0,7,L32,r32,-,2:1,2:0,3:2,0,0,2,2,2 3 4,-,256,embedded init
+91,stellar_unicorn,0,0,23,R32,r32,T,2:4,6:3,9:1,1,0,2,2,2 3 4 5 6 7 8 9,-,256,stellar_unicorn.cpp
+92,uart_tx,0,0,3,r32,r32,T,2:1,2:0,2:1,1,0,2,2,2,-,34722,embedded init
+93,usb_edge_detector,0,3,9,r32,l8,-,2:0,2:0,2:0,0,0,2,3,-,2 3,333,embedded init
+94,usb_edge_detector_debug,0,3,9,r32,l8,-,2:0,2:0,2:1,0,0,3,4,2,3 4,333,embedded init
+95,usb_nrzi_decoder,0,0,6,r32,R8,R,2:0,2:0,2:0,0,0,2,2,-,2 3,256,embedded init
+96,usb_nrzi_decoder_debug,0,0,6,r32,R8,R,2:0,2:0,2:1,1,0,3,3,2,3 4,256,embedded init
+97,usb_tx_dpdm,1,1,4,L8,r32,T,2:0,2:2,2:2,0,0,2,2,2 3,-,666,embedded init
+98,usb_tx_pre_dpdm,1,1,4,L8,r32,T,2:0,2:2,2:2,0,0,2,2,2 3,-,666,embedded init
+99,usb_tx_dmdp,1,1,4,L8,r32,T,2:0,2:2,2:2,0,0,2,2,2 3,-,666,embedded init
+100,usb_tx_pre_dmdp,1,1,4,L8,r32,T,2:0,2:2,2:2,0,0,2,2,2 3,-,666,embedded init

@@ -64,7 +64,8 @@ class CompetingPaths(unittest.TestCase):
         ])
 
     def test_stop_if_timing_already_passes_or_gates_already_changed(self):
-        self.assertEqual(simulate("set margin(_1_) 0.01\nset margin(_2_) 0\nfollow_paths {}"), [])
+        self.assertEqual(simulate("set margin(_1_) 0.51\nset margin(_2_) 0.5\nfollow_paths {}"), [])
+        self.assertTrue(simulate("set margin(_1_) 0.51\nset margin(_2_) 0.49\nfollow_paths {}"))
         self.assertEqual(simulate("follow_paths {_1_ _3_}"), [])
 
     def test_check_every_new_size_against_the_input_netlist(self):

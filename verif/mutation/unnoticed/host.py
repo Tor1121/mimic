@@ -29,7 +29,7 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
         run(Path(tmp))
         for place, mismatch in [
-            ("mimic_sm.v:648:55", "page retention expected 0000e029 got 0000e021"),
+            ("mimic_sm.v:653:55", "page retention expected 0000e029 got 0000e021"),
             ("mimic_spi.v:142:22", "startup SCK expected e0 got 00"),
         ]:
             fault, = [m for m in mutate.all_candidates([place.split(":")[0]])

@@ -63,7 +63,7 @@ proc hold_branch {loads selected} {
     foreach load $loads {
         lassign $load pin u v diode
         if {$pin in $selected} {
-            if {$diode || (![string match "*/D" $pin] && ![string match "*/A_*" $pin])} {
+            if {$diode || (![string match "*/D" $pin] && ![string match "*/A_*" $pin] && ![string match "*/GATE" $pin])} {
                 error "not a register data input"
             }
             lappend pins $pin
@@ -77,9 +77,25 @@ proc hold_branch {loads selected} {
     return [list $pins [expr {$sx/double($n)}] [expr {$sy/double($n)}]]
 }
 
+proc only_output_ports {net} {
+    foreach port [$net getBTerms] {
+        if {[$port getIoType] ne "OUTPUT"} { return 0 }
+    }
+    return 1
+}
+
+# The wire from an input pin of the chip to its buffer. A stronger buffer may
+# take the place of the old one there, but nothing is inserted before it.
+proc input_wire {net} {
+    set ports [$net getBTerms]
+    return [expr {[llength $ports] == 1 && [[lindex $ports 0] getIoType] eq "INPUT"}]
+}
+
 proc split_signal {net} {
     set name [$net getName]
-    if {[$net getSigType] ne "SIGNAL" || [llength [$net getBTerms]] ||
+    # A net may also end at an output pin of the chip. The pin stays on the
+    # source and only cells inside move to the new branch.
+    if {[$net getSigType] ne "SIGNAL" || ![only_output_ports $net] ||
         [$net getWire] eq "NULL" || [$net isSpecial]} {
         error "expected a routed internal signal on $name"
     }
@@ -110,7 +126,14 @@ proc split_signal {net} {
                     if {![$inst rename $plain]} { error "cannot rename a load of $name" }
                 }
                 set pin "[$inst getName]/[[$term getMTerm] getName]"
-                if {$reported in $::env(MIMIC_HOLD_PINS)} { lappend hold $pin }
+                if {$reported in $::env(MIMIC_HOLD_PINS)} {
+                    # Only here is the cell still known. A clock gate may wait
+                    # for its enable, a latch may not.
+                    if {[string match "*/GATE" $pin] && $master ne "sg13cmos5l_lgcp_1"} {
+                        error "not the enable of a clock gate: $reported"
+                    }
+                    lappend hold $pin
+                }
                 lappend loads [list $pin $u $v [expr {$master eq "sg13cmos5l_antennanp"}]]
             }
             default { error "bidirectional pin on $name" }
@@ -160,7 +183,7 @@ proc repair_signals {names sizes} {
             if {$net eq "NULL"} { continue }
             if {[$net getSigType] in {POWER GROUND}} { continue }
             if {[$net getSigType] ne "SIGNAL" || [$net isSpecial] ||
-                [llength [$net getBTerms]]} { error "non-internal signal at $name" }
+                (![only_output_ports $net] && ![input_wire $net])} { error "non-internal signal at $name" }
             if {[$net getWire] ne "NULL" && $net ni $ripup} { lappend ripup $net }
         }
     }

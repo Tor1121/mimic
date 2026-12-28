@@ -207,7 +207,7 @@ Give names in the last column to `check.py`, for example
 | The whole chip passes the pin tests through its SPI port | [`test`](https://github.com/Tor1121/mimic/actions/workflows/test.yaml?query=branch%3Amain) | `chip` |
 | **64 wire families**, 24 of them also read by sigrok's decoders. Sigrok also reads all **39** [device protocols](protocols.md#device-trials-on-december-18). We chose these devices and the [latest wire trials](protocols.md#wire-trials-on-december-19) here, unlike the held-out rounds. Try the [original wire tables](protocols.md#the-first-35-families-through-december-14). | `verify`, jobs software and replay | `software` and [the pinned decoder run](protocols.md#repeat-the-device-tests) |
 | The host composes Ethernet replies. The register-bus test requires all pings. The SPI test allows only the first to be lost. A separate check receives UDP datagrams | `verify`, job linux | `linux` runs five ordinary pings. [Run the other three cases](#network-checks) separately |
-| The routed design passed layout rules, layout against circuit, timing at three corners and Tiny Tapeout's precheck. The layout check covers the whole chip. Its automatic stop is disabled globally. The [replacement check](memory-waiver.md) found all 229,420 boxes inside SRAM and none naming Metal4. Only power connectivity, voltage drop and extraction use a temporary outline. | [`gds`](https://github.com/Tor1121/mimic/actions/workflows/gds.yaml?query=branch%3Amain), jobs gds, supply, magic, dev4, pins and precheck | not in one command: it takes hours and Tiny Tapeout's flow. The link in the middle column has every build and its reports |
+| The routed design passed layout rules, layout against circuit, timing at three corners and Tiny Tapeout's precheck. The layout check covers the whole chip. Its automatic stop is disabled globally. The [replacement check](memory-waiver.md) found all 229,422 boxes inside SRAM and none naming Metal4. Only power connectivity, voltage drop and extraction use a temporary outline. | [`gds`](https://github.com/Tor1121/mimic/actions/workflows/gds.yaml?query=branch%3Amain), jobs gds, supply, magic, dev4, pins and precheck | not in one command: it takes hours and Tiny Tapeout's flow. The link in the middle column has every build and its reports |
 | The placed and routed chip passes the 66 whole-chip pin tests, cell by cell, and [the structural check](../verif/netlist/check_latches.py) covers the enables of all 3,161 latches | `gds`, jobs gl_test and latches | `gates` (on a netlist your machine synthesises, not the routed one) |
 | The cut circuits agree for every input and every state under [the comparison rules](verification.md). Changing one gate makes the comparison fail | `gds`, job equiv | [comparison and control](#routed-circuit) on the routed netlist of a build |
 | The FPGA wrapper passes the board scripts in simulation | `verify`, job fpga | `fpga` |
@@ -265,20 +265,20 @@ sudo env "PATH=$PATH" python3 verif/linux/tap_ping.py --count 5 --udp
 
 ### Routed circuit
 
-The complete build of this source passed on December 25
-([`gds` run 51821489180, commit `ab19b3b`](https://github.com/Tor1121/mimic/actions/runs/51821489180)).
+The complete build of this source passed on December 27
+([`gds` run 52148450733, commit `8878345`](https://github.com/Tor1121/mimic/actions/runs/52148450733)).
 To check your copy, run `git rev-parse HEAD:src`. The source tree used
-for this build is `b0841dcb7fb8258fb819c07806b8d01dd1a71741`.
+for this build is `3898da4d88abaa1e19d89ff0046c286417ec3c66`.
 
 Get the netlist, the file listing the cells and their connections.
-Download `GDS_logs` from the linked December 25 build. Extract the archive
+Download `GDS_logs` from the linked December 27 build. Extract the archive
 outside the checkout. Find the file matching `final/nl/*.nl.v` within it
 and copy it to an unused `/tmp/routed.v`. Check its digest against
-[the build log](https://github.com/Tor1121/mimic/actions/runs/51821489180/job/160295971679) with `sha256sum /tmp/routed.v`. If the download fails, this check is blocked.
+[the build log](https://github.com/Tor1121/mimic/actions/runs/52148450733/job/161380114339) with `sha256sum /tmp/routed.v`. If the download fails, this check is blocked.
 Local gates come from a different synthesis. The December 14 report cites
 49179121327 and `tt_submission/` as history only.
 
-For the 66 routed pin tests, see [the pin job](https://github.com/Tor1121/mimic/actions/runs/51821489180/job/160295971650).
+For the 66 routed pin tests, see [the pin job](https://github.com/Tor1121/mimic/actions/runs/52148450733/job/161380114281).
 To run them locally, use a clean checkout of the build revision with the
 [test dependencies](../test/requirements.txt), simulator and complete
 process kit including I/O, standard cell and memory models. Set `PDK_ROOT`

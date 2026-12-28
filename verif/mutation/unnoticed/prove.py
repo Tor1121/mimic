@@ -56,7 +56,7 @@ def bist(pdk):
 
 if __name__ == "__main__":
     rtl = (mutate.SRC / "mimic_sm.v").read_text()
-    prove("mimic_sm.v:602:35 and 615:37", {"sm.v": "`undef FORMAL\n" + insert(rtl, "sm.vh")},
+    prove("mimic_sm.v:607:35 and 620:37", {"sm.v": "`undef FORMAL\n" + insert(rtl, "sm.vh")},
           "read_verilog -formal sm.v", "mimic_sm")
     startup()
     spi("142:22", "-DQUIET")

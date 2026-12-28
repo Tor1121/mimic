@@ -12,6 +12,7 @@ class StrongerCells(unittest.TestCase):
    2 0.089 1.16 1.07 18.0 ^ _14_/Y (sg13cmos5l_a21oi_1)
    2 0.080 1.16 1.07 18.0 ^ _14_/Y (sg13cmos5l_a21oi_1)
    1 0.020 1.16 1.07 18.0 ^ _99_/Q (sg13cmos5l_dfrbpq_1)
+   1 0.239 1.52 1.06 17.0 ^ input15974/X (sg13cmos5l_buf_1)
    1 0.050 1.10 0.11 18.0 ^ _08_/Y (sg13cmos5l_nand2_1)
    1 0.050 1.10 1.07 18.0 ^ clkbuf_leaf_3_clk/X (sg13cmos5l_buf_8)
    5 0.110 0.70 0.73 19.0 ^ place7/X (sg13cmos5l_buf_1)
@@ -21,6 +22,7 @@ class StrongerCells(unittest.TestCase):
 """
         self.assertEqual(list(candidates(path)), [
             ("_14_", "sg13cmos5l_a21oi_1", "sg13cmos5l_a21oi_2"),
+            ("input15974", "sg13cmos5l_buf_1", "sg13cmos5l_buf_2"),
             ("place7", "sg13cmos5l_buf_1", "sg13cmos5l_buf_2"),
         ])
 

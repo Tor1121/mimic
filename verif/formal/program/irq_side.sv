@@ -22,7 +22,7 @@ module collision #(parameter DIR = 0, CONTROL = 0) (input clk, output witness);
             .cfg_shiftctrl(32'hc0000), .cfg_pinctrl(i ? 32'h40000000 : 32'h04000000),
             .cfg_extctrl(32'b0), .cfg_wdt_limit(24'b0),
             .force_valid(1'b0), .force_instr(16'b0), .mem_instr(i ? HIGH : low),
-            .pins(32'b0), .irq(irq), .tx_level(4'b0), .rx_level(4'b0),
+            .pins(32'b0), .pads_now(16'b0), .irq(irq), .tx_level(4'b0), .rx_level(4'b0),
             .tx_data(32'b0), .tx_empty(1'b1), .rx_full(1'b0), .pad_oe(8'b0),
             .cod_nrzi(1'b0), .cod_stuff(3'b0), .cod_idle(1'b0), .cod_manch(1'b0),
             .cod_lvl(1'b0), .mrx_valid(1'b0), .mrx_bit(1'b0),

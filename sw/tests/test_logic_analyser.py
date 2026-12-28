@@ -288,6 +288,7 @@ def test_machines_not_used_carry_on():
     assert b.bus.read(R.CTRL) & 0b1000
 
 
+@pytest.mark.usefixtures("pico_timing")
 def test_an_i2c_transfer_recorded_and_decoded():
     """Raspberry Pi's I2C controller on machine 3 writes a byte to a modelled
     target. Machine 0 records SDA and SCL from the START on (SDA falling),

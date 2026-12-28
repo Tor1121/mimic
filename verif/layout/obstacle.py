@@ -37,8 +37,10 @@ def bridge(original, right, top, pitch, index):
             if g.low not in (2, 4) or g.high != g.low or g.X != g.x + pitch:
                 raise ValueError("wrong direction across top edge")
             up.append(g)
-    if not up or not across:
-        raise ValueError("expected crossings of both edges")
+    # A path can also come back out through the edge it went in by. One
+    # crossing alone leads nowhere, and is refused.
+    if len(up) + len(across) < 2:
+        raise ValueError("expected crossings of both edges, or two of one")
 
     x = right + (index % 10) * pitch
     y = top + ((index * 7) % 16) * pitch
@@ -57,9 +59,14 @@ def bridge(original, right, top, pitch, index):
         for layer in range(g.low, 4):
             via(layer, x, g.y)
 
-    paths.add(Guide(3, 3, min(g.x for g in up), y, x + pitch, y + pitch))
-    paths.add(Guide(4, 4, x, min(g.y for g in across), x + pitch, y + pitch))
-    via(3, x, y)
+    if not across:
+        paths.add(Guide(3, 3, min(g.x for g in up), y, max(g.X for g in up), y + pitch))
+    elif not up:
+        paths.add(Guide(4, 4, x, min(g.y for g in across), x + pitch, max(g.Y for g in across)))
+    else:
+        paths.add(Guide(3, 3, min(g.x for g in up), y, x + pitch, y + pitch))
+        paths.add(Guide(4, 4, x, min(g.y for g in across), x + pitch, y + pitch))
+        via(3, x, y)
     return sorted(paths)
 
 
@@ -312,7 +319,10 @@ def preflight(original, report):
     names = sorted(k for k, r in records.items() if r["action"] == "detour")
     for index, name in enumerate(names):
         shapes = [original.Guide(*r["layers"], *r["box"]) for r in records[name]["blocked"]]
-        original.bridge(shapes, grid["right"], grid["top"], grid["pitch"], index)
+        try:
+            original.bridge(shapes, grid["right"], grid["top"], grid["pitch"], index)
+        except ValueError as exc:
+            raise ValueError(f"{name}: {exc}: {shapes}") from exc
     return len(names)
 
 

@@ -32,7 +32,11 @@
   "//": "Dec 25: with two CRC units and the 1,024 x 32 memory the cells need more room, so 58.",
   "//": "That trial routed with 0.787 ns setup and 0.208 ns hold slack left at the worst corners, with no",
   "//": "routing, antenna, LVS or load errors (explore run 51656932101).",
-  "PL_TARGET_DENSITY_PCT": 58,
+  "//": "57, not 58, for this circuit: at 58 the router kept two Metal1 shorts. At 57 a trial run up to",
+  "//": "the IR drop report (52017736069) had no routing or antenna error, +0.69 ns setup, +0.24 ns hold.",
+  "//": "59 since the refill rule: of 57, 59 and 60 only 59 met the setup target with two repair rounds,",
+  "//": "+0.64 ns (explore run 52096287162). Its hold slack was 0.11 ns, before the repair saw every short path.",
+  "PL_TARGET_DENSITY_PCT": 59,
 
   "//": "Route signals on Metal1 as well. The filler comes after routing, and decap cells have Metal1",
   "//": "between their rails that would short such wires, so only plain filler is used.",

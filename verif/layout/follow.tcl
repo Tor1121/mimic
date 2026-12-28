@@ -14,7 +14,7 @@ proc slow_outputs {path tried} {
     foreach point [get_property $path points] {
         set obj [get_property $point pin]
         set pin [get_property $obj full_name]
-        if {![regexp {^(_[0-9]+_|(place|wire|max_cap|max_slew)[0-9]+)/[XY]$} $pin -> name]} {
+        if {![regexp {^(_[0-9]+_|(place|wire|max_cap|max_slew|input)[0-9]+)/[XY]$} $pin -> name]} {
             continue
         }
         if {$name in $tried} { continue }
@@ -33,7 +33,8 @@ proc slow_outputs {path tried} {
 
 proc follow_paths {tried} {
     set worst [get_property [worst_path] slack]
-    if {$worst >= 0} { return }
+    # 0.5 ns is what a layout needs before it is considered.
+    if {$worst >= 0.5} { return }
     # Stop at the trial limit or with margin for legalization and routing.
     for {set i 0} {$i < 16 && $worst < 0.65} {incr i} {
         set changed 0

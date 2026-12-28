@@ -30,12 +30,12 @@ if __name__ == "__main__":
     run()
     candidates = mutate.all_candidates(["mimic_sm.v"])
     for site, expected in [
-        ("595:35", "Manchester expected 6000 got 00002000"),
-        ("648:73", "SET three expected e022 got 0000e021"),
-        ("648:91", "SET one expected e021 got 0000e022"),
-        ("650:40", "SIDE five expected e022 got 0000e021"),
-        ("650:61", "SIDE three expected e021 got 0000e022"),
-        ("650:82", "SIDE three data expected e022 got 0000e021"),
+        ("600:35", "Manchester expected 6000 got 00002000"),
+        ("653:73", "SET three expected e022 got 0000e021"),
+        ("653:91", "SET one expected e021 got 0000e022"),
+        ("655:40", "SIDE five expected e022 got 0000e021"),
+        ("655:61", "SIDE three expected e021 got 0000e022"),
+        ("655:82", "SIDE three data expected e022 got 0000e021"),
     ]:
         fault, = [m for m in candidates if m[4].split()[0] == "mimic_sm.v:" + site]
         run(fault, expected)

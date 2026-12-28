@@ -11,6 +11,8 @@ from mimic.drivers.i2c_target import I2CTarget
 from mimic.peers import decode_i2c
 from util import EXAMPLES, Bench, official
 
+pytestmark = pytest.mark.usefixtures("pico_timing")
+
 T_SDA, T_SCL = 0, 1                      # the target's pads
 C_SDA, C_SCL = 4, 5                      # the controller's
 ADDR = 0x3A

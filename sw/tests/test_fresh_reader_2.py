@@ -12,14 +12,14 @@ def read(name):
 
 
 def test_area_percentages_use_the_two_build_denominators():
-    # Final metrics of the routed design, report job 160319699265.
-    cells, core, die = 666_224, 1_208_170, 1_225_260
+    # Final metrics of the routed design, report job 161446315311.
+    cells, core, die = 671_190, 1_208_170, 1_225_260
     architecture = read("docs/architecture.md")
     for area in (cells, core, die):
         assert f"{area:,} µm²" in architecture
     pages = ("README.md", "STATUS.md", "docs/architecture.md", "docs/tour.md", "docs/start-here.md")
     # The page about the design before this one keeps that design's figures.
-    for paths, area, job in ((pages, cells, "160319699265"), (("docs/codex-experiment.md",), 602_818, "154787012471")):
+    for paths, area, job in ((pages, cells, "161446315311"), (("docs/codex-experiment.md",), 602_818, "154787012471")):
         pair = f"{area / core:.2%} of the core ({area / die:.2%} of the die)"
         for path in paths:
             page = read(path)
@@ -76,7 +76,9 @@ def test_blind_round_summaries_distinguish_fresh_sessions_from_archive_access():
     assert excluded == ["mdio"] and excluded[0] not in judged
     for path in ("README.md", "docs/tour.md", "docs/held-out-3.md"):
         page = " ".join(read(path).split())
-        assert "same AI model that built the chip" in page and "fresh sessions" in page, path
+        # The results page is a record and keeps its first wording.
+        writer = "built the chip" if "held-out" in path else "wrote the chip's code"
+        assert f"same AI model that {writer}" in page and "fresh sessions" in page, path
         assert "Round two could read round one's archived runs" in page, path
         assert f"Of the {len(judged) + len(excluded)} left, MDIO" in page, path
         assert f"{len(judged)} eligible" in page, path

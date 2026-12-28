@@ -107,7 +107,7 @@ Machine *n* is at `0x20 + 0x10 * n + offset`.
 | 0x4 | `SM_INSTR` | Read current instruction (word at PC with MEASURED). Write to force on the next clock |
 | 0x5 | `SM_PINCTRL` | RP2040 layout |
 | 0x6 | `SM_TXF` | write: push TX FIFO |
-| 0x7 | `SM_RXF` | read: pop RX FIFO |
+| 0x7 | `SM_RXF` | read: pop RX FIFO. Ask first whether it holds a word ([why](queue-proof.md)) |
 | 0x8 | `SM_EXTCTRL` | extensions, see below |
 | 0xD | `SM_DBG_STATE` | [27] FORCED [26] PHASE [25] EXEC_VALID [20:16] DELAY [13:8] OSR_CNT [5:0] ISR_CNT |
 | 0xE | `SM_WDT_LIMIT` | [23:0] Consecutive stalled ticks minus one for `WDT_EXACT` (write only) |
@@ -163,7 +163,10 @@ to 3; on machine 0 the bit does nothing. One word moves in every clock in
 which the earlier machine's RX FIFO is not empty and this TX FIFO is not
 full. If the host writes this `TXF` or reads that `RXF` in the same clock,
 the host's access goes ahead and the link waits; it also waits while
-either FIFO is being flushed. Example: a DMX512 receiver on machine 0 and
+either FIFO is being flushed. **Over SPI, do not read a linked `RXF`.** The
+port copies a word a few clocks before it removes one. If the link takes the
+word in between, both get it and the word behind it is lost. Switch the link
+off first ([queue-proof.md](queue-proof.md)). Example: a DMX512 receiver on machine 0 and
 an LED-strip sender on machine 1 with `TXLINK` make a converter that needs
 no host ([demo.md](demo.md), section 5).
 
@@ -333,10 +336,16 @@ it. Set it while all machines are stopped, and restart them afterwards.
 | 1 | `MOV` | The reserved `MOV` operation 3 inverts and reverses, as measured on a Pico W |
 | 2 | `IGNORE_DELAY` | An instruction written by the host runs without its own delay |
 | 3 | `PAD_INPUTS` | Pins 16 to 31 read zero, as on a chip without our additions |
-| 4 | `INPUT_STAGE` | One more clock between a pad and the programs |
+| 4 | `INPUT_STAGE` | One more clock between a pad and the instructions that find it through `IN_BASE`: `IN`, `MOV` from pins and `WAIT PIN`. `JMP PIN` and `WAIT GPIO` see it a clock sooner, as [measured](../verif/silicon/pio_input_age-2026-12-26.txt) |
 | 5 | | Reserved, reads zero |
-| 6 | `MEASURED` | `IRQ WAIT` side-sets once, and a forced instruction keeps the interrupted delay, as measured on a Pico W. `SM_INSTR` reads the word at the program counter |
+| 6 | `MEASURED` | `IRQ WAIT` side-sets once and looks at its flag on every clock, and a forced instruction keeps the interrupted delay, as [measured](../verif/silicon/pio_irq_release-2026-12-25.txt) on a Pico W. A delay on `MOV EXEC` or `OUT EXEC` is spent before the child runs, and a fractional divider makes its longer period [one tick later](../verif/silicon/machines.md). An `OUT` that goes past the pull threshold gets its next word [one tick later](../verif/silicon/public/README.md#the-case-that-differs). `SM_INSTR` reads the word at the program counter |
 | 7 | `V0` | `MOV PINDIRS` and `WAIT JMPPIN`, which the RP2040 lacks, do nothing |
+
+**Bits 4 and 6 together are a Pico's timing.** With both set the model prints
+what a Pico W printed for 6,144 random pairs of programs, for [270 cases of 87
+programs by other people](../verif/silicon/public/README.md), and for [4,200
+short programs](../verif/silicon/pairs/README.md) made to cover what the
+others had missed.
 
 With bit 6 set, the watchdog can restart a program in the middle of an
 `IRQ WAIT` that has a delay. The first instruction after that restart can

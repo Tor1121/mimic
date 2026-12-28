@@ -9,10 +9,12 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import mutate
 
-sample = {m[-1].split()[0]: m for m in mutate.sample(240, 25, mutate.CORE + mutate.SHELL)}
+# By place and change, among every fault the generator can plant. A sample
+# would be another one after any edit of the Verilog.
+faults = {m[-1]: m for m in mutate.all_candidates(mutate.CORE + mutate.SHELL)}
 cells = Path(os.environ["PDK_CELLS"])
 sram = Path(os.environ["PDK_SRAM"])
-for fault in [mutate.NONE, sample["mimic_mrx.v:70:60"]]:
+for fault in [mutate.NONE, faults["mimic_mrx.v:70:60 6'd23 -> 6'd22"]]:
     with tempfile.TemporaryDirectory() as tmp:
         src = mutate.planted(fault, tmp)
         binary = Path(tmp) / "frame"

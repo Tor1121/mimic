@@ -33,6 +33,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | [timing-margins.md](timing-margins.md) | Setup and hold at all three corners of the frozen layout |
 | [running-together.md](running-together.md) | Which transfers overlap on four machines, how to assign the CRC units and store halves, and which pairs clash |
 | [protocols.md](protocols.md) | Every protocol, the program that speaks it, and how far each was tested |
+| [pico-programs.md](pico-programs.md) | All 56 Pico programs with both timing settings, including the extra I²C clock |
 | [program-limits.md](program-limits.md) | 25 program and driver changes, timing measurements, the [latest ten](program-limits.md#third-batch-in-priority-order) and the remaining limits |
 | [external-parts.md](external-parts.md) | What to wire between the demo board and each bus |
 | [bench-session.md](bench-session.md) | Wire and run the 48 MHz DE10-Standard experiments from a Pico W |
@@ -56,6 +57,8 @@ page is [../README.md](../README.md); where the project stands today is in
 | [real-recordings.md](real-recordings.md) | First replay, measured pulse widths and failures |
 | [receiver-fixes.md](receiver-fixes.md) | Causes, receiver changes and results on the other half of the files |
 | [proved-for-every-program.md](proved-for-every-program.md) | Instruction and isolation proofs, scope, silicon questions and replay steps |
+| [off-is-main.md](off-is-main.md) | Four-machine equivalence with bits 4 and 6 clear, pad timing and fault checks |
+| [queue-proof.md](queue-proof.md) | FIFO order, link arbitration and two SPI read races |
 | Program deadlines | [I²C and 1-Wire](../flow/reports/program-deadlines-2026-12-17.md), [digital full-speed USB](../flow/reports/usb-reply-deadline.md) and [SPI target](../flow/reports/spi-target-deadline.md) timing proofs and counterexamples |
 | [program-faults.md](program-faults.md) | Faults planted in eleven protocol programs, the tests that caught them and the timing fixes |
 | [held-out.md](held-out.md) | A test fixed in advance: eight protocols drawn by a public random number, the chip frozen, the programs written blind. Run on December 10: four speak it, three in part, one row void |
@@ -64,7 +67,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | [held-out-4.md](held-out-4.md) | Four infrared codes, strict decoder results and a separate experiment on input formatting |
 | [held-out-4b.md](held-out-4b.md) | Four wire protocols, DSView readings, Verilog replay and a missing CRC table |
 | [verification-log.md](verification-log.md) | Selected dated runs and their results |
-| [ai-usage.md](ai-usage.md) | What the AI did, what the owner decided, and why the result does not rest on the AI's word |
+| [ai-usage.md](ai-usage.md) | What the owner decided, what the AI tools did, and why the result does not rest on the AI's word |
 | [ai-usage-log.md](ai-usage-log.md) | The same, day by day, with what went wrong |
 
 ## Lab notebooks

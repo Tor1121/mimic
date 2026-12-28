@@ -98,7 +98,7 @@ if __name__ == "__main__":
                     sys.exit("The simplified chips differ: " + fault[-1])
             print("PASS the simplified chip is the same, byte for byte:", fault[-1], flush=True)
 
-    for site in ("sm.v:136:53 3'd5 -> 3'd4", "sm.v:499:25 3'd3 -> 3'd2"):
+    for site in ("sm.v:137:53 3'd5 -> 3'd4", "sm.v:504:25 3'd3 -> 3'd2"):
         harmless("mimic_sm", MACHINES, "mimic_" + site)
 
     fault = faults["mimic_mrx.v:70:60 6'd23 -> 6'd22"]

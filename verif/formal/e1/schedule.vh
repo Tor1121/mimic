@@ -32,9 +32,14 @@ wire [4:0] s_pc = s_fire ? cfg_extctrl[21:17] : !s_ok ? pc :
 wire [4:0] s_d = (restart || s_expire_delay || (!s_m && force_valid)) ? 0 :
     s_sub ? delay - 5'd1 :
     (!s_ok || (s_m && forced)) ? delay :
-    (s_child || (forced && pio_options[1])) ? 0 : s_post;
+    // With MEASURED the delay of an EXEC parent is spent before its child
+    // (measured: verif/silicon/machines.md).
+    ((s_child && !s_m) || (forced && pio_options[1])) ? 0 : s_post;
 wire s_phase = (restart || s_fire || (!s_m && force_valid)) ? 0 :
-    s_poll ? irq[wait_index] : !s_run ? phase :
+    s_poll ? irq[wait_index] :
+    // With MEASURED a cleared flag ends the wait on any clock, between
+    // ticks and stopped too: verif/silicon/pio_irq_release-2026-12-25.txt.
+    !s_run ? phase && (!s_m || irq[wait_index]) :
     s_m ? (s_wait || (phase && forced)) :
     ((s_word[15:13] == 6) && !s_word[7] && !s_word[6] &&
      (phase ? irq[s_irq] : s_word[5]));

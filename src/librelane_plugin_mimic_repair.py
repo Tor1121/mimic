@@ -66,7 +66,7 @@ class RepairRouting(Step):
         views[DesignFormat.ODB] = guided[DesignFormat.ODB]
         return views, {}
 
-    def probe(self, state, build):
+    def probe(self, state, build, label):
         run = build / "runs" / "wokwi"
         for i, cls in enumerate(_PROBE, 1):
             step = cls(self.config, state)
@@ -75,7 +75,7 @@ class RepairRouting(Step):
                 state = step.start(toolbox=self.toolbox, step_dir=str(directory))
             finally:
                 if cls in (OpenROAD.DetailedRouting, OpenROAD.STAPostPNR):
-                    dest = Path(self.step_dir) / ("probe-" + directory.name)
+                    dest = Path(self.step_dir) / f"{label}-{directory.name}"
                     dest.mkdir()
                     for pattern in ("state_*.json", "*.log", "config.json", "runtime.txt"):
                         for file in directory.glob(pattern):
@@ -85,27 +85,31 @@ class RepairRouting(Step):
         state.save_snapshot(str(run / "final"))
         # Retain the evidence for selection, separately from final metrics.
         metrics = run / "final" / "metrics.json"
-        (Path(self.step_dir) / "trial-metrics.json").write_bytes(metrics.read_bytes())
+        (Path(self.step_dir) / f"{label}-metrics.json").write_bytes(metrics.read_bytes())
         return routed
 
     def run(self, state_in, **kwargs):
         if self.config["STD_CELL_LIBRARY"] != "sg13cmos5l_stdcell":
             raise StepError("Expected the sg13cmos5l standard cell library")
         output = Path(self.step_dir)
-        with TemporaryDirectory(dir=output) as scratch:
-            build = Path(scratch)
-            probe_in = self.guided(state_in, "guides-probe")
-            routed = self.probe(probe_in, build)
-            nets, sizes, delays = plan(build, strengthen=True, hold=True, follow=True)
-            options = settings(nets, sizes, delays)
-            (output / "repairs.json").write_text(json.dumps(options, indent=2) + "\n")
-            if not nets and not sizes:
-                return self.finish(state_in, {})
-            split = SplitLongNets(self.config, routed, **options)
-            result = split.start(toolbox=self.toolbox, step_dir=str(output / "apply"))
-            before = Path(routed[DesignFormat.NETLIST]).read_text()
-            after = Path(result[DesignFormat.NETLIST]).read_text()
-            verify_buffers(before, after, nets, sizes, delays)
-            # Keep only the changes to the design. Detailed routing and STA
-            # in the outer flow will compute all the actual violation counts.
-            return self.finish(result, {fmt: result[fmt] for fmt in self.outputs})
+        state, views = state_in, {}
+        # Routing the first repairs moves other wires, and a path that nobody
+        # looked at can become the slowest. So measure and repair twice.
+        for label in ("probe", "again"):
+            with TemporaryDirectory(dir=output) as scratch:
+                build = Path(scratch)
+                routed = self.probe(self.guided(state, f"guides-{label}"), build, label)
+                nets, sizes, delays = plan(build, strengthen=True, hold=True, follow=True)
+                options = settings(nets, sizes, delays)
+                (output / f"{label}-repairs.json").write_text(json.dumps(options, indent=2) + "\n")
+                if not nets and not sizes:
+                    break
+                split = SplitLongNets(self.config, routed, **options)
+                state = split.start(toolbox=self.toolbox, step_dir=str(output / f"{label}-apply"))
+                before = Path(routed[DesignFormat.NETLIST]).read_text()
+                after = Path(state[DesignFormat.NETLIST]).read_text()
+                verify_buffers(before, after, nets, sizes, delays)
+                views = {fmt: state[fmt] for fmt in self.outputs}
+        # Keep only the changes to the design. Detailed routing and STA
+        # in the outer flow will compute all the actual violation counts.
+        return self.finish(state, views)

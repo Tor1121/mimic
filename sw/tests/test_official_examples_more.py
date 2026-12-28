@@ -5,10 +5,14 @@ is, the state machine is configured the way the example's own C code does it,
 and what happens at the pins is judged by a checker that knows the protocol
 but not the program. With these, every program in pico-examples/pio runs.
 """
+import pytest
+
 from mimic import isa
 from mimic import regs as R
 
 from util import Bench, drive, official, runs, start
+
+pytestmark = pytest.mark.usefixtures("pico_timing")
 
 
 def rising(clock, data):
