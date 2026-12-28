@@ -44,7 +44,7 @@
  43 odb-diodesonports                      done            +  17.8 min
  44 openroad-repairantennas                done            +  20.6 min
  45 openroad-stamidpnr-3                   done            +  21.0 min
- 46 project-repairrouting                  RUNNING/FAILED  + 217.8 min
+ 46 project-repairrouting                  RUNNING/FAILED  + 220.3 min
 
 ## Area
 synthesis: 507,353 um^2
@@ -62,7 +62,7 @@ synthesis: 507,353 um^2
  39 openroad-resizertimingpostcts            46102 cells      809,596 um^2
  41 openroad-globalrouting                   46102 cells      809,596 um^2
  44 openroad-repairantennas                  46160 cells      809,912 um^2
- 46 project-repairrouting                   160254 cells    1,199,792 um^2
+ 46 project-repairrouting                    46213 cells      810,662 um^2
 
 ## Global routing
 Metal2          183275        160507           87.58%             1 /  2 / 308
@@ -124,28 +124,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2917
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-                    l/runs/wokwi/09-openroad-stapostpnr'…                       
-[22:21:37] INFO     Starting STA for the nom_fast_1p32V_m40C     openroad.py:810
-                    timing corner…                                              
-[22:21:37] INFO     Starting STA for the nom_slow_1p08V_125C     openroad.py:810
-                    timing corner…                                              
-[22:21:37] INFO     Starting STA for the nom_typ_1p20V_25C       openroad.py:810
-                    timing corner…                                              
-[22:21:37] VERBOSE  Logging subprocess to                           step.py:1340
-                    'runs/wokwi/46-project-repairrouting/tmp32ndgmr             
-                    l/runs/wokwi/09-openroad-stapostpnr/nom_fast_1p             
-                    32V_m40C/sta.log'…                                          
-[22:21:37] VERBOSE  Logging subprocess to                           step.py:1340
-                    'runs/wokwi/46-project-repairrouting/tmp32ndgmr             
-                    l/runs/wokwi/09-openroad-stapostpnr/nom_typ_1p2             
-                    0V_25C/sta.log'…                                            
-[22:21:37] VERBOSE  Logging subprocess to                           step.py:1340
-                    'runs/wokwi/46-project-repairrouting/tmp32ndgmr             
-                    l/runs/wokwi/09-openroad-stapostpnr/nom_slow_1p             
-                    08V_125C/sta.log'…                                          
-[22:22:43] INFO     Finished STA for the nom_fast_1p32V_m40C     openroad.py:825
-                    timing corner.                                              
-[22:22:43] VERBOSE  Logging subprocess to                           step.py:1340
-                    'runs/wokwi/46-project-repairrouting/tmp32ndgmr             
-                    l/runs/wokwi/09-openroad-stapostpnr/nom_fast_1p             
-                    32V_m40C/filter_unannotated.log'…
+[INFO DRT-0036] Via2 guide region query size = 0.                               
+[INFO DRT-0036] Metal3 guide region query size = 91840.                         
+[INFO DRT-0036] Via3 guide region query size = 0.                               
+[INFO DRT-0036] Metal4 guide region query size = 19000.                         
+[INFO DRT-0036] TopVia1 guide region query size = 0.                            
+[INFO DRT-0036] TopMetal1 guide region query size = 0.                          
+[INFO DRT-0179] Init gr pin query.                                              
+[INFO DRT-0267] cpu time = 00:00:01, elapsed time = 00:00:00, memory = 704.81   
+(MB), peak = 762.06 (MB)                                                        
+[INFO DRT-0245] skipped writing guide updates to database.                      
+[INFO DRT-0181] Start track assignment.                                         
+[INFO DRT-0184] Done with 159751 vertical wires in 5 frboxes and 229234         
+horizontal wires in 2 frboxes.                                                  
+[INFO DRT-0186] Done with 52751 vertical wires in 5 frboxes and 52810 horizontal
+wires in 2 frboxes.                                                             
+[INFO DRT-0182] Complete track assignment.                                      
+[INFO DRT-0267] cpu time = 00:00:47, elapsed time = 00:00:22, memory = 1623.11  
+(MB), peak = 1622.48 (MB)                                                       
+[INFO DRT-0187] Start routing data preparation.                                 
+[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 1623.11  
+(MB), peak = 1622.48 (MB)                                                       
+[INFO DRT-0194] Start detail routing.                                           
+[INFO DRT-0195] Start 0th optimization iteration.                               
+    Completing 10% with 0 violations.                                           
+    elapsed time = 00:00:11, memory = 1716.40 (MB).
