@@ -57,7 +57,13 @@
  56 odb-cellfrequencytables                done            + 250.2 min
  57 openroad-rcx                           done            + 250.4 min
  58 openroad-stapostpnr                    done            + 251.6 min
- 59 mimic-openroad-irdropreport            RUNNING/FAILED  + 252.5 min
+ 59 mimic-openroad-irdropreport            done            + 252.8 min
+ 60 magic-streamout                        done            + 254.3 min
+ 61 klayout-streamout                      done            + 254.4 min
+ 62 klayout-render                         done            + 254.4 min
+ 63 magic-writelef                         done            + 256.5 min
+ 64 odb-checkdesignantennaproperties       done            + 256.5 min
+ 65 mimic-magic-spiceextraction            RUNNING/FAILED  + 256.5 min
 
 ## Area
 synthesis: 507,353 um^2
@@ -559,28 +565,28 @@ Violator List
 ============================================================================
 
 ## Tail of the flow log
-'/home/runner/work/mimic/mimic/runs/wokwi/56-odb-cellfrequencytables/tt_um_tor11
-21_mimic.odb'…                                                                  
-+ read_db                                                                       
-/home/runner/work/mimic/mimic/runs/wokwi/56-odb-cellfrequencytables/tt_um_tor112
-1_mimic.odb                                                                     
-[INFO ODB-0227] LEF file:                                                       
-/home/runner/work/mimic/mimic/runs/wokwi/59-mimic-openroad-irdropreport/tmprx9x6
-369/mimic_check.lef, created 1 library cells                                    
-Using the SRAM check master for u_core.u_store.u_sram                           
-+ read_current_sdc                                                              
-Reading design constraints file at                                              
-'/nix/store/ni2qafajx9cb0qcqlrxyvp84850ymj5i-python3-3.13.13-env/lib/python3.13/
-site-packages/librelane/scripts/base.sdc'…                                      
-+ read_sdc                                                                      
-/nix/store/ni2qafajx9cb0qcqlrxyvp84850ymj5i-python3-3.13.13-env/lib/python3.13/s
-ite-packages/librelane/scripts/base.sdc                                         
-[INFO] Using clock clk                                                          
-[INFO] Setting output delay to: 4.1666666                                       
-[INFO] Setting input delay to: 4.1666666                                        
-[INFO] Setting load to: 0.006                                                   
-[INFO] Setting clock uncertainty to: 0.25                                       
-[INFO] Setting clock transition to: 0.15                                        
-[INFO] Setting timing derate to: 5.0%                                           
-[INFO] Using voltage extracted from lib (1.2V) for power nets and 0V for ground 
-nets…
+                    be connected to a gate.                                     
+[22:59:44] INFO     Gating variable for step 'KLayout.XOR' set sequential.py:362
+                    to 'False'- the step will be skipped.                       
+[22:59:44] INFO     Skipping step 'KLayout vs. Magic XOR'…     sequential.py:370
+[22:59:44] INFO     Gating variable for step 'Checker.XOR' set sequential.py:362
+                    to 'False'- the step will be skipped.                       
+[22:59:44] INFO     Skipping step 'XOR Difference Checker'…    sequential.py:370
+[22:59:44] INFO     Gating variable for step 'Magic.DRC' set   sequential.py:362
+                    to 'False'- the step will be skipped.                       
+[22:59:44] INFO     Skipping step 'DRC'…                       sequential.py:370
+[22:59:44] INFO     Gating variable for step 'KLayout.DRC' set sequential.py:362
+                    to 'False'- the step will be skipped.                       
+[22:59:44] INFO     Skipping step 'Design Rule Check           sequential.py:370
+                    (KLayout)'…                                                 
+[22:59:44] INFO     Gating variable for step                   sequential.py:362
+                    'Checker.MagicDRC' set to 'False'- the                      
+                    step will be skipped.                                       
+[22:59:44] INFO     Skipping step 'Magic DRC Checker'…         sequential.py:370
+[22:59:44] INFO     Gating variable for step                   sequential.py:362
+                    'Checker.KLayoutDRC' set to 'False'- the                    
+                    step will be skipped.                                       
+[22:59:44] INFO     Skipping step 'KLayout DRC Checker'…       sequential.py:370
+──────────────────────────── SPICE Model Extraction ────────────────────────────
+[22:59:44] VERBOSE  Running 'Mimic.Magic.SpiceExtraction' at        step.py:1140
+                    'runs/wokwi/65-mimic-magic-spiceextraction'…
