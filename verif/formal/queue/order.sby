@@ -1,0 +1,17 @@
+[tasks]
+prove
+cover
+[options]
+prove: mode prove
+prove: depth 3
+cover: mode cover
+cover: depth 20
+[engines]
+smtbmc yices
+[script]
+read -formal -sv queue_ref.sv fifo.sv
+prep -top mimic_fifo -flatten
+async2sync
+[files]
+../../queue/queue_ref.sv
+work/fifo.sv
