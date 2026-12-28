@@ -44,7 +44,8 @@
  43 odb-diodesonports                      done            +  19.2 min
  44 openroad-repairantennas                done            +  21.8 min
  45 openroad-stamidpnr-3                   done            +  22.2 min
- 46 project-repairrouting                  RUNNING/FAILED  + 239.7 min
+ 46 project-repairrouting                  done            + 242.0 min
+ 47 openroad-detailedrouting               RUNNING/FAILED  + 242.0 min
 
 ## Area
 synthesis: 507,353 um^2
@@ -62,7 +63,7 @@ synthesis: 507,353 um^2
  39 openroad-resizertimingpostcts            46116 cells      808,628 um^2
  41 openroad-globalrouting                   46116 cells      808,628 um^2
  44 openroad-repairantennas                  46178 cells      808,965 um^2
- 46 project-repairrouting                   159956 cells    1,199,792 um^2
+ 46 project-repairrouting                    46355 cells      811,623 um^2
 
 ## Global routing
 Metal2          183275        160360           87.50%             2 /  2 / 196
@@ -71,6 +72,9 @@ Metal4          178284         82123           46.06%             2 /  2 / 146
 Total           614343        466906           76.00%            15 /  6 / 6901
 [INFO GRT-0022] Global adjustment: 30%
 [INFO GRT-0018] Total wirelength: 4836261 um
+
+## Detailed routing
+violations per iteration: (none yet)
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -124,28 +128,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2917
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
-└─────────────────────────────────┴────────────────────────────────────────────┘
-                             Buffers by Cell Master                             
-┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┓
-┃ Buffer                                                      ┃ Count          ┃
-┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━┩
-│ sg13cmos5l_buf_1                                            │ 5135           │
-│ sg13cmos5l_buf_16                                           │ 277            │
-│ sg13cmos5l_buf_2                                            │ 893            │
-│ sg13cmos5l_buf_4                                            │ 1000           │
-│ sg13cmos5l_buf_8                                            │ 383            │
-│ sg13cmos5l_dlygate4sd3_1                                    │ 5005           │
-└─────────────────────────────────────────────────────────────┴────────────────┘
-───────────────── Parasitic Resistance/Capacitance Extraction ──────────────────
-[22:42:57] VERBOSE  Running 'OpenROAD.RCX' at                       step.py:1140
-                    'runs/wokwi/46-project-repairrouting/tmp2lgew2i             
-                    _/runs/wokwi/08-openroad-rcx'…                              
-[22:42:57] INFO     Running RCX for corners matching nom_*      openroad.py:2252
-                    (/home/runner/work/mimic/mimic/runs/wokwi/4                 
-                    6-project-repairrouting/tmp2lgew2i_/runs/wo                 
-                    kwi/08-openroad-rcx/nom/rcx.log)…                           
-[22:42:57] VERBOSE  OpenROAD will use 5 threads                  openroad.py:571
-[22:42:57] VERBOSE  Logging subprocess to                           step.py:1340
-                    'runs/wokwi/46-project-repairrouting/tmp2lgew2i             
-                    _/runs/wokwi/08-openroad-rcx/nom/rcx.log'…
+[INFO DRT-0024]   Complete Cont.                                                
+[INFO DRT-0024]   Complete Metal1.                                              
+[INFO DRT-0024]   Complete Via1.                                                
+[INFO DRT-0024]   Complete Metal2.                                              
+[INFO DRT-0024]   Complete Via2.                                                
+[INFO DRT-0024]   Complete Metal3.                                              
+[INFO DRT-0024]   Complete Via3.                                                
+[INFO DRT-0024]   Complete Metal4.                                              
+[INFO DRT-0024]   Complete TopVia1.                                             
+[INFO DRT-0024]   Complete TopMetal1.                                           
+[INFO DRT-0033] GatPoly shape region query size = 0.                            
+[INFO DRT-0033] Cont shape region query size = 0.                               
+[INFO DRT-0033] Metal1 shape region query size = 1194617.                       
+[INFO DRT-0033] Via1 shape region query size = 35670.                           
+[INFO DRT-0033] Metal2 shape region query size = 15957.                         
+[INFO DRT-0033] Via2 shape region query size = 35670.                           
+[INFO DRT-0033] Metal3 shape region query size = 14270.                         
+[INFO DRT-0033] Via3 shape region query size = 35670.                           
+[INFO DRT-0033] Metal4 shape region query size = 7577.                          
+[INFO DRT-0033] TopVia1 shape region query size = 0.                            
+[INFO DRT-0033] TopMetal1 shape region query size = 0.                          
+[INFO DRT-0165] Start pin access.                                               
+[INFO DRT-0078]   Complete 712 pins.                                            
+[INFO DRT-0081]   Complete 96 unique inst patterns.                             
+[INFO DRT-0082]   Complete 10000 groups.
