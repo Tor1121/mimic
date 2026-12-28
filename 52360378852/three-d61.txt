@@ -123,28 +123,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2917
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-/home/runner/work/mimic/mimic/runs/wokwi/46-project-repairrouting/tmpvh02_8fp/ru
-ns/wokwi/01-openroad-detailedrouting/drt-run-0/tt_um_tor1121_mimic.drc          
-[INFO DRT-0149] Reading tech and libs.                                          
-[19:01:25] WARNING  [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS  openroad.py:323
-                    is not supported. Skipping for layer Cont                   
-[19:01:25] WARNING  [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS  openroad.py:323
-                    is not supported. Skipping for layer Via1                   
-[19:01:25] WARNING  [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS  openroad.py:323
-                    is not supported. Skipping for layer Via1                   
-[19:01:25] WARNING  [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS  openroad.py:323
-                    is not supported. Skipping for layer Via2                   
-[19:01:25] WARNING  [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS  openroad.py:323
-                    is not supported. Skipping for layer Via3                   
-[19:01:25] WARNING  [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS  openroad.py:323
-                    is not supported. Skipping for layer TopVia1                
-[19:01:25] WARNING  [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS  openroad.py:323
-                    is not supported. Skipping for layer TopVia1                
-                                                                                
-Units:                1000                                                      
-Number of layers:     11                                                        
-Number of macros:     107                                                       
-Number of vias:       55                                                        
-Number of viarulegen: 4                                                         
-                                                                                
-[INFO DRT-0150] Reading design.
+[INFO DRT-0036] Via1 guide region query size = 0.                               
+[INFO DRT-0036] Metal2 guide region query size = 141220.                        
+[INFO DRT-0036] Via2 guide region query size = 0.                               
+[INFO DRT-0036] Metal3 guide region query size = 92798.                         
+[INFO DRT-0036] Via3 guide region query size = 0.                               
+[INFO DRT-0036] Metal4 guide region query size = 19236.                         
+[INFO DRT-0036] TopVia1 guide region query size = 0.                            
+[INFO DRT-0036] TopMetal1 guide region query size = 0.                          
+[INFO DRT-0179] Init gr pin query.                                              
+[INFO DRT-0267] cpu time = 00:00:01, elapsed time = 00:00:00, memory = 526.69   
+(MB), peak = 749.46 (MB)                                                        
+[INFO DRT-0245] skipped writing guide updates to database.                      
+[INFO DRT-0181] Start track assignment.                                         
+[INFO DRT-0184] Done with 160456 vertical wires in 5 frboxes and 229844         
+horizontal wires in 2 frboxes.                                                  
+[INFO DRT-0186] Done with 53031 vertical wires in 5 frboxes and 52031 horizontal
+wires in 2 frboxes.                                                             
+[INFO DRT-0182] Complete track assignment.                                      
+[INFO DRT-0267] cpu time = 00:00:42, elapsed time = 00:00:20, memory = 1470.71  
+(MB), peak = 1470.30 (MB)                                                       
+[INFO DRT-0187] Start routing data preparation.                                 
+[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 1470.76  
+(MB), peak = 1470.30 (MB)                                                       
+[INFO DRT-0194] Start detail routing.                                           
+[INFO DRT-0195] Start 0th optimization iteration.
