@@ -901,6 +901,15 @@ version of the proof left that setting out, and there the count of one wait
 went on into the next: a limit of 100 ticks ended the second wait after 41.
 A line-by-line review found it ([report](../verif/line_review/README.md)).
 
+**A restart leaves nothing behind** (`verif/formal/fresh.sby`,
+`fresh_props.v`). Two copies of a machine begin with different, arbitrary
+registers, as two earlier programs may have left them, and both are started
+as the library does it. After that every register that still matters is equal
+in the two, apart from X, Y and OSR, which a program may find as they were.
+The proof found that the line coder's five registers survived: a sender
+stopped in the middle of a Manchester bit wrote the other half to the pins of
+the next program. `SM_RESTART` now clears them.
+
 **The clock divider** (`verif/formal/divider.sby`, `divider_props.v`). For
 every sequence of settings, also when `SM_CLKDIV` changes while the machine
 runs: the next tick comes INT or INT + 1 clocks after the last, with the INT

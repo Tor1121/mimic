@@ -377,7 +377,8 @@ bit, a 0, and leaves the OSR, its count, the TX FIFO and the CRC unit alone.
 If the CRC unit is in send mode the bit comes from there. While the chip is
 not driving OUT_BASE (a bidirectional pad whose direction is input), the
 level is `IDLE` and the count zero, so a packet always starts from the idle
-level.
+level. `SM_RESTART` does the same on both sides, and drops the second half of
+a Manchester bit that was still to come.
 
 **The loop counter.** While a stuff bit is due, on either side, the
 machine's `jmp x--` and `jmp y--` jump without changing the register. In the

@@ -626,6 +626,8 @@ class Mimic(_Accumulator):
                 sm.div_cnt = 0
                 sm.div_frac = sm.div_late = 0
             if (restart >> i) & 1:
+                sm.cod_rx_level = sm.cod_tx_level = cod_idle
+                sm.cod_rx_run = sm.cod_tx_run = sm.cod_tx_flip = 0
                 sm.isr = 0
                 sm.isr_cnt = 0
                 sm.osr_cnt = 32

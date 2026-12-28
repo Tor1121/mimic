@@ -60,3 +60,40 @@ def test_a_running_stream_does_not_feed_the_next_script():
     assert not h.bus.read(STREAM_TX) >> 31 and not h.bus.read(STREAM_RX) >> 31
     assert h.bus.read(R.STORE_BANK) == 0
     assert h.bus.read(R.FSTAT) == StoreHost(Sim().host.bus).bus.read(R.FSTAT)     # every queue empty
+
+
+SENDER = assemble("""
+.program sender
+.wrap_target
+    out pins, 1
+    nop
+.wrap
+""")["sender"]
+QUIET = assemble("""
+.program quiet
+.wrap_target
+    nop
+.wrap
+""")["quiet"]
+
+
+@pytest.mark.parametrize("stop", range(8, 24))
+def test_half_a_manchester_bit_does_not_reach_the_next_program(stop):
+    """The sender is stopped in the middle of a bit, or not, and restarted
+    with a program that never writes a pin."""
+    s = Sim()
+    h = s.host
+    cfg = SMConfig.for_program(SENDER).set_out_pins(0, 2).set_out_shift(True, True, 32)
+    h.coder_config(nrzi=False, stuff=0, manchester=True)
+    h.load_program(SENDER, 0)
+    h.sm_init(0, cfg.set_clkdiv(4).set_coder())
+    h.sm_set_pindirs(0, 3, 3)
+    h.put(0, 0x0F0F0F0F)
+    h.set_enabled(1)
+    s.run(stop)
+    h.load_program(QUIET, 0)
+    h.sm_init(0, SMConfig.for_program(QUIET).set_out_pins(0, 2).set_clkdiv(4))
+    h.sm_set_pins(0, 2, 3)
+    h.set_enabled(1)
+    s.run(40)
+    assert s.model.pad_out & 3 == 2

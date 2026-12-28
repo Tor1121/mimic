@@ -1,0 +1,23 @@
+# After a restart nothing of an earlier program is left that the next one can
+# notice (fresh_props.v). The six clocks of the restart, from any state.
+#   sby -f fresh.sby
+[options]
+mode bmc
+depth 8
+
+[engines]
+smtbmc yices
+
+[script]
+read_verilog -formal -I. mimic_sm.v
+chparam -set MRX 1 -set SUPPORT_COMPAT 1 mimic_sm
+proc
+expose mimic_sm/w:isr mimic_sm/w:osr mimic_sm/w:isr_cnt mimic_sm/w:osr_cnt mimic_sm/w:delay mimic_sm/w:exec_valid mimic_sm/w:forced mimic_sm/w:phase mimic_sm/w:wdt_cnt mimic_sm/w:div_cnt mimic_sm/w:div_frac mimic_sm/w:div_late mimic_sm/w:sync_prev mimic_sm/w:cod_rx_level mimic_sm/w:cod_rx_run mimic_sm/w:cod_tx_level mimic_sm/w:cod_tx_run mimic_sm/w:cod_tx_flip mimic_sm/w:held_valid
+read_verilog -formal fresh_props.v
+prep -top fresh_check -flatten
+async2sync
+
+[files]
+../../src/mimic_sm.v
+../../src/mimic_regs.vh
+fresh_props.v

@@ -29,6 +29,7 @@ formal:          ## proofs by induction (SymbiYosys): FIFO pair, write sequencer
 	cd verif/formal && sby -f seq.sby
 	cd verif/formal && sby -f wdt.sby
 	cd verif/formal && sby -f divider.sby
+	cd verif/formal && sby -f fresh.sby
 	cd verif/formal && sby -f reset.sby
 	cd verif/formal && sby -f store.sby
 	cd verif/formal && sby -f spi.sby prove cover fastwrite fastcover prove_off fastwrite_off fastcover_off

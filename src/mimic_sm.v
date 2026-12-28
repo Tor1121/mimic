@@ -913,6 +913,8 @@ module mimic_sm #(
             if (restart) begin
                 isr <= 32'd0;  isr_cnt <= 6'd0;  osr_cnt <= 6'd32;  delay <= 5'd0;
                 phase <= 1'b0;  exec_valid <= 1'b0;  forced <= 1'b0;  wdt_cnt <= 24'd0;
+                cod_rx_level <= cod_idle;  cod_rx_run <= 3'd0;
+                cod_tx_level <= cod_idle;  cod_tx_run <= 3'd0;  cod_tx_flip <= 1'b0;
             end
 
             if (force_valid) begin
