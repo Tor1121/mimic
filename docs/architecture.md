@@ -403,8 +403,10 @@ write to this storage goes through one small controller in `mimic_core`
 
 Nothing here depends on matched delays or on clock skew. The price is that
 such a write lands one clock later than it would with flip-flops, and each
-takes two clocks. The SPI interface needs at least sixteen clocks per word,
-so the host cannot tell.
+takes two clocks. The host cannot tell: a setting is a 32-bit word and an
+instruction 16 bits, which take the SPI interface 64 clocks or more at its
+fastest. (Words for a FIFO can come faster, down to eight clocks for a byte
+on four lines. They do not go through these latches.)
 
 **How we know it is right.** The reference model contains the same
 sequencer, so the lockstep comparison checks it clock by clock, including a
@@ -514,9 +516,9 @@ inside the chip. Two examples:
 
 ### Pad inverts
 
-Each pad has three settings that flip a signal: its output level
-(`PAD_OUT_INV`), its direction (`PAD_OE_INV`) and its input level
-(`PAD_IN_INV`). They exist because standard programs depend on them.
+Each pad has settings that flip a signal: its output level (`PAD_OUT_INV`),
+its input level (`PAD_IN_INV`) and, for the bidirectional pads 0 to 7, its
+direction (`PAD_OE_INV`). They exist because standard programs depend on them.
 
 The official I2C program is the clearest case. An I2C line is *open-drain*:
 a device either pulls the line low or lets go of it, and never drives it
@@ -539,7 +541,10 @@ harmful, so each pin has a bypass setting.
 
 With `SYSCFG.LOOPBACK` set, every pad reads what the chip itself is driving
 instead of the outside world. A bidirectional pad that no machine is
-driving reads 1, like a line with a pull-up resistor.
+driving reads 1, like a line with a pull-up resistor. What comes back is the
+machines' output after `PAD_OUT_INV`. The host's functions on shared pins
+come later: while GPIO10 carries the interrupt, loopback still reads what
+the machines write there.
 
 A transmitter on one machine can then be tested against a receiver on
 another with no hardware at all, and open-drain protocols like I2C behave
@@ -572,8 +577,8 @@ A program must assign the UART signals to those pins to use it.
 > "read or write register number N", then the data. Two details matter in
 > practice. Data words can be 1, 2 or 4 bytes, so sending a stream of bytes
 > does not cost four bytes each. And a read only takes effect once the host
-> actually clocks the data out, so an interrupted read never loses data
-> from a queue.
+> clocks out the first bit of the word, so a read that is broken off before
+> that loses nothing from a queue.
 
 The link is SPI mode 0. The chip samples the SPI signals with its own
 clock, so the SPI clock may run at up to one eighth of the chip clock.
@@ -609,10 +614,12 @@ the data is then in the right place whether the program shifts left (takes
 bits from the top) or right (takes them from the bottom). A narrow read
 takes the bottom of the RX word or, per machine, the top.
 
-**Reads are safe to abandon.** Reading a FIFO removes a word from it. The
-chip does that only when the host actually clocks out the first bit of the
-word, not when the transaction starts. A read that is cut short, or one
-that asks for more words than there are, never loses data.
+**A read can be abandoned up to its first bit.** Reading a FIFO removes a
+word from it. The chip does that when the host clocks out the first bit of
+the word, not when the transaction starts. So a command without data, or a
+read that asks for more words than there are, loses nothing. After the first
+bit the word is gone from the queue, also if the host stops there: with 5
+and 6 waiting, one data bit and a raised chip select leave only the 6.
 
 **Spikes on the wires.** The host's wires are the one part of the chip's
 surroundings that nobody on this project chooses: a breadboard, a ribbon
@@ -1546,8 +1553,8 @@ coder applies both to a machine's one-bit shifts:
 - **Bit stuffing.** After six 1s in a row (six bit times without a change),
   the sender inserts a 0 that is not data, so the receiver always has edges
   to follow. Receiving, the coder drops that bit: the `in` executes but
-  shifts nothing. Sending, the coder emits the extra bit without touching
-  the OSR.
+  shifts nothing. Sending, the coder emits the extra bit without taking one
+  from the OSR.
 
 Sending also drives *two* pins with opposite levels, because USB is a
 differential pair.

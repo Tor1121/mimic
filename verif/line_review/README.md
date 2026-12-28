@@ -6,7 +6,14 @@ now covers MEASURED, and a new [divider proof](../formal/divider_props.v) says
 that two ticks are never closer than the period set at the first. Both proofs
 fail on the Verilog reviewed here. The first fault was wider than described:
 it needs no delay on the IRQ instruction, only a divider above 1 and a flag
-that falls between two ticks. The text below is the review as written.
+that falls between two ticks.
+
+The seven entries under "Manual errors" are corrected in the manual. The open
+questions are settled as rules for the user, without a change to the chip:
+let one clock pass between two owners of a CRC unit, set a timeout before the
+wait, and set the coder and `PIO_COMPAT` while the machine is stopped. The two
+stale comments in the Verilog stay for now, because any change of those files
+asks for a new layout. The text below is the review as written.
 
 **Two timing failures showed up at the pins with MEASURED enabled.**
 The watchdog can jump early with fixed settings. Changing a running

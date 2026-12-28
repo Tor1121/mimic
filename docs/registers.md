@@ -165,9 +165,12 @@ full. If the host writes this `TXF` or reads that `RXF` in the same clock,
 the host's access goes ahead and the link waits; it also waits while
 either FIFO is being flushed. The host may read a linked `RXF` too. Each word
 then goes to one of the two, and to which one depends on who comes first
-([queue-proof.md](queue-proof.md)). While the host is reading one, the link
-and `STREAM_RX` wait, until the first bit of the word after it or until chip
-select rises. So finish a read or end the transaction. Example: a DMX512 receiver on machine 0 and
+([queue-proof.md](queue-proof.md)). A read command reserves the word it has
+copied: the link and `STREAM_RX` wait until its first bit is clocked out,
+which takes the word, or until chip select rises. Each further word of the
+transaction is reserved in the same way. They also wait if the queue was
+empty when the host looked, and a word that arrives meanwhile stays where it
+is. So do not pause between a command and its data. Example: a DMX512 receiver on machine 0 and
 an LED-strip sender on machine 1 with `TXLINK` make a converter that needs
 no host ([demo.md](demo.md), section 5).
 
@@ -195,7 +198,9 @@ in a coded `IN` waiting for a bit from the Manchester receiver is counted,
 one for every tick it has waited. By default it fires on waiting tick
 2^`WDT_LOG2` + 1; with `WDT_EXACT` set, on waiting tick `SM_WDT_LIMIT` + 1,
 from 1 to 16,777,216. So a limit of 2^N fires at the same moment as
-`WDT_LOG2` = N. A condition met on that tick still succeeds. Otherwise the
+`WDT_LOG2` = N. Set it before the wait begins: `WDT_LOG2` looks at one bit of
+the count, so if it is lowered in the middle of a long wait it can fire later
+than the new limit says. A condition met on that tick still succeeds. Otherwise the
 machine goes to `WDT_VEC` and the count starts again. The count
 goes back to zero whenever the machine does anything but wait, and when an
 `IRQ WAIT` ends between two ticks (`MEASURED`): each wait has its own count. This is
@@ -273,7 +278,7 @@ that is not attached these pins do not exist.
 
 | Pin | Name | Meaning |
 | --- | --- | --- |
-| 24 | `CRC_EN` | 0: the register is at its start value. 1: it runs |
+| 24 | `CRC_EN` | 0: the next run begins at the start value. 1: it runs |
 | 25 | `CRC_SEND` | A one-bit `OUT` by the owner sends the register's top bit (inverted if `SEND_INV`) in place of the OSR bit, and the register shifts left with zeros coming in. Such an `OUT` takes nothing from the OSR and never waits for the TX FIFO. (With autopull on, an OSR that is already empty is refilled in the background in that clock as in any other, so its count can go from 32 to 0.) Data bits are ignored in this mode |
 | 26 | `CRC_SET` | 0: parameter set A. 1: set B |
 
@@ -291,9 +296,10 @@ in the top W bits with zeros below. With `USE_INIT` clear the start value
 is zero, or with `INIT_ONES` ones across the CRC's width.
 The width is not a setting: it is taken from the lowest set bit of `POLY`
 (the constant term of a W-bit polynomial, at bit 32 - W). While `CRC_EN` is 0
-and during the first clock in which it is 1, the register reads as the start
-value of the set selected at that moment, so one `set pins` can select the
-set and enable the unit.
+and during the first clock in which it is 1, the unit calculates with the
+start value of the set selected at that moment, so one `set pins` can select
+the set and enable the unit. (`CRC_REG` does not show it: there the host still
+reads the last result.)
 
 **Receiving** a packet: enable, shift every bit in, the CRC included, and
 test `CRC_OK` (`jmp pin` with JMP_PIN = 24). `CRC_RES` is the residue the CRC
@@ -304,6 +310,13 @@ and execute W more `out pins, 1`. `sw/examples/crc.pio` has both.
 
 A unit has one register, so it has one CRC in progress at a time: enough for a
 half-duplex bus, where a packet is either coming or going.
+
+**Handing the unit over.** `CRC_EN` must be 0 for one clock between two
+owners. If a second machine writes its 1 in the very clock in which the first
+one writes its 0, the unit changes hands without stopping, and the new
+owner's CRC goes on from the old one's value: it comes out wrong. Let the
+second machine wait for a flag that the first one sets after its `CRC_EN` is
+0. This can only happen from a lower to a higher machine number.
 
 ### Two CRC units
 
@@ -359,7 +372,9 @@ then wait up to 31 extra ticks.
 Each machine has a small coder for lines that use NRZI and bit stuffing
 (USB, HDLC). With `EXTCTRL.CODER` set it works on the machine's shifts of
 exactly one bit to or from pins; everything else is untouched. The settings
-in `CODER_CTRL` are shared (`Host.coder_config()`).
+in `CODER_CTRL` are shared (`Host.coder_config()`). Set it while the machines that use it are
+stopped, and restart them: a change in the middle of a Manchester bit leaves
+the bit's second half to come.
 
 **Receiving.** `in pins, 1` shifts in the decoded bit instead of the level of
 the first IN pin: with `NRZI`, 1 if the level is what it was at the previous
@@ -373,7 +388,9 @@ to `IDLE` and its count of ones to zero.
 **Sending.** `out pins, 1` writes two pins, OUT_BASE and the next (set
 OUT_COUNT to 2): the level and its opposite. With `NRZI` the level changes
 for a 0 and stays for a 1. After `STUFF` ones the next such OUT sends a stuff
-bit, a 0, and leaves the OSR, its count, the TX FIFO and the CRC unit alone.
+bit, a 0, and takes nothing from the OSR, the TX FIFO or the CRC unit. (With
+autopull on, an OSR that is already used up is refilled in the background in
+that clock as in any other.)
 If the CRC unit is in send mode the bit comes from there. While the chip is
 not driving OUT_BASE (a bidirectional pad whose direction is input), the
 level is `IDLE` and the count zero, so a packet always starts from the idle
@@ -516,6 +533,9 @@ page is [100 clocks without contention](../sw/tests/test_store.py#L64-L78),
 2.5 us at 40 MHz, with the machine's divider at 1. With a slower divider the
 first instruction waits for the machine's next tick. X, Y, both shift registers, the FIFOs and every setting
 of the machine stay as they are, so one page can hand values to the next.
+One exception: the `jmp 0` of step 3 is an instruction like any other. With
+autopull on and the OSR used up, it lets the next word move from the TX FIFO
+into the OSR, also in a machine that is stopped.
 A swap is asked for in one of two ways:
 
 - **By the host:** one write of `PAGE_LOAD`.
@@ -630,7 +650,8 @@ with its own bit 26 set is then no question:
 - The host sees the new word too. The store reads the word at
   `STORE_PTR` ahead for the host; when a machine writes that very
   address, by a write at an address or by a stream, the store reads it
-  ahead again.
+  ahead again. A host read that begins in the clock of that write still
+  gets the old word, and the next read gets the new one.
 - Example: `0x0415_0013` writes 0x0013 at address 21 (0x04000000 is bit
   26, 0x00150000 is 21 in bits 25 to 16).
 - The layout of a write does not follow `HOSTRX_TOP`. A question's
