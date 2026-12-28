@@ -75,6 +75,8 @@ Total           614247        469329           76.41%            14 /  5 / 6697
 
 ## Detailed routing
 violations per iteration: (none yet)
+current iteration: 10% with 0 violations
+elapsed per report: 00:02:26 00:00:00 00:00:23 00:00:00
 
 ## Metrics
 antenna__violating__nets                                     0
@@ -128,28 +130,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2917
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO DRT-0035]   Complete Metal1 (guide).                                      
-[INFO DRT-0035]   Complete Via1 (guide).                                        
-[INFO DRT-0035]   Complete Metal2 (guide).                                      
-[INFO DRT-0035]   Complete Via2 (guide).                                        
-[INFO DRT-0035]   Complete Metal3 (guide).                                      
-[INFO DRT-0035]   Complete Via3 (guide).                                        
-[INFO DRT-0035]   Complete Metal4 (guide).                                      
-[INFO DRT-0035]   Complete TopVia1 (guide).                                     
-[INFO DRT-0035]   Complete TopMetal1 (guide).                                   
-[INFO DRT-0036] GatPoly guide region query size = 0.                            
-[INFO DRT-0036] Cont guide region query size = 0.                               
-[INFO DRT-0036] Metal1 guide region query size = 137396.                        
-[INFO DRT-0036] Via1 guide region query size = 0.                               
-[INFO DRT-0036] Metal2 guide region query size = 140749.                        
-[INFO DRT-0036] Via2 guide region query size = 0.                               
-[INFO DRT-0036] Metal3 guide region query size = 91837.                         
-[INFO DRT-0036] Via3 guide region query size = 0.                               
-[INFO DRT-0036] Metal4 guide region query size = 19000.                         
-[INFO DRT-0036] TopVia1 guide region query size = 0.                            
-[INFO DRT-0036] TopMetal1 guide region query size = 0.                          
-[INFO DRT-0179] Init gr pin query.                                              
-[INFO DRT-0267] cpu time = 00:00:01, elapsed time = 00:00:00, memory = 705.65   
-(MB), peak = 764.98 (MB)                                                        
-[INFO DRT-0245] skipped writing guide updates to database.                      
-[INFO DRT-0181] Start track assignment.
+Short                0     10                                                   
+[INFO DRT-0267] cpu time = 00:00:30, elapsed time = 00:00:11, memory = 2251.20  
+(MB), peak = 2387.60 (MB)                                                       
+Total wire length = 3336677 um.                                                 
+Total wire length on LAYER Metal1 = 79156 um.                                   
+Total wire length on LAYER Metal2 = 894248 um.                                  
+Total wire length on LAYER Metal3 = 1608302 um.                                 
+Total wire length on LAYER Metal4 = 754971 um.                                  
+Total wire length on LAYER TopMetal1 = 0 um.                                    
+Total number of vias = 424730.                                                  
+Up-via summary (total 424730):                                                  
+                                                                                
+------------------                                                              
+ GatPoly         0                                                              
+  Metal1    175092                                                              
+  Metal2    188467                                                              
+  Metal3     61171                                                              
+  Metal4         0                                                              
+------------------                                                              
+        424730                                                                  
+                                                                                
+                                                                                
+[INFO DRT-0195] Start 3rd optimization iteration.                               
+    Completing 10% with 123 violations.                                         
+    elapsed time = 00:00:00, memory = 2251.20 (MB).
