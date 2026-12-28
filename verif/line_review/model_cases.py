@@ -1,7 +1,7 @@
 """Replay selected pin findings on the synchronous reference bus.
 
 Clock numbers start just after CTRL. No model state is assigned directly.
-Assertions record the observed behaviour, including the counterexamples.
+Assertions record the behaviour. The two faults are repaired, and their cases stay.
 """
 from mimic.model import Mimic
 from mimic.store import MimicStore
@@ -32,10 +32,10 @@ def watchdog(clear):
             fires.append(t)
         if clear == 6 and t == 9:
             sm = chip.sm[0]
-            assert (sm.phase, sm.delay, sm.wdt_cnt) == (False, 0, 1)
+            assert (sm.phase, sm.delay, sm.wdt_cnt) == (False, 0, 0)
     print("model IRQ clear", clear, "watchdog clocks", fires, "pad", chip.pad_out >> 2)
-    assert fires == ([13] if clear == 6 else [])
-    assert chip.pad_out >> 2 == (2 if clear == 6 else 1)
+    assert fires == []
+    assert chip.pad_out >> 2 == 1
 
 
 def divider(landing):
@@ -53,7 +53,7 @@ def divider(landing):
         if chip.last[0].evaluated and t >= 332:
             ticks.append(t)
     print("model divider ticks", ticks)
-    assert ticks == ([333, 336, 337] if landing == 333 else [333])
+    assert ticks == ([333, 336] if landing == 333 else [333])
 
 
 def handoff():

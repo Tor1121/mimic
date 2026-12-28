@@ -115,12 +115,14 @@ module measured_step #(
     // strict threshold. Save overflow for the NEXT pulse, including
     // equality at 256. Keep the free-running divider and restart of
     // 3.5.5. Changing the divisor mid-period is an extrapolation.
+    // A saved carry is dropped by INT = 0: 16 bits cannot count 65,537,
+    // and going round would tick on the next clock.
     wire [8:0] total = {1'b0, fraction} + clkdiv[15:8];
     wire carry = LATE_CARRY ? div_late : total[8];
     assign new_div_late = !restart_div && (remaining == 0 ? total[8] : div_late);
     assign new_remaining = restart_div ? 16'd0 :
                            remaining != 0 ? remaining - 16'd1 :
-                           clkdiv[31:16] - 16'd1 + carry;
+                           clkdiv[31:16] - 16'd1 + (carry && clkdiv[31:16] != 0);
 
     // pio_input_age.py and pio_input_age-2026-12-26.txt: GPIO6
     // rises at 5,6,11. JMP PIN sees it at +3, IN/MOV at +4.

@@ -1,5 +1,13 @@
 # Verilog review before freeze
 
+**Repaired since.** Both timing faults below are gone from the Verilog, the
+model and the written reference. The [watchdog proof](../formal/wdt_props.v)
+now covers MEASURED, and a new [divider proof](../formal/divider_props.v) says
+that two ticks are never closer than the period set at the first. Both proofs
+fail on the Verilog reviewed here. The first fault was wider than described:
+it needs no delay on the IRQ instruction, only a divider above 1 and a flag
+that falls between two ticks. The text below is the review as written.
+
 **Two timing failures showed up at the pins with MEASURED enabled.**
 The watchdog can jump early with fixed settings. Changing a running
 divider to its largest legal value can produce two ticks one clock apart.

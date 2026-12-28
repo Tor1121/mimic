@@ -823,7 +823,9 @@ module mimic_sm #(
                 // An RP2040 makes a period longer one tick after the carry
                 // (verif/silicon/machines.md).
                 div_late <= frac_sum[8];
-                div_cnt  <= div_m1 + {15'd0, measured ? div_late : frac_sum[8]};
+                // A period of 65,536 (INT = 0) has no room for one clock more:
+                // the counter would go round and tick at once.
+                div_cnt  <= div_m1 + {15'd0, (measured ? div_late : frac_sum[8]) & ~(measured & div_int == 16'd0)};
             end else begin
                 div_cnt <= div_cnt - 16'd1;
             end
@@ -883,9 +885,12 @@ module mimic_sm #(
             end
 
             // An RP2040 looks at the flag on every clock, between ticks and
-            // stopped too (verif/silicon/pio_irq_release.py).
-            if (measured & ~active & ~irq[wait_index])
+            // stopped too (verif/silicon/pio_irq_release.py). The wait is over
+            // then, and its count with it: the next wait starts from zero.
+            if (measured & ~active & ~irq[wait_index]) begin
                 phase <= 1'b0;
+                if (phase) wdt_cnt <= 24'd0;
+            end
 
             if (active) begin
                 osr <= osr_final;

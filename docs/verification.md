@@ -895,6 +895,19 @@ waits that long. A proof starts from *any* state, the top included. Of the
 fails for the 23 that touch the watchdog (the other 11 are in neighbouring
 logic that lockstep covers).
 
+The task `measured` proves the same with a Pico's timing switched on
+(`PIO_COMPAT`), where an `IRQ WAIT` can end between two ticks. The first
+version of the proof left that setting out, and there the count of one wait
+went on into the next: a limit of 100 ticks ended the second wait after 41.
+A line-by-line review found it ([report](../verif/line_review/README.md)).
+
+**The clock divider** (`verif/formal/divider.sby`, `divider_props.v`). For
+every sequence of settings, also when `SM_CLKDIV` changes while the machine
+runs: the next tick comes INT or INT + 1 clocks after the last, with the INT
+that was set at that last tick, and never sooner. `CLKDIV_RESTART` and
+`EDGESYNC` start afresh. The same review had found a case with two ticks one
+clock apart.
+
 **The reset synchroniser** (`verif/formal/reset.sby`, `reset_props.v`).
 The reset pin may be released at any moment, so the reset the logic sees
 is released by the clock, through two flip-flops. Proven: while the pin

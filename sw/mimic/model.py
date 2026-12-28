@@ -608,6 +608,8 @@ class Mimic(_Accumulator):
                 total = sm.div_frac + sm.div_fracval
                 sm.div_frac = total & 0xFF
                 carry, sm.div_late = sm.div_late if self.measured else total >> 8, total >> 8
+                if self.measured and sm.div_int == 0:
+                    carry = 0           # the counter has no room for a period of 65,537
                 sm.div_cnt = (sm.div_int - 1 + carry) & 0xFFFF
             else:
                 sm.div_cnt -= 1
@@ -744,8 +746,9 @@ class Mimic(_Accumulator):
         if not active:
             # The flag is looked at on every clock, between ticks and on a
             # stopped machine too (measured 2026-12-25, pio_irq_release.py).
+            # The wait is over then, and so is the watchdog's count of it.
             if self.measured and sm.phase and not irq & (1 << sm.wait_index):
-                e.nxt["phase"] = False
+                e.nxt.update(phase=False, wdt_cnt=0)
             return e
 
         osr, osr_cnt = sm.osr, sm.osr_cnt

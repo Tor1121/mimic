@@ -519,11 +519,10 @@ struct Chip {
                     before = d.uio_out;
                 }
             }
-            check("ticks", edges.size(), lag == 4 ? 3 : 1);
+            check("ticks", edges.size(), lag == 4 ? 2 : 1);
             check("first tick", edges[0], 333);
             if (lag == 4) {
-                check("new tick", edges[1], 336);
-                check("short period", edges[2], 337);
+                check("new tick", edges[1], 336);   // and none on 337
             }
             reg(0x20, 0);
         }
@@ -592,8 +591,8 @@ struct Chip {
             printf("IRQ clear t%u, GPIO high t14: WDT=%u pad=%u (fresh count expects 0,1)\n",
                    clear, flag, d.uio_out >> 2);
             check("drivers", d.uio_oe, 12);
-            check("WDT", flag, clear == 6);
-            check("vector", d.uio_out >> 2, clear == 6 ? 2 : 1);
+            check("WDT", flag, 0);
+            check("vector", d.uio_out >> 2, 1);
         }
     }
 };

@@ -100,7 +100,7 @@ Machine *n* is at `0x20 + 0x10 * n + offset`.
 
 | Offset | Name | Contents |
 | --- | --- | --- |
-| 0x0 | `SM_CLKDIV` | [31:16] INT [15:8] FRAC: clocks per tick, in steps of 1/256. INT 0 means 65,536, and then FRAC must be 0 |
+| 0x0 | `SM_CLKDIV` | [31:16] INT [15:8] FRAC: clocks per tick, in steps of 1/256. INT 0 means 65,536, and then FRAC must be 0. A change applies from the next tick on. Two ticks are never closer than the INT set at the first of them |
 | 0x1 | `SM_EXECCTRL` | RP2040 layout. With OUTPUTS set, bit 17 retains the last write, 18 enables qualification and 23:19 selects the data bit |
 | 0x2 | `SM_SHIFTCTRL` | RP2040 layout |
 | 0x3 | `SM_ADDR` | [4:0] program counter (read only) |
@@ -197,7 +197,8 @@ one for every tick it has waited. By default it fires on waiting tick
 from 1 to 16,777,216. So a limit of 2^N fires at the same moment as
 `WDT_LOG2` = N. A condition met on that tick still succeeds. Otherwise the
 machine goes to `WDT_VEC` and the count starts again. The count
-goes back to zero whenever the machine does anything but wait. This is
+goes back to zero whenever the machine does anything but wait, and when an
+`IRQ WAIT` ends between two ticks (`MEASURED`): each wait has its own count. This is
 what gets a program off a bus that has gone dead, and it is also a timer:
 "the line has been quiet for three bytes" (Modbus), "the wire has been low
 for 256 microseconds" (a 1-Wire reset). The bound is proven
