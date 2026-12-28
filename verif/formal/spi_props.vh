@@ -12,7 +12,10 @@
 // (SCK no faster than clk/8); the proof is run at 3. MOSI changes only while
 // SCK is low. Everything else is free: how long each phase of SCK lasts, when
 // chip select rises (also in the middle of a byte or a word), the bytes sent,
-// the register contents returned, the FIFO word widths.
+// the register contents returned, the FIFO word widths. Contents may change in
+// any clock: a queue does, when a machine pushes a word or a link takes one.
+// (Until December 27 the proof assumed that nothing but the host changes a
+// register. That hid two faults: a word could be removed unseen.)
 //
 // A SECOND, FASTER MASTER (F_WRITES_ONLY, task `fastwrite` with F_MIN_HALF 2):
 // one that only writes. For it the theorems about write strobes are proven
@@ -40,7 +43,7 @@
 // sw/tests/test_spike_filter_rule.py have both.
 //
 // FOUR DATA LINES (SYSCFG.HOSTNIB_W, HOSTNIB_R; `hostnib` here). The master
-// may set either bit, between transactions. The data of a FIFO register's
+// may set either bit at any time. The data of a FIFO register's
 // transaction then travels four bits to an SCK cycle: written on
 // {dq_in, mosi}, read from {miso, dq_out}. The shadow knows the rule from the
 // pins' side, and the theorems are the same ones: a write strobe for every
@@ -61,9 +64,12 @@
 //     the SCK edge that takes the word's first bit (four with the filter
 //     on), and never otherwise;
 //   - at every rising SCK edge MISO carries the right bit: the status byte
-//     during the command, the register's content during a read (as it was
-//     before the read's side effect; narrow FIFO words from the low or the
-//     top end), zero during a write.
+//     during the command, the register's content during a read (as it was in
+//     the one clock in which it was copied; narrow FIFO words from the low
+//     or the top end), zero during a write;
+//   - from that clock until the read strobe, or until chip select rises,
+//     rd_hold is up, and at no other time; with the strobe of an RX FIFO's
+//     read, rd_got says whether the FIFO held a word when it was copied.
 //
 // THE GLUE (section 4) relates the block's registers to the shadow two clocks
 // earlier (three with the filter on). These are assertions too: they are proven, not assumed, and exist
@@ -103,9 +109,7 @@
     reg [1:0]  f_nib_p;
     reg [2:0]  f_since_sck = 3'd7, f_since_csn = 3'd7;   // clocks since the last change
     reg [3*N_SM-1:0] f_hostw_p;
-    reg [31:0] f_rdata_p;
-    reg [6:0]  f_addr_p;
-    reg        f_strobe_p = 1'b0;
+    reg [7:0]  f_wr_ext = 8'd0, f_wr_sys = 8'd0;         // a write to that kind of register, 1 to 8 clocks ago
 
     wire f_sck_changed = f_sck != f_sck_h[0];
     wire f_csn_changed = f_csn != f_csn_h[0];
@@ -125,8 +129,9 @@
         f_nib_p  <= hostnib;
         f_since_sck <= f_sck_changed ? 3'd1 : (f_since_sck == 3'd7 ? 3'd7 : f_since_sck + 3'd1);
         f_since_csn <= f_csn_changed ? 3'd1 : (f_since_csn == 3'd7 ? 3'd7 : f_since_csn + 3'd1);
-        f_hostw_p <= hostw;  f_rdata_p <= bus_rdata;  f_addr_p <= bus_addr;
-        f_strobe_p <= bus_we || bus_re;
+        f_hostw_p <= hostw;
+        f_wr_ext <= {f_wr_ext[6:0], bus_we && addr >= A_SM_BASE && addr[3:0] == A_SM_EXTCTRL};
+        f_wr_sys <= {f_wr_sys[6:0], bus_we && addr == A_SYSCFG};
     end
 
     always @(*) begin
@@ -157,18 +162,16 @@
         // the sample in which SCK is first high
         if (f_sck_h[0] && !f_sck_h[1]) assume (!f_spk_mosi && f_spk_dq == 3'd0);
 `endif
-        // the mode changes only between transactions (a write to SYSCFG is
-        // long over when the next chip select falls)
-        if (f_past && hostnib != f_nib_p) assume (f_csn && f_csn_h == 4'b1111);
+        // Both settings are registers of the host's own. They change some
+        // clocks after its write to SYSCFG or EXTCTRL, also with chip select
+        // still low, and at no other time. (The sequencer needs two clocks,
+        // and a write that has to wait for it two more; eight are allowed.)
+        if (f_past && !(|f_wr_sys)) assume (hostnib == f_nib_p);
 `ifdef F_WRITES_ONLY
         // the fast master only writes: every command byte has its top bit set
         if (fs_byte_end && fs_cmd) assume (fs_rx[7]);
 `endif
-        if (f_past) assume (hostw == f_hostw_p);            // widths do not change under a transaction
-        // A register's content changes only through a host access, or
-        // because another register is addressed: what is read is what was
-        // there.
-        if (f_past && !f_strobe_p && bus_addr == f_addr_p) assume (bus_rdata == f_rdata_p);
+        if (f_past && !(|f_wr_ext)) assume (hostw == f_hostw_p);
     end
 
     // ------------------------------------------------------------------
@@ -217,6 +220,9 @@
     reg [6:0]  fs_shift = 7'd0;
     reg [23:0] fs_low = 24'd0;                    // earlier bytes of the word being written
     reg [31:0] fs_rword = 32'd0;                  // the word being read
+    reg [31:0] fs_copy = 32'd0;                   // the word copied for the next read ...
+    reg        fs_got = 1'b0;                     // ... and whether there was one
+    reg        fs_open = 1'b0;                    // copied, not removed yet
     reg [7:0]  fs_status = 8'd0;
 
     // four lines: in the data of a FIFO register's transaction, if the mode says so
@@ -229,7 +235,7 @@
                         : (fs_last == 2'd1) ? {2{fs_rx, fs_low[7:0]}}
                         :                     {fs_rx, fs_low};
     wire       fs_first_read_bit = f_rise && !fs_cmd && !fs_rw && fs_bit == 3'd0 && fs_byte == 2'd0;
-    wire [31:0] fs_rnow  = fs_first_read_bit ? bus_rdata : fs_rword;
+    wire [31:0] fs_rnow  = fs_first_read_bit ? fs_copy : fs_rword;
     wire [1:0] fs_rbyte = (f_top_end(fs_addr, hostw) ? ~fs_last : 2'd0) + fs_byte;
     wire [7:0] fs_out   = fs_cmd ? fs_status : fs_rw ? 8'd0 : fs_rnow[8*fs_rbyte +: 8];
 
@@ -250,7 +256,7 @@
         end else if (f_rise) begin
             fs_shift <= fs_rx[6:0];
             fs_bit <= fs_nib ? {~fs_bit[2], 2'b00} : fs_bit + 3'd1;
-            if (fs_first_read_bit) fs_rword <= bus_rdata;
+            if (fs_first_read_bit) fs_rword <= fs_copy;
             if (fs_byte_end) begin
                 if (fs_cmd) begin
                     fs_cmd <= 1'b0;  fs_rw <= fs_rx[7];  fs_addr <= fs_rx[6:0];  fs_byte <= 2'd0;
@@ -357,6 +363,30 @@
         f_rise_h <= {f_rise_h[5:0], f_rise};
     end
 
+    // F_LAG + 1 clocks after the SCK edge that asks for a word it is copied
+    wire       f_copy = f_lev[`F_LAG];
+    wire [6:0] f_copy_rel = fd_addr - A_SM_BASE;
+    always @(posedge clk) begin
+        if (f_copy) begin
+            fs_copy <= bus_rdata;
+            fs_got <= fifo_status[{1'b0, f_copy_rel[5:4]}];
+        end
+        if (f_csn_h[`F_LAG-1] || bus_re) fs_open <= 1'b0;
+        else if (f_copy) fs_open <= 1'b1;
+    end
+    always @(*) if (f_live) begin
+        assert (rword == fs_copy && rd_got == fs_got);
+        // held from the copy to the strobe, or to the end of the transaction
+        if (f_copy || fs_open) assert (rd_hold || bus_re);
+        if (rd_hold) assert ((f_copy || fs_open) && !bus_re && !fd_rw);
+        if (f_csn_h[`F_LAG-1] && f_csn_h[`F_LAG]) assert (!rd_hold);
+        if (bus_re) assert (fs_open);
+        // (what makes that inductive: a copy is out exactly while the host
+        // could clock the first bit of a word it reads)
+        assert (rd_hold == (!fd_cmd && !fd_rw && fd_bit == 3'd0 && fd_byte == 2'd0));
+        assert (fs_open == ((rd_hold && !f_copy) || bus_re));
+    end
+
     wire [2:0]  fd_bit;
     wire        fd_cmd, fd_rw;
     wire [6:0]  fd_addr, fd_shift;
@@ -418,7 +448,7 @@
 
             // a word being read: captured in time, and the one the shadow means
             if (!fs_cmd && !fs_rw && fs_bit == 3'd0 && fs_byte == 2'd0 && f_rise_h[`F_LAG+1:0] == 0)
-                assert (rword == bus_rdata && !load_read && f_lev[`F_LAG-1:0] == 0);
+                assert (!load_read && f_lev[`F_LAG-1:0] == 0);
             if (!fs_cmd && !fs_rw && !(fs_bit == 3'd0 && fs_byte == 2'd0))
                 assert (rword == fs_rword);
 

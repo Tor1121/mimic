@@ -74,7 +74,7 @@ moved by 5 nm and one with two stripes exchanged. It must refuse both.
 
 ## The result
 
-For the [build of this source](https://github.com/Tor1121/mimic/actions/runs/52148450733)
+For the [build of this source](https://github.com/Tor1121/mimic/actions/runs/52214099703)
 both jobs passed on its finished layout. There was no violation and no LVS
-difference. The extraction listed 25 overlaps, all over empty space. The worst
-voltage drop was 0.17 mV. The jobs run in every build from here on.
+difference. The extraction listed 24 overlaps, all over empty space. The worst
+voltage drop was 0.57 mV. The jobs run in every build from here on.

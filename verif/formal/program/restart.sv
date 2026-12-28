@@ -11,7 +11,7 @@ module restart_replay;
 
     mimic_core chip (
         .clk(clk), .rst_n(rst_n), .h_addr(address), .h_wdata(data),
-        .h_we(we), .h_re(1'b0), .h_rdata(result), .pads_in(16'b0)
+        .h_we(we), .h_re(1'b0), .h_hold(1'b0), .h_got(1'b1), .h_rdata(result), .pads_in(16'b0)
     );
 
     // Observe the checker on exactly the same inputs and pre-edge state.

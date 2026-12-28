@@ -208,7 +208,7 @@ decodes `uo_out[5]` with the same receiver. That test is part of the
 whole-chip suite. With [the build tools](check-it-yourself.md#more-checks)
 set up, stay in `sw/`. Run `make -C .. chip` for the RTL and
 `make -C .. gl` for local gates with the foundry’s cell models.
-The [routed job](https://github.com/Tor1121/mimic/actions/runs/52148450733/job/161380114281)
+The [routed job](https://github.com/Tor1121/mimic/actions/runs/52214099703/job/161599350383)
 uses the netlist after placement and routing.
 
 | Where | What ran | Result |

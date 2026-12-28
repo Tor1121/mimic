@@ -56,6 +56,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | [verification.md](verification.md) | Each layer of checking, what it shows and what it does not |
 | [real-recordings.md](real-recordings.md) | First replay, measured pulse widths and failures |
 | [receiver-fixes.md](receiver-fixes.md) | Causes, receiver changes and results on the other half of the files |
+| [proof-assumptions.md](proof-assumptions.md) | What each proof takes for granted, and who guarantees it |
 | [proved-for-every-program.md](proved-for-every-program.md) | Instruction and isolation proofs, scope, silicon questions and replay steps |
 | [off-is-main.md](off-is-main.md) | Four-machine equivalence with bits 4 and 6 clear, pad timing and fault checks |
 | [queue-proof.md](queue-proof.md) | FIFO order, link arbitration and two SPI read races |

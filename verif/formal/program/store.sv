@@ -15,7 +15,7 @@ module progress(input clk, input [15:0] m_dout, input [19:0] page_mask, page_val
         .req_addr(addr), .req_data(data), .imem_ptr(5'b0), .imem_mask(4'b0),
         .sw_setup(setup), .sw_go(go), .sw_addr(sw_addr), .sw_data(sw_data));
     mimic_store store(.m_dout(m_dout), .clk(clk), .rst_n(1'b1),
-        .h_addr(7'b0), .h_we(1'b0), .h_re(1'b0), .h_wdata(32'b0),
+        .h_addr(7'b0), .h_we(1'b0), .h_re(1'b0), .h_hold(1'b0), .h_got(1'b1), .h_wdata(32'b0),
         .c_addr(addr), .c_we(we), .c_wdata(data), .c_rdata(32'b0),
         .seq_idle(idle), .seq_target(load), .seq_setup(setup),
         .seq_addr(sw_addr), .seq_data(sw_data), .tx_full(tx_full), .rx_empty(rx_empty),

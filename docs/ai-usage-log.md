@@ -231,8 +231,11 @@ challenges for newcomers.
   between is lost, and so is one when a linked machine takes the copied word.
   The proof of the SPI port had assumed that a queue does not change under a
   read. Codex's proof of the queues found both. The drivers ask before they
-  read and do not read linked queues. [The pages](queue-proof.md) now warn,
-  and a repair is on a branch.
+  read and do not read linked queues. The owner merged the version with Pico
+  timing and had both [repaired](queue-proof.md) on a branch. Claude's first
+  repair left a word behind in a rare case, and an older test caught it.
+- That made us check [what every proof takes for granted](proof-assumptions.md).
+  Some older proofs had built the state machine without an option the chip has.
 - Four layouts in a row missed their timing or did not finish, because our own
   repair step had blind spots.
 - The challenge page showed an instruction that the assembler refuses.

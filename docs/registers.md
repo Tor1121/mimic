@@ -100,14 +100,14 @@ Machine *n* is at `0x20 + 0x10 * n + offset`.
 
 | Offset | Name | Contents |
 | --- | --- | --- |
-| 0x0 | `SM_CLKDIV` | [31:16] INT [15:8] FRAC |
+| 0x0 | `SM_CLKDIV` | [31:16] INT [15:8] FRAC: clocks per tick, in steps of 1/256. INT 0 means 65,536, and then FRAC must be 0 |
 | 0x1 | `SM_EXECCTRL` | RP2040 layout. With OUTPUTS set, bit 17 retains the last write, 18 enables qualification and 23:19 selects the data bit |
 | 0x2 | `SM_SHIFTCTRL` | RP2040 layout |
 | 0x3 | `SM_ADDR` | [4:0] program counter (read only) |
 | 0x4 | `SM_INSTR` | Read current instruction (word at PC with MEASURED). Write to force on the next clock |
 | 0x5 | `SM_PINCTRL` | RP2040 layout |
 | 0x6 | `SM_TXF` | write: push TX FIFO |
-| 0x7 | `SM_RXF` | read: pop RX FIFO. Ask first whether it holds a word ([why](queue-proof.md)) |
+| 0x7 | `SM_RXF` | read: pop RX FIFO. An empty one gives 0 and nothing is removed |
 | 0x8 | `SM_EXTCTRL` | extensions, see below |
 | 0xD | `SM_DBG_STATE` | [27] FORCED [26] PHASE [25] EXEC_VALID [20:16] DELAY [13:8] OSR_CNT [5:0] ISR_CNT |
 | 0xE | `SM_WDT_LIMIT` | [23:0] Consecutive stalled ticks minus one for `WDT_EXACT` (write only) |
@@ -142,7 +142,7 @@ These per-machine extensions are independent of the shared PIO_COMPAT word. All 
 | 16 | `WDT_EN` | Enable the stall watchdog |
 | 21:17 | `WDT_VEC` | Program counter loaded when the watchdog fires |
 | 23:22 | `STATIRQ_SEL` | Which IRQ flag `STATIRQ` looks at: flag 4 + this value |
-| 28:24 | `WDT_LOG2` | The watchdog fires after 2^N ticks of waiting (N up to 23) |
+| 28:24 | `WDT_LOG2` | The watchdog fires on the tick after 2^N ticks of waiting (N up to 23) |
 | 29 | `PAGES` | The machine may ask for a page of [the store](#the-store) itself, by writing pins 27 to 31. Write only: it reads back 0 |
 | 30 | `WDT_EXACT` | With `WDT_EN`, use `SM_WDT_LIMIT` instead of `WDT_LOG2` |
 | 31 | `TX_PEEK` | Enable `pull peek` (0x80A1 before delay and side-set) |
@@ -163,10 +163,11 @@ to 3; on machine 0 the bit does nothing. One word moves in every clock in
 which the earlier machine's RX FIFO is not empty and this TX FIFO is not
 full. If the host writes this `TXF` or reads that `RXF` in the same clock,
 the host's access goes ahead and the link waits; it also waits while
-either FIFO is being flushed. **Over SPI, do not read a linked `RXF`.** The
-port copies a word a few clocks before it removes one. If the link takes the
-word in between, both get it and the word behind it is lost. Switch the link
-off first ([queue-proof.md](queue-proof.md)). Example: a DMX512 receiver on machine 0 and
+either FIFO is being flushed. The host may read a linked `RXF` too. Each word
+then goes to one of the two, and to which one depends on who comes first
+([queue-proof.md](queue-proof.md)). While the host is reading one, the link
+and `STREAM_RX` wait, until the first bit of the word after it or until chip
+select rises. So finish a read or end the transaction. Example: a DMX512 receiver on machine 0 and
 an LED-strip sender on machine 1 with `TXLINK` make a converter that needs
 no host ([demo.md](demo.md), section 5).
 
@@ -191,10 +192,11 @@ because the program has room for one test.)
 
 **The watchdog.** A machine that stalls in a `WAIT`, in an `IRQ` wait, or
 in a coded `IN` waiting for a bit from the Manchester receiver is counted,
-one for every tick it waits. The limit is 2^`WDT_LOG2` ticks by default.
-With `WDT_EXACT` set it is `SM_WDT_LIMIT` + 1, from 1 to 16,777,216 ticks.
-A condition met on the last tick succeeds. When the count reaches the limit the
-machine goes to `WDT_VEC` instead and the count starts again. The count
+one for every tick it has waited. By default it fires on waiting tick
+2^`WDT_LOG2` + 1; with `WDT_EXACT` set, on waiting tick `SM_WDT_LIMIT` + 1,
+from 1 to 16,777,216. So a limit of 2^N fires at the same moment as
+`WDT_LOG2` = N. A condition met on that tick still succeeds. Otherwise the
+machine goes to `WDT_VEC` and the count starts again. The count
 goes back to zero whenever the machine does anything but wait. This is
 what gets a program off a bus that has gone dead, and it is also a timer:
 "the line has been quiet for three bytes" (Modbus), "the wire has been low
@@ -407,7 +409,8 @@ bit.
 **Manchester (`MANCH`), receiving.** At 10 Mbit/s a bit lasts 100 ns and the sender's clock
 is not ours, so a program cannot find the bits. With `MANCH` and `PAIR_EN`
 both set, a small fixed block, the *Manchester receiver*, does it, on the
-one pad named in `PAIR`:
+one pad named in `PAIR`. **Only machine 0 is wired to it.** A coded `in` of
+another machine never waits and reads its own pin:
 
 - It samples the pad on both edges of the clock. The default clock is 40 MHz. For 48 MHz select MRX_CLOCK before enabling the pair. At 40 MHz:
   eight samples of a bit. At 48 MHz there are 9.6 samples per bit.
@@ -491,7 +494,9 @@ half, which is done before the next SPI access.
 `STORE_DATA` word after word; the address counts up by itself.
 `StoreHost.store_write()` and `store_read()` do this. A reset of the chip
 does not clear the store, and after power-up its contents are unknown:
-read only what has been written. (The chip fetches the word at the pointer
+read only what has been written. After a reset write `STORE_PTR` before the
+first read, also for address 0: the word read ahead is cleared, and only
+the write fetches it again. (The chip fetches the word at the pointer
 one clock after each access, so that a read finds it waiting. Two accesses
 must therefore be two clocks apart, which SPI cannot undercut: the port
 never gives two words within three clocks of each other (proven), and
@@ -506,7 +511,8 @@ words to the store are 128 clocks apart at the fastest.)
 
 From the instruction that names a page to the first instruction of that
 page is [100 clocks without contention](../sw/tests/test_store.py#L64-L78),
-2.5 us at 40 MHz. X, Y, both shift registers, the FIFOs and every setting
+2.5 us at 40 MHz, with the machine's divider at 1. With a slower divider the
+first instruction waits for the machine's next tick. X, Y, both shift registers, the FIFOs and every setting
 of the machine stay as they are, so one page can hand values to the next.
 A swap is asked for in one of two ways:
 
@@ -549,9 +555,12 @@ address, an end address and a machine.
   clock loses nothing.
 
 Write the register with bit 31 set to start a stream; it stops by itself at
-the end address and bit 31 then reads 0. Writing it with bit 31 clear stops
+the end address and bit 31 then reads 0. The last word of a stream out may
+then still wait for room in the FIFO, and the stream keeps its half of the
+store until that word has gone. Writing it with bit 31 clear stops
 it. Equal start and end addresses with bit 31 set send all 512 pairs in
-wide TX mode. They do not start a narrow TX stream or a normal RX stream.
+wide TX mode. They do not start a narrow TX stream or a normal RX stream, so one such
+stream moves at most 1,023 words.
 RX look-up ignores the end address and runs until stopped.
 Reading the register while it runs shows how far it has come.
 
@@ -571,8 +580,9 @@ instructions it already has:
   takes the question in the first, reads the memory in the second, writes
   the answer in the third, and a `pull` that has been waiting takes it in
   the fourth. A program need not count: `pull` waits. If the host uses the
-  bus in one of those clocks, the answer is a clock later, because the
-  host goes first.
+  bus in the first or third of those clocks, the answer is a clock later,
+  because the host goes first. In the second it costs nothing, unless the
+  host's access is to the store itself.
 - Only the low ten bits of the question count (its low 16 bits are what
   the store sees, the top 16 with `HOSTRX_TOP`), so what an earlier `in`
   left higher up in the word does no harm. The answer is the 16 bits
@@ -837,8 +847,9 @@ What follows for a host:
 
 The filter does not cure a disturbance that lasts a clock or longer, two
 bad samples in a row, or a spike in every second sample of a level. And a
-pause between two transactions that is shorter than three clocks is, to
-the filter, a spike: the two run into one.
+pause between two transactions of one clock is, to the filter, a spike: the
+two run into one. Two clocks may be enough or not, depending on where the
+chip samples them. Three always are.
 
 Every case of points 1 to 3 was tried: all signals and all patterns of
 bad samples up to 13 samples long, on the rule itself

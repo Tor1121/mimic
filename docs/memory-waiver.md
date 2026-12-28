@@ -1,9 +1,9 @@
 # What the memory waiver covers
 
-**Magic checked the whole layout. All 229,422 boxes it marked were inside
+**Magic checked the whole layout. All 229,419 boxes it marked were inside
 the foundry SRAM. None crossed the edge.** Tiny Tapeout's precheck passed
 on the same layout, including the foundry's own design-rule check (DRC).
-These are the results of [build 52148450733, commit `8878345`](https://github.com/Tor1121/mimic/actions/runs/52148450733).
+These are the results of [build 52214099703, commit `bd4c4ca`](https://github.com/Tor1121/mimic/actions/runs/52214099703).
 
 ## What can stop the build?
 
@@ -11,7 +11,7 @@ These are the results of [build 52148450733, commit `8878345`](https://github.co
    finds errors by the hundred thousand inside the SRAM, and a job on
    GitHub ends after six hours. So [the build](../src/config.json) leaves it
    out (`RUN_MAGIC_DRC: false`) and the
-   [`magic` job](https://github.com/Tor1121/mimic/actions/runs/52148450733/job/161380114228)
+   [`magic` job](https://github.com/Tor1121/mimic/actions/runs/52214099703/job/161599350349)
    runs it afterwards on the finished layout, with
    [the same step, version and settings](../verif/layout/magic.sh). It first
    compares the layout's SHA-256 with that of the build. On an earlier
@@ -23,11 +23,11 @@ These are the results of [build 52148450733, commit `8878345`](https://github.co
    (3.36, 3.78) to (420.00, 340.24) µm. A box even partly outside fails,
    whatever the rule. Even inside, a rule naming Metal4 or M4 fails.
    Our power stripes cross the block on that layer. The log counts 7
-   rules, 229,422 inside, zero outside. None names Metal4. The test uses
+   rules, 229,419 inside, zero outside. None names Metal4. The test uses
    rule text and geometry. It cannot tell who drew a shape from a generic
    error message. [Tests](../sw/tests/test_macro_supply.py) reject a stray
    box, a stripe-layer error and an incomplete count.
-3. **The [precheck log](https://github.com/Tor1121/mimic/actions/runs/52148450733/job/161380114260)
+3. **The [precheck log](https://github.com/Tor1121/mimic/actions/runs/52214099703/job/161599350327)
    shows IHP's SG13CMOS5L KLayout deck running on the submitted GDS.**
    No layout outside the block gets a waiver. The check used the whole
    chip, including SRAM. The deck itself skips rules that do not apply
