@@ -1,0 +1,89 @@
+## Steps reached
+  1 verilator-lint                         done            +   0.0 min
+  2 checker-linttimingconstructs           done            +   0.0 min
+  3 checker-linterrors                     done            +   0.0 min
+  4 checker-lintwarnings                   done            +   0.0 min
+  5 yosys-jsonheader                       done            +   0.1 min
+  6 yosys-synthesis                        done            +   1.7 min
+  7 checker-yosysunmappedcells             done            +   1.7 min
+  8 checker-yosyssynthchecks               done            +   1.8 min
+  9 checker-netlistassignstatements        done            +   1.8 min
+ 10 openroad-checksdcfiles                 done            +   1.8 min
+ 11 openroad-checkmacroinstances           done            +   1.8 min
+ 12 openroad-staprepnr                     done            +   2.3 min
+ 13 openroad-floorplan                     RUNNING/FAILED  +   2.3 min
+
+## Area
+synthesis: 507,353 um^2
+
+## Metrics
+clock__skew__worst_setup                                     1.4438164406048983
+design__instance__area                                       507352.7718
+design__instance__count                                      33564
+design__max_cap_violation__count                             55
+design__max_fanout_violation__count                          1138
+design__max_slew_violation__count                            9436
+power__total                                                 0.023785362020134926
+timing__hold__tns                                            -63.38822268720831
+timing__hold__tns__corner:nom_fast_1p32V_m40C                -63.38822268720831
+timing__hold__tns__corner:nom_slow_1p08V_125C                -29.40208870704422
+timing__hold__tns__corner:nom_typ_1p20V_25C                  -24.11212808776624
+timing__hold__wns                                            -0.6862277607056312
+timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.4720385882448028
+timing__hold__wns__corner:nom_slow_1p08V_125C                -0.6862277607056312
+timing__hold__wns__corner:nom_typ_1p20V_25C                  -0.544007188028154
+timing__hold__ws                                             -0.6862277607056312
+timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.4720385882448028
+timing__hold__ws__corner:nom_slow_1p08V_125C                 -0.6862277607056312
+timing__hold__ws__corner:nom_typ_1p20V_25C                   -0.544007188028154
+timing__hold_vio__count                                      1470
+timing__hold_vio__count__corner:nom_fast_1p32V_m40C          1323
+timing__hold_vio__count__corner:nom_slow_1p08V_125C          61
+timing__hold_vio__count__corner:nom_typ_1p20V_25C            86
+timing__setup__tns                                           -333994.6364449148
+timing__setup__tns__corner:nom_fast_1p32V_m40C               -118756.06623368707
+timing__setup__tns__corner:nom_slow_1p08V_125C               -333994.6364449148
+timing__setup__tns__corner:nom_typ_1p20V_25C                 -211473.03648470517
+timing__setup__wns                                           -128.42865623375258
+timing__setup__wns__corner:nom_fast_1p32V_m40C               -52.39109205869661
+timing__setup__wns__corner:nom_slow_1p08V_125C               -128.42865623375258
+timing__setup__wns__corner:nom_typ_1p20V_25C                 -85.16485890896826
+timing__setup__ws                                            -128.42865623375258
+timing__setup__ws__corner:nom_fast_1p32V_m40C                -52.39109205869661
+timing__setup__ws__corner:nom_slow_1p08V_125C                -128.42865623375258
+timing__setup__ws__corner:nom_typ_1p20V_25C                  -85.16485890896826
+timing__setup_r2r__ws                                        -128.42865
+timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -52.39109
+timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -128.42865
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              -85.164856
+timing__setup_vio__count                                     8575
+timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2829
+timing__setup_vio__count__corner:nom_slow_1p08V_125C         2917
+timing__setup_vio__count__corner:nom_typ_1p20V_25C           2829
+
+## Tail of the flow log
+[INFO] Setting global connections...                                            
+u_core\.u_store\.u_sram matched with u_core.u_store.u_sram                      
+u_core\.u_store\.u_sram matched with u_core.u_store.u_sram                      
+[INFO ODB-0403] 0 connections made, 0 conflicts skipped.                        
+Updating metrics…                                                               
+Cell type report:                       Count        Area                       
+  Macro                                     1   140182.69                       
+  Buffer                                    3       21.77                       
+  Inverter                               1525     8300.88                       
+  Clock gate cell                          40     1088.64                       
+  Sequential cell                        5993   224766.06                       
+  Multi-Input combinational cell        26002   273257.71                       
+  Total                                 33564   647617.76                       
+Writing OpenROAD database to                                                    
+'/home/runner/work/mimic/mimic/runs/wokwi/13-openroad-floorplan/tt_um_tor1121_mi
+mic.odb'…                                                                       
+Writing netlist to                                                              
+'/home/runner/work/mimic/mimic/runs/wokwi/13-openroad-floorplan/tt_um_tor1121_mi
+mic.nl.v'…                                                                      
+Writing powered netlist to                                                      
+'/home/runner/work/mimic/mimic/runs/wokwi/13-openroad-floorplan/tt_um_tor1121_mi
+mic.pnl.v'…                                                                     
+Writing layout to                                                               
+'/home/runner/work/mimic/mimic/runs/wokwi/13-openroad-floorplan/tt_um_tor1121_mi
+mic.def'…
