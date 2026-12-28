@@ -169,8 +169,8 @@ module mimic_core #(
     // Nothing moves while either FIFO is being flushed.
     wire [N_SM*32-1:0] rx_head;                 // word at the head of each RX FIFO
     wire [N_SM-1:0] link_en, link_move, fifo_flush, host_txf, host_rxf;
-    wire rd_ok = h_got | ~h_re;                 // (the store's own reads never meet an empty FIFO)
     wire [N_SM-1:0] rx_held;                    // the host has a copy of the word at the head of this RX FIFO
+    wire [N_SM-1:0] rx_miss;                    // the host's read of it found nothing: remove nothing
 
     wire [N_SM-1:0] ctrl_restart     = (wr_glob && bus_addr == A_CTRL)
                                        ? bus_wdata[CTRL_SM_RESTART_LSB +: N_SM] : {N_SM{1'b0}};
@@ -190,8 +190,9 @@ module mimic_core #(
             wire        host_push = wr && mine && (sm_off == A_SM_TXF);
             localparam [2:0] SELF = g;
             localparam [6:0] RXF = A_SM_BASE + {SELF, A_SM_RXF};
-            wire        host_pop  = bus_re && mine && (sm_off == A_SM_RXF) && rd_ok;
+            wire        host_pop  = bus_re && mine && (sm_off == A_SM_RXF) && !rx_miss[g];
             assign rx_held[g] = h_hold && (h_addr == RXF);
+            assign rx_miss[g] = h_re && (h_addr == RXF) && !h_got;
             // a change of the FIFO join bits empties both FIFOs as it lands
             wire        flush     = sw_setup && sw_mine && (sw_off == A_SM_SHIFTCTRL)
                                     && (sw_data[31:30] != r_shiftctrl[31:30]);
@@ -363,7 +364,7 @@ module mimic_core #(
     // sticky debug flags raised by host accesses
     wire [N_SM-1:0] sm_onehot    = sel_sm ? ({{(N_SM-1){1'b0}}, 1'b1} << sm_index[1:0]) : {N_SM{1'b0}};
     wire [N_SM-1:0] host_txover  = (wr && sm_off == A_SM_TXF)     ? (sm_onehot & tx_full)  : {N_SM{1'b0}};
-    wire [N_SM-1:0] host_rxunder = (bus_re && sm_off == A_SM_RXF) ? (sm_onehot & (rx_empty | {N_SM{~rd_ok}})) : {N_SM{1'b0}};
+    wire [N_SM-1:0] host_rxunder = (bus_re && sm_off == A_SM_RXF) ? (sm_onehot & (rx_empty | rx_miss)) : {N_SM{1'b0}};
     wire fdebug_wr = wr_glob && bus_addr == A_FDEBUG;
 
     // --------------------------------------------------------------- status

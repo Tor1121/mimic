@@ -34,5 +34,5 @@ def macro(pdk):
 if __name__ == "__main__":
     imem()
     compare("seq", "52:25 56:31")
-    compare("spi", "143:38 145:39")
+    compare("spi", "148:38 150:39")
     macro(Path(os.environ["PDK_SRAM"]))
