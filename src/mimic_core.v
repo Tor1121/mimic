@@ -35,7 +35,10 @@ module mimic_core #(
     output wire [7:0]  fifo_status,  // {TX not full [3:0], RX not empty [3:0]}
     output wire [3*N_SM-1:0] hostw,  // per machine: {read top bytes, FIFO access width code}
     output wire [1:0]  hostnib,      // FIFO data four bits to an SPI clock: {reads, writes}
-    output wire        hostfilt      // the host port filters SCK and CSn
+    output wire        hostfilt,     // the host port filters SCK and CSn
+    // a host read over SPI takes time: a copy first, the side effect later
+    input  wire        h_hold,       // the host has a copy of the word at h_addr and has not removed it yet
+    input  wire        h_got         // with h_re on an RX FIFO: there was a word to copy
 );
     `include "mimic_regs.vh"
 
@@ -161,10 +164,13 @@ module mimic_core #(
     // FIFO from the RX FIFO of machine g-1 (machine 0 from the last one): one
     // word a clock, whenever there is one and there is room. The host keeps
     // its access: a clock in which it writes that TX FIFO or reads that RX
-    // FIFO is the host's, and the link waits. Nothing moves while either
-    // FIFO is being flushed.
+    // FIFO is the host's, and the link waits. Over SPI a read of an RX FIFO
+    // begins when its word is copied, and ends when it is removed (h_hold).
+    // Nothing moves while either FIFO is being flushed.
     wire [N_SM*32-1:0] rx_head;                 // word at the head of each RX FIFO
     wire [N_SM-1:0] link_en, link_move, fifo_flush, host_txf, host_rxf;
+    wire [N_SM-1:0] rx_held;                    // the host has a copy of the word at the head of this RX FIFO
+    wire [N_SM-1:0] rx_miss;                    // the host's read of it found nothing: remove nothing
 
     wire [N_SM-1:0] ctrl_restart     = (wr_glob && bus_addr == A_CTRL)
                                        ? bus_wdata[CTRL_SM_RESTART_LSB +: N_SM] : {N_SM{1'b0}};
@@ -182,7 +188,11 @@ module mimic_core #(
             wire        sw_mine   = sw_sel_sm && (sw_index == g);
             wire        force_v   = wr && mine && (sm_off == A_SM_INSTR);
             wire        host_push = wr && mine && (sm_off == A_SM_TXF);
-            wire        host_pop  = bus_re && mine && (sm_off == A_SM_RXF);
+            localparam [2:0] SELF = g;
+            localparam [6:0] RXF = A_SM_BASE + {SELF, A_SM_RXF};
+            wire        host_pop  = bus_re && mine && (sm_off == A_SM_RXF) && !rx_miss[g];
+            assign rx_held[g] = h_hold && (h_addr == RXF);
+            assign rx_miss[g] = h_re && (h_addr == RXF) && !h_got;
             // a change of the FIFO join bits empties both FIFOs as it lands
             wire        flush     = sw_setup && sw_mine && (sw_off == A_SM_SHIFTCTRL)
                                     && (sw_data[31:30] != r_shiftctrl[31:30]);
@@ -201,7 +211,7 @@ module mimic_core #(
             assign host_txf[g]   = host_push;
             assign host_rxf[g]   = host_pop;
             assign link_move[g]  = link_en[g] & ~rx_empty[PREV] & ~tx_full[g]
-                                   & ~host_txf[g] & ~host_rxf[PREV]
+                                   & ~host_txf[g] & ~host_rxf[PREV] & ~rx_held[PREV]
                                    & ~fifo_flush[g] & ~fifo_flush[PREV];
             wire [31:0] pv, pm, dv, dm, d_x, d_y, d_isr, d_osr, d_state;
             wire [15:0] cur_instr;
@@ -354,7 +364,7 @@ module mimic_core #(
     // sticky debug flags raised by host accesses
     wire [N_SM-1:0] sm_onehot    = sel_sm ? ({{(N_SM-1){1'b0}}, 1'b1} << sm_index[1:0]) : {N_SM{1'b0}};
     wire [N_SM-1:0] host_txover  = (wr && sm_off == A_SM_TXF)     ? (sm_onehot & tx_full)  : {N_SM{1'b0}};
-    wire [N_SM-1:0] host_rxunder = (bus_re && sm_off == A_SM_RXF) ? (sm_onehot & rx_empty) : {N_SM{1'b0}};
+    wire [N_SM-1:0] host_rxunder = (bus_re && sm_off == A_SM_RXF) ? (sm_onehot & (rx_empty | rx_miss)) : {N_SM{1'b0}};
     wire fdebug_wr = wr_glob && bus_addr == A_FDEBUG;
 
     // --------------------------------------------------------------- status
@@ -399,7 +409,7 @@ module mimic_core #(
         .c_addr(bus_addr), .c_we(bus_we), .c_re(bus_re), .c_wdata(bus_wdata), .c_rdata(bus_rdata),
         .eng_imem(st_imem), .eng_ptr(st_ptr), .eng_mask(st_mask),
         .seq_idle(~sw_setup & ~sw_go), .seq_target(sw_target), .seq_setup(sw_setup), .seq_addr(sw_addr), .seq_data(sw_data),
-        .tx_full(tx_full), .rx_empty(rx_empty), .rx_top(f_rx_top), .rx_head(rx_head), .sm_enable(sm_enable),
+        .tx_full(tx_full), .rx_empty(rx_empty | rx_held), .rx_top(f_rx_top), .rx_head(rx_head), .sm_enable(sm_enable),
         .page_val(f_page_val), .page_mask(f_page_mask), .pages_en(st_pages_en), .hold(st_hold));
     wire sw_glob_setup = sw_setup & ~sw_sel_sm;
     wire sw_glob_go    = sw_go & ~sw_sel_sm;

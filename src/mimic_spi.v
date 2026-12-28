@@ -15,7 +15,10 @@
 // A write takes effect when its last byte has arrived. A read is prepared
 // without side effects; the side effect (popping a FIFO word, advancing the
 // memory pointer) happens when the host clocks the first bit of that word, so
-// nothing is lost if the host stops early.
+// nothing is lost if the host stops early. Between the two, `rd_hold` tells the
+// core that a copy is out: nobody else may take that word from an RX FIFO.
+// `rd_got` says that there was a word to copy. Without it the word that arrives
+// after a read of an empty FIFO would be removed unseen.
 //
 // SCK, CSn and MOSI are sampled by clk: SCK must be no faster than clk/8
 // (clk/4 for a transaction that only writes: what limits the speed is MISO).
@@ -66,6 +69,8 @@ module mimic_spi #(
     output wire [6:0]  bus_addr,
     output reg         bus_we,
     output reg         bus_re,
+    output reg         rd_hold,     // a word has been copied and not removed yet
+    output reg         rd_got,      // RX FIFO: it held a word when it was copied
     output reg  [31:0] bus_wdata,
     input  wire [31:0] bus_rdata,
 
@@ -144,6 +149,7 @@ module mimic_spi #(
             bitcnt <= 3'd0;  shift_in <= 7'd0;  is_cmd <= 1'b1;  rw <= 1'b0;
             addr <= 7'd0;  bytecnt <= 2'd0;  rword <= 32'd0;  load_read <= 1'b0;
             tx_shift <= 8'd0;  bus_we <= 1'b0;  bus_re <= 1'b0;  bus_wdata <= 32'd0;
+            rd_hold <= 1'b0;  rd_got <= 1'b0;
         end else begin
             sck_s  <= {sck_s[1:0], sck};
             csn_s  <= {csn_s[1:0], csn};
@@ -158,10 +164,13 @@ module mimic_spi #(
             bus_re <= 1'b0;
             load_read <= 1'b0;
 
-            if (load_read)
+            if (load_read) begin
                 rword <= bus_rdata;
+                rd_got <= fifo_status[{1'b0, sm_index[1:0]}];
+            end
 
             if (!selected) begin
+                rd_hold <= 1'b0;
                 bitcnt <= 3'd0;
                 is_cmd <= 1'b1;
                 bytecnt <= 2'd0;
@@ -173,8 +182,10 @@ module mimic_spi #(
                     bitcnt <= nib ? {~bitcnt[2], 2'b00} : bitcnt + 3'd1;
                     // the first bit of a read word is being taken by the host:
                     // now the read has happened
-                    if (!is_cmd && !rw && bitcnt == 3'd0 && bytecnt == 2'd0)
+                    if (!is_cmd && !rw && bitcnt == 3'd0 && bytecnt == 2'd0) begin
                         bus_re <= 1'b1;
+                        rd_hold <= 1'b0;
+                    end
                 end
 
                 if (byte_end) begin
@@ -184,6 +195,7 @@ module mimic_spi #(
                         addr <= rx_byte[6:0];
                         bytecnt <= 2'd0;
                         load_read <= ~rx_byte[7];
+                        rd_hold <= ~rx_byte[7];
                     end else begin
                         if (rw) begin
                             // A word narrower than 32 bits is repeated to fill
@@ -197,8 +209,9 @@ module mimic_spi #(
                                 2'd3: bus_wdata[31:24] <= rx_byte;
                             endcase
                             bus_we <= word_end;
-                        end else begin
-                            load_read <= word_end;
+                        end else if (word_end) begin
+                            load_read <= 1'b1;
+                            rd_hold <= 1'b1;
                         end
                         bytecnt <= word_end ? 2'd0 : bytecnt + 2'd1;
                     end

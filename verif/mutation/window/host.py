@@ -27,8 +27,8 @@ CASES = {
     machine_site("ps_m5 = {set_count", "3'd3"): "SET page",
     machine_site("px_m5 = {ss_data_bits", "3'd1"): "side page expected 0000e021 got 0000e022",
     machine_site("px_m5 = {ss_data_bits", "3'd0"): "side page expected 0000e021 got 00000000",
-    "mimic_spi.v:145:55": "short high",
-    "mimic_spi.v:142:40": "early select",
+    "mimic_spi.v:150:55": "short high",
+    "mimic_spi.v:147:40": "early select",
 }
 
 

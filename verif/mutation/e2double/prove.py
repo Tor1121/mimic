@@ -90,7 +90,7 @@ def harmless(top, chosen, where):
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
         original = core(mutate.SRC, Path(tmp) / "original.v")
-        for site in ("core.v:404:35 & -> |", "cfg.v:52:22 if (LATCH) -> if (1'b1)",
+        for site in ("core.v:414:35 & -> |", "cfg.v:52:22 if (LATCH) -> if (1'b1)",
                      "fifo.v:57:42 + -> -", "fifo.v:99:31 4'd0 -> 4'd1"):
             fault = faults["mimic_" + site]
             with tempfile.TemporaryDirectory() as planted:

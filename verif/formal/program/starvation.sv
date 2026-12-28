@@ -9,7 +9,7 @@ module starvation;
     always #5 clk = ~clk;
     mimic_core chip (
         .clk(clk), .rst_n(rst_n), .h_addr(address), .h_wdata(data),
-        .h_we(we), .h_re(1'b0), .pads_in(pads)
+        .h_we(we), .h_re(1'b0), .h_hold(1'b0), .h_got(1'b1), .pads_in(pads)
     );
 
     task write(input [6:0] addr, input [31:0] value);

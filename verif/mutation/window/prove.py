@@ -47,7 +47,7 @@ def compare(block, places):
         if block == "spi":
             wrapper = "spi.sv"
             script += "proc\nexpose mimic_spi/w:load_read mimic_spi/w:sck_fall\n"
-            flags = {"142:40": "-DSELECT", "145:55": "-DWORD"}.get(place, "")
+            flags = {"147:40": "-DSELECT", "150:55": "-DWORD"}.get(place, "")
         elif block == "store":
             # The word the memory gives becomes an input of each copy, and
             # the four lines to the memory become outputs to compare.
@@ -72,7 +72,7 @@ if __name__ == "__main__":
         rtl = ("`undef FORMAL\n" + rtl).replace("endmodule", props + "\nendmodule")
         prove(top, {"check.v": rtl}, "read_verilog -formal check.v", top)
     compare("seq", "51:25 53:25 54:25 55:25")
-    compare("spi", "142:40 142:75 143:22 143:53 144:23 144:59 144:72 145:55 146:25 146:42 146:59 146:79")
+    compare("spi", "147:40 147:75 148:22 148:53 149:23 149:59 149:72 150:55 151:25 151:42 151:59 151:79")
     compare("store", "85:90")
     try:
         compare("store", "263:17")  # a real fault: the same comparison must fail

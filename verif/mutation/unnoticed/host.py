@@ -30,7 +30,7 @@ if __name__ == "__main__":
         run(Path(tmp))
         for place, mismatch in [
             ("mimic_sm.v:653:55", "page retention expected 0000e029 got 0000e021"),
-            ("mimic_spi.v:142:22", "startup SCK expected e0 got 00"),
+            ("mimic_spi.v:147:22", "startup SCK expected e0 got 00"),
         ]:
             fault, = [m for m in mutate.all_candidates([place.split(":")[0]])
                       if m[4].split()[0] == place]

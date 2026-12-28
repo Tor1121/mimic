@@ -10,7 +10,7 @@ module replay;
     always #5 clk = ~clk;
     mimic_core chip (
         .clk(clk), .rst_n(rst_n), .h_addr(address), .h_wdata(data),
-        .h_we(we), .h_re(re), .h_rdata(result), .pads_in(16'b0)
+        .h_we(we), .h_re(re), .h_hold(1'b0), .h_got(1'b1), .h_rdata(result), .pads_in(16'b0)
     );
 
     task write(input [6:0] addr, input [31:0] value);

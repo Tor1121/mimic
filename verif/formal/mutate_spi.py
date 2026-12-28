@@ -47,7 +47,15 @@ FAULTS = {
         ("wire sck_now  = (!filter || sck_s[2] == sck_s[1]) ? sck_s[1] : sck_f;",
          "wire sck_now  = (!filter || sck_s[1] == sck_s[0]) ? sck_s[0] : sck_f;"),
     "next word of a read stream not fetched":
-        ("load_read <= word_end;", "load_read <= 1'b0;"),
+        ("load_read <= 1'b1;", "load_read <= 1'b0;"),
+    "a copy is not held for the first word":
+        ("rd_hold <= ~rx_byte[7];", ""),
+    "a copy is not held for a later word":
+        ("load_read <= 1'b1;\n                            rd_hold <= 1'b1;", "load_read <= 1'b1;"),
+    "a copy stays held when the host stops early":
+        ("if (!selected) begin\n                rd_hold <= 1'b0;", "if (!selected) begin"),
+    "an empty FIFO is taken for a full one":
+        ("rd_got <= fifo_status[{1'b0, sm_index[1:0]}];", "rd_got <= 1'b1;"),
     "RX FIFO not treated as a FIFO register":
         ("(sm_rel[3:0] == A_SM_TXF || sm_rel[3:0] == A_SM_RXF)", "(sm_rel[3:0] == A_SM_TXF)"),
     # the four data lines

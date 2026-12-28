@@ -8,8 +8,9 @@ module compare(input clk, rst_n, sck, csn, mosi, filter,
     wire [31:0] bus_wdata;
     wire [43:0] other;
     wire we, re;
+    wire rd_hold, rd_got, hold, got;
     mimic_spi gold(.*);
-    variant changed(.miso(other[43]), .dq_out_en(other[42]), .dq_out(other[41:39]),
+    variant changed(.rd_hold(hold), .rd_got(got), .miso(other[43]), .dq_out_en(other[42]), .dq_out(other[41:39]),
                     .bus_addr(other[38:32]), .bus_wdata(other[31:0]),
                     .bus_we(we), .bus_re(re), .*);
 

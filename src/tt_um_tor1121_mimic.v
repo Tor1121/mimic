@@ -54,7 +54,7 @@ module tt_um_tor1121_mimic (
     end
 
     wire [6:0]  bus_addr;
-    wire        bus_we, bus_re;
+    wire        bus_we, bus_re, rd_hold, rd_got;
     wire [31:0] bus_wdata, bus_rdata;
     wire [15:0] pads_out;
     wire [7:0]  pads_oe;
@@ -72,13 +72,14 @@ module tt_um_tor1121_mimic (
         .dq_in(ui_in[5:3]), .dq_out(host_dq), .dq_out_en(host_dq_en), .hostnib(hostnib),
         .filter(hostfilt),
         .bus_addr(bus_addr), .bus_we(bus_we), .bus_re(bus_re),
+        .rd_hold(rd_hold), .rd_got(rd_got),
         .bus_wdata(bus_wdata), .bus_rdata(bus_rdata),
         .fifo_status(fifo_status), .hostw(hostw)
     );
 
     mimic_core #(.N_SM(N_SM), .LATCH(LATCH)) u_core (
         .clk(clk), .rst_n(rst_ni),
-        .h_addr(bus_addr), .h_we(bus_we), .h_re(bus_re),
+        .h_addr(bus_addr), .h_we(bus_we), .h_re(bus_re), .h_hold(rd_hold), .h_got(rd_got),
         .h_wdata(bus_wdata), .h_rdata(bus_rdata),
         .pads_in({ui_in, uio_in}), .pads_out(pads_out), .pads_oe(pads_oe),
         .host_irq(host_irq), .irq_pin_en(irq_pin_en),
