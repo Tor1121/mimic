@@ -18,7 +18,7 @@ the short dip on the bottom line is Mimic saying “message received”.
 2. **Blind trials.** [39 separate trials](held-out-3.md#the-three-rounds-side-by-side)
    yielded 30 full and 7 partial results. One document would not open
    and one described the wrong format.
-   The same AI model that built the chip wrote rounds one and two in fresh
+   The same AI model that wrote the chip's code wrote rounds one and two in fresh
    sessions, one per protocol. Each had the frozen checkout (docs, tests
    and examples), a brief and one public specification. It could run the
    pinned decoder but was told not to read its source. No working history
@@ -210,10 +210,12 @@ records each experimental build on the way to one that did.
 
 ### Who did what
 
-The competition asks how AI was used. The [design record](ai-usage.md) gives the details. An AI
-proposed most of the design and wrote the Verilog, model, tests and
-documents. The owner ran the project, set priorities, tested the hardware
-and brought in outside reviews that changed its direction more than once. Since December 6,
+The owner ran the project. He chose to build on PIO, decided what to build
+and in what order, tested the hardware and brought in outside reviews that
+changed the direction more than once. He directed two AI tools, which wrote
+the Verilog, model, tests and documents and proposed ways to do things for
+him to choose from. The competition asks how AI was used, and the
+[design record](ai-usage.md) gives the details. Since December 6,
 each change to the chip has required both a passing build and the owner's
 approval. The record identifies earlier additions the AI made on its own
 and gives the reasons for its decisions. Independent tools, real hardware,

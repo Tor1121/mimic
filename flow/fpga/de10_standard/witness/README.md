@@ -39,8 +39,8 @@ from the session's notes.
 Later scripts print that themselves: `sw/board/peer_demo.py` and
 `sw/board/store_demo.py` begin with the SHA-256 of each file on the Pico
 (`sw/board/witness.py`). The records of December 11 have those lines.
-The owner pasted each printout into the conversation with the AI as it
-came, and the AI copied it here.
+The owner recorded each printout during the session, and the AI copied it
+here.
 
 The records of December 21 were made the same way too, and each file
 says what was left out. Two lines of one of them are not a printout: the
@@ -108,5 +108,4 @@ A printout is what a program said, not what was on the wires. Nothing here
 was measured with a logic analyser or an oscilloscope, and a record of one
 run on one laptop is one case. (The idea of keeping bench records where a
 test can read them is taken from another entry to the same competition,
-which keeps logic-analyser captures of its runs this way; see
-[docs/ai-usage-log.md](../../../../docs/ai-usage-log.md).)
+which keeps logic-analyser captures of its runs this way.)

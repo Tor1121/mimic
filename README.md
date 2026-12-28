@@ -178,7 +178,7 @@ The [check before submission](flow/reports/submission-check-2026-12-25.md) has t
 | Architecture and instruction set documentation | Three pages | [Architecture](docs/architecture.md), [instructions](docs/isa.md), [registers](docs/registers.md) |
 | Assembler and example programs | Our own, checked against the official one, which also works | `sw/mimic/asm.py`, `sw/examples/` |
 | Concurrent protocols and both roles (optional advantages) | Four independent machines. Both roles for nine buses, Ethernet both ways, USB as a device | [docs/protocols.md](docs/protocols.md), last table |
-| How was AI used? | AI wrote the code and the documents. The owner set the direction, decides what goes into the chip and did the hardware work | [docs/ai-usage.md](docs/ai-usage.md) |
+| How was AI used? | The owner chose what to build, decides what goes into the chip and did the hardware work. He directed two AI tools, which wrote the code and the documents | [docs/ai-usage.md](docs/ai-usage.md) |
 | Our limitations | No silicon yet, and one board, one laptop and one short cable so far | [docs/tour.md](docs/tour.md), section 5 |
 
 <details>
@@ -227,7 +227,7 @@ and what the check-only copy changes.
    and all **39** [device protocols](docs/protocols.md#device-trials-on-december-18) carried on existing buses.
 2. **Blind trials.** [39 separate trials](docs/held-out-3.md#the-three-rounds-side-by-side)
    yielded 30 full and 7 partial results. One trial was void and one unfinished.
-   The same AI model that built the chip wrote rounds one and two in fresh
+   The same AI model that wrote the chip's code wrote rounds one and two in fresh
    sessions, one per protocol. Each had the frozen checkout (docs, tests
    and examples), a brief and one public specification. It could run the
    pinned decoder but was told not to read its source. No working history
@@ -419,7 +419,7 @@ lists every page):
 | [docs/isa.md](docs/isa.md) | The instruction set, precisely |
 | [docs/registers.md](docs/registers.md) | Every setting of the chip |
 | [docs/verification.md](docs/verification.md) | What has been checked and how; [selected historical runs](docs/verification-log.md) are recorded separately |
-| [docs/ai-usage.md](docs/ai-usage.md) | What the AI did and what the human decided |
+| [docs/ai-usage.md](docs/ai-usage.md) | What the owner decided and what the AI tools did |
 | [STATUS.md](STATUS.md) | Where the project stands today and what is next |
 
 ```

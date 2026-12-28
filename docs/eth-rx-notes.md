@@ -371,8 +371,8 @@ On December 8 Tiny Tapeout's build action began to install a newer
 LibreLane and Yosys (3.1.0rc1 and 0.71, where the builds above had
 3.1.0.dev8 and 0.70). The chip's own build, unchanged and still asked for
 25 ns, came out with a slowest path of 22.19 ns where it had been 24.64.
-The project's owner asked the obvious question: is 48 MHz now within
-reach without touching the architecture? Eight trial builds, each to
+The project's owner had this checked: was 48 MHz now within reach
+without touching the architecture? Eight trial builds, each to
 timing after routing (explore runs 48196049598 and 48206665056). Only
 the clock asked for differs between the rows of a group. "Slowest path"
 is that clock less the slack, in the worst case (125 C, 1.08 V).
@@ -455,9 +455,9 @@ Neither handles collisions or makes slow host service lossless.
 
 Recorded for [ai-usage.md](ai-usage.md), because the competition asks.
 
-- The owner asked for receiving after Claude had advised against it (too
-  fast for the chip's clock). His question, "how does another submission
-  make receiving work and we can't?", was the right one.
+- The owner decided on receiving after Claude had advised against it (too
+  fast for the chip's clock). Another entry could receive, and he was right
+  that this one could too.
 - Claude first said four samples per bit were "thin, but worth trying".
   The study showed they do not work, with three decoders, and that eight
   do. Sampling on both clock edges came out of that.
