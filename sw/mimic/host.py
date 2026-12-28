@@ -92,6 +92,8 @@ class SMConfig:
     def set_clkdiv_int_frac(self, div_int, div_frac=0):
         if not (0 <= div_int <= 0xFFFF and 0 <= div_frac <= 0xFF):
             raise ValueError("clock divider out of range")
+        if div_int == 0 and div_frac:
+            raise ValueError("a whole part of 0 means 65,536 and takes no fraction")
         self.clkdiv = (div_int << 16) | (div_frac << 8)
         return self
 
@@ -354,8 +356,7 @@ class Host:
         self.bus.write(R.sm_reg(sm, R.SM_TXF), word)
 
     def get(self, sm):
-        # Ask rx_empty() first: a word that arrives during a read of an empty
-        # queue can be lost (docs/queue-proof.md).
+        # An empty queue gives 0, so ask rx_empty() first to tell it from a word.
         return self.bus.read(R.sm_reg(sm, R.SM_RXF))
 
     def fstat(self):

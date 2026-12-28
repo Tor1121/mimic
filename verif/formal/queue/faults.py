@@ -46,4 +46,4 @@ def run(name, test, lines=None):
 if __name__ == '__main__':
     run('mimic_fifo.v', fifo)
     from link import link
-    run('mimic_core.v', link, set(range(184,206)) | set(range(249,261)))
+    run('mimic_core.v', link, set(range(190, 216)) | set(range(263, 268)))

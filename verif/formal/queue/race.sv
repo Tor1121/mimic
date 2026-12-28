@@ -56,8 +56,9 @@ module race;
    end
    reading=1;cs=0;octet('h27);go=1;octet(0);tick4;cs=1;tick4;
    $display("MISO=%h taken=%h popped=%h remaining=%d",result,taken,popped,dut.u_core.g_sm[0].rxl);
-   if ({result,taken,popped,dut.u_core.g_sm[0].rxl} !== {8'd1,32'd1,32'd2,4'd0})
-     $fatal(1,"race not reproduced");
+   // The host returns word 1 and removes it. The other reader gets word 2.
+   if ({result,taken,popped,dut.u_core.g_sm[0].rxl} !== {8'd1,32'd2,32'd1,4'd0})
+     $fatal(1,"a word went to two readers or to none");
    $finish;
  end
 endmodule

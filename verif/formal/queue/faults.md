@@ -109,39 +109,52 @@ index check finds the second generated address is −1.
 | mimic_fifo.v:154:64 | `1'b0 -> 1'b1` | list at 1 |
 | mimic_fifo.v:155:13 | `if (flush) -> if (1'b0)` | list at 128 |
 | mimic_fifo.v:155:13 | `if (flush) -> if (1'b1)` | list at 1 |
-| mimic_core.v:184:40 | `&& -> \|\|` | routing SAT counterexample |
-| mimic_core.v:184:48 | `&& -> \|\|` | routing SAT counterexample |
-| mimic_core.v:184:59 | `== -> !=` | routing SAT counterexample |
-| mimic_core.v:185:44 | `&& -> \|\|` | routing SAT counterexample |
-| mimic_core.v:185:52 | `&& -> \|\|` | routing SAT counterexample |
-| mimic_core.v:185:63 | `== -> !=` | routing SAT counterexample |
-| mimic_core.v:187:46 | `&& -> \|\|` | routing SAT counterexample |
-| mimic_core.v:187:57 | `&& -> \|\|` | routing SAT counterexample |
-| mimic_core.v:187:68 | `== -> !=` | routing SAT counterexample |
-| mimic_core.v:188:37 | `&& -> \|\|` | routing SAT counterexample |
-| mimic_core.v:188:56 | `!= -> ==` | routing SAT counterexample |
-| mimic_core.v:192:42 | `+ -> -` | routing SAT counterexample |
-| mimic_core.v:192:49 | `- -> +` | routing SAT counterexample |
-| mimic_core.v:193:42 | `+ -> -` | routing SAT counterexample |
-| mimic_core.v:194:13 | `assign rx_head = ~(...)` | routing SAT counterexample |
-| mimic_core.v:199:13 | `assign link_en = ~(...)` | routing SAT counterexample |
-| mimic_core.v:199:39 | `!= -> ==` | routing SAT counterexample |
-| mimic_core.v:199:45 | `& -> \|` | routing SAT counterexample |
-| mimic_core.v:200:13 | `assign fifo_flush = ~(...)` | routing SAT counterexample |
-| mimic_core.v:201:13 | `assign host_txf = ~(...)` | routing SAT counterexample |
-| mimic_core.v:202:13 | `assign host_rxf = ~(...)` | routing SAT counterexample |
-| mimic_core.v:203:13 | `assign link_move = ~(...)` | routing SAT counterexample |
-| mimic_core.v:203:47 | `& -> \|` | routing SAT counterexample |
-| mimic_core.v:203:49 | `~ removed` | routing SAT counterexample |
-| mimic_core.v:203:65 | `& -> \|` | routing SAT counterexample |
-| mimic_core.v:203:67 | `~ removed` | routing SAT counterexample |
-| mimic_core.v:204:36 | `& -> \|` | routing SAT counterexample |
-| mimic_core.v:204:38 | `~ removed` | routing SAT counterexample |
-| mimic_core.v:204:51 | `& -> \|` | routing SAT counterexample |
-| mimic_core.v:204:53 | `~ removed` | routing SAT counterexample |
-| mimic_core.v:205:36 | `& -> \|` | routing SAT counterexample |
-| mimic_core.v:205:38 | `~ removed` | routing SAT counterexample |
-| mimic_core.v:205:53 | `& -> \|` | routing SAT counterexample |
-| mimic_core.v:205:55 | `~ removed` | routing SAT counterexample |
-| mimic_core.v:253:36 | `\| -> &` | routing SAT counterexample |
-| mimic_core.v:257:78 | `\| -> &` | routing SAT counterexample |
+| mimic_core.v:190:40 | `&& -> \|\|` | routing SAT counterexample |
+| mimic_core.v:190:48 | `&& -> \|\|` | routing SAT counterexample |
+| mimic_core.v:190:59 | `== -> !=` | routing SAT counterexample |
+| mimic_core.v:192:46 | `+ -> -` | routing SAT counterexample |
+| mimic_core.v:193:44 | `&& -> \|\|` | routing SAT counterexample |
+| mimic_core.v:193:52 | `&& -> \|\|` | routing SAT counterexample |
+| mimic_core.v:193:63 | `== -> !=` | routing SAT counterexample |
+| mimic_core.v:193:76 | `&& -> \|\|` | routing SAT counterexample |
+| mimic_core.v:193:79 | `! removed` | routing SAT counterexample |
+| mimic_core.v:194:13 | `assign rx_held = ~(...)` | routing SAT counterexample |
+| mimic_core.v:194:40 | `&& -> \|\|` | routing SAT counterexample |
+| mimic_core.v:194:51 | `== -> !=` | routing SAT counterexample |
+| mimic_core.v:195:13 | `assign rx_miss = ~(...)` | routing SAT counterexample |
+| mimic_core.v:195:38 | `&& -> \|\|` | routing SAT counterexample |
+| mimic_core.v:195:49 | `== -> !=` | routing SAT counterexample |
+| mimic_core.v:195:57 | `&& -> \|\|` | routing SAT counterexample |
+| mimic_core.v:195:60 | `! removed` | routing SAT counterexample |
+| mimic_core.v:197:46 | `&& -> \|\|` | routing SAT counterexample |
+| mimic_core.v:197:57 | `&& -> \|\|` | routing SAT counterexample |
+| mimic_core.v:197:68 | `== -> !=` | routing SAT counterexample |
+| mimic_core.v:198:37 | `&& -> \|\|` | routing SAT counterexample |
+| mimic_core.v:198:56 | `!= -> ==` | routing SAT counterexample |
+| mimic_core.v:202:42 | `+ -> -` | routing SAT counterexample |
+| mimic_core.v:202:49 | `- -> +` | routing SAT counterexample |
+| mimic_core.v:203:42 | `+ -> -` | routing SAT counterexample |
+| mimic_core.v:204:13 | `assign rx_head = ~(...)` | routing SAT counterexample |
+| mimic_core.v:209:13 | `assign link_en = ~(...)` | routing SAT counterexample |
+| mimic_core.v:209:39 | `!= -> ==` | routing SAT counterexample |
+| mimic_core.v:209:45 | `& -> \|` | routing SAT counterexample |
+| mimic_core.v:210:13 | `assign fifo_flush = ~(...)` | routing SAT counterexample |
+| mimic_core.v:211:13 | `assign host_txf = ~(...)` | routing SAT counterexample |
+| mimic_core.v:212:13 | `assign host_rxf = ~(...)` | routing SAT counterexample |
+| mimic_core.v:213:13 | `assign link_move = ~(...)` | routing SAT counterexample |
+| mimic_core.v:213:47 | `& -> \|` | routing SAT counterexample |
+| mimic_core.v:213:49 | `~ removed` | routing SAT counterexample |
+| mimic_core.v:213:65 | `& -> \|` | routing SAT counterexample |
+| mimic_core.v:213:67 | `~ removed` | routing SAT counterexample |
+| mimic_core.v:214:36 | `& -> \|` | routing SAT counterexample |
+| mimic_core.v:214:38 | `~ removed` | routing SAT counterexample |
+| mimic_core.v:214:51 | `& -> \|` | routing SAT counterexample |
+| mimic_core.v:214:53 | `~ removed` | routing SAT counterexample |
+| mimic_core.v:214:69 | `& -> \|` | routing SAT counterexample |
+| mimic_core.v:214:71 | `~ removed` | routing SAT counterexample |
+| mimic_core.v:215:36 | `& -> \|` | routing SAT counterexample |
+| mimic_core.v:215:38 | `~ removed` | routing SAT counterexample |
+| mimic_core.v:215:53 | `& -> \|` | routing SAT counterexample |
+| mimic_core.v:215:55 | `~ removed` | routing SAT counterexample |
+| mimic_core.v:263:36 | `\| -> &` | routing SAT counterexample |
+| mimic_core.v:267:78 | `\| -> &` | routing SAT counterexample |

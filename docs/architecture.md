@@ -290,8 +290,9 @@ need a few hundred bytes of memory, which this chip does not have.
 
 **The host is not locked out.** It can still write to a linked TX FIFO (to
 send a header before the stream, for example). On that clock the host goes
-first and the link waits. It should not read a linked RX FIFO over SPI: a word
-can then be lost ([queue-proof.md](queue-proof.md)).
+first and the link waits. It can also read a linked RX FIFO. The link waits
+from the moment the SPI port copies a word until it removes it, so every word
+goes to exactly one reader ([queue-proof.md](queue-proof.md)).
 
 **Cost.** One multiplexer on each TX FIFO's input and 32 wires between
 neighbours: 4,300 um^2 in synthesis, 1% of the chip.
@@ -687,8 +688,8 @@ configuration code written for a Pico carries over almost line for line.
 >   uses four clock cycles per bit at 12 Mbit/s. The competition sets no clock target.
 >   Its [FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/)
 >   recommends choosing a clock that meets timing and suits the protocols.
->   The slowest signal path takes 20.308 ns in the worst case in
->   the current build (December 27); the build of December 11, before
+>   The slowest signal path takes 20.129 ns in the worst case in
+>   the current build (December 28); the build of December 11, before
 >   the four changes of December 12, took 23.8 ns. The first build with the memory
 >   block took 23.2 ns; without that block it took 22.2 ns, and 24.6 ns
 >   in the build before, made
@@ -707,7 +708,7 @@ configuration code written for a Pico carries over almost line for line.
 
 **The 48 MHz design passed the complete Tiny Tapeout build.** The last
 column shows the complete build of this source
-(`gds` run 52148450733, commit `8878345`). The first two columns show
+(`gds` run 52214099703, commit `bd4c4ca`). The first two columns show
 earlier designs. The December 11 build included the [store](store-study.md),
 four data lines and memory look-up. The December 13 build added a host
 write that waits for the sequencer, the pin comparator, the SPI spike
@@ -715,19 +716,19 @@ filter and writes to the store at an address chosen by a program. The build
 before this one, of December 17, had half the store and one CRC unit
 ([its report](../flow/reports/final-chip-50136308829.md)).
 
-| | December 11 (run 48813873266) | December 13 (run 49151044998) | Current design (December 27) |
+| | December 11 (run 48813873266) | December 13 (run 49151044998) | Current design (December 28) |
 | --- | --- | --- | --- |
-| Cells after place and route | 633,000 um^2, 53% of the block; the memory block 79,700 um^2, 7% | 639,000 um^2, 53%; the memory block the same | 671,190 µm² of cells occupy 55.55% of the core (54.78% of the die). Memory takes another 140,183 µm² (11.60% of the core). [area report](https://github.com/Tor1121/mimic/actions/runs/52208433299/job/161446315311) |
+| Cells after place and route | 633,000 um^2, 53% of the block; the memory block 79,700 um^2, 7% | 639,000 um^2, 53%; the memory block the same | 671,660 µm² of cells occupy 55.59% of the core (54.82% of the die). Memory takes another 140,183 µm² (11.60% of the core). [area report](https://github.com/Tor1121/mimic/actions/runs/52267500810/job/161636006307) |
 | Clock period | 25 ns | 25 ns | 20.833333 ns |
-| Setup slack: slow / typical / fast corner | 1.24 / 6.1 / 6.6 ns | 0.51 / 5.8 / 6.5 ns | 0.524837 / 5.612238 / 5.938875 ns |
-| Slowest path: worst case, typical | 23.8 ns (42 MHz), 18.9 ns | 24.5 ns (40.8 MHz), 19.2 ns | 20.308 ns, 15.221 ns |
-| Hold slack, fast corner | 250 ps | 90 ps | 199.634 ps |
-| Wire | 3.01 m | 3.08 m | 3.461884 m |
+| Setup slack: slow / typical / fast corner | 1.24 / 6.1 / 6.6 ns | 0.51 / 5.8 / 6.5 ns | 0.704743 / 5.128204 / 5.597249 ns |
+| Slowest path: worst case, typical | 23.8 ns (42 MHz), 18.9 ns | 24.5 ns (40.8 MHz), 19.2 ns | 20.129 ns, 15.705 ns |
+| Hold slack, fast corner | 250 ps | 90 ps | 201.714 ps |
+| Wire | 3.01 m | 3.08 m | 3.301477 m |
 | LVS, antenna, the router's rules, precheck | all pass | all pass | all pass |
 | Slew / capacitance / fanout violations | — | — | 0 / 0 / 0 |
 | Setup / hold / routing / antenna / LVS violations | — | — | 0 / 0 / 0 / 0 / 0 |
-| Routed pin tests | — | — | 66 / 66 |
-| Magic's design-rule check | 115,229 reports inside the memory | 115,231 inside | The layout check covers the whole chip. Its automatic stop is disabled globally. The replacement check found all 229,422 boxes inside SRAM and none naming Metal4. [Separate outline checks](memory-waiver.md) |
+| Routed pin tests | — | — | 68 / 68 |
+| Magic's design-rule check | 115,229 reports inside the memory | 115,231 inside | The layout check covers the whole chip. Its automatic stop is disabled globally. The replacement check found all 229,419 boxes inside SRAM and none naming Metal4. [Separate outline checks](memory-waiver.md) |
 
 The second build passes with less to spare. Trial builds of nearly the
 same design have differed by more than that from one layout to the next
@@ -809,7 +810,7 @@ argument here:
 
 ### The block, and why wires were the limit
 
-The 8 by 4 tiles measure about 1,724 by 711 µm. The [area report](https://github.com/Tor1121/mimic/actions/runs/52208433299/job/161446315311)
+The 8 by 4 tiles measure about 1,724 by 711 µm. The [area report](https://github.com/Tor1121/mimic/actions/runs/52267500810/job/161636006307)
 gives 1,225,260 µm² for the full die (1.22526 mm²) and 1,208,170 µm²
 for the core inside its border. Divide the final standard cell area by
 the core area for utilization. A placement density target tells the

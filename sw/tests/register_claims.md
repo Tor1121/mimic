@@ -1,5 +1,8 @@
 # Which tests catch changes to the register contract?
 
+*The eight sentences found false or unclear have been corrected in the manual
+since. The findings below quote the manual as it was at the audit.*
+
 ## Counterexamples and qualifications
 
 Against `bd4c4ca`. R means [registers](../../docs/registers.md), A means [architecture §7](../../docs/architecture.md#7-extensions-for-usb-ethernet-and-can), S means [store study](../../docs/store-study.md). Numbers are lines at that revision. These are observations on the unchanged design. The package cases go through SPI and external pads. The tests preserve the traces so a change in either direction is visible.

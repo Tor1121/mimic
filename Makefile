@@ -20,6 +20,9 @@ oracle:          ## reference model vs rp2040js on random programs (CASES=, SEED
 
 formal:          ## proofs by induction (SymbiYosys): FIFO pair, write sequencer, SPI block, stall watchdog, reset synchroniser, store, configuration latches, CRC unit, Manchester receiver, a machine's control
 	python3 verif/formal/one_taker.py --faults
+	python3 verif/formal/premises.py --faults
+	python3 verif/formal/same_build.py --faults
+	cd verif/formal && sby -f filter_switch.sby
 	cd verif/formal && for u in mrx48 mrx_track; do sby -f $$u.sby prove cover || exit 1; done
 	sh verif/formal/e1/run.sh
 	cd verif/formal && sby -f fifo.sby

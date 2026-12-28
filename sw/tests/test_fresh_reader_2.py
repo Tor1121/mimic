@@ -12,14 +12,14 @@ def read(name):
 
 
 def test_area_percentages_use_the_two_build_denominators():
-    # Final metrics of the routed design, report job 161446315311.
-    cells, core, die = 671_190, 1_208_170, 1_225_260
+    # Final metrics of the routed design, report job 161636006307.
+    cells, core, die = 671_660, 1_208_170, 1_225_260
     architecture = read("docs/architecture.md")
     for area in (cells, core, die):
         assert f"{area:,} µm²" in architecture
     pages = ("README.md", "STATUS.md", "docs/architecture.md", "docs/tour.md", "docs/start-here.md")
     # The page about the design before this one keeps that design's figures.
-    for paths, area, job in ((pages, cells, "161446315311"), (("docs/codex-experiment.md",), 602_818, "154787012471")):
+    for paths, area, job in ((pages, cells, "161636006307"), (("docs/codex-experiment.md",), 602_818, "154787012471")):
         pair = f"{area / core:.2%} of the core ({area / die:.2%} of the die)"
         for path in paths:
             page = read(path)

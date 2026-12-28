@@ -23,7 +23,7 @@ A separate check rejects any box outside SRAM or naming Metal4.
 > at 40 MHz. Simultaneous requests take turns. The same memory also
 > holds **streams**: up to 2,048 bytes that the chip feeds to a machine, or
 > collects from one, at the machine's own pace: a whole Ethernet frame, or
-> 1,024 samples of all sixteen pads. The earlier linked queues held
+> 1,023 samples of all sixteen pads in one go. The earlier linked queues held
 > 156 raw bytes, including space needed for framing. The FIFO analyser
 > holds 38 words, or 1,216 single-pin samples.
 > A machine still issues one instruction per tick unless delayed or stalled.

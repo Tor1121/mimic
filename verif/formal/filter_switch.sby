@@ -1,0 +1,20 @@
+# The spike filter switched at any moment (filter_switch.v). `wrong` must fail.
+[tasks]
+prove
+wrong
+
+[options]
+mode prove
+depth 12
+wrong: expect fail
+
+[engines]
+smtbmc yices
+
+[script]
+prove: read_verilog -formal filter_switch.v
+wrong: read_verilog -formal -DWRONG filter_switch.v
+prep -top filter_switch
+
+[files]
+filter_switch.v
