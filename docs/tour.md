@@ -197,6 +197,9 @@ records each experimental build on the way to one that did.
 
 ## 4. How the chip handles work a processor would do
 
+The Pico also has [DMA](pico-dma.md). It can move words between
+machines and calculate some checksums without running a CPU loop.
+
 | Addition | Why a chip with no processor beside it needs it |
 | --- | --- |
 | A program memory per machine | Four protocols at once, 32 resident instructions each. Longer programs can swap pages |

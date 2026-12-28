@@ -212,8 +212,9 @@ soon as the level above it has arrived.
 
 The last line of the output is the point. Once the two programs are
 loaded, the host does nothing, and the script counts its register accesses
-to show it. A PIO's machines can only hand data to their processor; these
-can hand it to each other.
+to show it. Mimic links the two queues directly. On a Pico,
+[DMA](pico-dma.md) can move the words too. A channel watches one request
+signal, so check that the other end can keep up.
 
 Programs: `sw/examples/dmx_rx.pio`, two programs of 21 and 4 instructions.
 
