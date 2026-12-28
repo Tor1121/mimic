@@ -123,28 +123,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2917
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-  Metal3     60652                                                              
-  Metal4         0                                                              
-------------------                                                              
-        424997                                                                  
-                                                                                
-                                                                                
-[INFO DRT-0195] Start 6th stubborn tiles iteration.                             
-    Completing 10% with 44 violations.                                          
-    elapsed time = 00:00:25, memory = 3111.27 (MB).                             
-    Completing 20% with 44 violations.                                          
-    elapsed time = 00:00:45, memory = 3106.09 (MB).                             
-    Completing 30% with 44 violations.                                          
-    elapsed time = 00:01:54, memory = 3119.28 (MB).                             
-    Completing 40% with 44 violations.                                          
-    elapsed time = 00:04:45, memory = 3096.79 (MB).                             
-    Completing 50% with 44 violations.                                          
-    elapsed time = 00:06:19, memory = 3164.07 (MB).                             
-    Completing 60% with 44 violations.                                          
-    elapsed time = 00:07:37, memory = 3154.24 (MB).                             
-    Completing 70% with 44 violations.                                          
-    elapsed time = 00:08:53, memory = 3273.90 (MB).                             
-    Completing 80% with 12 violations.                                          
-    elapsed time = 00:10:04, memory = 3220.25 (MB).                             
-    Completing 90% with 12 violations.                                          
-    elapsed time = 00:10:19, memory = 3244.16 (MB).
+[INFO DRT-0036] Via1 guide region query size = 0.                               
+[INFO DRT-0036] Metal2 guide region query size = 139338.                        
+[INFO DRT-0036] Via2 guide region query size = 0.                               
+[INFO DRT-0036] Metal3 guide region query size = 89327.                         
+[INFO DRT-0036] Via3 guide region query size = 0.                               
+[INFO DRT-0036] Metal4 guide region query size = 17049.                         
+[INFO DRT-0036] TopVia1 guide region query size = 0.                            
+[INFO DRT-0036] TopMetal1 guide region query size = 0.                          
+[INFO DRT-0179] Init gr pin query.                                              
+[INFO DRT-0267] cpu time = 00:00:01, elapsed time = 00:00:00, memory = 3273.57  
+(MB), peak = 3415.40 (MB)                                                       
+[INFO DRT-0245] skipped writing guide updates to database.                      
+[INFO DRT-0181] Start track assignment.                                         
+[INFO DRT-0184] Done with 156387 vertical wires in 5 frboxes and 225637         
+horizontal wires in 2 frboxes.                                                  
+[INFO DRT-0186] Done with 51779 vertical wires in 5 frboxes and 50961 horizontal
+wires in 2 frboxes.                                                             
+[INFO DRT-0182] Complete track assignment.                                      
+[INFO DRT-0267] cpu time = 00:00:42, elapsed time = 00:00:20, memory = 3273.57  
+(MB), peak = 3415.40 (MB)                                                       
+[INFO DRT-0187] Start routing data preparation.                                 
+[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 3273.57  
+(MB), peak = 3415.40 (MB)                                                       
+[INFO DRT-0194] Start detail routing.                                           
+[INFO DRT-0195] Start 0th optimization iteration.
