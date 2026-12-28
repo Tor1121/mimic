@@ -11,9 +11,9 @@ on, the chip's model printed the same as the Pico in every one.
 
 **Then it does work a PIO leaves to a processor.** It checks a USB packet
 and starts the answer by itself, before its controller has looked. Built
-into an FPGA board, earlier versions of the design typed on a Windows
-laptop as a full-speed USB keyboard, and answered 299 of 300 pings over an
-Ethernet cable with replies the controller had prepared.
+into an FPGA board at 48 MHz, earlier versions of the design typed on a
+Windows laptop as a full-speed USB keyboard, and answered 300 of 300 pings
+over an Ethernet cable with replies the controller had prepared.
 
 **And it learns protocols we did not pick.** AI writers got this
 repository and a protocol's specification, but no help. In the first three
