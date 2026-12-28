@@ -124,28 +124,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2957
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO ANT-0001] Found 5 pin violations.                                         
-[INFO] Running antenna repair iteration 1…                                      
-+ repair_antennas sg13cmos5l_antennanp -ratio_margin 10 -allow_congestion       
-[INFO GRT-0012] Found 5 antenna violations.                                     
-[INFO DPL-0501] Legalized with 0 moves: displacement total 0.0 u, max 0.0 u;    
-HPWL 2617516.2 -> 2617516.2 u (+0.0 %).                                         
-[INFO DPL-0500] Runtime: 0.20s                                                  
-[INFO GRT-0015] Inserted 5 diodes.                                              
-+ detailed_route -droute_end_iter 60 -or_seed 42 -verbose 1 -output_drc         
-/home/runner/work/mimic/mimic/runs/wokwi/46-project-repairrouting/tmpce3hbvto/ru
-ns/wokwi/01-openroad-detailedrouting/drt-run-1/tt_um_tor1121_mimic.drc          
-[INFO DRT-0024]   Complete GatPoly.                                             
-[INFO DRT-0024]   Complete Cont.                                                
-[INFO DRT-0024]   Complete Metal1.                                              
-[INFO DRT-0024]   Complete Via1.                                                
-[INFO DRT-0024]   Complete Metal2.                                              
-[INFO DRT-0024]   Complete Via2.                                                
-[INFO DRT-0024]   Complete Metal3.                                              
-[INFO DRT-0024]   Complete Via3.                                                
-[INFO DRT-0024]   Complete Metal4.                                              
-[INFO DRT-0024]   Complete TopVia1.                                             
-[INFO DRT-0024]   Complete TopMetal1.                                           
-[INFO DRT-0165] Start pin access.                                               
-[INFO DRT-0078]   Complete 685 pins.                                            
-[INFO DRT-0081]   Complete 91 unique inst patterns.
+Total wire length on LAYER Metal1 = 78087 um.                                   
+Total wire length on LAYER Metal2 = 904166 um.                                  
+Total wire length on LAYER Metal3 = 1620579 um.                                 
+Total wire length on LAYER Metal4 = 777897 um.                                  
+Total wire length on LAYER TopMetal1 = 0 um.                                    
+Total number of vias = 424637.                                                  
+Up-via summary (total 424637):                                                  
+                                                                                
+------------------                                                              
+ GatPoly         0                                                              
+  Metal1    173413                                                              
+  Metal2    189169                                                              
+  Metal3     62055                                                              
+  Metal4         0                                                              
+------------------                                                              
+        424637                                                                  
+                                                                                
+                                                                                
+[INFO DRT-0195] Start 1st optimization iteration.                               
+    Completing 10% with 154 violations.                                         
+    elapsed time = 00:00:07, memory = 2854.32 (MB).                             
+    Completing 20% with 154 violations.                                         
+    elapsed time = 00:00:16, memory = 2850.56 (MB).                             
+    Completing 30% with 130 violations.                                         
+    elapsed time = 00:00:25, memory = 2699.98 (MB).
