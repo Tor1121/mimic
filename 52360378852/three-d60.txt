@@ -123,28 +123,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2917
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-  Metal3     46840                                                              
+Short              305      0  15582      0   3830    468                       
+[INFO DRT-0267] cpu time = 02:10:08, elapsed time = 00:33:11, memory = 2304.41  
+(MB), peak = 2522.08 (MB)                                                       
+Total wire length = 3340707 um.                                                 
+Total wire length on LAYER Metal1 = 79593 um.                                   
+Total wire length on LAYER Metal2 = 1037124 um.                                 
+Total wire length on LAYER Metal3 = 1595706 um.                                 
+Total wire length on LAYER Metal4 = 628282 um.                                  
+Total wire length on LAYER TopMetal1 = 0 um.                                    
+Total number of vias = 410104.                                                  
+Up-via summary (total 410104):                                                  
+                                                                                
+------------------                                                              
+ GatPoly         0                                                              
+  Metal1    176052                                                              
+  Metal2    189081                                                              
+  Metal3     44971                                                              
   Metal4         0                                                              
 ------------------                                                              
-        415828                                                                  
+        410104                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 2nd optimization iteration.                               
-    Completing 10% with 34610 violations.                                       
-    elapsed time = 00:02:38, memory = 2343.55 (MB).                             
-    Completing 20% with 34610 violations.                                       
-    elapsed time = 00:06:20, memory = 2348.07 (MB).                             
-    Completing 30% with 34107 violations.                                       
-    elapsed time = 00:08:37, memory = 2417.34 (MB).                             
-    Completing 40% with 34107 violations.                                       
-    elapsed time = 00:12:35, memory = 2392.87 (MB).                             
-    Completing 50% with 34107 violations.                                       
-    elapsed time = 00:16:49, memory = 2417.96 (MB).                             
-    Completing 60% with 33341 violations.                                       
-    elapsed time = 00:19:38, memory = 2413.01 (MB).                             
-    Completing 70% with 33341 violations.                                       
-    elapsed time = 00:22:31, memory = 2330.21 (MB).                             
-    Completing 80% with 31817 violations.                                       
-    elapsed time = 00:25:30, memory = 2374.88 (MB).                             
-    Completing 90% with 31817 violations.                                       
-    elapsed time = 00:29:23, memory = 2419.45 (MB).
+[INFO DRT-0195] Start 3rd optimization iteration.                               
+    Completing 10% with 30539 violations.                                       
+    elapsed time = 00:01:30, memory = 2322.14 (MB).
