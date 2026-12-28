@@ -133,6 +133,7 @@ def test_initialise_over_spi():
     p.read(8, 0xDEADBEEF)
 
 
+@pytest.mark.usefixtures("pico_timing")
 def test_unchanged_probe_on_a_second_chip():
     from test_third_party import third_party
     from util import start

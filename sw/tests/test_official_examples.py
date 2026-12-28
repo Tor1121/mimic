@@ -14,6 +14,8 @@ from mimic import regs as R
 
 from util import Bench, decode_uart, drive, official, pulses, runs, start
 
+pytestmark = pytest.mark.usefixtures("pico_timing")
+
 PIN = 4            # a bidirectional pad
 CLK = 5
 
