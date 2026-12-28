@@ -123,28 +123,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2917
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO DRT-0036] Via1 guide region query size = 0.                               
-[INFO DRT-0036] Metal2 guide region query size = 139338.                        
-[INFO DRT-0036] Via2 guide region query size = 0.                               
-[INFO DRT-0036] Metal3 guide region query size = 89327.                         
-[INFO DRT-0036] Via3 guide region query size = 0.                               
-[INFO DRT-0036] Metal4 guide region query size = 17049.                         
-[INFO DRT-0036] TopVia1 guide region query size = 0.                            
-[INFO DRT-0036] TopMetal1 guide region query size = 0.                          
-[INFO DRT-0179] Init gr pin query.                                              
-[INFO DRT-0267] cpu time = 00:00:01, elapsed time = 00:00:00, memory = 3273.57  
+[INFO DRT-0199]   Number of violations = 6.                                     
+Viol/Layer      Metal2 Metal3                                                   
+Short                1      5                                                   
+[INFO DRT-0267] cpu time = 00:00:09, elapsed time = 00:00:06, memory = 3305.64  
 (MB), peak = 3415.40 (MB)                                                       
-[INFO DRT-0245] skipped writing guide updates to database.                      
-[INFO DRT-0181] Start track assignment.                                         
-[INFO DRT-0184] Done with 156387 vertical wires in 5 frboxes and 225637         
-horizontal wires in 2 frboxes.                                                  
-[INFO DRT-0186] Done with 51779 vertical wires in 5 frboxes and 50961 horizontal
-wires in 2 frboxes.                                                             
-[INFO DRT-0182] Complete track assignment.                                      
-[INFO DRT-0267] cpu time = 00:00:42, elapsed time = 00:00:20, memory = 3273.57  
-(MB), peak = 3415.40 (MB)                                                       
-[INFO DRT-0187] Start routing data preparation.                                 
-[INFO DRT-0267] cpu time = 00:00:00, elapsed time = 00:00:00, memory = 3273.57  
-(MB), peak = 3415.40 (MB)                                                       
-[INFO DRT-0194] Start detail routing.                                           
-[INFO DRT-0195] Start 0th optimization iteration.
+Total wire length = 3335256 um.                                                 
+Total wire length on LAYER Metal1 = 77142 um.                                   
+Total wire length on LAYER Metal2 = 907915 um.                                  
+Total wire length on LAYER Metal3 = 1604316 um.                                 
+Total wire length on LAYER Metal4 = 745882 um.                                  
+Total wire length on LAYER TopMetal1 = 0 um.                                    
+Total number of vias = 425084.                                                  
+Up-via summary (total 425084):                                                  
+                                                                                
+------------------                                                              
+ GatPoly         0                                                              
+  Metal1    174250                                                              
+  Metal2    190168                                                              
+  Metal3     60666                                                              
+  Metal4         0                                                              
+------------------                                                              
+        425084                                                                  
+                                                                                
+                                                                                
+[INFO DRT-0195] Start 5th stubborn tiles iteration.
