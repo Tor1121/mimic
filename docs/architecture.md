@@ -21,9 +21,9 @@ dense on purpose: it is the record of what was tried.
 
 > **In short.** We kept the Raspberry Pi Pico's instruction set (PIO) exactly,
 > because it is proven and hundreds of programs exist for it. But PIO was
-> designed to sit next to a fast processor that helps it: the processor
-> computes checksums, restarts stuck programs, moves data between state
-> machines. Our chip has no such neighbour; its controller is at the far end
+> designed for a system with processors and [DMA](pico-dma.md). DMA
+> can move data between state machines and calculate selected checksums.
+> Software can detect and restart a stuck program. Our chip has no such neighbour; its controller is at the far end
 > of a slow serial link. So every feature we added answers one question:
 > *what does the processor normally do for PIO, and how can the chip do
 > without it?* The table in this section is that list.
@@ -46,18 +46,16 @@ CAN as another protocol to consider. A new instruction set would give up
 that library and would have to earn trust from zero.
 
 **Second: PIO was designed to sit next to a processor, and our chip has
-none.** On an RP2040, a 133 MHz dual-core processor is one bus cycle away
-from the state machines. It does a lot for them that is easy to overlook:
+none.** The RP2040 has two cores and a DMA controller on the same bus
+fabric as PIO. A processor can set up several kinds of help.
 
 - When it loads a program, it adjusts the jump addresses so that several
   programs can share one memory (this is called *relocation*).
-- It computes checksums and handles the line coding that some protocols
-  need.
-- If a program gets stuck waiting on a pin, the processor notices and
-  resets it.
-- It moves data in and out of the state machines' queues as fast as they
-  can take it, using *DMA* (hardware that copies data without the processor
-  executing an instruction per word).
+- The DMA sniffer computes CRC-32 or CRC-16-CCITT on transferred data.
+  PIO itself can handle line coding.
+- Software can watch for a stuck program and restart it.
+- DMA can feed and drain queues without a processor instruction per word.
+  The rate depends on requests and bus contention.
 
 A protocol emulator chip has none of that. Its host is at the far end of a
 serial link, hundreds of clock cycles away. The chip handles the
@@ -67,16 +65,16 @@ prepare data, load programs and provide replies between transfers.
 The 56 tested PIO programs run unchanged. The [instruction table](isa.md)
 lists the supported encodings and exceptions.
 
-| The CPU next to PIO does this | Mimic |
+| Options on the RP2040 | Mimic |
 | --- | --- |
 | Relocates jump targets when loading a program; only one program per block can sit at address 0 | Each machine has its own 32-word program memory. Programs are loaded as assembled, at address 0. Built. |
 | Notices a machine is stuck (slave never released the clock, start bit never came) and resets it | Stall watchdog: after 2^N ticks stuck on a WAIT the machine jumps to a recovery address by itself. Built. |
 | Reads X, Y, shift registers by injecting instructions; single-steps for debug | Registers are readable directly; any instruction can be injected. Built. |
 | Wires TX to RX on the board to test | Internal loopback, including open-drain behaviour. Built. |
-| Feeds FIFOs with DMA, one bus cycle per word; writes bytes and half-words that the bus repeats across the 32-bit word | Streamed SPI transactions with 1, 2 or 4 bytes per FIFO word, repeated the same way; narrow reads from either end of the word. Built. |
+| Feeds FIFOs with DMA, up to one word per clock; writes bytes and half-words that the bus repeats across the 32-bit word | Streamed SPI transactions with 1, 2 or 4 bytes per FIFO word, repeated the same way; narrow reads from either end of the word. Built. |
 | Inverts a pad's level or output enable in the GPIO override muxes (open-drain I2C, SPI clock polarity, inverted UART) | Per-pad invert of level, output enable and input. Built. |
-| Takes what one machine received and hands it to another (a protocol bridge is a loop in C) | FIFO links: a machine's TX FIFO can be fed by the RX FIFO of the machine before it, a word a clock, with no host in the path. Built. |
-| Computes checksums (CRCs), inserts stuff bits, does NRZI coding | Two CRC units controlled through pins 24 to 26, with results on 24, 25, 28 and 29. Shared line coder settings in `CODER_CTRL` (section 7). Built. |
+| Bridges queues with DMA when pacing allows, or uses a buffer or software | FIFO links: a machine's TX FIFO can be fed by the RX FIFO of the machine before it, a word a clock, with no host in the path. Built. |
+| Computes selected CRCs using DMA. PIO or software can handle stuffing and NRZI | Two CRC units controlled through pins 24 to 26, with results on 24, 25, 28 and 29. Shared line coder settings in `CODER_CTRL` (section 7). Built. |
 | Combines pins in software (USB's "both lines low") | One dedicated pin number for that case (section 7). Built. General lookup tables on the pins were considered and postponed: USB turned out not to need them. |
 | Captures traces with DMA into RAM | The [logic analyser](logic-analyser.md) fills linked queues. The store variant also captures samples before the trigger |
 
@@ -434,7 +432,7 @@ They behave identically at every clock edge.
 "do nothing until pin 0 goes high". If the other device never responds, the
 program waits forever. An I2C device that holds the clock line low, or a
 UART byte that is cut off halfway, would hang a program until someone
-noticed. On an RP2040 the processor notices. Here nobody would.
+noticed. On an RP2040 software can watch for this. Here the host may be too late.
 
 **What we built.** Each machine has a watchdog with three settings: on or
 off, a timeout of 2^N ticks, and a recovery address. When a `wait` (or an
@@ -1298,8 +1296,8 @@ lengths are 40 ns minus the reported slack.
 ## 7. Extensions for USB, Ethernet and CAN
 
 > **In short.** Low-speed USB was the stretch goal that showed what was still
-> missing. A PIO program can wiggle the USB lines, but on a Pico the
-> processor does the hard parts. We moved four of them into the chip:
+> missing. How much the Pico processor does depends on the USB
+> implementation. Mimic has four features that help it answer locally.
 >
 > - **A CRC unit** (since December 25 there are two). USB packets end in a checksum (a CRC). The unit
 >   computes it on the bits as a program shifts them, and the program asks
@@ -1345,8 +1343,8 @@ the host runs only after each 640 clocks, about 40 bit times. Polling
 that slowly cannot guarantee the deadline. The machines decide and send
 the answer themselves.
 
-The reference for USB on PIO is the open-source project Pico-PIO-USB.
-Reading it shows exactly what a processor normally contributes:
+The [Pico-PIO-USB implementation](https://github.com/sekigon-gonnoc/Pico-PIO-USB/tree/c55e698a5c2ebd8265668bf8ea9561a087ae9935)
+is one example. Its split of work is a design choice.
 
 - **Receiving.** Its PIO programs find the bits and undo the line coding,
   using 32 instructions on two machines. Everything after that is left to
@@ -2037,7 +2035,7 @@ burst.
 The Ethernet transmit build (`aee6edc`) met its 40 ns clock period.
 The harder part is supplying the *data* at 10 million bits per
 second, when the SPI link delivers a small fraction of that and one
-machine's FIFO holds 16 bytes. On a Pico the processor's DMA feeds the
+machine's FIFO holds 16 bytes. On a Pico DMA can feed the
 FIFO. Here, three things we had already built do the job together:
 
 | Need | What provides it |

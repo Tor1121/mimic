@@ -87,9 +87,9 @@ program line by line.
 
 ## More than a PIO
 
-The four machines run the Pico's PIO instructions. A PIO has a processor
-beside it. This chip has only a slow serial link, so the urgent work moved
-into the chip:
+The four machines run the Pico's PIO instructions. On a Pico,
+[PIO and DMA](docs/pico-dma.md) can keep working while both processors
+sleep. Mimic needs a host to load it over SPI. It handles urgent work locally.
 
 - **Checksums and bit coding** as the bits arrive, for USB, CAN and Ethernet
 - **A 4 KB store** (2,048 words of 16 bits) that streams data, looks up

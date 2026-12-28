@@ -264,23 +264,22 @@ the chip itself. Only what `host` is connected to changes.
 
 ## 6. What we changed, and why
 
-On the RP2040, the PIO block sits next to a fast processor. That
-processor quietly does a lot of work for the state machines: it computes
-checksums, notices when a program is stuck and restarts it, shuffles data
-between machines, and so on.
+On the RP2040, PIO has two processors and a DMA controller nearby.
+[DMA](pico-dma.md) copies data and can calculate some checksums on the
+way. A processor can set up the transfer and then go to sleep.
 
 **Mimic has no processor next to it.** Its host is on the far side of a slow
 serial link, hundreds of clock ticks away. So the question behind every
-design decision was: *what does the processor normally do for PIO, and how
-does the chip manage without it?* Each answer is one feature.
+design decision was: *what can a Pico do locally, and how
+can Mimic do it while its host is busy?* Each answer is one feature.
 
-| The neighbour processor would... | Mimic instead has... | A concrete case |
+| A Pico can... | Mimic instead has... | A concrete case |
 | --- | --- | --- |
 | Find room for several programs in one shared 32-slot memory | **A 32-slot memory for each machine** | USB needs four programs of 17, 26, 32 and 16 instructions. They do not fit in 32 shared slots; here each has its own |
 | Notice a stuck program and restart it | **A watchdog**: if a program waits on a pin for too long, it jumps to a recovery point by itself | An I2C device that never answers would otherwise freeze the program forever |
-| Copy data from one machine to another | **FIFO links**: one machine's out-tray feeds the next machine's in-tray inside the chip | The lighting demo at the top of this page. Each brightness level goes straight to the LED-strip program |
-| Compute checksums in software | **Two CRC units** in hardware | Check the bits as they arrive so the USB reply can start on time |
-| Decode the line's signalling in software | **A line coder** and a clock divider that follows the incoming signal | USB, below |
+| Copy data between machines with DMA or software | **FIFO links**: one machine's out-tray feeds the next machine's in-tray inside the chip | The lighting demo at the top of this page. Each brightness level goes straight to the LED-strip program |
+| Compute selected CRCs with DMA or use software | **Two CRC units** in hardware | Check the bits as they arrive so the USB reply can start on time |
+| Decode signalling in PIO or software | **A line coder** and a clock divider that follows the incoming signal | USB, below |
 | Wire a test cable from output to input | **Loopback**: a switch that connects outputs to inputs inside the chip | The first test on real silicon needs no external hardware |
 
 One more addition has no line in this table, because it replaces nothing

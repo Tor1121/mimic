@@ -17,8 +17,9 @@ using supported settings run unchanged from the standard `pioasm`. Each state ma
 32-bit scratch registers, 32-bit input and output shift registers, a 4-word TX
 and a 4-word RX FIFO and a fractional clock divider.
 
-A PIO normally has a processor beside it. This chip has none, so it also
-contains what such programs borrow from one: FIFO links that pass data from
+On the RP2040, DMA can move data between queues and compute some CRCs
+while the processor sleeps. Mimic has an external host and its own hardware
+for time-critical work, including FIFO links that pass data from
 one machine to the next, a stall watchdog that gets a program off a dead
 bus, two CRC units, a line coder (NRZI, bit stuffing, Manchester) and a
 Manchester receiver for 10 Mbit Ethernet. With them it has been shown, in
