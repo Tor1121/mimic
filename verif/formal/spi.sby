@@ -27,19 +27,19 @@ fastcover_off
 
 [options]
 prove: mode prove
-prove: depth 10
+prove: depth 14
 cover: mode cover
 cover: depth 115
 deep: mode cover
 deep: depth 262
 fastwrite: mode prove
-fastwrite: depth 10
+fastwrite: depth 14
 fastcover: mode cover
 fastcover: depth 112
 prove_off: mode prove
-prove_off: depth 10
+prove_off: depth 14
 fastwrite_off: mode prove
-fastwrite_off: depth 10
+fastwrite_off: depth 14
 fastcover_off: mode cover
 fastcover_off: depth 112
 

@@ -43,7 +43,7 @@
 // sw/tests/test_spike_filter_rule.py have both.
 //
 // FOUR DATA LINES (SYSCFG.HOSTNIB_W, HOSTNIB_R; `hostnib` here). The master
-// may set either bit, between transactions. The data of a FIFO register's
+// may set either bit at any time. The data of a FIFO register's
 // transaction then travels four bits to an SCK cycle: written on
 // {dq_in, mosi}, read from {miso, dq_out}. The shadow knows the rule from the
 // pins' side, and the theorems are the same ones: a write strobe for every
@@ -109,6 +109,7 @@
     reg [1:0]  f_nib_p;
     reg [2:0]  f_since_sck = 3'd7, f_since_csn = 3'd7;   // clocks since the last change
     reg [3*N_SM-1:0] f_hostw_p;
+    reg [7:0]  f_wr_ext = 8'd0, f_wr_sys = 8'd0;         // a write to that kind of register, 1 to 8 clocks ago
 
     wire f_sck_changed = f_sck != f_sck_h[0];
     wire f_csn_changed = f_csn != f_csn_h[0];
@@ -129,6 +130,8 @@
         f_since_sck <= f_sck_changed ? 3'd1 : (f_since_sck == 3'd7 ? 3'd7 : f_since_sck + 3'd1);
         f_since_csn <= f_csn_changed ? 3'd1 : (f_since_csn == 3'd7 ? 3'd7 : f_since_csn + 3'd1);
         f_hostw_p <= hostw;
+        f_wr_ext <= {f_wr_ext[6:0], bus_we && addr >= A_SM_BASE && addr[3:0] == A_SM_EXTCTRL};
+        f_wr_sys <= {f_wr_sys[6:0], bus_we && addr == A_SYSCFG};
     end
 
     always @(*) begin
@@ -159,14 +162,16 @@
         // the sample in which SCK is first high
         if (f_sck_h[0] && !f_sck_h[1]) assume (!f_spk_mosi && f_spk_dq == 3'd0);
 `endif
-        // the mode changes only between transactions (a write to SYSCFG is
-        // long over when the next chip select falls)
-        if (f_past && hostnib != f_nib_p) assume (f_csn && f_csn_h == 4'b1111);
+        // Both settings are registers of the host's own. They change some
+        // clocks after its write to SYSCFG or EXTCTRL, also with chip select
+        // still low, and at no other time. (The sequencer needs two clocks,
+        // and a write that has to wait for it two more; eight are allowed.)
+        if (f_past && !(|f_wr_sys)) assume (hostnib == f_nib_p);
 `ifdef F_WRITES_ONLY
         // the fast master only writes: every command byte has its top bit set
         if (fs_byte_end && fs_cmd) assume (fs_rx[7]);
 `endif
-        if (f_past) assume (hostw == f_hostw_p);            // widths do not change under a transaction
+        if (f_past && !(|f_wr_ext)) assume (hostw == f_hostw_p);
     end
 
     // ------------------------------------------------------------------

@@ -53,6 +53,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | [verification.md](verification.md) | Each layer of checking, what it shows and what it does not |
 | [real-recordings.md](real-recordings.md) | First replay, measured pulse widths and failures |
 | [receiver-fixes.md](receiver-fixes.md) | Causes, receiver changes and results on the other half of the files |
+| [proof-assumptions.md](proof-assumptions.md) | What each proof takes for granted, and who guarantees it |
 | [proved-for-every-program.md](proved-for-every-program.md) | Instruction and isolation proofs, scope, silicon questions and replay steps |
 | Program deadlines | [I²C and 1-Wire](../flow/reports/program-deadlines-2026-12-17.md), [digital full-speed USB](../flow/reports/usb-reply-deadline.md) and [SPI target](../flow/reports/spi-target-deadline.md) timing proofs and counterexamples |
 | [program-faults.md](program-faults.md) | Faults planted in eleven protocol programs, the tests that caught them and the timing fixes |

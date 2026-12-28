@@ -765,11 +765,15 @@ Proven by k-induction:
 The proof needs to know that the block is the pin-side description two
 clocks later, so the file also asserts that, register by register; those
 assertions are proven along with the rest, not assumed. Assumptions beyond
-the master's rules: chip select is high for four clocks after reset, the
-word widths do not change during a transaction, and a register's content
-changes only through a host access (which is what makes "the right bit"
-well defined; a FIFO level that moves under a read is the model's and the
-lockstep test's business).
+the master's rules: chip select is high for four clocks after reset, and the
+word widths and the four-line mode change only just after the host wrote
+them. A register's content may change in any clock. "The right bit" is then
+the content in the one clock in which it was copied.
+
+> **An assumption hid two faults.** Until December 27 this proof took for
+> granted that only the host changes a register. A queue changes by itself,
+> and so a word could be lost unseen. [Every other assumption in our proofs
+> has been checked since](proof-assumptions.md).
 
 **Spikes.** [The SPI proof](../verif/formal/spi.sby) and [its assumptions](../verif/formal/spi_props.vh) describe sampled inputs. The port has a spike filter on SCK and on chip select
 ([registers.md](registers.md), "SPI framing"), and the proof is run with
@@ -919,7 +923,9 @@ are in [the proof notes](../verif/formal/unit_proofs.md)):
 
 The proof of a machine's control is for the settings after reset, with the
 optional Pico timing of [PIO_COMPAT](registers.md#pio_compat) off. With it on,
-the evidence is the comparison with the model on every clock.
+[one step of the control](../verif/formal/e1/schedule.py) is proven for every
+state and setting: counter, delay, waiting and watchdog. The rest is the
+comparison with the model on every clock.
 
 All four pass, and twelve cover statements are reached. Three faults
 were planted in each block ([fault script](../verif/formal/mutate_units.py), a mask reversed, the
