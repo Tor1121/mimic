@@ -354,6 +354,8 @@ class Host:
         self.bus.write(R.sm_reg(sm, R.SM_TXF), word)
 
     def get(self, sm):
+        # Ask rx_empty() first: a word that arrives during a read of an empty
+        # queue can be lost (docs/queue-proof.md).
         return self.bus.read(R.sm_reg(sm, R.SM_RXF))
 
     def fstat(self):

@@ -107,7 +107,7 @@ Machine *n* is at `0x20 + 0x10 * n + offset`.
 | 0x4 | `SM_INSTR` | Read current instruction (word at PC with MEASURED). Write to force on the next clock |
 | 0x5 | `SM_PINCTRL` | RP2040 layout |
 | 0x6 | `SM_TXF` | write: push TX FIFO |
-| 0x7 | `SM_RXF` | read: pop RX FIFO |
+| 0x7 | `SM_RXF` | read: pop RX FIFO. Ask first whether it holds a word ([why](queue-proof.md)) |
 | 0x8 | `SM_EXTCTRL` | extensions, see below |
 | 0xD | `SM_DBG_STATE` | [27] FORCED [26] PHASE [25] EXEC_VALID [20:16] DELAY [13:8] OSR_CNT [5:0] ISR_CNT |
 | 0xE | `SM_WDT_LIMIT` | [23:0] Consecutive stalled ticks minus one for `WDT_EXACT` (write only) |
@@ -163,7 +163,10 @@ to 3; on machine 0 the bit does nothing. One word moves in every clock in
 which the earlier machine's RX FIFO is not empty and this TX FIFO is not
 full. If the host writes this `TXF` or reads that `RXF` in the same clock,
 the host's access goes ahead and the link waits; it also waits while
-either FIFO is being flushed. Example: a DMX512 receiver on machine 0 and
+either FIFO is being flushed. **Over SPI, do not read a linked `RXF`.** The
+port copies a word a few clocks before it removes one. If the link takes the
+word in between, both get it and the word behind it is lost. Switch the link
+off first ([queue-proof.md](queue-proof.md)). Example: a DMX512 receiver on machine 0 and
 an LED-strip sender on machine 1 with `TXLINK` make a converter that needs
 no host ([demo.md](demo.md), section 5).
 

@@ -16,7 +16,7 @@ December 27. The longer entries are in the git history.
 | [December 12 and 13](#december-12-and-13-a-second-ai-tool-and-ethernet-on-a-cable) | A second AI tool, and Ethernet on a real cable |
 | [December 14 to 17](#december-14-to-17-the-third-blind-round-and-48-mhz) | The third blind round and 48 MHz |
 | [December 21 to 23](#december-21-to-23-the-usb-keyboard) | The USB keyboard, and recordings from real devices |
-| [December 24 to 27](#december-24-to-27-the-chip-with-two-crc-units) | Two CRC units, a larger memory and the checks on them |
+| [December 24 to 27](#december-24-to-27-the-chip-with-two-crc-units) | Two CRC units, a larger memory, a Pico's timing and the checks on them |
 
 ## December 1 to 3: the first design
 
@@ -197,8 +197,10 @@ board records and drew the picture of the blind trials.
 ## December 24 to 27: the chip with two CRC units
 
 **The owner** had the version with two CRC units laid out again when Claude
-advised waiting. One layout met every target. That version, with twice the
-memory, is now the chip. He
+advised waiting. One layout met every target, and that version became the chip
+with twice the memory. He then measured on his Pico how it differs from ours
+in timing: 14,414 programs and cases, in seven sets. The chip can now keep
+a Pico's timing. He
 settled with the organisers how the
 [memory checks](two-step-check.md) are done with a second tool version. He
 noticed that the front page's diagram was behind the chip, and had it redrawn.
@@ -224,6 +226,15 @@ challenges for newcomers.
 - Two proofs about planted faults were wrong as first written and were redone
   ([one](../verif/mutation/e2double/after_reset.py),
   [the other](../verif/mutation/newlines/README.md)).
+- **Two faults in the chip since the first week.** SPI copies a word from a
+  queue before it removes one. A word that arrives in an empty queue in
+  between is lost, and so is one when a linked machine takes the copied word.
+  The proof of the SPI port had assumed that a queue does not change under a
+  read. Codex's proof of the queues found both. The drivers ask before they
+  read and do not read linked queues. [The pages](queue-proof.md) now warn,
+  and a repair is on a branch.
+- Four layouts in a row missed their timing or did not finish, because our own
+  repair step had blind spots.
 - The challenge page showed an instruction that the assembler refuses.
 - These pages gave the AI tools too much of the credit for the design. On
   December 27 the owner's decisions were put first.

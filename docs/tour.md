@@ -173,7 +173,7 @@ A writable register image is optional.
 | --- | --- | --- |
 | Lockstep | [Architectural state of the RTL core against the model](../verif/lockstep/test_lockstep.py) on every clock under random programs and host traffic, once with flip-flops and once with the library’s real latch cell | No mismatch. The tests require specific coverage |
 | Whole chip | 66 pin tests over SPI | All 66 passed on RTL and the routed netlist. The [older local gate run](../flow/reports/gates-after-host-fix-2026-12-14.md) covered 38, with one simulator crash after a standalone pass |
-| Formal | The FIFO pair, write sequencer, SPI block, stall watchdog, reset synchroniser, store engine, configuration latches, CRC unit, Manchester receiver and a machine's control | [Proofs for ten blocks](https://github.com/Tor1121/mimic/actions/runs/51772929832/job/160054381903) cover all inputs their rules allow |
+| Formal | The FIFO pair, write sequencer, SPI block, stall watchdog, reset synchroniser, store engine, configuration latches, CRC unit, Manchester receiver and a machine's control | [Proofs for ten blocks](https://github.com/Tor1121/mimic/actions/runs/52148452835/job/161253540719) cover all inputs their rules allow |
 | Planted faults | A tool changes one small thing in the Verilog at a time and runs the checks on each version | New pin tests catch changes the old checks missed. [See the counts and examples](../verif/mutation/unnoticed/results.md) |
 | Outside decoders | The device checks grew from [19 distinct device protocols](protocols.md#device-roles-and-replies) to **34** device protocols by December 17, before the [latest trials](protocols.md#device-trials-on-december-18) | sigrok read each back as sent |
 
@@ -188,9 +188,9 @@ The design passed precheck and the whole-chip tests on the resulting netlist.
 
 | | |
 | --- | --- |
-| Complete build | The complete build of this source passed on December 25 (`gds` run 51821489180, commit `ab19b3b`). The layout check covers the whole chip. Its automatic stop is disabled globally. The replacement check found all 229,420 boxes inside SRAM and none naming Metal4. ([STATUS.md](../STATUS.md)) |
-| Clock | The chip meets 48 MHz in the slow corner (125 C, 1.08 V). The slowest path takes 20.046 ns there, leaving 0.787452 ns of the 20.833333 ns period, and 15.351 ns in typical conditions (65.1 MHz). We chose 48 MHz because our [full-speed USB implementation](../sw/tests/test_usb_full_speed.py) uses four clock cycles per bit at 12 Mbit/s. The competition sets no clock target. |
-| Area | 666,224 µm² of cells occupy 55.14% of the core (54.37% of the die). Memory takes another 140,183 µm² (11.60% of the core). [area report](https://github.com/Tor1121/mimic/actions/runs/51856007114/job/160319699265) |
+| Complete build | The complete build of this source passed on December 27 (`gds` run 52148450733, commit `8878345`). The layout check covers the whole chip. Its automatic stop is disabled globally. The replacement check found all 229,422 boxes inside SRAM and none naming Metal4. ([STATUS.md](../STATUS.md)) |
+| Clock | The chip meets 48 MHz in the slow corner (125 C, 1.08 V). The slowest path takes 20.308 ns there, leaving 0.524837 ns of the 20.833333 ns period, and 15.221 ns in typical conditions (65.7 MHz). We chose 48 MHz because our [full-speed USB implementation](../sw/tests/test_usb_full_speed.py) uses four clock cycles per bit at 12 Mbit/s. The competition sets no clock target. |
+| Area | 671,190 µm² of cells occupy 55.55% of the core (54.78% of the die). Memory takes another 140,183 µm² (11.60% of the core). [area report](https://github.com/Tor1121/mimic/actions/runs/52208433299/job/161446315311) |
 
 The first design did not fit. [Section 6 of the architecture guide](architecture.md#6-size-speed-and-the-physical-build)
 records each experimental build on the way to one that did.

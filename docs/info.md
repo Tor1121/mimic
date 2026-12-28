@@ -34,9 +34,9 @@ loads programs over SPI. GPIO17, 18 and 19 drive `ui_in[0]` (select),
 These pins support SPI0. The supplied driver uses software SPI.
 
 The chip meets 48 MHz (20.833333 ns). The complete build of this source passed on
-December 25 (`gds` run 51821489180, commit `ab19b3b`). Verilog
-replay passed on the same Verilog. The smallest margins are 0.787452 ns for
-setup and 0.208042 ns for hold.
+December 27 (`gds` run 52148450733, commit `8878345`). Verilog
+replay passed on the same Verilog. The smallest margins are 0.524837 ns for
+setup and 0.199634 ns for hold.
 The full-speed USB tests cover digital logic. An FPGA version worked as a
 [keyboard on a real computer](../flow/fpga/de10_standard/README.md#december-21-2026).
 Neither establishes electrical performance of the pads.

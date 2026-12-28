@@ -5,6 +5,12 @@ STREAM_RX takes from machine n. Both can take the word SPI has sampled
 before the host pops it. In [two pin tests](../verif/formal/queue/README.md)
 the host returns 1, the other reader takes 1 and word 2 disappears.
 
+**Look before you read.** Do not read an empty SMn_RXF either. SPI copies
+the empty queue. If a word arrives before the read is complete, the host gets 0
+and the word is removed. The status byte, FLEVEL and FSTAT say whether a word
+is there, and the drivers here ask first. A repair of both is being tried on
+a branch.
+
 **The FIFO block preserves order without a clock limit.** The core checks
 below prove individual transfers at their interfaces. A register read
 and a complete SPI transaction have different boundaries.
