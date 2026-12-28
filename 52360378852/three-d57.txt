@@ -63,7 +63,15 @@
  62 klayout-render                         done            + 257.6 min
  63 magic-writelef                         done            + 259.8 min
  64 odb-checkdesignantennaproperties       done            + 259.8 min
- 65 mimic-magic-spiceextraction            RUNNING/FAILED  + 260.1 min
+ 65 mimic-magic-spiceextraction            done            + 261.4 min
+ 66 checker-illegaloverlap                 done            + 261.4 min
+ 67 netgen-lvs                             done            + 261.7 min
+ 68 checker-lvs                            done            + 261.7 min
+ 69 checker-setupviolations                done            + 261.7 min
+ 70 checker-holdviolations                 done            + 261.7 min
+ 71 checker-maxslewviolations              done            + 261.7 min
+ 72 checker-maxcapviolations               done            + 261.7 min
+ 73 misc-reportmanufacturability           done            + 261.7 min
 
 ## Area
 synthesis: 507,353 um^2
@@ -109,6 +117,7 @@ design__instance__count                                      159870
 design__instance__count__stdcell                             46373
 design__instance__utilization                                0.672096
 design__instance__utilization__stdcell                       0.629056
+design__lvs_error__count                                     0
 design__max_cap_violation__count                             0
 design__max_fanout_violation__count                          0
 design__max_slew_violation__count                            0
@@ -565,28 +574,28 @@ Violator List
 ============================================================================
 
 ## Tail of the flow log
-kbs/mimic_check.lef.                                                            
-This action cannot be undone.                                                   
-LEF read, Line 2640 (Message): Unknown keyword "ANTENNAMAXCUTCAR" in LEF file;  
-ignoring.                                                                       
-LEF read: Processed 4340 lines.                                                 
-> lef read                                                                      
-/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a
-26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lef/sg13cmos5l_io.lef                  
-Reading LEF data from file                                                      
-/home/runner/.ciel/ciel/ihp-sg13/versions/e73adb4045731ddec21634146d536380057f6a
-26/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/lef/sg13cmos5l_io.lef.                 
-This action cannot be undone.                                                   
-LEF read: Processed 3056 lines.                                                 
-> def read                                                                      
-/home/runner/work/mimic/mimic/runs/wokwi/56-odb-cellfrequencytables/tt_um_tor112
-1_mimic.def -noblockage                                                         
-Reading DEF data from file                                                      
-/home/runner/work/mimic/mimic/runs/wokwi/56-odb-cellfrequencytables/tt_um_tor112
-1_mimic.def.                                                                    
-This action cannot be undone.                                                   
-  Processed 3 vias total.                                                       
-  Processed 1 non-default rules total.                                          
-  Processed 159870 subcell instances total.                                     
-  Processed 45 pins total.                                                      
-  Processed 2 special nets total.
+                    LEF58_ENCLOSURE with no CUTCLASS is not                     
+                    supported. Skipping for layer Cont (and 20                  
+                    similar warnings)                                           
+[23:04:39] WARNING  [OpenROAD.DetailedRouting] [DRT-0418] Term       flow.py:701
+                    u_core.u_store.u_sram/A_DIN[16] has no pins on              
+                    routing grid (and 263 similar warnings)                     
+[23:04:39] WARNING  [Mimic.SplitLongNets] [DPL-0700] Negotiation     flow.py:701
+                    phase 1: violations stuck at 192 for 3                      
+                    consecutive iterations. (and 1 similar warnings)            
+[23:04:39] WARNING  [Checker.WireLength] Threshold for               flow.py:701
+                    Threshold-surpassing long wires is not set. The             
+                    checker will be skipped.                                    
+[23:04:39] WARNING  [Mimic.OpenROAD.IRDropReport] 'VSRC_LOC_FILES'   flow.py:701
+                    was not given a value, which may make the                   
+                    results of IR drop analysis inaccurate. If you              
+                    are not integrating a top-level chip for                    
+                    manufacture, you may ignore this warning,                   
+                    otherwise, see the documentation for                        
+                    'VSRC_LOC_FILES'.                                           
+[23:04:39] WARNING  [Misc.ReportManufacturability]                   flow.py:701
+                    klayout__drc_error__count not reported.                     
+                    KLayout.DRC may have been skipped.                          
+[23:04:39] WARNING  [Misc.ReportManufacturability]                   flow.py:701
+                    magic__drc_error__count not reported. Magic.DRC             
+                    may have been skipped.
