@@ -4,35 +4,26 @@ Four tiny processors set pins, read pins and count time. A protocol is a
 short program you load over a serial link. Load another program and the
 same chip speaks a different protocol.
 
-**We tested that on protocols we did not pick.** Public random draws chose
-them, or we took all that were left on a list made by other people. The
-chip was frozen during each round. A fresh AI session or a second AI tool
-wrote each program from the protocol's specification. A decoder written
-by other people then read the pins of the simulated chip.
+**It starts with programs that already exist.** 56 programs written for the
+Raspberry Pi Pico's PIO run on it unchanged, 22 of them by other people.
+We also ran 14,414 test programs and cases on a real Pico. With one setting
+on, the chip's model printed the same as the Pico in every one.
 
-- **First three rounds: 30 of 39 work in full** and 7 in part. One was
-  void and one unfinished.
-- **Round 4, infrared remotes only: 1 of 4** works in full.
-- **Round 4B, other wires: 3 of 4** work in full.
+**Then it does work a PIO leaves to a processor.** It checks a USB packet
+and starts the answer by itself, before its controller has looked. Built
+into an FPGA board, earlier versions of the design typed on a Windows
+laptop as a full-speed USB keyboard, and answered 299 of 300 pings over an
+Ethernet cable with replies the controller had prepared.
 
-![The blind trials, round by round, each protocol marked as working in full, working in part or without a result. Two more marks show which misses worked on a later try and which were our own mistake](docs/img/blind.svg)
+**And it learns protocols we did not pick.** AI writers got this
+repository and a protocol's specification, but no help. In the first three
+blind rounds 30 of 39 protocols worked in full. Two small later rounds gave
+1 of 4 and 3 of 4.
+[Every result, misses included](#the-blind-trials), is below.
 
-**Later tries do not count in the scores above.** The two small marks in
-the picture say more about the misses:
-
-- **Six worked on a later try.** The writer then knew the first result,
-  so those tries were not blind: caliper and 7-segment
-  ([round 3](docs/held-out-3.md#results)), three infrared remotes
-  ([round 4](docs/held-out-4.md#second-attempts-not-blind)) and PXX1
-  ([round 4B](docs/held-out-4b.md#second-attempts-not-blind)).
-- **Six were our own mistake.** For the same three remotes, PXX1, the
-  caliper and the laser scanner, the document or the instructions we gave
-  the writer were wrong or incomplete. The laser scanner had no later
-  run, because no document we found defines a bit the decoder checks.
-
-Every attempt is published, failures included:
-[round 1](docs/held-out.md), [2](docs/held-out-2.md), [3](docs/held-out-3.md),
-[4](docs/held-out-4.md) and [4B](docs/held-out-4b.md).
+**Nothing has been manufactured yet.** These results come from simulation
+and an FPGA board. The [table](#what-it-does-and-where-the-proof-is) says
+which is which.
 
 **[Try the chip's model in your browser](https://tor1121.github.io/mimic/play/)**,
 [write a program for it yourself](docs/your-turn.md) with three small challenges,
@@ -61,6 +52,38 @@ see [six demonstrations](docs/demo.md) in five minutes, or take the
 **Not shown:** the chip has not been manufactured. The board is one FPGA,
 one laptop and one short cable, and its runs used versions of the design
 before the current one. [STATUS.md](STATUS.md) lists the known gaps.
+
+## The blind trials
+
+**We did not pick these protocols.** Public random draws chose
+them, or we took all that were left on a list made by other people. The
+chip was frozen during each round. A fresh AI session or a second AI tool
+wrote each program from the protocol's specification. A decoder written
+by other people then read the pins of the simulated chip.
+
+- **First three rounds: 30 of 39 work in full** and 7 in part. One was
+  void and one unfinished.
+- **Round 4, infrared remotes only: 1 of 4** works in full.
+- **Round 4B, other wires: 3 of 4** work in full.
+
+![The blind trials, round by round, each protocol marked as working in full, working in part or without a result. Two more marks show which misses worked on a later try and which were our own mistake](docs/img/blind.svg)
+
+**Later tries do not count in the scores above.** The two small marks in
+the picture say more about the misses:
+
+- **Six worked on a later try.** The writer then knew the first result,
+  so those tries were not blind: caliper and 7-segment
+  ([round 3](docs/held-out-3.md#results)), three infrared remotes
+  ([round 4](docs/held-out-4.md#second-attempts-not-blind)) and PXX1
+  ([round 4B](docs/held-out-4b.md#second-attempts-not-blind)).
+- **Six were our own mistake.** For the same three remotes, PXX1, the
+  caliper and the laser scanner, the document or the instructions we gave
+  the writer were wrong or incomplete. The laser scanner had no later
+  run, because no document we found defines a bit the decoder checks.
+
+Every attempt is published, failures included:
+[round 1](docs/held-out.md), [2](docs/held-out-2.md), [3](docs/held-out-3.md),
+[4](docs/held-out-4.md) and [4B](docs/held-out-4b.md).
 
 ## The idea in one example
 
