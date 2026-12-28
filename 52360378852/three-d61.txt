@@ -45,7 +45,16 @@
  44 openroad-repairantennas                done            +  18.5 min
  45 openroad-stamidpnr-3                   done            +  18.8 min
  46 project-repairrouting                  done            + 266.1 min
- 47 openroad-detailedrouting               RUNNING/FAILED  + 266.1 min
+ 47 openroad-detailedrouting               done            + 271.9 min
+ 48 odb-removeroutingobstructions          done            + 272.0 min
+ 49 openroad-checkantennas-1               done            + 272.1 min
+ 50 checker-trdrc                          done            + 272.1 min
+ 51 odb-reportdisconnectedpins             done            + 272.1 min
+ 52 checker-disconnectedpins               done            + 272.1 min
+ 53 odb-reportwirelength                   done            + 272.1 min
+ 54 checker-wirelength                     done            + 272.1 min
+ 55 openroad-fillinsertion                 done            + 272.2 min
+ 56 odb-cellfrequencytables                RUNNING/FAILED  + 272.2 min
 
 ## Area
 synthesis: 507,353 um^2
@@ -64,6 +73,7 @@ synthesis: 507,353 um^2
  41 openroad-globalrouting                   46116 cells      809,304 um^2
  44 openroad-repairantennas                  46170 cells      809,598 um^2
  46 project-repairrouting                    46286 cells      811,355 um^2
+ 47 openroad-detailedrouting                 46301 cells      811,610 um^2
 
 ## Global routing
 Metal2          183275        161115           87.91%             1 /  2 / 239
@@ -74,22 +84,29 @@ Total           613806        468686           76.36%            13 /  6 / 6962
 [INFO GRT-0018] Total wirelength: 4846694 um
 
 ## Detailed routing
-violations per iteration: (none yet)
+violations per iteration: 442 226 240 0
+current iteration: 100% with 0 violations
+elapsed per report: 00:00:00 00:00:19 00:00:00 00:01:33 00:01:28 00:00:11 00:00:10 00:03:24
+Viol/Layer      Metal1 Metal2 Metal3 Metal4
+Metal Spacing       72     69      2      0
+Short               57     31      6      3
 
 ## Metrics
 antenna__violating__nets                                     0
 clock__skew__worst_setup                                     0.847392
-design__instance__area                                       809598
-design__instance__area__stdcell                              669416
-design__instance__count                                      46170
-design__instance__count__stdcell                             46169
-design__instance__utilization                                0.670101
-design__instance__utilization__stdcell                       0.6268
+design__instance__area                                       1199790
+design__instance__area__stdcell                              671428
+design__instance__count                                      159939
+design__instance__count__stdcell                             46300
+design__instance__utilization                                0.671767
+design__instance__utilization__stdcell                       0.628684
 design__max_cap_violation__count                             0
 design__max_fanout_violation__count                          3
 design__max_slew_violation__count                            0
 power__total                                                 0.0333135
 route__antenna_violation__count                              0
+route__drc_errors                                            0
+route__wirelength                                            3346017
 timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -63.38822268720831
 timing__hold__tns__corner:nom_slow_1p08V_125C                -29.40208870704422
@@ -128,28 +145,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2917
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO DRT-0035]   Complete Metal1 (guide).                                      
-[INFO DRT-0035]   Complete Via1 (guide).                                        
-[INFO DRT-0035]   Complete Metal2 (guide).                                      
-[INFO DRT-0035]   Complete Via2 (guide).                                        
-[INFO DRT-0035]   Complete Metal3 (guide).                                      
-[INFO DRT-0035]   Complete Via3 (guide).                                        
-[INFO DRT-0035]   Complete Metal4 (guide).                                      
-[INFO DRT-0035]   Complete TopVia1 (guide).                                     
-[INFO DRT-0035]   Complete TopMetal1 (guide).                                   
-[INFO DRT-0036] GatPoly guide region query size = 0.                            
-[INFO DRT-0036] Cont guide region query size = 0.                               
-[INFO DRT-0036] Metal1 guide region query size = 137190.                        
-[INFO DRT-0036] Via1 guide region query size = 0.                               
-[INFO DRT-0036] Metal2 guide region query size = 140867.                        
-[INFO DRT-0036] Via2 guide region query size = 0.                               
-[INFO DRT-0036] Metal3 guide region query size = 92075.                         
-[INFO DRT-0036] Via3 guide region query size = 0.                               
-[INFO DRT-0036] Metal4 guide region query size = 18878.                         
-[INFO DRT-0036] TopVia1 guide region query size = 0.                            
-[INFO DRT-0036] TopMetal1 guide region query size = 0.                          
-[INFO DRT-0179] Init gr pin query.                                              
-[INFO DRT-0267] cpu time = 00:00:01, elapsed time = 00:00:00, memory = 706.46   
-(MB), peak = 765.39 (MB)                                                        
-[INFO DRT-0245] skipped writing guide updates to database.                      
-[INFO DRT-0181] Start track assignment.
+                                  Cells by SCL                                  
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ SCL                             ┃ Count                                      ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+└─────────────────────────────────┴────────────────────────────────────────────┘
+                             Buffers by Cell Master                             
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┓
+┃ Buffer                                                      ┃ Count          ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━┩
+│ sg13cmos5l_buf_1                                            │ 5099           │
+│ sg13cmos5l_buf_16                                           │ 277            │
+│ sg13cmos5l_buf_2                                            │ 839            │
+│ sg13cmos5l_buf_4                                            │ 1038           │
+│ sg13cmos5l_buf_8                                            │ 381            │
+│ sg13cmos5l_dlygate4sd3_1                                    │ 5028           │
+└─────────────────────────────────────────────────────────────┴────────────────┘
+───────────────── Parasitic Resistance/Capacitance Extraction ──────────────────
+[23:14:44] VERBOSE  Running 'OpenROAD.RCX' at                       step.py:1140
+                    'runs/wokwi/57-openroad-rcx'…                               
+[23:14:44] INFO     Running RCX for corners matching nom_*      openroad.py:2252
+                    (/home/runner/work/mimic/mimic/runs/wokwi/5                 
+                    7-openroad-rcx/nom/rcx.log)…                                
+[23:14:44] VERBOSE  OpenROAD will use 5 threads                  openroad.py:571
+[23:14:44] VERBOSE  Logging subprocess to                           step.py:1340
+                    'runs/wokwi/57-openroad-rcx/nom/rcx.log'…
