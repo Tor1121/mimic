@@ -1,36 +1,71 @@
 # How much work reaches the processor?
 
-**The Pico has more room to record. Mimic meets all five reply windows
-in Verilog. We need a Pico run to compare deadlines and processor costs.**
+**Mimic answers full-speed USB at 48 MHz without a processor in the loop. At
+the same clock a Pico has to give a whole core to that job.** Every version
+that used interrupts answered too late, 10,000 times out of 10,000. The best
+of them took 0.729 µs and the limit is 0.625 µs. With its second core doing
+nothing else the Pico took at most 0.521 µs. Mimic takes 0.396 µs.
+
+**At 125 MHz the Pico meets every deadline here**, full-speed USB included,
+for about 284 processor clocks per message. It also needs almost no processor
+time for the other jobs, has more room to record and can send from its own
+RAM. The Pico figures are one run on one Pico W
+([log](../verif/pico_dma/readings-2026-12-28.txt), December 28, 70 cases,
+no data error). Mimic's figures come from its Verilog, not from a board.
+
 For UART, Mimic's host can cut 40,080 SPI clocks to 2,008 (V) if it can
 pace the bytes for the entire transmission. The Pico can send from its
 own RAM by DMA. A Pico is a whole computer with 264 KB of RAM and costs
 a few dollars. Mimic needs a host to load it over SPI.
 
-**P** means measured on a Pico W. Those cells stay empty until a saved run
-exists. **V** means checked on Mimic's Verilog, including conversions from
-clock counts at the stated rates. **E** means estimated, including nominal
+**P** means measured on a Pico W. **V** means checked on Mimic's Verilog,
+including conversions from clock counts at the stated rates. **E** means estimated, including nominal
 settings, static counts and the protocol limits used here. Unless marked
 P or V, numbers below are E. A processor clock and an SPI clock measure
 different things. Host DMA can shift data while the host CPU does other work.
 
-Read the arrow as ordinary driver → **fewest tested SCK clocks**. The
-reply column currently covers Mimic. For USB use the two `BEST` lines from
-[results.py](../verif/pico_dma/results.py) for the Pico side, including
-both quiet and loaded costs and the worse reply of that same configuration.
+Read the arrow as ordinary driver → **fewest tested SCK clocks**. The Pico
+columns give the run at 48 MHz and then at 125 MHz. Its clocks are the
+processor time lost while the message is on the wire, without a competing
+interrupt. Preparing a message is not in them, nor in Mimic's column. For
+USB they come from the best version at each clock (the `BEST_AT` lines of
+[results.py](../verif/pico_dma/results.py)), and the reply is the worst of
+20,000, half of them with a competing interrupt.
 
-| Job | Pico processor clocks/message (P) | Mimic host SCK/message (V) | Worst reply time (V) | Limit (E) | Who does better so far? |
-| --- | ---: | ---: | ---: | --- | --- |
-| UART, 1,000 bytes | | 40,080 → **2,008** | — | No reply | Pico DMA needs no external feed |
-| SPI, 1,000 bytes | | 40,160 → **2,120** | — | No reply | Pico DMA needs no external feed |
-| Record 16 pins, 1,000 samples | | 41,000 → **33,008** | — | No reply | Pico already has the result in RAM |
-| Record 16 pins until full | | 41,960 → **33,776** | — | No reply | Pico on capacity, estimated |
-| Ethernet, 1,000 bytes plus CRC-32 | | 20,360 → **2,176** | — | No reply | Pico avoids SPI staging. Both generate CRC in hardware |
-| I²C pointer and four-byte read | | 0 → **0** | 0.0625 µs | ≤3.45 µs | Both designed for autonomous reads |
-| Fixed Ethernet ping | | 0 → **0** | 11.475 µs | ≥9.6 µs gap, no echo maximum | Mimic repeats. This Pico program rearms between pings |
-| CAN, eight data bytes | | 360 → **40** | 2.167 µs | 2 to 3.5 µs in this test | Both designed for autonomous ACK |
-| USB low speed, SETUP + DATA0 | | 480 → **232** | 2 µs | 1.333…–4.333… µs | Mimic checks CRC in hardware. Pico timing pending |
-| USB full speed, SETUP + DATA0 | | 480 → **232** | 0.396 µs | 0.166…–0.625 µs | Mimic checks CRC in hardware. Pico timing pending |
+| Job | Pico processor clocks/message (P) | Mimic host SCK/message (V) | Worst Pico reply (P) | Worst Mimic reply (V) | Limit (E) | Who does better? |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| UART, 1,000 bytes | 1 / 248 | 40,080 → **2,008** | — | — | No reply | Pico DMA needs no external feed |
+| SPI, 1,000 bytes | 251 / 499 | 40,160 → **2,120** | — | — | No reply | Pico DMA needs no external feed |
+| Record 16 pins, 1,000 samples | 3 / 0 | 41,000 → **33,008** | — | — | No reply | Pico already has the result in RAM |
+| Record 16 pins until full | 3 / 0 | 41,960 → **33,776** | — | — | No reply | Pico: 99,130 samples (P) against 1,024 (V) |
+| Ethernet, 1,000 bytes plus CRC-32 | 131 / 2 | 20,360 → **2,176** | — | — | No reply | Pico avoids SPI staging. Both generate CRC in hardware |
+| I²C pointer and four-byte read | 5 / 5 | 0 → **0** | 0.229 / 0.088 µs | 0.0625 µs | ≤3.45 µs | Even: both answer on their own |
+| Fixed Ethernet ping | 58 / 34 | 0 → **0** | 10.313 / 10.280 µs | 11.475 µs | ≥9.6 µs gap, no echo maximum | Mimic repeats. This Pico program rearms between pings |
+| CAN, eight data bytes | 57 / 54 | 360 → **40** | 2.188 / 2.200 µs | 2.167 µs | 2 to 3.5 µs in this test | Even: both answer on their own |
+| USB low speed, SETUP + DATA0 | 280 / 280 | 480 → **232** | 2.396 / 2.280 µs | 2 µs | 1.333…–4.333… µs | Both in time. Mimic checks CRC in hardware |
+| USB full speed, SETUP + DATA0 | 2,358 with a whole core / 284 | 480 → **232** | 0.521 / 0.312 µs | 0.396 µs | 0.166…–0.625 µs | Mimic at 48 MHz. At 125 MHz both in time |
+
+## Full-speed USB, version by version
+
+The Pico checks the CRC-16 of the packet in software and has 0.625 µs for
+the answer. The tick marks of the board's timer are two clocks apart. All
+figures are the slowest of 10,000 answers (P), quiet and then with a
+competing interrupt.
+
+| Version | 48 MHz | 125 MHz |
+| --- | --- | --- |
+| Interrupt, below the competing one, 32 bits at a time | 0.729 / 3.729 µs, **all late** | 0.312 / 0.536 µs |
+| The same, 16 bits at a time | 2.854 / 5.771 µs, **all late** | 0.312 / 0.376 µs |
+| Interrupt with the highest priority, 32 bits | 0.729 / 0.729 µs, **all late** | 0.312 / 0.312 µs |
+| The same, 16 bits | 2.854 / 2.854 µs, **all late** | 0.312 / 0.312 µs |
+| Core 1 does nothing else, 32 bits | 0.479 / 0.521 µs | 0.312 / 0.312 µs |
+| The same, 16 bits | 1.563 / 1.563 µs, **all late** | 0.312 / 0.312 µs |
+
+Three things follow. The best interrupt version misses at 48 MHz by five
+clocks, so a cleverer program might still make it: this shows what these six
+versions do, not what no Pico program can do. Smaller steps made it worse
+at 48 MHz, because the extra work per step does not fit between two pushes.
+And a Pico normally runs at 125 MHz, where all six are in time.
 
 ## What goes over SPI?
 
@@ -137,8 +172,7 @@ controller carries only the log.
 - **Recording.** A descending counter drives all 16 pads at one million
   samples/s. Each Pico DMA word packs two samples. Its absolute RAM ceiling
   is 135,168 samples before any software. This build has room for about
-  99,100 in the remaining contiguous main RAM (E). Read `units` for the
-  actual tested capacity. Mimic's [StoreAnalyser](../sw/mimic/drivers/logic_analyser.py)
+  99,130 in the remaining contiguous main RAM (P). Mimic's [StoreAnalyser](../sw/mimic/drivers/logic_analyser.py)
   takes five clocks per sample at 5 MHz and holds **1,024 (V)** in its
   selected bank. Switching banks during recording would be a different job.
 - **Ethernet.** For transmit, chained channels supply preamble and delimiter,
@@ -234,7 +268,8 @@ last 16 levels index a 128 KiB table in the RAM previously used for CAN.
 The last short push costs one lookup instead of three. It also doubles
 the number of packet interrupts from two to four in the interrupt versions.
 Polling needs zero packet interrupts. Both sizes stay in the image for
-the test. There is no measured reason yet to prefer the shorter one.
+the test. On the board the shorter one never came out ahead: it was slower
+at 48 MHz and cost more processor time at 125 MHz.
 
 The [log checker](../verif/pico_dma/results.py) ranks a quiet and loaded
 pair together by total deadline misses, then worst reply, then worse
@@ -300,7 +335,7 @@ The timed windows alone take about 264 seconds for 600,000 requests
 with a control and idle pass each. Budget another 175–415 seconds for
 1.2 million preparations and checks at roughly 10,000–24,000 clocks
 each, plus the untimed cases and output. The saver times out at 15
-minutes. Board runtime remains unverified.
+minutes. The run of December 28 finished within that.
 
 1. Back up MicroPython files and disconnect all wires. Hold BOOTSEL while
    connecting USB. From the checkout root use the drive letter for

@@ -166,11 +166,12 @@ def test_comparison_accounts_for_every_exchange():
     from traffic import FAST
 
     def verify(md):
-        rows = [line.split("|") for line in md.splitlines() if line.startswith("| ")][2:]
+        table = md[md.index("| Job |") : md.index("## What goes over SPI?")].split("\n\n")[0]
+        rows = [line.split("|") for line in table.splitlines()][2:]
         assert len(rows) == len(r.JOBS)
         for row, job in zip(rows, r.JOBS, strict=True):
             setup, message, reply = COST[job]
-            assert len(row) == 8 and not row[2].strip()
+            assert len(row) == 9        # the board's columns: test_readings.py
             best = min(path[1][2] for path in FAST[job].values())
             assert row[3].strip() == f"{message[2]:,} → **{best:,}**"
             for pair in [(setup, message), *FAST[job].values()]:
@@ -180,7 +181,7 @@ def test_comparison_accounts_for_every_exchange():
             if job in r.LIMITS:
                 mhz = 40 if job == "ping" else 48
                 worst = max(reply) if isinstance(reply, list) else reply
-                assert float(row[4].split()[0]) == round(worst / mhz, 4 if job in ("memory",) else 3)
+                assert float(row[5].split()[0]) == round(worst / mhz, 4 if job in ("memory",) else 3)
 
     md = (Path(__file__).parents[2] / "docs/pico-dma.md").read_text()
     verify(md)
