@@ -126,8 +126,8 @@ timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 Viol/Layer      Metal1 Metal2 Metal3 Metal4                                     
 Metal Spacing        3     15      5      1                                     
 Short                0     44     12      6                                     
-[INFO DRT-0267] cpu time = 00:00:56, elapsed time = 00:00:56, memory = 2306.25  
-(MB), peak = 2577.66 (MB)                                                       
+[INFO DRT-0267] cpu time = 00:10:46, elapsed time = 00:10:46, memory = 2267.37  
+(MB), peak = 3241.93 (MB)                                                       
 Total wire length = 3361210 um.                                                 
 Total wire length on LAYER Metal1 = 80164 um.                                   
 Total wire length on LAYER Metal2 = 907651 um.                                  
@@ -147,4 +147,4 @@ Up-via summary (total 427527):
         427527                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 36th guides tiles iteration.
+[INFO DRT-0195] Start 37th guides tiles iteration.
