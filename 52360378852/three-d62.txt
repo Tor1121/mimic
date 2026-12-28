@@ -63,7 +63,15 @@
  62 klayout-render                         done            + 254.4 min
  63 magic-writelef                         done            + 256.5 min
  64 odb-checkdesignantennaproperties       done            + 256.5 min
- 65 mimic-magic-spiceextraction            RUNNING/FAILED  + 256.5 min
+ 65 mimic-magic-spiceextraction            done            + 258.0 min
+ 66 checker-illegaloverlap                 done            + 258.0 min
+ 67 netgen-lvs                             done            + 258.2 min
+ 68 checker-lvs                            done            + 258.2 min
+ 69 checker-setupviolations                done            + 258.2 min
+ 70 checker-holdviolations                 done            + 258.2 min
+ 71 checker-maxslewviolations              done            + 258.2 min
+ 72 checker-maxcapviolations               done            + 258.2 min
+ 73 misc-reportmanufacturability           done            + 258.2 min
 
 ## Area
 synthesis: 507,353 um^2
@@ -109,6 +117,7 @@ design__instance__count                                      160108
 design__instance__count__stdcell                             46212
 design__instance__utilization                                0.670988
 design__instance__utilization__stdcell                       0.627802
+design__lvs_error__count                                     0
 design__max_cap_violation__count                             0
 design__max_fanout_violation__count                          0
 design__max_slew_violation__count                            0
@@ -565,28 +574,28 @@ Violator List
 ============================================================================
 
 ## Tail of the flow log
-                    be connected to a gate.                                     
-[22:59:44] INFO     Gating variable for step 'KLayout.XOR' set sequential.py:362
-                    to 'False'- the step will be skipped.                       
-[22:59:44] INFO     Skipping step 'KLayout vs. Magic XOR'…     sequential.py:370
-[22:59:44] INFO     Gating variable for step 'Checker.XOR' set sequential.py:362
-                    to 'False'- the step will be skipped.                       
-[22:59:44] INFO     Skipping step 'XOR Difference Checker'…    sequential.py:370
-[22:59:44] INFO     Gating variable for step 'Magic.DRC' set   sequential.py:362
-                    to 'False'- the step will be skipped.                       
-[22:59:44] INFO     Skipping step 'DRC'…                       sequential.py:370
-[22:59:44] INFO     Gating variable for step 'KLayout.DRC' set sequential.py:362
-                    to 'False'- the step will be skipped.                       
-[22:59:44] INFO     Skipping step 'Design Rule Check           sequential.py:370
-                    (KLayout)'…                                                 
-[22:59:44] INFO     Gating variable for step                   sequential.py:362
-                    'Checker.MagicDRC' set to 'False'- the                      
-                    step will be skipped.                                       
-[22:59:44] INFO     Skipping step 'Magic DRC Checker'…         sequential.py:370
-[22:59:44] INFO     Gating variable for step                   sequential.py:362
-                    'Checker.KLayoutDRC' set to 'False'- the                    
-                    step will be skipped.                                       
-[22:59:44] INFO     Skipping step 'KLayout DRC Checker'…       sequential.py:370
-──────────────────────────── SPICE Model Extraction ────────────────────────────
-[22:59:44] VERBOSE  Running 'Mimic.Magic.SpiceExtraction' at        step.py:1140
-                    'runs/wokwi/65-mimic-magic-spiceextraction'…
+                    LEF58_ENCLOSURE with no CUTCLASS is not                     
+                    supported. Skipping for layer Cont (and 20                  
+                    similar warnings)                                           
+[23:01:29] WARNING  [OpenROAD.DetailedRouting] [DRT-0418] Term       flow.py:701
+                    u_core.u_store.u_sram/A_DIN[16] has no pins on              
+                    routing grid (and 263 similar warnings)                     
+[23:01:29] WARNING  [Mimic.SplitLongNets] [DPL-0700] Negotiation     flow.py:701
+                    phase 1: violations stuck at 18 for 3                       
+                    consecutive iterations.                                     
+[23:01:29] WARNING  [Checker.WireLength] Threshold for               flow.py:701
+                    Threshold-surpassing long wires is not set. The             
+                    checker will be skipped.                                    
+[23:01:29] WARNING  [Mimic.OpenROAD.IRDropReport] 'VSRC_LOC_FILES'   flow.py:701
+                    was not given a value, which may make the                   
+                    results of IR drop analysis inaccurate. If you              
+                    are not integrating a top-level chip for                    
+                    manufacture, you may ignore this warning,                   
+                    otherwise, see the documentation for                        
+                    'VSRC_LOC_FILES'.                                           
+[23:01:29] WARNING  [Misc.ReportManufacturability]                   flow.py:701
+                    klayout__drc_error__count not reported.                     
+                    KLayout.DRC may have been skipped.                          
+[23:01:29] WARNING  [Misc.ReportManufacturability]                   flow.py:701
+                    magic__drc_error__count not reported. Magic.DRC             
+                    may have been skipped.
