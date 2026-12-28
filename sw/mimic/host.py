@@ -174,6 +174,7 @@ class Host:
         self.n_sm = n_sm
         self._enable = 0
         self._crc_routed = False
+        self._crc_used = False
         self._second_match = False
         self._rx48 = False
         self._pio_options = 0
@@ -241,6 +242,7 @@ class Host:
         if cfg.extctrl & (1 << R.EXTCTRL_WDT_EXACT_LSB):
             self.bus.write(R.sm_reg(sm, R.SM_WDT_LIMIT), cfg.wdt_limit)
         self.bus.write(R.sm_reg(sm, R.SM_EXTCTRL), cfg.extctrl)
+        self._crc_used |= bool(cfg.extctrl >> R.EXTCTRL_CRC_LSB & 1)
 
     def sm_init(self, sm, cfg, initial_pc=0):
         """Reset a state machine to a known state with a configuration."""
@@ -268,15 +270,19 @@ class Host:
             self.pio_compat(False)
         if self._second_match:    # keep the old sequence of bus clocks until first use
             self.pin_match(second=True)
-        if self._crc_routed:
-            # Only an owner can drop EN. Give each stopped machine one
-            # control write so that clearing a script also releases both lanes.
+        if self._crc_routed or self._crc_used:
+            # Only its owner can switch a CRC unit off. A machine stopped in
+            # the middle of a message would keep it, and the next script's
+            # CRC would come out wrong. So each stopped machine makes one
+            # control write, which releases both units.
             cfg = SMConfig().set_set_pins(R.VPIN_CRC_LSB, R.VPIN_CRC_COUNT).set_crc()
             for sm in range(self.n_sm):
                 self.sm_init(sm, cfg)
                 self.sm_exec(sm, isa.encode_set(isa.SET_PINS, 0))
             self.bus.idle(1)
-            self.crc_route(0)
+            if self._crc_routed:
+                self.crc_route(0)
+            self._crc_used = False
         for reg in (R.SYSCFG, R.INTE, R.INPUT_SYNC_BYPASS, R.PAD_OUT_INV, R.PAD_OE_INV, R.PAD_IN_INV,
                     R.CODER_CTRL, R.CRC_CTRL, R.PIN_MATCH):
             self.bus.write(reg, 0)

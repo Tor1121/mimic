@@ -51,7 +51,9 @@ wire [15:0] s_slot = force_valid ? force_instr : (s_ok && s_child) ? res[15:0] :
 wire s_stalled = !(restart || force_valid) &&
     (s_run ? exec_valid && stall && !s_fire : child_blocked);
 wire [23:0] s_count = (restart || force_valid || s_fire) ? 0 :
-    !(s_run || s_poll) ? wdt_cnt : !s_blocked ? 0 :
+    // An IRQ WAIT that ends between two ticks takes its count with it. This
+    // line kept the count until December 28, as the Verilog and the model did.
+    !(s_run || s_poll) ? ((s_m && phase && !irq[wait_index]) ? 0 : wdt_cnt) : !s_blocked ? 0 :
     (&wdt_cnt) ? wdt_cnt : wdt_cnt + 24'd1;
 
 wire [56:0] s_state = {pc, delay, phase, wait_index, exec_valid, forced,

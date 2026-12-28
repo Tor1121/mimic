@@ -42,6 +42,7 @@ CHANGES = {
     "ticks_only": ("measured & ~active & ~irq[wait_index]", "1'b0"),
     "running_only": ("measured & ~active & ~irq[wait_index]", "measured & en & ~active & ~irq[wait_index]"),
     "always": ("measured & ~active & ~irq[wait_index]", "~active & ~irq[wait_index]"),
+    "count_kept": ("if (phase) wdt_cnt <= 24'd0;", ""),
     "timeout": ("pc <= wdt_vec;", "pc <= wdt_vec; if (measured) delay <= 0;"),
     "permission": ("forced | (en & tick)", "(forced & en) | (en & tick)"),
 }
