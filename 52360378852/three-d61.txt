@@ -39,7 +39,12 @@
  38 openroad-stamidpnr-1                   done            +   4.7 min
  39 openroad-resizertimingpostcts          done            +   7.2 min
  40 openroad-stamidpnr-2                   done            +   7.5 min
- 41 openroad-globalrouting                 RUNNING/FAILED  +   7.5 min
+ 41 openroad-globalrouting                 done            +  16.2 min
+ 42 openroad-checkantennas                 done            +  16.4 min
+ 43 odb-diodesonports                      done            +  16.4 min
+ 44 openroad-repairantennas                done            +  18.5 min
+ 45 openroad-stamidpnr-3                   done            +  18.8 min
+ 46 project-repairrouting                  RUNNING/FAILED  +  18.8 min
 
 ## Area
 synthesis: 507,353 um^2
@@ -55,22 +60,31 @@ synthesis: 507,353 um^2
  36 openroad-detailedplacement               40521 cells      707,368 um^2
  37 openroad-cts                             41177 cells      728,652 um^2
  39 openroad-resizertimingpostcts            46116 cells      809,304 um^2
+ 41 openroad-globalrouting                   46116 cells      809,304 um^2
+ 44 openroad-repairantennas                  46170 cells      809,598 um^2
 
 ## Global routing
+Metal2          183275        161115           87.91%             1 /  2 / 239
+Metal3          230502        205665           89.22%             6 /  1 / 5492
+Metal4          178284         82935           46.52%             2 /  3 / 150
+Total           613806        468686           76.36%            13 /  6 / 6962
 [INFO GRT-0022] Global adjustment: 30%
+[INFO GRT-0018] Total wirelength: 4846694 um
 
 ## Metrics
-clock__skew__worst_setup                                     0.750058
-design__instance__area                                       809304
-design__instance__area__stdcell                              669122
-design__instance__count                                      46116
-design__instance__count__stdcell                             46115
-design__instance__utilization                                0.669858
-design__instance__utilization__stdcell                       0.626524
+antenna__violating__nets                                     0
+clock__skew__worst_setup                                     0.847392
+design__instance__area                                       809598
+design__instance__area__stdcell                              669416
+design__instance__count                                      46170
+design__instance__count__stdcell                             46169
+design__instance__utilization                                0.670101
+design__instance__utilization__stdcell                       0.6268
 design__max_cap_violation__count                             0
-design__max_fanout_violation__count                          0
+design__max_fanout_violation__count                          3
 design__max_slew_violation__count                            0
-power__total                                                 0.0309081
+power__total                                                 0.0333135
+route__antenna_violation__count                              0
 timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -63.38822268720831
 timing__hold__tns__corner:nom_slow_1p08V_125C                -29.40208870704422
@@ -79,10 +93,10 @@ timing__hold__wns                                            0
 timing__hold__wns__corner:nom_fast_1p32V_m40C                -0.4720385882448028
 timing__hold__wns__corner:nom_slow_1p08V_125C                -0.6862277607056312
 timing__hold__wns__corner:nom_typ_1p20V_25C                  0
-timing__hold__ws                                             0.56324
+timing__hold__ws                                             0.318696
 timing__hold__ws__corner:nom_fast_1p32V_m40C                 -0.4720385882448028
 timing__hold__ws__corner:nom_slow_1p08V_125C                 -0.6862277607056312
-timing__hold__ws__corner:nom_typ_1p20V_25C                   0.56324
+timing__hold__ws__corner:nom_typ_1p20V_25C                   0.318696
 timing__hold_vio__count                                      0
 timing__hold_vio__count__corner:nom_fast_1p32V_m40C          1323
 timing__hold_vio__count__corner:nom_slow_1p08V_125C          61
@@ -95,42 +109,42 @@ timing__setup__wns                                           0
 timing__setup__wns__corner:nom_fast_1p32V_m40C               -52.39109205869661
 timing__setup__wns__corner:nom_slow_1p08V_125C               -128.42865623375258
 timing__setup__wns__corner:nom_typ_1p20V_25C                 0
-timing__setup__ws                                            5.35498
+timing__setup__ws                                            4.94681
 timing__setup__ws__corner:nom_fast_1p32V_m40C                -52.39109205869661
 timing__setup__ws__corner:nom_slow_1p08V_125C                -128.42865623375258
-timing__setup__ws__corner:nom_typ_1p20V_25C                  5.35498
-timing__setup_r2r__ws                                        8.81116
+timing__setup__ws__corner:nom_typ_1p20V_25C                  4.94681
+timing__setup_r2r__ws                                        8.71302
 timing__setup_r2r__ws__corner:nom_fast_1p32V_m40C            -52.39109
 timing__setup_r2r__ws__corner:nom_slow_1p08V_125C            -128.42865
-timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              8.81116
+timing__setup_r2r__ws__corner:nom_typ_1p20V_25C              8.71302
 timing__setup_vio__count                                     0
 timing__setup_vio__count__corner:nom_fast_1p32V_m40C         2829
 timing__setup_vio__count__corner:nom_slow_1p08V_125C         2917
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO GRT-0102] Start extra iteration 12/50                                     
-[INFO GRT-0102] Start extra iteration 13/50                                     
-[INFO GRT-0102] Start extra iteration 14/50                                     
-[INFO GRT-0102] Start extra iteration 15/50                                     
-[INFO GRT-0102] Start extra iteration 16/50                                     
-[INFO GRT-0102] Start extra iteration 17/50                                     
-[INFO GRT-0102] Start extra iteration 18/50                                     
-[INFO GRT-0102] Start extra iteration 19/50                                     
-[INFO GRT-0102] Start extra iteration 20/50                                     
-[INFO GRT-0102] Start extra iteration 21/50                                     
-[INFO GRT-0102] Start extra iteration 22/50                                     
-[INFO GRT-0102] Start extra iteration 23/50                                     
-[INFO GRT-0102] Start extra iteration 24/50                                     
-[INFO GRT-0102] Start extra iteration 25/50                                     
-[INFO GRT-0102] Start extra iteration 26/50                                     
-[INFO GRT-0102] Start extra iteration 27/50                                     
-[INFO GRT-0102] Start extra iteration 28/50                                     
-[INFO GRT-0102] Start extra iteration 29/50                                     
-[INFO GRT-0102] Start extra iteration 30/50                                     
-[INFO GRT-0102] Start extra iteration 31/50                                     
-[INFO GRT-0102] Start extra iteration 32/50                                     
-[INFO GRT-0102] Start extra iteration 33/50                                     
-[INFO GRT-0102] Start extra iteration 34/50                                     
-[INFO GRT-0102] Start extra iteration 35/50                                     
-[INFO GRT-0102] Start extra iteration 36/50
+/home/runner/work/mimic/mimic/runs/wokwi/46-project-repairrouting/tmpvh02_8fp/ru
+ns/wokwi/01-openroad-detailedrouting/drt-run-0/tt_um_tor1121_mimic.drc          
+[INFO DRT-0149] Reading tech and libs.                                          
+[19:01:25] WARNING  [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS  openroad.py:323
+                    is not supported. Skipping for layer Cont                   
+[19:01:25] WARNING  [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS  openroad.py:323
+                    is not supported. Skipping for layer Via1                   
+[19:01:25] WARNING  [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS  openroad.py:323
+                    is not supported. Skipping for layer Via1                   
+[19:01:25] WARNING  [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS  openroad.py:323
+                    is not supported. Skipping for layer Via2                   
+[19:01:25] WARNING  [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS  openroad.py:323
+                    is not supported. Skipping for layer Via3                   
+[19:01:25] WARNING  [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS  openroad.py:323
+                    is not supported. Skipping for layer TopVia1                
+[19:01:25] WARNING  [DRT-0349] LEF58_ENCLOSURE with no CUTCLASS  openroad.py:323
+                    is not supported. Skipping for layer TopVia1                
+                                                                                
+Units:                1000                                                      
+Number of layers:     11                                                        
+Number of macros:     107                                                       
+Number of vias:       55                                                        
+Number of viarulegen: 4                                                         
+                                                                                
+[INFO DRT-0150] Reading design.
