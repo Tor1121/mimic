@@ -123,28 +123,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2957
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-Up-via summary (total 420714):                                                  
+#macroGenAp            = 398                                                    
+#macroValidPlanarAp    = 320                                                    
+#macroValidViaAp       = 0                                                      
+#macroNoAp             = 0                                                      
+[INFO DRT-0166] Complete pin access.                                            
+[INFO DRT-0267] cpu time = 00:10:09, elapsed time = 00:02:37, memory = 2324.72  
+(MB), peak = 2559.48 (MB)                                                       
+[INFO DRT-0156] guideIn read 100000 guides.                                     
+[INFO DRT-0156] guideIn read 200000 guides.                                     
+[INFO DRT-0156] guideIn read 300000 guides.                                     
+[INFO DRT-0156] guideIn read 400000 guides.                                     
+[INFO DRT-0156] guideIn read 500000 guides.                                     
                                                                                 
-------------------                                                              
- GatPoly         0                                                              
-  Metal1    172125                                                              
-  Metal2    188643                                                              
-  Metal3     59946                                                              
-  Metal4         0                                                              
-------------------                                                              
-        420714                                                                  
+[INFO DRT-0157] Number of guides:     550547                                    
                                                                                 
-                                                                                
-[INFO DRT-0195] Start 9th stubborn tiles iteration.                             
-    Completing 10% with 2 violations.                                           
-    elapsed time = 00:00:20, memory = 2262.03 (MB).                             
-    Completing 20% with 2 violations.                                           
-    elapsed time = 00:00:36, memory = 2382.80 (MB).                             
-    Completing 30% with 2 violations.                                           
-    elapsed time = 00:00:55, memory = 2343.73 (MB).                             
-    Completing 40% with 2 violations.                                           
-    elapsed time = 00:01:08, memory = 2414.45 (MB).                             
-    Completing 50% with 2 violations.                                           
-    elapsed time = 00:01:29, memory = 2426.36 (MB).                             
-    Completing 60% with 2 violations.                                           
-    elapsed time = 00:01:44, memory = 2388.22 (MB).
+[INFO DRT-0169] Post process guides.                                            
+[INFO DRT-0176] GCELLGRID X 0 DO 239 STEP 7200 ;                                
+[INFO DRT-0177] GCELLGRID Y 0 DO 98 STEP 7200 ;                                 
+[INFO DRT-0026]   Complete 100000 origin guides.                                
+[INFO DRT-0026]   Complete 200000 origin guides.                                
+[INFO DRT-0026]   Complete 300000 origin guides.                                
+[INFO DRT-0026]   Complete 400000 origin guides.                                
+[INFO DRT-0026]   Complete 500000 origin guides.                                
+[INFO DRT-0028]   Complete GatPoly.                                             
+[INFO DRT-0028]   Complete Cont.
