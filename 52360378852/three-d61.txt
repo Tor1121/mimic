@@ -61,7 +61,17 @@
  60 magic-streamout                        done            + 275.7 min
  61 klayout-streamout                      done            + 275.8 min
  62 klayout-render                         done            + 275.8 min
- 63 magic-writelef                         RUNNING/FAILED  + 275.8 min
+ 63 magic-writelef                         done            + 277.4 min
+ 64 odb-checkdesignantennaproperties       done            + 277.4 min
+ 65 mimic-magic-spiceextraction            done            + 278.6 min
+ 66 checker-illegaloverlap                 done            + 278.6 min
+ 67 netgen-lvs                             done            + 278.8 min
+ 68 checker-lvs                            done            + 278.8 min
+ 69 checker-setupviolations                done            + 278.8 min
+ 70 checker-holdviolations                 done            + 278.8 min
+ 71 checker-maxslewviolations              done            + 278.8 min
+ 72 checker-maxcapviolations               done            + 278.8 min
+ 73 misc-reportmanufacturability           done            + 278.8 min
 
 ## Area
 synthesis: 507,353 um^2
@@ -108,6 +118,7 @@ design__instance__count                                      159939
 design__instance__count__stdcell                             46300
 design__instance__utilization                                0.671767
 design__instance__utilization__stdcell                       0.628684
+design__lvs_error__count                                     0
 design__max_cap_violation__count                             0
 design__max_fanout_violation__count                          0
 design__max_slew_violation__count                            0
@@ -564,28 +575,28 @@ Violator List
 ============================================================================
 
 ## Tail of the flow log
-Reading "sg13cmos5l_IOPadIOVss".                                                
-Reading "sg13cmos5l_IOPadIOVdd".                                                
-Reading "sg13cmos5l_IOPadAnalog".                                               
-Reading "sg13cmos5l_Filler4000".                                                
-Reading "sg13cmos5l_Filler400".                                                 
-Reading "sg13cmos5l_Filler2000".                                                
-Reading "sg13cmos5l_Filler200".                                                 
-Reading "sg13cmos5l_Filler10000".                                               
-Reading "sg13cmos5l_Filler1000".                                                
-Reading "sg13cmos5l_Corner".                                                    
-Cell (REFRESHLAYOUT?) couldn't be read                                          
-No such file or directory                                                       
-Creating new cell                                                               
-> def read                                                                      
-/home/runner/work/mimic/mimic/runs/wokwi/56-odb-cellfrequencytables/tt_um_tor112
-1_mimic.def -noblockage                                                         
-Reading DEF data from file                                                      
-/home/runner/work/mimic/mimic/runs/wokwi/56-odb-cellfrequencytables/tt_um_tor112
-1_mimic.def.                                                                    
-This action cannot be undone.                                                   
-  Processed 3 vias total.                                                       
-  Processed 1 non-default rules total.                                          
-  Processed 159939 subcell instances total.                                     
-  Processed 45 pins total.                                                      
-  Processed 2 special nets total.
+                    LEF58_ENCLOSURE with no CUTCLASS is not                     
+                    supported. Skipping for layer Cont (and 20                  
+                    similar warnings)                                           
+[23:21:22] WARNING  [OpenROAD.DetailedRouting] [DRT-0418] Term       flow.py:701
+                    u_core.u_store.u_sram/A_DIN[16] has no pins on              
+                    routing grid (and 263 similar warnings)                     
+[23:21:22] WARNING  [Mimic.SplitLongNets] [DPL-0700] Negotiation     flow.py:701
+                    phase 1: violations stuck at 16 for 3                       
+                    consecutive iterations.                                     
+[23:21:22] WARNING  [Checker.WireLength] Threshold for               flow.py:701
+                    Threshold-surpassing long wires is not set. The             
+                    checker will be skipped.                                    
+[23:21:22] WARNING  [Mimic.OpenROAD.IRDropReport] 'VSRC_LOC_FILES'   flow.py:701
+                    was not given a value, which may make the                   
+                    results of IR drop analysis inaccurate. If you              
+                    are not integrating a top-level chip for                    
+                    manufacture, you may ignore this warning,                   
+                    otherwise, see the documentation for                        
+                    'VSRC_LOC_FILES'.                                           
+[23:21:22] WARNING  [Misc.ReportManufacturability]                   flow.py:701
+                    klayout__drc_error__count not reported.                     
+                    KLayout.DRC may have been skipped.                          
+[23:21:22] WARNING  [Misc.ReportManufacturability]                   flow.py:701
+                    magic__drc_error__count not reported. Magic.DRC             
+                    may have been skipped.
