@@ -44,7 +44,7 @@ module progress(input clk, input [15:0] m_dout, input [19:0] page_mask, page_val
         .eng_ptr(eng_ptr), .eng_mask(eng_mask), .pg_data(pg_data), .f_page(f_page),
         .m_addr(m_addr), .m_ren(m_ren), .m_wen(m_wen),
 `endif
-        .h_addr(h_addr), .h_we(h_we), .h_re(h_re), .h_wdata(h_wdata), .h_rdata(status),
+        .h_addr(h_addr), .h_we(h_we), .h_re(h_re), .h_hold(1'b0), .h_got(1'b1), .h_wdata(h_wdata), .h_rdata(status),
         .c_addr(addr), .c_we(we), .c_wdata(data), .c_rdata(32'b0),
         .seq_idle(idle), .seq_target(target), .seq_setup(setup),
         .seq_addr(sw_addr), .seq_data(sw_data), .tx_full(tx_full), .rx_empty(rx_empty),
