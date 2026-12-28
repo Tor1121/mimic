@@ -61,7 +61,17 @@
  60 magic-streamout                        done            + 284.0 min
  61 klayout-streamout                      done            + 284.0 min
  62 klayout-render                         done            + 284.1 min
- 63 magic-writelef                         RUNNING/FAILED  + 284.7 min
+ 63 magic-writelef                         done            + 285.8 min
+ 64 odb-checkdesignantennaproperties       done            + 285.8 min
+ 65 mimic-magic-spiceextraction            done            + 287.0 min
+ 66 checker-illegaloverlap                 done            + 287.0 min
+ 67 netgen-lvs                             done            + 287.1 min
+ 68 checker-lvs                            done            + 287.1 min
+ 69 checker-setupviolations                done            + 287.1 min
+ 70 checker-holdviolations                 done            + 287.1 min
+ 71 checker-maxslewviolations              done            + 287.1 min
+ 72 checker-maxcapviolations               done            + 287.1 min
+ 73 misc-reportmanufacturability           done            + 287.1 min
 
 ## Area
 synthesis: 507,353 um^2
@@ -108,6 +118,7 @@ design__instance__count                                      159730
 design__instance__count__stdcell                             46345
 design__instance__utilization                                0.672715
 design__instance__utilization__stdcell                       0.629756
+design__lvs_error__count                                     0
 design__max_cap_violation__count                             0
 design__max_fanout_violation__count                          0
 design__max_slew_violation__count                            0
@@ -564,28 +575,28 @@ Violator List
 ============================================================================
 
 ## Tail of the flow log
-No such file or directory                                                       
-Creating new cell                                                               
-> def read                                                                      
-/home/runner/work/mimic/mimic/runs/wokwi/56-odb-cellfrequencytables/tt_um_tor112
-1_mimic.def -noblockage                                                         
-Reading DEF data from file                                                      
-/home/runner/work/mimic/mimic/runs/wokwi/56-odb-cellfrequencytables/tt_um_tor112
-1_mimic.def.                                                                    
-This action cannot be undone.                                                   
-  Processed 3 vias total.                                                       
-  Processed 1 non-default rules total.                                          
-  Processed 159730 subcell instances total.                                     
-  Processed 45 pins total.                                                      
-  Processed 2 special nets total.                                               
-  Processed 46277 nets total.                                                   
-DEF read: Processed 1227023 lines.                                              
-[INFO] Ignoring 'VPWR VGND'                                                     
-[INFO] Writing abstract LEF…                                                    
-[INFO] Specifying -pinonly (nets connected to pins on the same layer are        
-declared as obstructions)…                                                      
-Generating LEF output                                                           
-/home/runner/work/mimic/mimic/runs/wokwi/63-magic-writelef/tt_um_tor1121_mimic.l
-ef for cell tt_um_tor1121_mimic:                                                
-Diagnostic:  Write LEF header for cell tt_um_tor1121_mimic                      
-Diagnostic:  Writing LEF output for cell tt_um_tor1121_mimic
+                    supported. Skipping for layer Cont (and 20                  
+                    similar warnings)                                           
+[23:30:06] WARNING  [OpenROAD.DetailedRouting] [DRT-0418] Term       flow.py:701
+                    u_core.u_store.u_sram/A_DIN[16] has no pins on              
+                    routing grid (and 263 similar warnings)                     
+[23:30:06] WARNING  [Mimic.SplitLongNets] [DPL-0702] Negotiation     flow.py:701
+                    phase 2: violations stuck at 265 for 3                      
+                    consecutive iterations. Using diamond search for            
+                    25 remaining illegal cells.                                 
+[23:30:06] WARNING  [Checker.WireLength] Threshold for               flow.py:701
+                    Threshold-surpassing long wires is not set. The             
+                    checker will be skipped.                                    
+[23:30:06] WARNING  [Mimic.OpenROAD.IRDropReport] 'VSRC_LOC_FILES'   flow.py:701
+                    was not given a value, which may make the                   
+                    results of IR drop analysis inaccurate. If you              
+                    are not integrating a top-level chip for                    
+                    manufacture, you may ignore this warning,                   
+                    otherwise, see the documentation for                        
+                    'VSRC_LOC_FILES'.                                           
+[23:30:06] WARNING  [Misc.ReportManufacturability]                   flow.py:701
+                    klayout__drc_error__count not reported.                     
+                    KLayout.DRC may have been skipped.                          
+[23:30:06] WARNING  [Misc.ReportManufacturability]                   flow.py:701
+                    magic__drc_error__count not reported. Magic.DRC             
+                    may have been skipped.
