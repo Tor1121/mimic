@@ -317,7 +317,10 @@ register back to check.
 | Its register | `CRC_REG` | `CRC_AUX` |
 
 Both units share parameter sets A and B. Each chooses its set on its own.
-Full-speed USB on machine 2 and Ethernet on machine 0 use mask 4.
+For example, mask 4 routes machine 2 to the second unit and leaves
+machine 0 on the first. The [CAN and Modbus trial](../sw/tests/test_together.py#L127-L166)
+uses mask 8 and selects B on machine 3. The [network keyboard](../flow/fpga/de10_standard/net_keyboard/pico/resident.py#L196-L214)
+uses the first unit in turn for Ethernet and USB.
 
 ### PIO_COMPAT
 
@@ -573,7 +576,7 @@ instructions it already has:
   twice, as a stream out gives them.
 - With bit 27 (`BYTES`) the address counts bytes: eleven bits, of which
   the lowest picks the low or the high half of the word, and the answer
-  is that byte alone. The store is then 2,048 bytes.
+  is that byte alone. The selected [half](#two-halves) exposes 2,048 bytes.
 - One question at a time; the next is taken when the answer before it has
   gone to the memory's port. Looking up has no end address and runs until
   the host writes the register with bit 31 clear. It never writes the
@@ -620,7 +623,7 @@ with its own bit 26 set is then no question:
   is looked at, so a program must leave it clear in a question.
 - Whole words only: `WRITES` beside `BYTES`, or without `LOOK`, reads
   back as 0 and does nothing. A memory of bytes keeps one byte to a
-  word, 1,024 of them.
+  word, up to 1,024 bytes per selected half.
 - `STREAM_RX` bits 9 to 0 read back the address of the write the store
   has in hand, or of the last one it made.
 - Writing `STREAM_RX` starts afresh, also with the value that is there

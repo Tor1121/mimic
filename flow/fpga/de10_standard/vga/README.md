@@ -108,8 +108,9 @@ A constant 1525 ticks avoids line-to-line jitter.
 | 2 | 32 | RGBI on GPIO0..3, active video on GPIO4, store addresses and row repeats |
 | 3 | 0 | Idle |
 
-The [host](vga.py) writes and verifies **960 of 1024 16-bit words**
-(1920 bytes at addresses 1 through 960, leaving 64 words free). The
+The [host](vga.py) writes and verifies **960 words in one store half**
+(1,920 bytes at addresses 1 through 960). That leaves 64 words free
+in this half and all 1,024 in the [other half](../../../../docs/registers.md#two-halves). The
 instruction memories are separate. Each word holds four pixels, low
 nibble first. Machine 2 counts down from 960 to 1 and rewinds 20 words
 between repeated lines. On the tenth line it keeps the new address.

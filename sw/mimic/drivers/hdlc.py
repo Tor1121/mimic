@@ -8,7 +8,8 @@
         ...
 
 The chip stuffs, makes the frame check and checks it; nothing here computes
-a CRC over a frame. One CRC unit: send or receive, not both at once.
+a CRC over a frame. For simultaneous traffic route the sender to
+the second CRC unit before starting either machine (test_together.py).
 """
 from .. import regs as R
 from ..host import SMConfig

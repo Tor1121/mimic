@@ -235,7 +235,7 @@ can still fail.
 For the SPI or I2C target, call `buffer(replies, count)` while idle
 with empty queues. The [capture driver](../sw/mimic/drivers/_capture.py)
 uses store words 0 through `count - 1` for incoming bytes, then one word
-per reply byte. Reserve 1–1,023 incoming words. The sum must fit 1,024.
+per reply byte. Reserve 1–1,023 incoming words. This driver puts both buffers in one [store half](registers.md#two-halves), so their sum must fit 1,024 words.
 Give both streams exclusive access and leave the host bus idle while
 the controller clocks the transfer. After deselection or STOP, call
 `received()` once. It discards unused replies and raises `OverflowError`

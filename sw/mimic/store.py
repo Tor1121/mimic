@@ -1,4 +1,4 @@
-"""The 1,024 by 16-bit store, its streaming engine and its host interface.
+"""The store (two banks of 1,024 16-bit words), its streaming engine and its host interface.
 
 `MimicStore` is the reference model with the store around it. It is a
 wrapper and changes nothing in `model.py`: every clock it gives the model
@@ -11,7 +11,7 @@ done over SPI:
     a stream out    writes of a machine's TXF while it has room
     a stream in     reads of a machine's RXF while it holds a word
 
-The five store registers are
+The store registers are
 
     STORE_BANK  0x66  [0] host, [1] TX, [2] RX and look-up, [3] pages
                      Bank zero after reset. Select a stream or page bank when
@@ -30,9 +30,9 @@ The five store registers are
 
 In wide TX mode two consecutive 16-bit store words make one 32-bit
 FIFO entry, low half first. Start and end still count store words.
-A pair can wrap around the end of memory. Start and end must have
+A pair can wrap inside the selected bank. Start and end must have
 the same parity or the stream stays stopped. With RUN set, equal
-addresses send the entire store (512 pairs). RUN stays set until
+addresses send the entire selected bank (512 pairs). RUN stays set until
 the last pair reaches the FIFO.
 
 In ordinary TX mode a single word fills both halves of a FIFO entry.
@@ -624,7 +624,7 @@ class StoreHost(Host):
     def stream_tx(self, sm, addr, count, wide=False):
         """Send `count` FIFO entries from 16-bit address `addr`. With wide=True
         each takes two addresses, as in store_write(..., wide=True).
-        Count 512 uses the whole store. A zero count stops the stream."""
+        Count 512 uses the whole selected bank. A zero count stops the stream."""
         run = 1 << 31
         if wide:
             if not 0 <= count <= WORDS // 2:

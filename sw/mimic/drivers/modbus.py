@@ -3,8 +3,8 @@ sw/examples/modbus_rx.pio (receiving), and a small Modbus device made of
 the two.
 
 The chip's CRC unit makes and checks the CRC-16 of every frame; nothing here
-computes one. There is one unit, so one direction at a time, which is how a
-Modbus line works anyway (half duplex).
+computes one. Each half-duplex line uses one of the two units. A second
+device needs its own route and CRC result pin (test_together.py).
 
     dev = ModbusDevice(host, progs, rx_pin=1, tx_pin=0, div=..., address=0x11)
     dev.registers[0] = 1234

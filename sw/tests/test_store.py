@@ -231,7 +231,7 @@ def test_an_ethernet_frame_of_full_size_goes_out_of_the_store_from_one_machine()
     frame = te.frame_of(1514)
     words = [62, len(frame) * 8 - 2, 0x5555, 0x5555, 0x5555, 0xD555]
     words += [int.from_bytes(frame[i:i + 2], "little") for i in range(0, len(frame), 2)]
-    assert len(words) == 763                                          # three quarters of the store
+    assert len(words) == 763                                          # about three quarters of one store half
     h.store_write(0, words)
     h.stream_tx(2, 0, len(words))
     d.run(30)

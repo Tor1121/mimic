@@ -498,14 +498,15 @@ class CanAdapter(Part):
 
 
 class Pair(Part):
-    """An RS-485 pair with one or two modules of Mimic's and the laptop's
-    adapter. A module drives the pair while its DE is high (de=None: always).
+    """An RS-485 pair with a MAX3485 and either a second receiver or a USB
+    adapter. The first module drives while its joined DE and /RE are high.
     talk(byte): called with every byte the laptop's port reads; what it
     returns is sent, None in it being a break of 176 us. bits: a character's
     length on the wire, stop bits included. think_us: the laptop's own delay."""
 
-    def __init__(self, di, listeners, de, baud, talk=None, stop_bits=1, broken=False, think_us=0):
-        self.di, self.listeners, self.de, self.baud = di, listeners, de, baud
+    def __init__(self, di, ro, de, baud, talk=None, stop_bits=1, broken=False, think_us=0, ro2=None):
+        self.di, self.ro, self.de, self.baud = di, ro, de, baud
+        self.ro2 = ro2
         self.talk, self.stop, self.broken = talk, stop_bits, broken
         self.t, self.start, self.waves, self.sending = 0, None, [], []
         self.collisions, self.think = 0, think_us
@@ -513,7 +514,7 @@ class Pair(Part):
     def pads(self):
         self.t += 1
         bit = self.clk_hz / self.baud
-        driving = self.de is None or self.out(self.de)
+        driving = self.out(self.de)
         mine = self.out(self.di) if driving and not self.broken else None
         theirs = self.sending.pop() if self.sending else None
         if mine is not None and theirs is not None:
@@ -521,9 +522,10 @@ class Pair(Part):
         level = mine if mine is not None else theirs if theirs is not None else 1     # the bias resistors
         if self.talk and theirs is None:
             self.hear(level, bit)
-        out = 0
-        for pad in self.listeners:
-            out |= level << pad
+        # Joined DE and /RE disable local reception during TX. The 10 kΩ pull-up holds RO high.
+        out = (1 if driving else level) << self.ro
+        if self.ro2 is not None:  # second enable grounded
+            out |= level << self.ro2
         return out
 
     def hear(self, level, bit):

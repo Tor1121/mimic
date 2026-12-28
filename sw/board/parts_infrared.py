@@ -1,4 +1,4 @@
-"""An infrared LED, a 38 kHz receiver module and an NEC remote control
+"""3.3 V sender and 38 kHz receiver boards and an NEC remote control
 (docs/parts-tests.md). The three programs are Raspberry Pi's."""
 from mimic import regs as R
 

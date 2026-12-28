@@ -12,7 +12,7 @@ from test_crc import line_bits, lsb_first, send_bits
 @pytest.mark.parametrize("tx_aux", [False, True])
 @pytest.mark.parametrize("flip", [None, 0, 71, 72, 87])
 def test_both_ends_of_a_crc16_usb_frame(tx_aux, flip):
-    # The two shipped programs normally take turns using the single CRC.
+    # The two shipped programs normally take turns using the first CRC unit.
     # Give the transmitter only the payload. Feed its output to the receiver.
     b = Bench()
     b.host.crc_config(1, 16, 0x8005, residue=0x800D, init_ones=True, send_inverted=True)

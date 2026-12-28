@@ -654,7 +654,7 @@ Notes, so that nothing here is read as more than it is:
 | Question | Answer |
 | --- | --- |
 | Both roles of a protocol? | UART both ways; SPI and I2C as controller and as target; USB as a device (and other people's full-speed transmitter and receiver); CAN as a node with partial error handling; DMX512 both ways; Ethernet both ways; 1-Wire as master (Raspberry Pi's program) and as a device; Modbus RTU sending and as an answering device; LIN as master and as an answering node; DALI as controller and as lamp; JTAG as controller and target, SWD as controller and limited test target (ID and two writable words) |
-| Several protocols at once? | Four machines, each with its own 32-instruction memory, run independently. The whole-chip tests run a UART transmitter and receiver together, DMX512 in and LED data out, and three machines as one CAN node |
+| Several protocols at once? | Four machines, each with its own 32-instruction memory, run independently. The [overlap tests](running-together.md) include CAN with Modbus, two answering Modbus devices and HDLC in both directions. The [network keyboard](../flow/fpga/de10_standard/net_keyboard/sim/test_bench_session.py) handles Ethernet and USB together in simulation and Verilog replay. On the board those two ran separately |
 | One machine feeding the next without a host? | Yes, through FIFO links: the DMX512-to-LED bridge, and the frame queues of Ethernet |
 
 ## What is missing

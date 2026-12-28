@@ -65,8 +65,8 @@ def files(name):
 
 
 def run(name, host=None, log=print, clk_hz=48000000, **options):
-    """One test. The options are the test's own: leds=16 for a longer
-    stick, turn=60 for another knob, grams=500 for known weights."""
+    """One test. The options are the test's own: leds=8 for the cut
+    strip, turn=60 for another knob, grams=500 for known weights."""
     if name not in TESTS:
         log("choose one of: %s" % " ".join(sorted(TESTS)))
         return False
