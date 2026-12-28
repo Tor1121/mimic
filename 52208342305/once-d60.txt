@@ -39,7 +39,10 @@
  38 openroad-stamidpnr-1                   done            +   5.7 min
  39 openroad-resizertimingpostcts          done            +   8.5 min
  40 openroad-stamidpnr-2                   done            +   8.9 min
- 41 openroad-globalrouting                 RUNNING/FAILED  +   8.9 min
+ 41 openroad-globalrouting                 done            +  17.0 min
+ 42 openroad-checkantennas                 done            +  17.1 min
+ 43 odb-diodesonports                      done            +  17.1 min
+ 44 openroad-repairantennas                RUNNING/FAILED  +  17.1 min
 
 ## Area
 synthesis: 508,871 um^2
@@ -55,10 +58,18 @@ synthesis: 508,871 um^2
  36 openroad-detailedplacement               40745 cells      708,126 um^2
  37 openroad-cts                             41418 cells      731,222 um^2
  39 openroad-resizertimingpostcts            46592 cells      815,711 um^2
+ 41 openroad-globalrouting                   46592 cells      815,711 um^2
 
 ## Global routing
+Metal2          183275        162340           88.58%             1 /  3 / 1000
+Metal3          230502        208250           90.35%             7 /  1 / 7144
+Metal4          178284         91511           51.33%             2 /  3 / 217
+Total           613043        480512           78.38%            15 /  8 / 10077
+[INFO GRT-0022] Global adjustment: 30%
+[INFO GRT-0018] Total wirelength: 4950820 um
 
 ## Metrics
+antenna__violating__nets                                     31
 clock__skew__worst_setup                                     0.723315
 design__instance__area                                       815711
 design__instance__area__stdcell                              675528
@@ -70,6 +81,7 @@ design__max_cap_violation__count                             0
 design__max_fanout_violation__count                          0
 design__max_slew_violation__count                            0
 power__total                                                 0.0259983
+route__antenna_violation__count                              31
 timing__hold__tns                                            0
 timing__hold__tns__corner:nom_fast_1p32V_m40C                -64.55973716135283
 timing__hold__tns__corner:nom_slow_1p08V_125C                -29.30164993579025
@@ -108,28 +120,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2913
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-[INFO GRT-0102] Start extra iteration 3/50                                      
-[INFO GRT-0102] Start extra iteration 4/50                                      
-[INFO GRT-0102] Start extra iteration 5/50                                      
-[INFO GRT-0102] Start extra iteration 6/50                                      
-[INFO GRT-0102] Start extra iteration 7/50                                      
-[INFO GRT-0102] Start extra iteration 8/50                                      
-[INFO GRT-0102] Start extra iteration 9/50                                      
-[INFO GRT-0102] Start extra iteration 10/50                                     
-[INFO GRT-0102] Start extra iteration 11/50                                     
-[INFO GRT-0102] Start extra iteration 12/50                                     
-[INFO GRT-0102] Start extra iteration 13/50                                     
-[INFO GRT-0102] Start extra iteration 14/50                                     
-[INFO GRT-0102] Start extra iteration 15/50                                     
-[INFO GRT-0102] Start extra iteration 16/50                                     
-[INFO GRT-0102] Start extra iteration 17/50                                     
-[INFO GRT-0102] Start extra iteration 18/50                                     
-[INFO GRT-0102] Start extra iteration 19/50                                     
-[INFO GRT-0102] Start extra iteration 20/50                                     
-[INFO GRT-0102] Start extra iteration 21/50                                     
-[INFO GRT-0102] Start extra iteration 22/50                                     
-[INFO GRT-0102] Start extra iteration 23/50                                     
-[INFO GRT-0102] Start extra iteration 24/50                                     
-[INFO GRT-0102] Start extra iteration 25/50                                     
-[INFO GRT-0102] Start extra iteration 26/50                                     
-[INFO GRT-0102] Start extra iteration 27/50
+[02:37:12] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
+                    congestion) for net: clknet_0_clk                           
+[02:37:12] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
+                    congestion) for net: clknet_0_clk_regs                      
+[02:37:12] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
+                    congestion) for net: clknet_2_0_0_clk_regs                  
+[02:37:12] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
+                    congestion) for net: clknet_2_1_0_clk_regs                  
+[02:37:12] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
+                    congestion) for net: clknet_2_2_0_clk_regs                  
+[02:37:12] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
+                    congestion) for net: clknet_2_3_0_clk_regs                  
+[02:37:12] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
+                    congestion) for net: delaynet_6_clk                         
+[02:37:12] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
+                    congestion) for net: delaynet_7_clk                         
+[02:37:12] WARNING  [GRT-0296] Disabled NDR (to reduce           openroad.py:323
+                    congestion) for net: delaynet_8_clk                         
+[INFO GRT-0012] Found 31 antenna violations.                                    
+[INFO GRT-0302] Inserted 7 jumpers for 5 nets.                                  
+[INFO GRT-0012] Found 26 antenna violations.                                    
+[INFO DPL-0501] Legalized with 536 moves: displacement total 63757.6 u, max 13.0
+u; HPWL 2556788.4 -> 2591684.3 u (+1.4 %).                                      
+[INFO DPL-0500] Runtime: 0.61s                                                  
+[INFO GRT-0015] Inserted 30 diodes.
