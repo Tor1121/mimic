@@ -123,28 +123,28 @@ timing__setup_vio__count__corner:nom_slow_1p08V_125C         2957
 timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
 
 ## Tail of the flow log
-#macroGenAp            = 398                                                    
-#macroValidPlanarAp    = 320                                                    
-#macroValidViaAp       = 0                                                      
-#macroNoAp             = 0                                                      
-[INFO DRT-0166] Complete pin access.                                            
-[INFO DRT-0267] cpu time = 00:10:09, elapsed time = 00:02:37, memory = 2324.72  
-(MB), peak = 2559.48 (MB)                                                       
-[INFO DRT-0156] guideIn read 100000 guides.                                     
-[INFO DRT-0156] guideIn read 200000 guides.                                     
-[INFO DRT-0156] guideIn read 300000 guides.                                     
-[INFO DRT-0156] guideIn read 400000 guides.                                     
-[INFO DRT-0156] guideIn read 500000 guides.                                     
+  Metal1    172143                                                              
+  Metal2    188732                                                              
+  Metal3     59957                                                              
+  Metal4         0                                                              
+------------------                                                              
+        420832                                                                  
                                                                                 
-[INFO DRT-0157] Number of guides:     550547                                    
                                                                                 
-[INFO DRT-0169] Post process guides.                                            
-[INFO DRT-0176] GCELLGRID X 0 DO 239 STEP 7200 ;                                
-[INFO DRT-0177] GCELLGRID Y 0 DO 98 STEP 7200 ;                                 
-[INFO DRT-0026]   Complete 100000 origin guides.                                
-[INFO DRT-0026]   Complete 200000 origin guides.                                
-[INFO DRT-0026]   Complete 300000 origin guides.                                
-[INFO DRT-0026]   Complete 400000 origin guides.                                
-[INFO DRT-0026]   Complete 500000 origin guides.                                
-[INFO DRT-0028]   Complete GatPoly.                                             
-[INFO DRT-0028]   Complete Cont.
+[INFO DRT-0195] Start 1st optimization iteration.                               
+    Completing 10% with 743 violations.                                         
+    elapsed time = 00:00:08, memory = 2803.81 (MB).                             
+    Completing 20% with 743 violations.                                         
+    elapsed time = 00:00:18, memory = 2709.09 (MB).                             
+    Completing 30% with 591 violations.                                         
+    elapsed time = 00:00:30, memory = 2740.62 (MB).                             
+    Completing 40% with 591 violations.                                         
+    elapsed time = 00:00:44, memory = 2795.43 (MB).                             
+    Completing 50% with 591 violations.                                         
+    elapsed time = 00:00:59, memory = 2835.94 (MB).                             
+    Completing 60% with 435 violations.                                         
+    elapsed time = 00:01:09, memory = 2765.07 (MB).                             
+    Completing 70% with 435 violations.                                         
+    elapsed time = 00:01:20, memory = 2770.31 (MB).                             
+    Completing 80% with 311 violations.                                         
+    elapsed time = 00:01:33, memory = 2761.40 (MB).
