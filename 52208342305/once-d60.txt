@@ -133,18 +133,18 @@ timing__setup_vio__count__corner:nom_typ_1p20V_25C           0
         432030                                                                  
                                                                                 
                                                                                 
-[INFO DRT-0195] Start 25th optimization iteration.                              
+[INFO DRT-0195] Start 27th optimization iteration.                              
     Completing 10% with 296 violations.                                         
-    elapsed time = 00:00:00, memory = 2348.21 (MB).                             
+    elapsed time = 00:00:00, memory = 2349.23 (MB).                             
     Completing 20% with 296 violations.                                         
-    elapsed time = 00:00:00, memory = 2348.21 (MB).                             
-    Completing 30% with 296 violations.                                         
-    elapsed time = 00:00:46, memory = 2348.21 (MB).                             
-    Completing 40% with 296 violations.                                         
-    elapsed time = 00:00:46, memory = 2348.21 (MB).                             
-    Completing 50% with 296 violations.                                         
-    elapsed time = 00:00:46, memory = 2348.21 (MB).                             
-    Completing 60% with 296 violations.                                         
-    elapsed time = 00:01:20, memory = 2348.21 (MB).                             
-    Completing 70% with 296 violations.                                         
-    elapsed time = 00:01:20, memory = 2348.21 (MB).
+    elapsed time = 00:00:00, memory = 2349.23 (MB).                             
+    Completing 30% with 294 violations.                                         
+    elapsed time = 00:00:03, memory = 2349.23 (MB).                             
+    Completing 40% with 294 violations.                                         
+    elapsed time = 00:00:03, memory = 2349.23 (MB).                             
+    Completing 50% with 294 violations.                                         
+    elapsed time = 00:00:03, memory = 2349.23 (MB).                             
+    Completing 60% with 262 violations.                                         
+    elapsed time = 00:00:18, memory = 2349.23 (MB).                             
+    Completing 70% with 262 violations.                                         
+    elapsed time = 00:00:18, memory = 2349.23 (MB).
