@@ -543,7 +543,7 @@ class MimicStore:
 
 
 # ---------------------------------------------------------------- for scripts
-from .host import Host, ModelBus      # noqa: E402
+from .host import Host, ModelBus, _check      # noqa: E402
 
 
 class StoreBus(ModelBus):
@@ -588,6 +588,11 @@ class StoreHost(Host):
 
     def store_write(self, addr, words, wide=False):
         """At 16-bit address `addr`, store 16-bit words or 32-bit pairs, low half first."""
+        _check(addr, WORDS - 1, "store address")
+        _check(wide, 1, "wide")
+        words = list(words)
+        for w in words:
+            _check(w, 0xffffffff if wide else 0xffff, "store word")
         self.bus.write(STORE_PTR, addr)
         for w in words:
             self.bus.write(STORE_DATA, w & 0xFFFF if wide else w)
@@ -596,6 +601,10 @@ class StoreHost(Host):
 
     def store_read(self, addr, count, wide=False):
         """Read 16-bit words or 32-bit pairs in store_write order."""
+        _check(addr, WORDS - 1, "store address")
+        _check(wide, 1, "wide")
+        if not isinstance(count, int) or count < 0:
+            raise ValueError("store read count must be a nonnegative integer")
         self.bus.write(STORE_PTR, addr)
         if wide:
             return [self.bus.read(STORE_DATA) | (self.bus.read(STORE_DATA) << 16) for _ in range(count)]
@@ -603,7 +612,9 @@ class StoreHost(Host):
 
     def store_page(self, page, prog):
         """Put a program into a page (the rest of the page is `jmp 0`)."""
+        _check(page, WORDS // PAGE_WORDS - 1, "page")
         words = list(prog.instructions)
+        _check(len(words), PAGE_WORDS, "page instruction count")
         self.store_write(page * PAGE_WORDS, words + [JMP_0] * (PAGE_WORDS - len(words)))
 
     _fair_pages = False
@@ -621,6 +632,8 @@ class StoreHost(Host):
             self.page_fair(False)
 
     def page_load(self, sm, page):
+        _check(sm, self.n_sm - 1, "page machine")
+        _check(page, WORDS // PAGE_WORDS - 1, "page")
         self.bus.write(PAGE_LOAD, (sm << 8) | page)
 
     def page_busy(self):
@@ -630,10 +643,12 @@ class StoreHost(Host):
         """Send `count` FIFO entries from 16-bit address `addr`. With wide=True
         each takes two addresses, as in store_write(..., wide=True).
         Count 512 uses the whole selected bank. A zero count stops the stream."""
+        _check(sm, self.n_sm - 1, "TX machine")
+        _check(addr, WORDS - 1, "TX address")
+        _check(wide, 1, "wide")
+        _check(count, WORDS // 2 if wide else WORDS - 1, "TX stream count")
         run = 1 << 31
         if wide:
-            if not 0 <= count <= WORDS // 2:
-                raise ValueError("a wide stream holds at most 512 entries")
             if not count:
                 run = 0
             count *= 2
@@ -641,6 +656,9 @@ class StoreHost(Host):
                        | (int(wide) << R.STREAM_WIDE_LSB) | run)
 
     def stream_rx(self, sm, addr, count):
+        _check(sm, self.n_sm - 1, "RX machine")
+        _check(addr, WORDS - 1, "RX address")
+        _check(count, WORDS - 1, "RX stream count")
         self.bus.write(STREAM_RX, addr | (((addr + count) % WORDS) << 16) | (sm << 28) | (1 << 31))
 
     def look_up(self, sm, bytes=False, writes=False):
@@ -648,6 +666,11 @@ class StoreHost(Host):
         and the word there (the byte, with `bytes`) comes back in its TX
         queue. With `writes`, a pushed word with bit 26 set is written to
         the store at the address in its bits 25..16 instead."""
+        _check(sm, self.n_sm - 1, "lookup machine")
+        _check(bytes, 1, "bytes")
+        _check(writes, 1, "writes")
+        if bytes and writes:
+            raise ValueError("lookup writes require whole words (bytes=False)")
         self.bus.write(STREAM_RX, (1 << 31) | (1 << STREAM_LOOK_LSB) | (int(bytes) << STREAM_BYTES_LSB)
                        | (int(writes) << STREAM_WRITES_LSB) | (sm << 28))
 

@@ -31,18 +31,6 @@ def test_fields(fn, args):
 
 
 @pytest.mark.parametrize("method,args", [
-    ("store_write", (1024, [1])), ("store_write", (0, [65536])),
-    ("store_read", (0, -1)), ("page_load", (0, 32)), ("page_load", (4, 0)),
-    ("stream_tx", (0, 0, 1024)), ("stream_rx", (0, 0, 1024)), ("look_up", (4,)),
-])
-def test_store(method, args):
-    s = Sim()
-    with pytest.raises(ValueError):
-        getattr(s.host, method)(*args)
-    assert not s.out
-
-
-@pytest.mark.parametrize("method,args", [
     ("write_blocking", (128, b"")), ("write_blocking", (1, [256])),
     ("read_blocking", (1, -1)), ("write_read_blocking", (1, b"a", -1)),
 ])

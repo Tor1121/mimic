@@ -111,3 +111,30 @@ def test_host(method, args):
     with pytest.raises(ValueError):
         getattr(s.host, method)(*args)
     assert not s.out
+
+
+@pytest.mark.parametrize("method,args", [
+    ("store_write", (1024, [1])), ("store_write", (0, [65536])),
+    ("store_read", (0, -1)), ("page_load", (0, 32)), ("page_load", (4, 0)),
+    ("stream_tx", (0, 0, 1024)), ("stream_rx", (0, 0, 1024)), ("look_up", (4,)),
+])
+def test_store(method, args):
+    s = Sim()
+    with pytest.raises(ValueError):
+        getattr(s.host, method)(*args)
+    assert not s.out
+
+
+def test_store_preflight():
+    from mimic.program import Program
+
+    s = Sim()
+    h = s.host
+    for call in (lambda: h.store_write(0, iter([1, -1])),
+                 lambda: h.store_write(0, [1 << 32], wide=True),
+                 lambda: h.store_page(0, Program("big", [0]*33)),
+                 lambda: h.look_up(0, bytes=True, writes=True),
+                 lambda: h.stream_tx(4, 0, 1), lambda: h.stream_rx(1, -1, 1)):
+        with pytest.raises(ValueError):
+            call()
+        assert not s.out
