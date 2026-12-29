@@ -74,3 +74,18 @@ def test_full_instruction_memories():
     h.load_program([123], (0, 3), 31)
     for sm in range(4):
         assert h.read_program(sm, 32) == words[:31] + [123 if sm in (0, 3) else 65535]
+
+
+@pytest.mark.parametrize("method,args", [
+    ("put", (4, 1)), ("get", (4,)), ("tx_level", (4,)), ("rx_level", (4,)),
+    ("sm_set_config", (4, SMConfig())), ("sm_clear_fifos", (-1,)),
+    ("sm_exec_stalled", (4,)), ("tx_full", (4,)), ("rx_empty", (4,)),
+    ("tx_empty", (-1,)), ("sm_set_pins", (4, 1, 1)),
+    ("set_enabled", (16,)), ("enable_in_sync", (16,)),
+    ("sm_restart", (16,)), ("clkdiv_restart", (-1,)),
+])
+def test_machine_selection_before_bus(method, args):
+    sim = Sim()
+    with pytest.raises(ValueError, match="machine"):
+        getattr(sim.host, method)(*args)
+    assert not sim.out

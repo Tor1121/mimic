@@ -253,6 +253,7 @@ class Host:
 
     # ---- state machine set-up ----------------------------------------------
     def sm_set_config(self, sm, cfg):
+        _check(sm, self.n_sm - 1, "machine")
         self.bus.write(R.sm_reg(sm, R.SM_CLKDIV), cfg.clkdiv)
         self.bus.write(R.sm_reg(sm, R.SM_EXECCTRL), cfg.execctrl)
         self.bus.write(R.sm_reg(sm, R.SM_SHIFTCTRL), cfg.shiftctrl)
@@ -329,6 +330,7 @@ class Host:
         self.bus.write(R.IRQ, 0xFF)
 
     def sm_clear_fifos(self, sm, shiftctrl=None):
+        _check(sm, self.n_sm - 1, "machine")
         addr = R.sm_reg(sm, R.SM_SHIFTCTRL)
         if shiftctrl is None:
             shiftctrl = self.bus.read(addr)
@@ -336,18 +338,22 @@ class Host:
         self.bus.write(addr, shiftctrl)
 
     def set_enabled(self, mask, enabled=True):
+        _check(mask, (1 << self.n_sm) - 1, "machine mask")
         self._enable = (self._enable | mask) if enabled else (self._enable & ~mask)
         self.bus.write(R.CTRL, self._enable)
 
     def enable_in_sync(self, mask):
         """Enable several machines on the same clock edge with aligned dividers."""
+        _check(mask, (1 << self.n_sm) - 1, "machine mask")
         self._enable |= mask
         self.bus.write(R.CTRL, self._enable | (mask << R.CTRL_CLKDIV_RESTART_LSB))
 
     def sm_restart(self, mask):
+        _check(mask, (1 << self.n_sm) - 1, "machine mask")
         self.bus.write(R.CTRL, self._enable | (mask << R.CTRL_SM_RESTART_LSB))
 
     def clkdiv_restart(self, mask):
+        _check(mask, (1 << self.n_sm) - 1, "machine mask")
         self.bus.write(R.CTRL, self._enable | (mask << R.CTRL_CLKDIV_RESTART_LSB))
 
     def sm_exec(self, sm, instr):
@@ -356,11 +362,13 @@ class Host:
         self.bus.write(R.sm_reg(sm, R.SM_INSTR), instr)
 
     def sm_exec_stalled(self, sm):
+        _check(sm, self.n_sm - 1, "machine")
         return bool(self.bus.read(R.sm_reg(sm, R.SM_EXECCTRL)) >> 31)
 
     def sm_set_pins(self, sm, values, mask, dirs=False):
         """Set pin levels (or directions) with exec'd SET instructions, five pins
         at a time, the way the pico-sdk does it."""
+        _check(sm, self.n_sm - 1, "machine")
         addr = R.sm_reg(sm, R.SM_PINCTRL)
         saved = self.bus.read(addr)
         # A sticky SET would keep driving after the old pin map is
@@ -393,9 +401,11 @@ class Host:
 
     # ---- data -----------------------------------------------------------------
     def put(self, sm, word):
+        _check(sm, self.n_sm - 1, "machine")
         self.bus.write(R.sm_reg(sm, R.SM_TXF), word)
 
     def get(self, sm):
+        _check(sm, self.n_sm - 1, "machine")
         # An empty queue gives 0, so ask rx_empty() first to tell it from a word.
         return self.bus.read(R.sm_reg(sm, R.SM_RXF))
 
@@ -403,12 +413,15 @@ class Host:
         return self.bus.read(R.FSTAT)
 
     def tx_full(self, sm):
+        _check(sm, self.n_sm - 1, "machine")
         return bool((self.fstat() >> (R.FSTAT_TXFULL_LSB + sm)) & 1)
 
     def tx_empty(self, sm):
+        _check(sm, self.n_sm - 1, "machine")
         return bool((self.fstat() >> (R.FSTAT_TXEMPTY_LSB + sm)) & 1)
 
     def rx_empty(self, sm):
+        _check(sm, self.n_sm - 1, "machine")
         return bool((self.fstat() >> (R.FSTAT_RXEMPTY_LSB + sm)) & 1)
 
     def pin_match(self, levels=None, second=False):
@@ -490,9 +503,11 @@ class Host:
         return self.bus.read(R.CRC_AUX if aux else R.CRC_REG) >> (32 - width)
 
     def tx_level(self, sm):
+        _check(sm, self.n_sm - 1, "machine")
         return (self.bus.read(R.FLEVEL) >> (8 * sm)) & 0xF
 
     def rx_level(self, sm):
+        _check(sm, self.n_sm - 1, "machine")
         return (self.bus.read(R.FLEVEL) >> (8 * sm + 4)) & 0xF
 
     def put_blocking(self, sm, word, timeout=1_000_000):
