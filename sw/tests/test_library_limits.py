@@ -201,3 +201,20 @@ def test_usb_fields():
 def test_fields(fn, args):
     with pytest.raises(ValueError):
         fn(*args)
+
+
+@pytest.mark.parametrize("cls,file,prog,setup,method,args", [
+    (DmxTx, "dmx_tx", "dmx_tx", (0,), "send", ([256],)),
+    (ModbusTx, "modbus", "modbus_tx", (0, 1), "send", (b"",)),
+    (HdlcTx, "hdlc", "hdlc_tx", (0, 1), "send", (b"",)),
+    (PulseTx, "pulse_pair", "pulse_pair", (0,), "pulse", (1, 10)),
+    (MidiOut, "uart_tx", "uart_tx", (0, 40e6), "note_on", (128,)),
+    (Rc5Tx, "rc5", "rc5_tx", (0, 40e6), "send", (32, 0)),
+])
+def test_driver(cls, file, prog, setup, method, args):
+    s = Sim()
+    driver = cls(s.host, 0, programs(file)[prog], *setup)
+    before = len(s.out)
+    with pytest.raises(ValueError, match="must be"):
+        getattr(driver, method)(*args)
+    assert len(s.out) == before

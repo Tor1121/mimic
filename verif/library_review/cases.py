@@ -20,20 +20,6 @@ def programs(name):
     return asm.assemble((Path(__file__).resolve().parents[2] / "sw/examples" / (name + ".pio")).read_text())
 
 
-@pytest.mark.parametrize("cls,file,prog,setup,method,args", [
-    (DmxTx, "dmx_tx", "dmx_tx", (0,), "send", ([256],)),
-    (ModbusTx, "modbus", "modbus_tx", (0, 1), "send", (b"",)),
-    (HdlcTx, "hdlc", "hdlc_tx", (0, 1), "send", (b"",)),
-    (PulseTx, "pulse_pair", "pulse_pair", (0,), "pulse", (1, 10)),
-    (MidiOut, "uart_tx", "uart_tx", (0, 40e6), "note_on", (128,)),
-    (Rc5Tx, "rc5", "rc5_tx", (0, 40e6), "send", (32, 0)),
-])
-def test_driver(cls, file, prog, setup, method, args):
-    driver = cls(Sim().host, 0, programs(file)[prog], *setup)
-    with pytest.raises(ValueError):
-        getattr(driver, method)(*args)
-
-
 def test_partial_page_after_clear():
     s = Sim()
     h = s.host
