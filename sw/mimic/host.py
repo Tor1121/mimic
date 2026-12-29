@@ -10,6 +10,11 @@ from . import isa
 from . import regs as R
 
 
+def _check(value, maximum, name):
+    if not isinstance(value, int) or not 0 <= value <= maximum:
+        raise ValueError("%s must be an integer in 0..%d" % (name, maximum))
+
+
 class SMConfig:
     """Configuration of one state machine (the pico-sdk `pio_sm_config`)."""
 
@@ -213,10 +218,20 @@ class Host:
         number, several, or None for all of them, which is how PIO's single
         shared memory looks). Each machine has 32 words of its own."""
         words = prog.instructions if hasattr(prog, "instructions") else list(prog)
+        _check(offset, R.IMEM_WORDS - 1, "program offset")
         if offset + len(words) > R.IMEM_WORDS:
             raise ValueError(f"{len(words)} instructions at {offset} do not fit in {R.IMEM_WORDS} words")
         sms = range(self.n_sm) if sm is None else [sm] if isinstance(sm, int) else sm
-        mask = sum(1 << i for i in sms)
+        mask = 0
+        for i in sms:
+            _check(i, self.n_sm - 1, "machine")
+            if mask & (1 << i):
+                raise ValueError("duplicate machine")
+            mask |= 1 << i
+        if not mask:
+            raise ValueError("select at least one machine")
+        for w in words:
+            _check(w, 0xffff, "instruction")
         self.bus.write(R.IMEM_PTR, (mask << R.IMEM_PTR_MASK_LSB) | offset)
         for w in words:
             self.bus.write(R.IMEM_DATA, w)
@@ -226,6 +241,9 @@ class Host:
         """Read back `count` instructions from a machine's memory. The memory
         has no read port of its own: this points the (stopped) machine's
         program counter at each word and reads the instruction it fetches."""
+        _check(sm, self.n_sm - 1, "machine")
+        _check(offset, R.IMEM_WORDS - 1, "program offset")
+        _check(count, R.IMEM_WORDS - offset, "instruction count")
         out = []
         for a in range(offset, offset + count):
             self.bus.write(R.sm_reg(sm, R.SM_INSTR), a)          # jmp a
@@ -246,6 +264,8 @@ class Host:
 
     def sm_init(self, sm, cfg, initial_pc=0):
         """Reset a state machine to a known state with a configuration."""
+        _check(sm, self.n_sm - 1, "machine")
+        _check(initial_pc, R.IMEM_WORDS - 1, "initial PC")
         self.set_enabled(1 << sm, False)
         self.sm_set_config(sm, cfg)
         self.sm_clear_fifos(sm, cfg.shiftctrl)
@@ -331,6 +351,8 @@ class Host:
         self.bus.write(R.CTRL, self._enable | (mask << R.CTRL_CLKDIV_RESTART_LSB))
 
     def sm_exec(self, sm, instr):
+        _check(sm, self.n_sm - 1, "machine")
+        _check(instr, 0xffff, "instruction")
         self.bus.write(R.sm_reg(sm, R.SM_INSTR), instr)
 
     def sm_exec_stalled(self, sm):

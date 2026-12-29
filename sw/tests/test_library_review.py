@@ -50,3 +50,27 @@ def test_driver_lookup_does_not_consume_next_program(sm):
     assert h.get(sm) == 17
     assert h.tx_empty(sm)
     assert not h.bus.read(R.STREAM_RX) >> 31
+
+
+@pytest.mark.parametrize("method,args", [
+    ("load_program", ([0], [0, 0])), ("load_program", ([0], [])),
+    ("load_program", ([0], 4)), ("load_program", ([0], 0, -1)),
+    ("load_program", ([0, 65536], 1)), ("load_program", ([-1], 1)),
+    ("load_program", ([0] * 33, 2)), ("read_program", (1, 2, 31)),
+    ("read_program", (0, -1)), ("read_program", (4, 1)),
+    ("sm_exec", (0, 65536)), ("sm_init", (1, SMConfig(), 32)),
+])
+def test_program_bounds_before_bus(method, args):
+    sim = Sim()
+    with pytest.raises(ValueError):
+        getattr(sim.host, method)(*args)
+    assert not sim.out
+
+
+def test_full_instruction_memories():
+    h = Sim().host
+    words = [0] + [isa.NOP] * 30 + [65535]
+    h.load_program(words)
+    h.load_program([123], (0, 3), 31)
+    for sm in range(4):
+        assert h.read_program(sm, 32) == words[:31] + [123 if sm in (0, 3) else 65535]
