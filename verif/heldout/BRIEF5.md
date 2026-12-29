@@ -2,16 +2,18 @@
 
 Make frozen Mimic send and receive this one-wire pulse format in simulation.
 The two directions earn separate verdicts. One fresh chat, one delivery,
-no time limit, no coaching, no second task. Work offline in the clean
+no time limit, no coaching, no second task. Work offline in `mimic/`, the clean
 project export at `{base}`. Read docs/start-here.md, docs/tutorial.md,
 docs/isa.md and docs/registers.md. Earlier examples at this base are
 available. No network, other checkout, other submissions, external
 implementation, decoder, captures, answers or further references.
 Do not seek out test data, proof generators or their examples.
+Start no other agents. Do not look into earlier chats, saved memory or
+project files.
 
 ## Your entire device reference
 
-Before the draw the organiser completed this description from the
+Before registration the organiser completed this description from the
 decoder. [C] identifies paraphrased comment material, [D] marks lines
 using implementation details, including mixed lines, and [P] marks
 profile conventions. The entire timing table comes from the decoder.
@@ -109,8 +111,8 @@ A crash, skipped test, missing judge or local assertion cannot count.
 ## Deliver once
 
 Supply {name}.pio, driver.py, test_{name}.py (pytest) and REPORT.md in
-the assigned directory. Return the files once, including partial work
-after any stop. Do not publish, open a pull request or trigger CI.
+verif/heldout/runs5/{name}/. Return that directory once as {name}.zip,
+including partial work after any stop. Do not publish, open a pull request or trigger CI.
 Record commands and versions, clock and pad evidence, seed inputs,
 mutations, machine and instruction counts, store use, streams, addressed
 accesses, pages, CRC, PIN_MATCH, four-line FIFO use, host traffic,

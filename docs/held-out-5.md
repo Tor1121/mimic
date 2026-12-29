@@ -25,7 +25,9 @@ This measures **one kind of signal**, on-off keyed pulses on one wire,
 in simulation, without a radio. The recording has already passed through
 a receiver. We do no tuning, transmission or test of RF performance.
 This narrow pool cannot tell us how the chip would fare across arbitrary
-protocols.
+protocols. These devices are sold, and a public program reads them, so an AI
+writer **may remember some of them from its training**. The
+forty invented protocols of the other round cannot be remembered.
 
 ## The frozen chip
 
