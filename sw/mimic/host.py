@@ -266,6 +266,10 @@ class Host:
         uses them until a script has loaded its own."""
         every = (1 << self.n_sm) - 1
         self.set_enabled(every, False)
+        # Board drivers can start streams directly, even with a plain Host.
+        # Cancel pending words too (ordinary TX can have RUN clear already).
+        self.bus.write(R.STREAM_TX, 0)
+        self.bus.write(R.STREAM_RX, 0)
         # A page swap holds a machine even when stopped. Drain the current
         # swap and up to four pending ones before forcing any instructions.
         for _ in range(64):

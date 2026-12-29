@@ -573,7 +573,7 @@ class StoreBus(ModelBus):
 
 class StoreHost(Host):
     """`Host` with the store's registers."""
-    _streams = _banks = False       # used since the last clear
+    _banks = False       # used since the last clear
 
     def store_banks(self, *, host=0, tx=0, rx=0, pages=0):
         """Set all four selectors. Read back the accepted mask. A busy
@@ -614,12 +614,6 @@ class StoreHost(Host):
         self._fair_pages = bool(enabled)
 
     def clear(self):
-        # The streams first: one that still runs would fill the emptied
-        # queues again, with the last script's words.
-        if self._streams:
-            self.bus.write(STREAM_TX, 0)
-            self.bus.write(STREAM_RX, 0)
-            self._streams = False
         super().clear()
         if self._banks:
             self.store_banks()
@@ -643,12 +637,10 @@ class StoreHost(Host):
             if not count:
                 run = 0
             count *= 2
-        self._streams = True
         self.bus.write(STREAM_TX, addr | (((addr + count) % WORDS) << 16) | (sm << 28)
                        | (int(wide) << R.STREAM_WIDE_LSB) | run)
 
     def stream_rx(self, sm, addr, count):
-        self._streams = True
         self.bus.write(STREAM_RX, addr | (((addr + count) % WORDS) << 16) | (sm << 28) | (1 << 31))
 
     def look_up(self, sm, bytes=False, writes=False):
@@ -656,7 +648,6 @@ class StoreHost(Host):
         and the word there (the byte, with `bytes`) comes back in its TX
         queue. With `writes`, a pushed word with bit 26 set is written to
         the store at the address in its bits 25..16 instead."""
-        self._streams = True
         self.bus.write(STREAM_RX, (1 << 31) | (1 << STREAM_LOOK_LSB) | (int(bytes) << STREAM_BYTES_LSB)
                        | (int(writes) << STREAM_WRITES_LSB) | (sm << 28))
 

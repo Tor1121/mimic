@@ -29,3 +29,24 @@ def test_clear_during_page_queue():
     h.load_program([0xffff] * 32, 3)
     sim.run(500)
     assert h.read_program(3, 32) == [0xffff] * 32
+
+
+@pytest.mark.parametrize("sm", [0, 3])
+def test_driver_lookup_does_not_consume_next_program(sm):
+    from mimic.drivers.i2c_memory import I2CMemory
+
+    sim = Sim()
+    h = sim.host
+    I2CMemory(h, 2, 0x50)
+    sim.run(40)
+    h.clear()
+    h.load_program([isa.encode_set(isa.SET_X, 17),
+                    isa.encode_mov(isa.MOVD_ISR, 0, isa.SRC_X),
+                    isa.encode_push(), isa.encode_jmp(0, 3)], sm)
+    h.sm_init(sm, SMConfig())
+    h.set_enabled(1 << sm)
+    sim.run(20)
+    assert h.rx_level(sm) == 1
+    assert h.get(sm) == 17
+    assert h.tx_empty(sm)
+    assert not h.bus.read(R.STREAM_RX) >> 31
