@@ -17,17 +17,18 @@ and 0x3D always use the classic kind).
 
 `div` is clocks per tick; a bit is eight ticks, so baud = clock / (8 div).
 """
-from ..host import SMConfig
+from ..host import SMConfig, _check
 
 BREAK, QUIET = 0x7FFFFFFF, 0xFFFFFFFF       # what lin_rx sends besides bytes
 
 
 def pid(ident):
     """The identifier byte: six bits and two parity bits."""
+    _check(ident, 63, "LIN identifier")
     b = [(ident >> k) & 1 for k in range(6)]
     p0 = b[0] ^ b[1] ^ b[2] ^ b[4]
     p1 = 1 ^ b[1] ^ b[3] ^ b[4] ^ b[5]
-    return (ident & 0x3F) | (p0 << 6) | (p1 << 7)
+    return ident | (p0 << 6) | (p1 << 7)
 
 
 def checksum(data, ident=None):

@@ -191,3 +191,13 @@ def test_usb_fields():
     with pytest.raises(ValueError, match="address"):
         dev.queue("DATA1", then_addr=-1)
     assert len(s.out) == before
+
+
+@pytest.mark.parametrize("fn,args", [
+    (dali.address_byte, (64, 0)), (wiegand.card26, (256, 0)),
+    (lin.pid, (64,)), (onewire_device.rom_code, (1, 1 << 48)),
+    (ps2.frame, (256,)),
+])
+def test_fields(fn, args):
+    with pytest.raises(ValueError):
+        fn(*args)
