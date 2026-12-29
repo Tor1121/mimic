@@ -55,30 +55,39 @@ before the current one. [STATUS.md](STATUS.md) lists the known gaps.
 
 ## The blind trials
 
-**We did not pick these protocols.** Public random draws chose
-them, or we took all that were left on a list made by other people. The
-chip was frozen during each round. A fresh AI session or a second AI tool
-wrote each program from the protocol's specification. A decoder written
-by other people then read the pins of the simulated chip.
+**In the last two rounds, every miss was our mistake, not the chip's.** We
+had given the writer or the decoder incomplete instructions. With those
+corrected, all of them work on the same chip. The programs of the three
+remote controls did not need one instruction changed.
 
-- **First three rounds: 30 of 39 work in full** and 7 in part. One was
-  void and one unfinished.
-- **Round 4, infrared remotes only: 1 of 4** works in full.
-- **Round 4B, other wires: 3 of 4** work in full.
+| Round | Works now | On the blind try |
+| --- | --- | --- |
+| Round 4, infrared remotes only | 4 of 4 | **1 of 4** |
+| Round 4B, other wires | 4 of 4 | **3 of 4** |
+| First three rounds | 32 of 39 | **30 of 39**, and 7 in part. One was void and one unfinished |
+
+**Only the blind try counts as a score.** On a later try the writer knew
+the first result. The two later successes of the first three rounds ran on
+a later version of the chip.
+
+**We did not choose the protocols one by one.** The names are those that
+three open-source decoder programs can read: sigrok, DSView and
+IrpTransmogrifier. We set rules that dropped what we had tried before.
+Public random numbers drew from the rest, and one round took all that were
+left. The chip was frozen during each round. A fresh AI session or a second
+AI tool wrote each program from the protocol's specification, and one of
+those decoders read the pins of the simulated chip.
 
 ![The blind trials, round by round, each protocol marked as working in full, working in part or without a result. Two more marks show which misses worked on a later try and which were our own mistake](docs/img/blind.svg)
 
-**Later tries do not count in the scores above.** The two small marks in
-the picture say more about the misses:
+The two small marks in the picture say more about the misses:
 
-- **Six worked on a later try.** The writer then knew the first result,
-  so those tries were not blind: caliper and 7-segment
+- **Six worked on a later try:** caliper and 7-segment
   ([round 3](docs/held-out-3.md#results)), three infrared remotes
   ([round 4](docs/held-out-4.md#second-attempts-not-blind)) and PXX1
   ([round 4B](docs/held-out-4b.md#second-attempts-not-blind)).
-- **Six were our own mistake.** For the same three remotes, PXX1, the
-  caliper and the laser scanner, the document or the instructions we gave
-  the writer were wrong or incomplete. The laser scanner had no later
+- **Six were our own mistake:** the same three remotes, PXX1, the
+  caliper and the laser scanner. The laser scanner had no later
   run, because no document we found defines a bit the decoder checks.
 
 Every attempt is published, failures included:

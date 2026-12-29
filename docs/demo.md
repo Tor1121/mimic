@@ -104,6 +104,12 @@ the simulated computer’s clock by 0.25% and measures the pictured 3.2
 bit times from the packet edges. The chip decides by itself. Its CRC unit checks the checksum as
 the bits arrive, and the programs compare the address.
 
+**What this example leaves out.** A packet begins with a byte that names
+its type, and the CRC does not cover that byte. The program skips it, so a
+request whose type byte is damaged still gets an ACK. USB asks a device to
+ignore such a packet, and a finished product must. The limit is in the
+example program, not in the chip.
+
 [The program size test](../sw/tests/test_fresh_reader.py) checks both counts.
 [Timing tests](../sw/tests/test_paths.py#L124-L209) check instruction paths
 and 16 starting phases at three clock rates.
