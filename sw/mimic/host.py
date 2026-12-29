@@ -266,6 +266,14 @@ class Host:
         uses them until a script has loaded its own."""
         every = (1 << self.n_sm) - 1
         self.set_enabled(every, False)
+        # A page swap holds a machine even when stopped. Drain the current
+        # swap and up to four pending ones before forcing any instructions.
+        for _ in range(64):
+            if not self.bus.read(R.PAGE_LOAD):
+                break
+            self.bus.idle(16)
+        else:
+            raise TimeoutError("page load still busy during clear")
         if self._pio_options:
             self.pio_compat(False)
         if self._second_match:    # keep the old sequence of bus clocks until first use
