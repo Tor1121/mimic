@@ -101,7 +101,7 @@ def dali(host, log, clk_hz, bps, tries):
         else:
             bus.command(BROADCAST, OFF)
         got.append(bus.query(LAMP, QUERY_ACTUAL_LEVEL, lamp.poll, tries))
-    nobody = bus.query(LAMP + 1, QUERY_GEAR_PRESENT, lamp.poll, tries)
+    nobody = bus.query((LAMP + 1) % 64, QUERY_GEAR_PRESENT, lamp.poll, tries)
     if got != want or nobody is not None or bus.garbled or bus.sent:
         log("DALI: the lamp was set to %r and answered %r; a lamp that is not there answered %r; "
             "%d of the controller's own commands came back changed" % (want, got, nobody, bus.garbled))

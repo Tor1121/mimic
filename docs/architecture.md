@@ -401,8 +401,10 @@ write to this storage goes through one small controller in `mimic_core`
 
 Nothing here depends on matched delays or on clock skew. The price is that
 such a write lands one clock later than it would with flip-flops, and each
-takes two clocks. The SPI interface needs at least sixteen clocks per word,
-so the host cannot tell.
+takes two clocks. The host cannot tell: a setting is a 32-bit word and an
+instruction 16 bits, which take the SPI interface 64 clocks or more at its
+fastest. (Words for a FIFO can come faster, down to eight clocks for a byte
+on four lines. They do not go through these latches.)
 
 **How we know it is right.** The reference model contains the same
 sequencer, so the lockstep comparison checks it clock by clock, including a
@@ -512,9 +514,9 @@ inside the chip. Two examples:
 
 ### Pad inverts
 
-Each pad has three settings that flip a signal: its output level
-(`PAD_OUT_INV`), its direction (`PAD_OE_INV`) and its input level
-(`PAD_IN_INV`). They exist because standard programs depend on them.
+Each pad has settings that flip a signal: its output level (`PAD_OUT_INV`),
+its input level (`PAD_IN_INV`) and, for the bidirectional pads 0 to 7, its
+direction (`PAD_OE_INV`). They exist because standard programs depend on them.
 
 The official I2C program is the clearest case. An I2C line is *open-drain*:
 a device either pulls the line low or lets go of it, and never drives it
@@ -537,7 +539,10 @@ harmful, so each pin has a bypass setting.
 
 With `SYSCFG.LOOPBACK` set, every pad reads what the chip itself is driving
 instead of the outside world. A bidirectional pad that no machine is
-driving reads 1, like a line with a pull-up resistor.
+driving reads 1, like a line with a pull-up resistor. What comes back is the
+machines' output after `PAD_OUT_INV`. The host's functions on shared pins
+come later: while GPIO10 carries the interrupt, loopback still reads what
+the machines write there.
 
 A transmitter on one machine can then be tested against a receiver on
 another with no hardware at all, and open-drain protocols like I2C behave
@@ -570,8 +575,8 @@ A program must assign the UART signals to those pins to use it.
 > "read or write register number N", then the data. Two details matter in
 > practice. Data words can be 1, 2 or 4 bytes, so sending a stream of bytes
 > does not cost four bytes each. And a read only takes effect once the host
-> actually clocks the data out, so an interrupted read never loses data
-> from a queue.
+> clocks out the first bit of the word, so a read that is broken off before
+> that loses nothing from a queue.
 
 The link is SPI mode 0. The chip samples the SPI signals with its own
 clock, so the SPI clock may run at up to one eighth of the chip clock.
@@ -607,10 +612,12 @@ the data is then in the right place whether the program shifts left (takes
 bits from the top) or right (takes them from the bottom). A narrow read
 takes the bottom of the RX word or, per machine, the top.
 
-**Reads are safe to abandon.** Reading a FIFO removes a word from it. The
-chip does that only when the host actually clocks out the first bit of the
-word, not when the transaction starts. A read that is cut short, or one
-that asks for more words than there are, never loses data.
+**A read can be abandoned up to its first bit.** Reading a FIFO removes a
+word from it. The chip does that when the host clocks out the first bit of
+the word, not when the transaction starts. So a command without data, or a
+read that asks for more words than there are, loses nothing. After the first
+bit the word is gone from the queue, also if the host stops there: with 5
+and 6 waiting, one data bit and a raised chip select leave only the 6.
 
 **Spikes on the wires.** The host's wires are the one part of the chip's
 surroundings that nobody on this project chooses: a breadboard, a ribbon
@@ -686,8 +693,8 @@ configuration code written for a Pico carries over almost line for line.
 >   uses four clock cycles per bit at 12 Mbit/s. The competition sets no clock target.
 >   Its [FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/)
 >   recommends choosing a clock that meets timing and suits the protocols.
->   The slowest signal path takes 20.129 ns in the worst case in
->   the current build (December 28); the build of December 11, before
+>   The slowest signal path takes 19.854 ns in the worst case in
+>   the current build (December 29); the build of December 11, before
 >   the four changes of December 12, took 23.8 ns. The first build with the memory
 >   block took 23.2 ns; without that block it took 22.2 ns, and 24.6 ns
 >   in the build before, made
@@ -706,7 +713,7 @@ configuration code written for a Pico carries over almost line for line.
 
 **The 48 MHz design passed the complete Tiny Tapeout build.** The last
 column shows the complete build of this source
-(`gds` run 52214099703, commit `bd4c4ca`). The first two columns show
+(`gds` run 52417529541, commit `f891c23`). The first two columns show
 earlier designs. The December 11 build included the [store](store-study.md),
 four data lines and memory look-up. The December 13 build added a host
 write that waits for the sequencer, the pin comparator, the SPI spike
@@ -714,19 +721,19 @@ filter and writes to the store at an address chosen by a program. The build
 before this one, of December 17, had half the store and one CRC unit
 ([its report](../flow/reports/final-chip-50136308829.md)).
 
-| | December 11 (run 48813873266) | December 13 (run 49151044998) | Current design (December 28) |
+| | December 11 (run 48813873266) | December 13 (run 49151044998) | Current design (December 29) |
 | --- | --- | --- | --- |
-| Cells after place and route | 633,000 um^2, 53% of the block; the memory block 79,700 um^2, 7% | 639,000 um^2, 53%; the memory block the same | 671,660 µm² of cells occupy 55.59% of the core (54.82% of the die). Memory takes another 140,183 µm² (11.60% of the core). [area report](https://github.com/Tor1121/mimic/actions/runs/52267500810/job/161636006307) |
+| Cells after place and route | 633,000 um^2, 53% of the block; the memory block 79,700 um^2, 7% | 639,000 um^2, 53%; the memory block the same | 669,470 µm² of cells occupy 55.41% of the core (54.64% of the die). Memory takes another 140,183 µm² (11.60% of the core). [area report](https://github.com/Tor1121/mimic/actions/runs/52523781171/job/162499549469) |
 | Clock period | 25 ns | 25 ns | 20.833333 ns |
-| Setup slack: slow / typical / fast corner | 1.24 / 6.1 / 6.6 ns | 0.51 / 5.8 / 6.5 ns | 0.704743 / 5.128204 / 5.597249 ns |
-| Slowest path: worst case, typical | 23.8 ns (42 MHz), 18.9 ns | 24.5 ns (40.8 MHz), 19.2 ns | 20.129 ns, 15.705 ns |
-| Hold slack, fast corner | 250 ps | 90 ps | 201.714 ps |
-| Wire | 3.01 m | 3.08 m | 3.301477 m |
+| Setup slack: slow / typical / fast corner | 1.24 / 6.1 / 6.6 ns | 0.51 / 5.8 / 6.5 ns | 0.979368 / 5.366117 / 5.751022 ns |
+| Slowest path: worst case, typical | 23.8 ns (42 MHz), 18.9 ns | 24.5 ns (40.8 MHz), 19.2 ns | 19.854 ns, 15.467 ns |
+| Hold slack, fast corner | 250 ps | 90 ps | 225.199 ps |
+| Wire | 3.01 m | 3.08 m | 3.246716 m |
 | LVS, antenna, the router's rules, precheck | all pass | all pass | all pass |
 | Slew / capacitance / fanout violations | — | — | 0 / 0 / 0 |
 | Setup / hold / routing / antenna / LVS violations | — | — | 0 / 0 / 0 / 0 / 0 |
 | Routed pin tests | — | — | 68 / 68 |
-| Magic's design-rule check | 115,229 reports inside the memory | 115,231 inside | The layout check covers the whole chip. Its automatic stop is disabled globally. The replacement check found all 229,419 boxes inside SRAM and none naming Metal4. [Separate outline checks](memory-waiver.md) |
+| Magic's design-rule check | 115,229 reports inside the memory | 115,231 inside | The layout check covers the whole chip. Its automatic stop is disabled globally. The replacement check found all 229,417 boxes inside SRAM and none naming Metal4. [Separate outline checks](memory-waiver.md) |
 
 The second build passes with less to spare. Trial builds of nearly the
 same design have differed by more than that from one layout to the next
@@ -803,12 +810,12 @@ argument here:
 | **Hold margin** | How much extra hold slack we ask the tool to create by inserting delay cells. More margin is safer and costs area |
 | **Slew** | How long a signal takes to switch. The cell library is only characterised up to 2.51 ns; slower than that is a warning |
 | **Repair margin** | How early the tool starts strengthening weak signals. Explained in lesson 2 |
-| **Sign-off build** | The full official build on `main`, about four hours, with every check |
+| **Sign-off build** | The full official build with every check, now about seven hours |
 | **Experiment build** | The same flow run on the side with one setting changed, to compare. Many run at once |
 
 ### The block, and why wires were the limit
 
-The 8 by 4 tiles measure about 1,724 by 711 µm. The [area report](https://github.com/Tor1121/mimic/actions/runs/52267500810/job/161636006307)
+The 8 by 4 tiles measure about 1,724 by 711 µm. The [area report](https://github.com/Tor1121/mimic/actions/runs/52523781171/job/162499549469)
 gives 1,225,260 µm² for the full die (1.22526 mm²) and 1,208,170 µm²
 for the core inside its border. Divide the final standard cell area by
 the core area for utilization. A placement density target tells the
@@ -1544,8 +1551,8 @@ coder applies both to a machine's one-bit shifts:
 - **Bit stuffing.** After six 1s in a row (six bit times without a change),
   the sender inserts a 0 that is not data, so the receiver always has edges
   to follow. Receiving, the coder drops that bit: the `in` executes but
-  shifts nothing. Sending, the coder emits the extra bit without touching
-  the OSR.
+  shifts nothing. Sending, the coder emits the extra bit without taking one
+  from the OSR.
 
 Sending also drives *two* pins with opposite levels, because USB is a
 differential pair.

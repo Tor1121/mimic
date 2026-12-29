@@ -438,6 +438,9 @@ class _Builder:
         prog.wrap = self.wrap if self.wrap is not None else max(n - 1, 0)
         if n > 32:
             raise AsmError(f"program '{prog.name}' has {n} instructions; the maximum is 32")
+        if prog.origin >= 0 and prog.origin + n > 32:
+            raise AsmError(f"program '{prog.name}' has {n} instructions at .origin {prog.origin}, "
+                           f"only {32 - prog.origin} fit")
         for name, v in self.syms.items():
             prog.symbols[name] = _eval(("sym", name), self.syms, None)
         for name in self.public_names:
@@ -554,7 +557,9 @@ def assemble(source):
                 b.items.append((lineno, text, None, p.value(), None, None))
             elif d == ".pio_version":
                 tok = p.next()
-                version = {"rp2040": 0, "rp2350": 1}.get(tok.text, tok.value)
+                version = {"rp2040": 0, "rp2350": 1}.get(tok.text.lower(), tok.value)
+                if not isinstance(version, int) or version not in (0, 1):
+                    raise AsmError(".pio_version must be 0, 1, rp2040 or rp2350", lineno)
                 if cur is None:
                     global_version[0] = version
                 else:

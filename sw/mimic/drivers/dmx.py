@@ -3,7 +3,7 @@ sw/examples/dmx_rx.pio (a receiver, and a bridge from DMX512 to an LED strip
 that needs no host once it is set up)."""
 from .. import isa
 from .. import regs as R
-from ..host import SMConfig
+from ..host import SMConfig, _check
 
 
 class DmxTx:
@@ -32,13 +32,17 @@ class DmxTx:
         bytes). Returns when the last byte is in the FIFO."""
         if len(slots) > 512:
             raise ValueError("a DMX512 frame has at most 512 slots")
+        _check(start_code, 255, "DMX start code")
+        slots = list(slots)
+        for byte in slots:
+            _check(byte, 255, "DMX slot")
         for _ in range(timeout):
             if self.idle():
                 break
         else:
             raise TimeoutError("the previous frame did not finish")
         self.host.sm_exec(self.sm, isa.encode_jmp(isa.JMP_ALWAYS, self.frame))
-        for byte in [start_code] + list(slots):
+        for byte in [start_code] + slots:
             self.host.put_blocking(self.sm, byte)
 
 

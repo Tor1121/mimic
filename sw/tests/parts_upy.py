@@ -34,6 +34,9 @@ class Bus:
     def write(self, addr, data):
         take("w", addr, data)
 
+    def idle(self, clocks):
+        pass                    # the recording holds accesses and pauses, not idle bus clocks
+
 
 parts_lib.now_us = lambda: take("t")
 parts_lib.now_ms = lambda: parts_lib.now_us() // 1000

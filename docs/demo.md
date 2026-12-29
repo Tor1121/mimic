@@ -104,6 +104,12 @@ the simulated computer’s clock by 0.25% and measures the pictured 3.2
 bit times from the packet edges. The chip decides by itself. Its CRC unit checks the checksum as
 the bits arrive, and the programs compare the address.
 
+**What this example leaves out.** A packet begins with a byte that names
+its type, and the CRC does not cover that byte. The program skips it, so a
+request whose type byte is damaged still gets an ACK. USB asks a device to
+ignore such a packet, and a finished product must. The limit is in the
+example program, not in the chip.
+
 [The program size test](../sw/tests/test_fresh_reader.py) checks both counts.
 [Timing tests](../sw/tests/test_paths.py#L124-L209) check instruction paths
 and 16 starting phases at three clock rates.
@@ -270,7 +276,7 @@ target programs of `i2c_target.pio` unchanged. Driver:
 
 The demonstrations above run on the *model*: a Python description of the
 chip, clock by clock. The model is what the Verilog is checked against
-([architectural registers on each tested clock](../verif/lockstep/test_lockstep.py) at the core register bus), which checks agreement on those sequences. The [routed job](https://github.com/Tor1121/mimic/actions/runs/52214099703/job/161599350383)
+([architectural registers on each tested clock](../verif/lockstep/test_lockstep.py) at the core register bus), which checks agreement on those sequences. The [routed job](https://github.com/Tor1121/mimic/actions/runs/52417529541/job/162480851501)
 checks the named pin tests below. See also [decoder assertions](../sw/tests/test_sigrok.py)
 and [saved board observations](../sw/tests/test_witness.py).
 
