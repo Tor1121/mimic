@@ -1,0 +1,10 @@
+[C] Martec fan. A 22-bit packet starts with a fixed four-bit 8.
+[P] Widths following field names count bits. Times are microseconds. A row is a group of bits between separators. Send the stated profile, including any specified repeats.
+[D] Fields travel in listed order, most significant bit first unless specified. Signed fields use two’s complement. Byte and bit indices start at zero, bit 0 of a number is its least significant bit. Each nibble is four bits.
+[D] Unless stated otherwise, report one reading per valid burst. A battery low flag is the inverse of battery OK. Use logical values after scaling.
+[D] PWM lists high for zero, high for one, then low duration. Two comma-separated lows apply to zero and one respectively. Each bit is a high then a low.
+[P] A stated inter-row low replaces the last bit’s low. Use 50000 low at the very end instead of the final low unless otherwise specified.
+[D] PWM 648/292/292,648. Send two identical rows separated by 3000 low.
+[D] After preamble send complemented ID 4 LSB first, dimmer code 7, speed 2, zero 1, checksum 4. Dimmer zero is off, otherwise report 42 minus code (1 to 41). Speed codes 0 to 3 mean off, high, medium, low.
+[D] Skip the first bit then sum the next four MSB-first nibbles modulo 16. Reject those 16 bits all zero.
+[D] Report Martec-MPLCD, CHECKSUM.

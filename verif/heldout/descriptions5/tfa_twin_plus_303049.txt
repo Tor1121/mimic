@@ -1,0 +1,10 @@
+[C] TFA Twin Plus. The temperature has nine value bits and three sign bits.
+[P] Widths following field names count bits. Times are microseconds. A row is a group of bits between separators. Send the stated profile, including any specified repeats.
+[D] Fields travel in listed order, most significant bit first unless specified. Signed fields use two’s complement. Byte and bit indices start at zero, bit 0 of a number is its least significant bit. Each nibble is four bits.
+[D] Unless stated otherwise, report one reading per valid burst. A battery low flag is the inverse of battery OK. Use logical values after scaling.
+[D] PPM lists high duration, low for zero, low for one. Each bit is one high followed by the selected low. A separator is an additional high of the same duration followed by the specified longer low.
+[P] After the last data gap and any required separator, add one more high followed by 50000 low to end the burst.
+[D] PPM 500/2000/4000. Send two identical nonzero 36-bit rows separated by 8000.
+[D] ID low four bits LSB first, channel 2 MSB first, ID high two bits LSB first, battery low 1, three zeros, signed tenths °C 12 LSB first (upper three bits all sign extension), humidity percent plus 28 in seven bits LSB first, a single 1, checksum 4 LSB first.
+[D] Reverse each of the first eight wire nibbles separately. Send their sum modulo 16.
+[D] Report TFA-TwinPlus, CHECKSUM. Read any nonzero sign group as negative, subtract 512 from low nine before scaling.
