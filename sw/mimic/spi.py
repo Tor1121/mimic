@@ -124,10 +124,13 @@ class SpiBus:
         self._xfer(bytes([R.FSTAT]))
         return self.status
 
-    def write(self, addr, data):
+    def _check_write(self, addr, data):
         if addr == R.SYSCFG and self.xfer_nibble is None and \
                 data & (1 << R.SYSCFG_HOSTNIB_W_LSB | 1 << R.SYSCFG_HOSTNIB_R_LSB):
             raise ValueError("this bus has no exchange for four data lines")
+
+    def write(self, addr, data):
+        self._check_write(addr, data)
         n = self._width(addr)
         self._send(bytes([0x80 | addr]) + (data & ((1 << 8 * n) - 1)).to_bytes(n, "little"))
         self._note(addr, data)
@@ -141,8 +144,13 @@ class SpiBus:
         transaction."""
         n = self._width(addr)
         mask = (1 << 8 * n) - 1
-        self._send(bytes([0x80 | addr]) + b"".join((w & mask).to_bytes(n, "little") for w in words))
+        tx = bytearray([0x80 | addr])
         for w in words:
+            self._check_write(addr, w)
+            tx.extend((w & mask).to_bytes(n, "little"))
+        self._send(bytes(tx))
+        if len(tx) > 1:
+            # Only the last setting survives. The iterable may be exhausted.
             self._note(addr, w)
 
     def read_stream(self, addr, count):

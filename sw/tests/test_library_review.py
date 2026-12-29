@@ -89,3 +89,21 @@ def test_machine_selection_before_bus(method, args):
     with pytest.raises(ValueError, match="machine"):
         getattr(sim.host, method)(*args)
     assert not sim.out
+
+
+def test_spi_stream_remembers_generator_width():
+    s = Sim(spi=True)
+    ext = SMConfig().set_host_width(8).extctrl
+    s.bus.write_stream(R.sm_reg(3, R.SM_EXTCTRL), iter([0, ext]))
+    s.host.put(3, 0x5a)
+    assert s.host.tx_level(3) == 1  # one byte, not four separate FIFO entries
+
+
+def test_spi_stream_checks_four_lines_before_transfer():
+    from mimic.spi import SpiBus
+
+    sent = []
+    bus = SpiBus(lambda tx: sent.append(tx) or bytes(len(tx)))
+    with pytest.raises(ValueError):
+        bus.write_stream(R.SYSCFG, iter([1 << R.SYSCFG_HOSTNIB_W_LSB, 0]))
+    assert not sent
