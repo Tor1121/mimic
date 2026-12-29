@@ -49,35 +49,47 @@ SET_DST_NAMES = {0: "pins", 1: "x", 2: "y", 4: "pindirs"}
 NOP = 0xA042  # mov y, y
 
 
+def _field(name, value, maximum, minimum=0):
+    if not isinstance(value, int) or not minimum <= value <= maximum:
+        raise ValueError("%s must be an integer in %d..%d" % (name, minimum, maximum))
+    return value
+
+
 def encode(op, arg, delay_sideset=0):
     """Pack an instruction word."""
-    if not 0 <= op <= 7:
-        raise ValueError("opcode out of range")
-    if not 0 <= arg <= 0xFF:
-        raise ValueError("argument out of range")
-    if not 0 <= delay_sideset <= 0x1F:
-        raise ValueError("delay/side-set field out of range")
+    _field("opcode", op, 7)
+    _field("argument", arg, 255)
+    _field("delay/side-set", delay_sideset, 31)
     return (op << 13) | (delay_sideset << 8) | arg
 
 
 def encode_jmp(cond, addr, ds=0):
-    return encode(OP_JMP, (cond << 5) | (addr & 0x1F), ds)
+    return encode(OP_JMP, (_field("condition", cond, 7) << 5) | _field("address", addr, 31), ds)
 
 
 def encode_wait(polarity, source, index, ds=0):
-    return encode(OP_WAIT, ((polarity & 1) << 7) | ((source & 3) << 5) | (index & 0x1F), ds)
+    _field("polarity", polarity, 1)
+    _field("WAIT source", source, 3)
+    _field("WAIT index", index, 31)
+    return encode(OP_WAIT, (polarity << 7) | (source << 5) | index, ds)
 
 
 def encode_in(source, bitcount, ds=0):
-    return encode(OP_IN, ((source & 7) << 5) | (bitcount & 0x1F), ds)
+    _field("IN source", source, 7)
+    _field("IN count", bitcount, 32, 1)
+    return encode(OP_IN, (source << 5) | (bitcount & 31), ds)
 
 
 def encode_out(dest, bitcount, ds=0):
-    return encode(OP_OUT, ((dest & 7) << 5) | (bitcount & 0x1F), ds)
+    _field("OUT destination", dest, 7)
+    _field("OUT count", bitcount, 32, 1)
+    return encode(OP_OUT, (dest << 5) | (bitcount & 31), ds)
 
 
 def encode_push(iffull=False, block=True, ds=0):
-    return encode(OP_PUSHPULL, (int(iffull) << 6) | (int(block) << 5), ds)
+    _field("iffull", iffull, 1)
+    _field("block", block, 1)
+    return encode(OP_PUSHPULL, (iffull << 6) | (block << 5), ds)
 
 
 def encode_peek(ds=0):
@@ -85,19 +97,27 @@ def encode_peek(ds=0):
 
 
 def encode_pull(ifempty=False, block=True, ds=0):
-    return encode(OP_PUSHPULL, 0x80 | (int(ifempty) << 6) | (int(block) << 5), ds)
+    _field("ifempty", ifempty, 1)
+    _field("block", block, 1)
+    return encode(OP_PUSHPULL, 0x80 | (ifempty << 6) | (block << 5), ds)
 
 
 def encode_mov(dest, op, source, ds=0):
-    return encode(OP_MOV, ((dest & 7) << 5) | ((op & 3) << 3) | (source & 7), ds)
+    _field("MOV destination", dest, 7)
+    _field("MOV operation", op, 3)
+    _field("MOV source", source, 7)
+    return encode(OP_MOV, (dest << 5) | (op << 3) | source, ds)
 
 
 def encode_irq(clear, wait, index, ds=0):
-    return encode(OP_IRQ, (int(clear) << 6) | (int(wait) << 5) | (index & 0x1F), ds)
+    _field("clear", clear, 1)
+    _field("wait", wait, 1)
+    _field("IRQ index", index, 31)
+    return encode(OP_IRQ, (clear << 6) | (wait << 5) | index, ds)
 
 
 def encode_set(dest, data, ds=0):
-    return encode(OP_SET, ((dest & 7) << 5) | (data & 0x1F), ds)
+    return encode(OP_SET, (_field("SET destination", dest, 7) << 5) | _field("SET data", data, 31), ds)
 
 
 def irq_index(index5, sm):

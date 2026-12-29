@@ -65,3 +65,26 @@ def test_directive_limits():
     for token in ("2", "1.0", "unknown"):
         with pytest.raises(asm.AsmError, match="pio_version"):
             asm.assemble_one(f".pio_version {token}\n.program p\nnop")
+
+
+@pytest.mark.parametrize("fn,args", [
+    (isa.encode_set, (0, 32)), (isa.encode_jmp, (0, -1)),
+    (isa.encode_wait, (2, 0, 1)), (isa.encode_in, (0, 33)),
+    (isa.encode_out, (0, -1)), (isa.encode_mov, (0, 4, 0)),
+    (isa.encode_irq, (False, False, 32)),
+])
+def test_encoder(fn, args):
+    with pytest.raises(ValueError):
+        fn(*args)
+
+
+@pytest.mark.parametrize("fn,args", [
+    (isa.encode_push, (2,)), (isa.encode_pull, (False, 2)),
+    (isa.encode_irq, (0, 2, 0)), (isa.encode_mov, (8, 0, 0)),
+    (isa.encode_in, (0, 0)), (isa.encode_out, (8, 1)),
+    (isa.encode_jmp, (8, 0)), (isa.encode_wait, (1, 4, 0)),
+    (isa.encode_set, (0, 3.5)), (isa.encode_peek, (32,)),
+])
+def test_encoder_neighbors(fn, args):
+    with pytest.raises(ValueError, match="integer in"):
+        fn(*args)

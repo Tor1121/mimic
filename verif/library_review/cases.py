@@ -21,10 +21,6 @@ def programs(name):
 
 
 @pytest.mark.parametrize("fn,args", [
-    (isa.encode_set, (0, 32)), (isa.encode_jmp, (0, -1)),
-    (isa.encode_wait, (2, 0, 1)), (isa.encode_in, (0, 33)),
-    (isa.encode_out, (0, -1)), (isa.encode_mov, (0, 4, 0)),
-    (isa.encode_irq, (False, False, 32)),
     (dali.address_byte, (64, 0)), (wiegand.card26, (256, 0)),
     (lin.pid, (64,)), (onewire_device.rom_code, (1, 1 << 48)),
     (ps2.frame, (256,)), (usb_device.token_word, ("IN", 128)),
