@@ -123,3 +123,15 @@ def test_spi_clear_after_direct_lookup():
     s.bus.write(R.STREAM_RX, (1 << 31) | (1 << R.STREAM_LOOK_LSB))
     s.host.clear()
     assert not s.bus.read(R.STREAM_RX) >> 31
+
+
+@pytest.mark.parametrize("method,args", [
+    ("read", (128,)), ("read_stream", (128, 1)),
+    ("write", (128, 1)), ("write_stream", (128, [1])),
+])
+def test_spi_address(method, args):
+    s = Sim(spi=True)
+    s.host.set_enabled(1)
+    with pytest.raises(ValueError):
+        getattr(s.bus, method)(*args)
+    assert s.bus.read(R.CTRL) == 1

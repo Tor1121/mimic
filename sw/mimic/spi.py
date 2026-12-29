@@ -113,6 +113,8 @@ class SpiBus:
         return self._xfer(tx)
 
     def _width(self, addr):
+        if not isinstance(addr, int) or not 0 <= addr < 128:
+            raise ValueError("SPI register address must be an integer in 0..127")
         return _bytes_per_word(addr, self.hostw, self.n_sm)
 
     def _note(self, addr, data):
