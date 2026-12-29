@@ -34,7 +34,7 @@ import math
 
 from .. import isa
 from .. import regs as R
-from ..host import SMConfig
+from ..host import SMConfig, _check
 
 ICOUNT_LSB, FINAL_LSB, DATA_LSB, NAK_LSB = 10, 9, 1, 0
 SC0_SD0, SC0_SD1, SC1_SD0, SC1_SD1 = range(4)      # order of set_scl_sda's instructions
@@ -50,6 +50,14 @@ SC0_SD0, SC0_SD1, SC1_SD0, SC1_SD1 = range(4)      # order of set_scl_sda's inst
 #   the clock low                              4,700   15 (between two bytes)
 #   the clock high                             4,000   16
 STANDARD_TICK_NS = 4700 / 15           # so the shortest low of 15 ticks is long enough
+
+
+def _transfer(addr, count=0, data=()):
+    _check(addr, 127, "I2C address")
+    if not isinstance(count, int) or count < 0:
+        raise ValueError("I2C read count must be a nonnegative integer")
+    for byte in data:
+        _check(byte, 255, "I2C data byte")
 
 
 class I2CMaster:
@@ -125,11 +133,13 @@ class I2CMaster:
         self.bus.write(R.sm_reg(self.sm, R.SM_SHIFTCTRL), self.shiftctrl)
 
     def put16(self, data):
+        _check(data, 65535, "I2C FIFO word")
         while self.host.tx_full(self.sm):
             pass
         self.host.put(self.sm, data)
 
     def put_or_err(self, data):
+        _check(data, 65535, "I2C FIFO word")
         while self.host.tx_full(self.sm):
             if self.check_error():
                 return
@@ -197,6 +207,7 @@ class I2CMaster:
     def write_blocking(self, addr, data):
         """Returns 0, or -1 if the slave did not acknowledge (or the bus hung)."""
         data = list(data)
+        _transfer(addr, data=data)
         self.start()
         self.rx_enable(False)
         self.put16(self._byte(addr << 1))
@@ -212,6 +223,7 @@ class I2CMaster:
         no STOP between (the usual way to read a device's register). Returns
         the bytes read, or None on error."""
         data = list(data)
+        _transfer(addr, count, data)
         self.start()
         self.rx_enable(False)
         self.put16(self._byte(addr << 1))
@@ -225,6 +237,7 @@ class I2CMaster:
 
     def read_blocking(self, addr, count, restart=False):
         """Returns the bytes read, or None on error."""
+        _transfer(addr, count)
         out = []
         if restart:
             self.repstart()

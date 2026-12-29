@@ -544,7 +544,10 @@ A swap is asked for in one of two ways:
   are: with `set pins` when the SET base is 27, or with side-set when the
   side-set base is 27. `set pins, 7` then means "continue in page 7". With
   fewer than five pins mapped, the upper bits of the page number are the
-  ones the machine wrote last. Every such write asks for a swap, also to
+  ones the machine wrote last. The Python `clear()` method leaves these
+  bits intact. **The first program page request on each machine after
+  clear must supply all five bits** (pins 27 to 31). Later requests can
+  update just the low bits. Every such write asks for a swap, also to
   the page the machine is in: that starts the page again from its top.
 
 If several machines ask at once they are served one after another, the

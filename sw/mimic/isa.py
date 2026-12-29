@@ -28,7 +28,7 @@ WAIT_GPIO, WAIT_PIN, WAIT_IRQ, WAIT_JMPPIN = range(4)
 
 # ---- IN sources / MOV sources (3 bits) -------------------------------------
 SRC_PINS, SRC_X, SRC_Y, SRC_NULL, SRC_RSVD4, SRC_STATUS, SRC_ISR, SRC_OSR = range(8)
-IN_SRC_NAMES = ["pins", "x", "y", "null", "<rsvd4>", "<rsvd5>", "isr", "osr"]
+IN_SRC_NAMES = ["pins", "x", "y", "null", "<rsvd4>", "status", "isr", "osr"]
 MOV_SRC_NAMES = ["pins", "x", "y", "null", "<rsvd4>", "status", "isr", "osr"]
 
 # ---- OUT destinations (arg[7:5]) ------------------------------------------
@@ -49,35 +49,47 @@ SET_DST_NAMES = {0: "pins", 1: "x", 2: "y", 4: "pindirs"}
 NOP = 0xA042  # mov y, y
 
 
+def _field(name, value, maximum, minimum=0):
+    if not isinstance(value, int) or not minimum <= value <= maximum:
+        raise ValueError("%s must be an integer in %d..%d" % (name, minimum, maximum))
+    return value
+
+
 def encode(op, arg, delay_sideset=0):
     """Pack an instruction word."""
-    if not 0 <= op <= 7:
-        raise ValueError("opcode out of range")
-    if not 0 <= arg <= 0xFF:
-        raise ValueError("argument out of range")
-    if not 0 <= delay_sideset <= 0x1F:
-        raise ValueError("delay/side-set field out of range")
+    _field("opcode", op, 7)
+    _field("argument", arg, 255)
+    _field("delay/side-set", delay_sideset, 31)
     return (op << 13) | (delay_sideset << 8) | arg
 
 
 def encode_jmp(cond, addr, ds=0):
-    return encode(OP_JMP, (cond << 5) | (addr & 0x1F), ds)
+    return encode(OP_JMP, (_field("condition", cond, 7) << 5) | _field("address", addr, 31), ds)
 
 
 def encode_wait(polarity, source, index, ds=0):
-    return encode(OP_WAIT, ((polarity & 1) << 7) | ((source & 3) << 5) | (index & 0x1F), ds)
+    _field("polarity", polarity, 1)
+    _field("WAIT source", source, 3)
+    _field("WAIT index", index, 31)
+    return encode(OP_WAIT, (polarity << 7) | (source << 5) | index, ds)
 
 
 def encode_in(source, bitcount, ds=0):
-    return encode(OP_IN, ((source & 7) << 5) | (bitcount & 0x1F), ds)
+    _field("IN source", source, 7)
+    _field("IN count", bitcount, 32, 1)
+    return encode(OP_IN, (source << 5) | (bitcount & 31), ds)
 
 
 def encode_out(dest, bitcount, ds=0):
-    return encode(OP_OUT, ((dest & 7) << 5) | (bitcount & 0x1F), ds)
+    _field("OUT destination", dest, 7)
+    _field("OUT count", bitcount, 32, 1)
+    return encode(OP_OUT, (dest << 5) | (bitcount & 31), ds)
 
 
 def encode_push(iffull=False, block=True, ds=0):
-    return encode(OP_PUSHPULL, (int(iffull) << 6) | (int(block) << 5), ds)
+    _field("iffull", iffull, 1)
+    _field("block", block, 1)
+    return encode(OP_PUSHPULL, (iffull << 6) | (block << 5), ds)
 
 
 def encode_peek(ds=0):
@@ -85,19 +97,27 @@ def encode_peek(ds=0):
 
 
 def encode_pull(ifempty=False, block=True, ds=0):
-    return encode(OP_PUSHPULL, 0x80 | (int(ifempty) << 6) | (int(block) << 5), ds)
+    _field("ifempty", ifempty, 1)
+    _field("block", block, 1)
+    return encode(OP_PUSHPULL, 0x80 | (ifempty << 6) | (block << 5), ds)
 
 
 def encode_mov(dest, op, source, ds=0):
-    return encode(OP_MOV, ((dest & 7) << 5) | ((op & 3) << 3) | (source & 7), ds)
+    _field("MOV destination", dest, 7)
+    _field("MOV operation", op, 3)
+    _field("MOV source", source, 7)
+    return encode(OP_MOV, (dest << 5) | (op << 3) | source, ds)
 
 
 def encode_irq(clear, wait, index, ds=0):
-    return encode(OP_IRQ, (int(clear) << 6) | (int(wait) << 5) | (index & 0x1F), ds)
+    _field("clear", clear, 1)
+    _field("wait", wait, 1)
+    _field("IRQ index", index, 31)
+    return encode(OP_IRQ, (clear << 6) | (wait << 5) | index, ds)
 
 
 def encode_set(dest, data, ds=0):
-    return encode(OP_SET, ((dest & 7) << 5) | (data & 0x1F), ds)
+    return encode(OP_SET, (_field("SET destination", dest, 7) << 5) | _field("SET data", data, 31), ds)
 
 
 def irq_index(index5, sm):
@@ -136,12 +156,20 @@ def disassemble(word, sideset_count=0, side_en=False):
     arg = word & 0xFF
     idx = arg & 0x1F
     hi = arg >> 5
+    # Ignored bits cannot be recovered by assembling the mnemonic.
+    # A raw word already contains its delay and side-set bits.
+    sideset_count = min(sideset_count, 5)
+    delay_bits = 5 - sideset_count
+    if side_en and not ds & 16 and ds >> delay_bits:
+        return f".word 0x{word:04x}"
     if op == OP_JMP:
         cond = JMP_COND_NAMES[hi]
         text = f"jmp {cond + ' ' if cond else ''}{idx}"
     elif op == OP_WAIT:
         pol = arg >> 7
         src = (arg >> 5) & 3
+        if (src == WAIT_IRQ and idx & 8) or (src == WAIT_JMPPIN and idx > 3):
+            return f".word 0x{word:04x}"
         if src == WAIT_IRQ:
             text = f"wait {pol} irq {idx & 7}{' rel' if idx & 0x10 else ''}"
         elif src == WAIT_JMPPIN:
@@ -149,6 +177,8 @@ def disassemble(word, sideset_count=0, side_en=False):
         else:
             text = f"wait {pol} {'gpio' if src == WAIT_GPIO else 'pin'} {idx}"
     elif op == OP_IN:
+        if hi == SRC_RSVD4:
+            return f".word 0x{word:04x}"
         text = f"in {IN_SRC_NAMES[hi]}, {idx or 32}"
     elif op == OP_OUT:
         text = f"out {OUT_DST_NAMES[hi]}, {idx or 32}"
@@ -156,27 +186,28 @@ def disassemble(word, sideset_count=0, side_en=False):
         if arg == PULL_PEEK:
             text = "pull peek"
         elif idx:
-            text = f".word 0x{word:04x}"
+            return f".word 0x{word:04x}"
         elif arg & 0x80:
             text = f"pull {'ifempty ' if arg & 0x40 else ''}{'block' if arg & 0x20 else 'noblock'}"
         else:
             text = f"push {'iffull ' if arg & 0x40 else ''}{'block' if arg & 0x20 else 'noblock'}"
     elif op == OP_MOV:
         mop = (arg >> 3) & 3
-        prefix = {0: "", 1: "!", 2: "::", 3: "<rsvd>"}[mop]
+        if mop == 3 or arg & 7 == SRC_RSVD4:
+            return f".word 0x{word:04x}"
+        prefix = ("", "!", "::")[mop]
         text = f"mov {MOV_DST_NAMES[hi]}, {prefix}{MOV_SRC_NAMES[arg & 7]}"
     elif op == OP_IRQ:
-        if arg & 0x80:
-            text = f".word 0x{word:04x}"
+        if arg & 0x88 or hi == 3:
+            return f".word 0x{word:04x}"
         else:
             mode = "clear" if arg & 0x40 else ("wait" if arg & 0x20 else "nowait")
             text = f"irq {mode} {idx & 7}{' rel' if idx & 0x10 else ''}"
     else:
         name = SET_DST_NAMES.get(hi)
-        text = f"set {name}, {idx}" if name else f".word 0x{word:04x}"
-
-    sideset_count = min(sideset_count, 5)
-    delay_bits = 5 - sideset_count
+        if not name:
+            return f".word 0x{word:04x}"
+        text = f"set {name}, {idx}"
     delay = ds & ((1 << delay_bits) - 1)
     if sideset_count:
         field = ds >> delay_bits

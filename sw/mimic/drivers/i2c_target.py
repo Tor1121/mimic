@@ -4,7 +4,7 @@ machines: one watches for START and STOP, one takes the address and what is
 written to us, one sends what is read from us."""
 from .. import isa
 from .. import regs as R
-from ..host import SMConfig
+from ..host import SMConfig, _check
 
 
 def _stretch(prog, c, scl, receive):
@@ -56,6 +56,13 @@ class I2CTarget:
         it off to keep the old nonblocking behaviour (reads return FF
         when empty and writes to a full queue are lost).
         """
+        _check(address, 127, "I2C target address")
+        _check(sda, R.N_OE - 1, "I2C target SDA bidirectional pad")
+        sms = tuple(sms)
+        for sm in sms:
+            _check(sm, host.n_sm - 1, "I2C target machine")
+        if len(sms) != 3 or len(set(sms)) != 3:
+            raise ValueError("I2C target needs three distinct machines")
         # SDA and SCL must both be releasable during a transfer.
         if stretch and not 0 <= sda < R.N_OE - 1:
             raise ValueError("stretching needs two adjacent bidirectional pads")
