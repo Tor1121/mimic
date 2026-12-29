@@ -369,6 +369,7 @@ class Host:
         """Set pin levels (or directions) with exec'd SET instructions, five pins
         at a time, the way the pico-sdk does it."""
         _check(sm, self.n_sm - 1, "machine")
+        _check(mask, 0xffffffff, "pin mask")
         addr = R.sm_reg(sm, R.SM_PINCTRL)
         saved = self.bus.read(addr)
         # A sticky SET would keep driving after the old pin map is

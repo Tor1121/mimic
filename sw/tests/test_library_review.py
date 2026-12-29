@@ -107,3 +107,12 @@ def test_spi_stream_checks_four_lines_before_transfer():
     with pytest.raises(ValueError):
         bus.write_stream(R.SYSCFG, iter([1 << R.SYSCFG_HOSTNIB_W_LSB, 0]))
     assert not sent
+
+
+@pytest.mark.parametrize("mask", [-1, 1 << 32])
+def test_pin_mask_before_iteration(mask, monkeypatch):
+    s = Sim()
+    # Trap before the loop. An arithmetic right shift never clears a negative mask.
+    monkeypatch.setattr(s.bus, "read", lambda addr: pytest.fail("unexpected pin access"))
+    with pytest.raises(ValueError, match="pin mask"):
+        s.host.sm_set_pins(0, 0, mask)
