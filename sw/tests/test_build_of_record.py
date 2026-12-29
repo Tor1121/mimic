@@ -6,9 +6,9 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-BUILD_RUN = "52214099703"
-BUILD_COMMIT = "bd4c4ca"
-SOURCE_TREE = "d2e535d6916746afed9a279debc882f1d7127497"
+BUILD_RUN = "52417529541"
+BUILD_COMMIT = "f891c23"
+SOURCE_TREE = "8fa76a1753fe7b1f971c7ec8e3acde125ec1a2e3"
 DECEMBER_14_RUN = "49392918203"
 
 
@@ -37,7 +37,7 @@ def test_the_front_pages_name_one_build():
     architecture = read("docs/architecture.md")
     for path in ("docs/architecture.md", "docs/store-study.md", "docs/verification-log.md"):
         assert "`gds` run " + DECEMBER_14_RUN in read(path), path
-    for figure in ("671,660", "3.301477 m", "0.704743", "201.714 ps", "229,419", "68 / 68"):
+    for figure in ("669,470", "3.246716 m", "0.979368", "225.199 ps", "229,417", "68 / 68"):
         assert figure in architecture, figure
 
 
