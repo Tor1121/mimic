@@ -1,10 +1,18 @@
 # Held-out round 5 · pulses on one wire
 
-**Draft registration.** All 31 families passed the description check.
-The minimum is 16, so the plan remains eight draws without replacement.
-The base commit and round number are blank. No names have been drawn.
+**Registration.** The first plan was to draw eight families.
+On December 29, 2026, before any draw and before anyone wrote a chip
+program for this round, we changed the plan to try **all 31 qualifying families**.
+All 31 have complete descriptions and passed the send proof.
+Trying every family removes the chance that a particularly easy or
+hard sample of eight determines the result. There is no draw.
 
-Before the draw the organiser, who will not be a writer, completed the
+We will publish **send, out of 31** and **receive, out of 31** whatever
+the results, listing every miss in each direction. Never add the two
+counts together or add either to an earlier round. **No family may be
+dropped once the first writer starts.**
+
+The organiser, who will not be a writer, completed the
 descriptions from the pinned decoder implementations. Sending tests
 whether the chip can be programmed from a **complete description**.
 The chip must send three seeded messages that the outside judge reads.
@@ -17,16 +25,14 @@ This measures **one kind of signal**, on-off keyed pulses on one wire,
 in simulation, without a radio. The recording has already passed through
 a receiver. We do no tuning, transmission or test of RF performance.
 This narrow pool cannot tell us how the chip would fare across arbitrary
-protocols. Publish **send out of eight** and
-**receive out of eight** separately. Never add either to any earlier score.
+protocols.
 
 ## The frozen chip
 
-Start every writer and replay at the main commit identified by the single
-`BASE` setting in the organiser script. After the repairs land on main,
-choose the full lowercase commit SHA **before** the registration lands.
-Verify both digests in a clean export of that commit using the registration
-script from outside the export. Keep registration material out of the export. Check the entire tree
+Start every writer and replay at main commit
+`2e17f740fb854a58653172cb1c84a499c2916902` (`BASE`), before registration.
+Both digests below matched a clean Git export of this commit. Keep
+registration material outside the export. Check the entire tree
 against that commit before and after each delivery. Only additions in
 the assigned run directory are allowed. [round5.py](../verif/heldout/round5.py)
 also checks these groups using the [round four](../verif/heldout/round4.py)
@@ -35,7 +41,7 @@ and zero byte for each file.
 
 ```
 src/ 11 .v and .vh files excluding RM_*                 14705ab33bd88694b02739877dd476438d594cfe2fdd7e30cc876bfa4410af0a
-sw/mimic/ asm isa model store sim host regs spi (.py)   b516df596a2bcb1dee54cd661ab7f36baa521d4933036ce1a8e82642575bcccf
+sw/mimic/ asm isa model store sim host regs spi (.py)   6cabc0505c56f8bf4cb40ae5141e174fab0a73c17cf4c9b97f5e034da60b38c7
 ```
 
 ## Rebuild the pool
@@ -62,7 +68,7 @@ here="$PWD/verif/heldout"
 python3 "$here/pool5.py" "$work"
 python3 "$here/round5.py"
 python3 "$here/control5.py" "$work"
-python3 -m pytest -q "$here/test_round5.py"
+python3 -m pytest -q "$here/test_round5.py" sw/tests/test_docs.py
 PYTHONPATH=sw python3 "$here/rehearse5.py" "$work"
 ```
 
@@ -88,8 +94,8 @@ requires one review row for every decoder reaching that step.
 | Require a completed description and passing send proof | 0 families | **31 families** |
 
 The initial comment-only review stopped with three families. The new
-rule permits the organiser to complete missing information before the
-draw. The lower-numbered representative passed in every family, so
+rule permits the organiser to complete missing information before
+registration. The lower-numbered representative passed in every family, so
 there was no need to try a second decoder. The review retains the
 original comment findings. No family was removed for a failed proof.
 
@@ -100,21 +106,28 @@ byte for byte. The public proof commitments and description coverage checked
 out. The private generators were unavailable, so the 93 proofs and their
 fault runs below are the original results and were **not repeated**.
 
-For the exposure review, check added lines, paths and commit subjects on
-main, the repair branch through `94d107f6` and fetched public branches since
-the old base `0b691ddd`, including changes later reverted. Exclude the draft
-itself and sealed material. Search the 60 retained decoder symbols, family
-names, product numbers and aliases, as well as weather sensors, remotes and
-OOK trials. The new remote exercise uses a different infrared format. A
-processor prologue and net numbers are unrelated. No new exposure found
-among the 31 families, so no removals. Repeat before freezing the base.
+The first exposure review covered main, the repair branch through
+`94d107f6` and fetched public branches since `0b691ddd`, excluding the
+draft itself and sealed material. It found no new exposure.
 
-[The rehearsal](../verif/heldout/rehearse5.py) substitutes invented names,
-a dummy beacon and a local two-bit judge. It exercises the command parser,
-brief, assembler, fresh simulations and both pad adapters. Independent
-synthetic IQ goes through the pinned AM detector. In each direction all
-three comparisons passed and all three changed programs failed. This
-checks the procedure only. It provides no evidence about a pool member.
+We repeated the check on main for `94d107f6..2e17f740`. We searched
+added lines, changed file paths and commit subjects across all 35 commits,
+including merge diffs against each parent and changes later reverted.
+We checked the 60 retained decoder symbols, all 31 family names, product
+numbers and aliases, and looked for weather sensors, remotes and OOK
+trials. The remote references concern earlier infrared work. Changes to
+the pulse driver check argument ranges. The number 606 appears in source
+line ranges. In the frozen tree, “prologue” in the USB timing discussion
+means the entry code of an interrupt handler. None of these exposes a
+family. **No families removed.**
+
+[The rehearsal](../verif/heldout/rehearse5.py) uses invented names
+and a local two-bit judge. It checks one archive per invented name,
+the command parser, brief, assembler, fresh simulations and both pad
+adapters. Independent synthetic IQ goes through the pinned AM detector.
+In each direction all three comparisons passed and all three changed
+programs failed. This checks the procedure only. It provides no evidence
+about a pool member.
 
 ### What qualifies as a recording
 
@@ -144,7 +157,7 @@ summed over the 205 decoders. We rely on the suite for capture provenance.
 
 For each survivor take the first three recording hashes in ascending
 hex order, breaking duplicate paths by sorted path order. This choice
-is fixed before the draw, regardless of content or difficulty.
+is fixed at registration, regardless of content or difficulty.
 [records5.tsv](../verif/heldout/records5.tsv) pins both paths and both
 SHA-256s for each of these 93 IQ files and the three excluded controls.
 Verify both hashes before every use. Even file names can disclose answers.
@@ -225,7 +238,7 @@ or expected score.
 
 ### How the descriptions were checked
 
-Before drawing, the organiser wrote a standalone plain Python generator
+To qualify the descriptions, the organiser wrote a standalone plain Python generator
 for each profile from its description and timing table. The same organiser
 read the decoders and wrote the descriptions and generators. This tests
 the stated constructions against the judge. It does not show that a
@@ -273,53 +286,48 @@ byte, parsed event list without time as UTF-8 Python JSON with sorted
 keys, and zero byte, in order of the three positives then controls.
 A missing generator, judge error or mismatch stops verification.
 
-## The draw
+## The complete task list
 
-[round5.py](../verif/heldout/round5.py) blocks the round, draw and task
-commands if either setting is missing or there are fewer than 16 distinct
-families. The no-argument inventory check remains available.
-Verify the frozen files, proofs and counts before registration.
-Only then, just before merge, set the single marked `ROUND` field to a
-future [quicknet](../verif/heldout/draw4/quicknet-info.json) round.
-Round 1 is Unix second 1692803367, with a three-second period. Pin chain
-`52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971`.
+[round5.py](../verif/heldout/round5.py) lists every `keep` row in the
+inventory, sorted by exact decoder symbol, preserving case. There is one
+representative per family. The organiser checks the frozen chip, registration
+tables, public proof commitments and description coverage. The script
+stops for an invalid base, duplicate names or fewer than 16 distinct
+families. The three send seeds depend only on round five, the name and
+the registered field range, as specified below.
 
-**Everything must be on main before that round's scheduled UTC instant
-and before its output is published.** Include the number, page, scripts,
-brief, review, inventories, adapters and tests. Archive GitHub merge time,
-commit, file hashes and a clean comparison to that merge. Freeze all
-of them. A late merge, changed registration or earlier exposure found
-before dispatch voids the draw. Register anew with a future round.
-Wait for a delayed beacon. Never switch rounds, replace a drawn task
-or drop a failure.
-
-After publication follow the [signature verification procedure](../verif/heldout/draw4/README.md#beacon-and-signature)
-using the registered round and chain. Archive the original response,
-client version, verification log and matching verified JSON. Stop unless
-the signature verifies. The local script checks time, round, signature
-shape and SHA-256 of signature bytes against randomness. It does **not**
-authenticate a beacon. Publish verification and the ordered draw before
-dispatch.
-
-```sh
-python3 "$here/round5.py" round
-python3 "$here/round5.py" draw "$verified_response"
-python3 "$here/round5.py" task "$verified_response" "$name" "$work"
-```
-
-Use each exact symbol as the key, preserving case. Hash the UTF-8 text
-of the 64 lowercase randomness hex characters, a literal colon and the
-key without a newline. Sort by SHA-256 bytes ascending, ties by key bytes.
-Take the first **eight without replacement**. The
-[offline tests](../verif/heldout/test_round5.py) rank invented keys only.
+Before dispatch, put the complete registration on main. Archive its
+merge time, commit, hashes and a clean comparison to that merge. Freeze
+the page, scripts, brief, review, inventories, adapters and tests.
+Publish the full task list. If prior exposure comes to light before the
+first writer starts, apply the exclusions above to the whole family,
+update the inventory and both denominators and register the correction
+before starting. After that first start, retain every row, including
+stops, failures and contamination. Never substitute a family.
 
 ## Blind dispatch
 
-The organiser runs the last command once per selected name. It expands
-[BRIEF5.md](../verif/heldout/BRIEF5.md) with the frozen base, send field,
-range, three seeds and the only device reference allowed. Only the
-completed description and the scalar timing table from that decoder
-declaration go to the writer as device material.
+From the registration checkout, use the pinned build directory above
+and a new output directory outside the repository. The first command
+prints the complete list. The second previews one prompt. The third
+makes the whole batch for the organiser.
+
+```sh
+python3 "$here/round5.py"
+python3 "$here/round5.py" task "$name" "$work"
+python3 "$here/round5.py" pack "$work" "$work/writers"
+```
+
+Each `<name>.zip` contains the expanded `BRIEF5.md` and a clean
+`git archive` of `BASE` under `mimic/`. The command checks both chip
+digests in the export and builds the batch privately before making the
+directory available. Keep the ZIPs out of Git. Give a writer only their
+own archive, never the directory or the task list.
+
+The command expands [BRIEF5.md](../verif/heldout/BRIEF5.md) with the
+frozen base, send field, range, three seeds and the only device reference
+allowed. Only the completed description and the scalar timing table from
+that decoder declaration go to the writer as device material.
 [refs5.tsv](../verif/heldout/refs5.tsv) pins the source file, description
 and timing table separately by SHA-256. Both blocks use UTF-8 and LF
 with a final LF.
@@ -431,12 +439,14 @@ A fresh independent review and the organiser each check the frozen files,
 isolation, prompt hashes, seed inputs, driver and judge provenance, all
 readings and controls. Rerun unchanged, check failure with the judge
 absent and [replay against Verilog](../verif/replay/README.md). Keep raw
-logs privately where necessary. Report all eight rows, both claimed
+logs privately where necessary. Report all 31 rows, both claimed
 and final verdicts, discrepancies, timing, instruction and machine use,
 store and other features, host service, elapsed time, replay, missing
 hardware, skips and failures. No second attempt alters these scores.
 
 ## Results
 
-The send proofs qualify descriptions only. There is no chip score.
-Both registration settings remain blank. No real draw or candidate trial has taken place.
+The send proofs qualify descriptions only. No writer has started and
+there is no chip score yet. Publish both counts and list every miss,
+including partial and unfinished work, even if neither direction scores
+a single success.

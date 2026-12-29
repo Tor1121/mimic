@@ -1,9 +1,11 @@
-"""Offline registration checks. Rank only invented keys, never the actual pool."""
+"""Offline registration checks. Expand and pack only invented profiles."""
 from collections import Counter, defaultdict
 from hashlib import sha256
+from io import BytesIO
 import re
 import subprocess
 import json
+from zipfile import ZipFile
 
 import pytest
 
@@ -13,38 +15,23 @@ import round5
 from round4 import HERE, rows
 
 
-def test_fixture_order_and_no_replacement(monkeypatch):
-    monkeypatch.setattr(round5, "BASE", "a"*40)
-    monkeypatch.setattr(round5, "ROUND", 1)
-    fixtures = [f"fixture{i}" for i in reversed(range(16))]
-    order = [11, 2, 6, 10, 13, 1, 14, 3]
-    assert round5.draw("0" * 64, fixtures) == [f"fixture{i}" for i in order]
-    for bad in ["0" * 63, "0" * 65, "A" * 64, "g" * 64, "0" * 64 + "\n"]:
+def test_all_kept_names_in_order(monkeypatch):
+    fixtures = [f"fixture{i}" for i in reversed(range(17))]
+    inventory = [[str(i), name, "OOK_TEST", "3", "keep"] for i, name in enumerate(fixtures)]
+    inventory.append(["18", "excluded", "OOK_TEST", "3", "prior"])
+    monkeypatch.setattr(round5, "rows", lambda _: inventory)
+    assert round5.tasks() == sorted(fixtures)
+    with pytest.raises(ValueError, match="unknown profile"):
+        round5.task("excluded", None)
+    for bad in [fixtures[:7], fixtures[:8], fixtures[:15], fixtures + fixtures[:1],
+                fixtures + ["../bad"]]:
+        monkeypatch.setattr(round5, "pool", lambda: bad)
         with pytest.raises(ValueError):
-            round5.draw(bad, fixtures)
-    for bad in [fixtures[:7], fixtures[:8], fixtures[:15], fixtures + fixtures[:1]]:
-        with pytest.raises(ValueError):
-            round5.draw("0" * 64, bad)
-
-
-def test_round_gate(monkeypatch):
-    monkeypatch.setattr(round5, "BASE", "a"*40)
-    signature = "01" * 48
-    randomness = sha256(bytes.fromhex(signature)).hexdigest()
-    response = dict(round=1, signature=signature, randomness=randomness)
-    monkeypatch.setattr(round5, "ROUND", None)
-    with pytest.raises(ValueError, match="unset"):
-        round5.beacon(response)
-    monkeypatch.setattr(round5, "ROUND", 35045812)
-    assert round5.when().isoformat() == "2026-12-22T12:00:00+00:00"
-    monkeypatch.setattr(round5, "ROUND", 1)
-    assert round5.beacon(response) == randomness
-    for change in [dict(round=2), dict(randomness="0"*64), dict(signature="00")]:
-        with pytest.raises(ValueError):
-            round5.beacon(response | change)
+            round5.tasks()
 
 
 def test_seeds():
+    assert round5.seeds("fixture", 1, 100) == [56, 53, 44]
     assert sorted(round5.seeds("fixture", 5, 7)) == [5, 6, 7]
     with pytest.raises(ValueError):
         round5.seeds("fixture", 1, 2)
@@ -156,11 +143,10 @@ def test_verdicts_use_one_comparison_for_good_and_wrong():
 
 def test_brief_only_contains_approved_reference(monkeypatch):
     monkeypatch.setattr(round5, "BASE", "a"*40)
-    monkeypatch.setattr(round5, "ROUND", 1)
     name = "fixture"
     ref = [name, "private.c", "private-source-hash", "description-hash", "table-hash"]
     review = ["17", name, "pass", name, "CRC", "id", "1-5", "complete"]
-    monkeypatch.setattr(round5, "pool", lambda: [name] + [str(i) for i in range(15)])
+    monkeypatch.setattr(round5, "pool", lambda: [name] + [f"other{i}" for i in range(15)])
     monkeypatch.setattr(round5, "rows", lambda p: [ref if p.name == "refs5.tsv" else review])
     monkeypatch.setattr(pool5, "catalogue", lambda work: {17: "private-code"})
     monkeypatch.setattr(pool5, "references", lambda device: (ref, "layout\n", "widths\n"))
@@ -168,6 +154,60 @@ def test_brief_only_contains_approved_reference(monkeypatch):
     assert "layout\n~~~~" in prompt and "widths\n~~~~" in prompt
     assert all(s in prompt for s in [round5.BASE, "description-hash", "table-hash"])
     assert not any(s in prompt for s in ["private", "records5.tsv", ".cu8", ".json", "proof5.tsv"])
+    for leak in ["other3", "test_other3.py", "private.c", "private-source-hash",
+                 "case.cu8", "case.json", "refs5.tsv"]:
+        monkeypatch.setattr(pool5, "references", lambda _: (ref, leak, "widths"))
+        with pytest.raises(ValueError, match="unexpected reference"):
+            round5.task(name, None)
+
+
+def test_pack_only_prompt_and_frozen_export(monkeypatch, tmp_path):
+    names = [f"invented{i:02}" for i in range(16)]
+    refs = [[n, "hidden.c", "private-hash", "layout-hash", "width-hash"] for n in names]
+    reviews = [[str(i), n, "pass", n, "none", "id", "1-5", "fixture"] for i, n in enumerate(names)]
+    monkeypatch.setattr(round5, "pool", lambda: names)
+    monkeypatch.setattr(round5, "rows", lambda p: refs if p.name == "refs5.tsv" else reviews)
+    monkeypatch.setattr(pool5, "catalogue", lambda work: dict(enumerate(names)))
+    monkeypatch.setattr(pool5, "references", lambda n: (refs[names.index(n)], "layout", "widths"))
+
+    # Keep this offline test usable in a shallow checkout. The rehearsal uses real Git.
+    export = BytesIO()
+    with ZipFile(export, "w") as archive:
+        for pattern in ["src/*.v", "src/*.vh", "sw/mimic/*.py"]:
+            for path in round5.ROOT.glob(pattern):
+                archive.write(path, "mimic/" + str(path.relative_to(round5.ROOT)))
+        archive.writestr("mimic/docs/fixture.md", "frozen")
+        expected = set(archive.namelist()) | {"BRIEF5.md"}
+
+    def git(args, cwd):
+        assert cwd == round5.ROOT and args[0] == "git" and "archive" in args
+        assert args[-1] == "2e17f740fb854a58653172cb1c84a499c2916902"
+        return export.getvalue()
+
+    monkeypatch.setattr(subprocess, "check_output", git)
+    (tmp_path / "case.json").write_text("private answer")
+    output = tmp_path / "zips"
+    monkeypatch.setattr("sys.argv", ["round5.py", "pack", str(tmp_path), str(output)])
+    round5.main()
+    assert sorted(p.stem for p in output.iterdir()) == names
+    for name in names:
+        with ZipFile(output / f"{name}.zip") as archive:
+            assert set(archive.namelist()) == expected
+            assert archive.read("mimic/docs/fixture.md") == b"frozen"
+            prompt = archive.read("BRIEF5.md").decode()
+            assert prompt == round5.task(name, tmp_path)
+            assert name in prompt and not any(n in prompt for n in names if n != name)
+            assert "private" not in prompt and "hidden.c" not in prompt
+    with pytest.raises(ValueError, match="already exists"):
+        round5.pack(tmp_path, output)
+    with pytest.raises(ValueError, match="outside"):
+        round5.pack(tmp_path, round5.ROOT / "zips")
+    originals = {row[0]: row.copy() for row in refs}
+    monkeypatch.setattr(pool5, "references", lambda n: (originals[n], "layout", "widths"))
+    refs[-1][3] = "changed"
+    with pytest.raises(ValueError, match="reference mismatch"):
+        round5.pack(tmp_path, tmp_path / "partial")
+    assert not (tmp_path / "partial").exists()
 
 
 def test_reference_before_family_minimum(monkeypatch):
@@ -190,9 +230,8 @@ def test_reference_before_family_minimum(monkeypatch):
         pool5.review(devices, hits)
 
 
-@pytest.mark.parametrize("args", [["round"], ["draw", "absent"], ["task", "absent", "fixture", "."]])
-def test_small_pool_stops_before_beacon_or_task(monkeypatch, capsys, args):
-    monkeypatch.setattr(round5, "ROUND", 1)
+@pytest.mark.parametrize("args", [[], ["pack", ".", "absent"], ["task", "fixture", "."]])
+def test_small_pool_stops_before_dispatch(monkeypatch, capsys, args):
     monkeypatch.setattr(round5, "pool", lambda: [f"fixture{i}" for i in range(15)])
     monkeypatch.setattr("sys.argv", ["round5.py", *args])
     with pytest.raises(SystemExit) as error:
@@ -274,11 +313,10 @@ def test_invalid_pulses_cannot_count_as_rejection():
         assert not proof5.valid_pulses(example.replace(b"100 200\n", replacement))
 
 
-@pytest.mark.parametrize("args", [["round"], ["draw", "absent"], ["task", "absent", "fixture", "."]])
-@pytest.mark.parametrize("base,number", [(None, 1), ("", 1), ("abc", 1), ("a"*40, None), ("a"*40, 0)])
-def test_missing_registration_stops_before_reading(monkeypatch, capsys, args, base, number):
+@pytest.mark.parametrize("args", [[], ["pack", ".", "absent"], ["task", "fixture", "."]])
+@pytest.mark.parametrize("base", [None, "", "abc", "A"*40, "g"*40, "a"*40 + "\n"])
+def test_missing_registration_stops_before_reading(monkeypatch, capsys, args, base):
     monkeypatch.setattr(round5, "BASE", base)
-    monkeypatch.setattr(round5, "ROUND", number)
     monkeypatch.setattr("sys.argv", ["round5.py", *args])
     with pytest.raises(SystemExit) as error:
         round5.main()

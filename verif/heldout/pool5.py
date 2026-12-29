@@ -13,7 +13,7 @@ from round4 import rows
 HERE = Path(__file__).resolve().parent
 JUDGE = "1b6212f572062397ee0ee0f64eec0309db594db3"
 TESTS = "b10ed32dc7453d1e5b433d57ddda144a541901d5"
-CONTROL = 54  # reviewed Oregon family, outside the draw
+CONTROL = 54  # reviewed Oregon family, outside the pool
 FORMATS = (".cu8", ".cs8", ".cs16", ".ook")
 
 

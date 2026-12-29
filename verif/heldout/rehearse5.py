@@ -1,6 +1,5 @@
 """Invented fixture only. Run with PYTHONPATH=sw and the pinned build directory."""
 from contextlib import redirect_stdout
-from hashlib import sha256
 from io import StringIO
 import json
 from pathlib import Path
@@ -8,6 +7,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from zipfile import ZipFile
 
 from mimic.asm import assemble_one
 from mimic.host import SMConfig
@@ -99,34 +99,38 @@ def dispatch(directory):
     names = [f"fixture{i}" for i in range(16)]
     if set(names).intersection(round5.pool()):
         raise ValueError("fixture collision")
-    signature = bytes(48)
-    beacon = directory / "fixture.json"
-    beacon.write_text(json.dumps(dict(round=1, signature=signature.hex(),
-                                      randomness=sha256(signature).hexdigest())))
     source = directory / "fixture.c"
     source.write_text("fixture")
     (directory / "descriptions5").mkdir()
-    with (patch.multiple(round5, BASE="a"*40, ROUND=1, pool=lambda: names),
-          patch.object(pool5, "HERE", directory)):
-        cli("round")
-        selected = cli("draw", beacon).splitlines()
-        if len(set(selected)) != 8 or not set(selected) <= set(names):
-            raise ValueError("bad fixture draw")
-        name = selected[0]
-        (directory / "descriptions5" / (name + ".txt")).write_text(
-            "[D] Fixture. ID high bit then low bit, ten zero bits. High 800 us for zero, "
-            "1600 for one. Low 800 between marks, at least 10000 at end. Report once.\n")
-        device = (name, True, "OOK_PWM", source, ".short_width = 800,\n.long_width = 1600,")
-        ref = pool5.references(device)[0]
-        review = ["999", name, "pass", name, "none", "id", "1-3", "fixture"]
-        with (patch.object(round5, "rows", lambda p: [ref if p.name == "refs5.tsv" else review]),
-              patch.object(pool5, "catalogue", lambda work: {999: device})):
-            prompt = cli("task", beacon, name, directory)
-        values = round5.seeds(name, 1, 3)
-        if not all(s in prompt for s in [name, str(values), "Fixture.", *ref[3:], "a"*40]):
-            raise ValueError("incomplete fixture brief")
-        print(name, "task checked", values)
-        return values
+    devices, refs, reviews = {}, [], []
+    with patch.object(pool5, "HERE", directory):
+        for number, name in enumerate(names, 999):
+            (directory / "descriptions5" / (name + ".txt")).write_text(
+                "[D] Fixture. ID high bit then low bit, ten zero bits. High 800 us for zero, "
+                "1600 for one. Low 800 between marks, at least 10000 at end. Report once.\n")
+            devices[number] = (name, True, "OOK_PWM", source,
+                               ".short_width = 800,\n.long_width = 1600,")
+            refs.append(pool5.references(devices[number])[0])
+            reviews.append([str(number), name, "pass", name, "none", "id", "1-3", "fixture"])
+        output = directory / "writers"
+        with (patch.object(round5, "pool", lambda: sorted(names)),
+              patch.object(round5, "rows", lambda p: refs if p.name == "refs5.tsv" else reviews),
+              patch.object(pool5, "catalogue", lambda work: devices)):
+            if cli().splitlines() != sorted(names):
+                raise ValueError("incomplete fixture list")
+            cli("pack", directory, output)
+            if sorted(output.iterdir()) != sorted(output / f"{n}.zip" for n in names):
+                raise ValueError("incomplete fixture archives")
+            for name, _, _, *hashes in refs:
+                prompt = cli("task", name, directory)
+                values = round5.seeds(name, 1, 3)
+                if not all(s in prompt for s in [name, str(values), "Fixture.", *hashes, round5.BASE]):
+                    raise ValueError("incomplete fixture brief")
+                with ZipFile(output / f"{name}.zip") as archive:
+                    if archive.read("BRIEF5.md") != prompt.encode() or archive.testzip():
+                        raise ValueError("bad fixture archive")
+        print(len(names), "fixture archives checked")
+        return round5.seeds(names[0], 1, 3)
 
 
 def rehearse(work, directory):
