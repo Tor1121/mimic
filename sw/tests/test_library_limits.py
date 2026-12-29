@@ -304,3 +304,23 @@ def test_partial_page_after_clear():
     assert request(1, 0) == [isa.encode_set(isa.SET_X, 16)]
     h.clear()
     assert request(5, 0) == [isa.encode_set(isa.SET_X, 0)]
+
+
+@pytest.mark.parametrize("method,args", [
+    ("pin_match", ({1.5: 1},)), ("pin_match", ({}, 2)),
+    ("crc_route", (0.5,)), ("crc_value", (32, 2)),
+    ("page_fair", (2,)), ("manchester_rx_clock", (48,)),
+])
+def test_selector_types(method, args):
+    s = Sim()
+    with pytest.raises(ValueError, match="must be"):
+        if method == "manchester_rx_clock":
+            s.host.manchester_rx_clock(*args, follow=2)
+        else:
+            getattr(s.host, method)(*args)
+    assert not s.out
+
+
+def test_no_truncation_in_config():
+    with pytest.raises(ValueError, match="0..1"):
+        SMConfig().set_out_shift(True, 1.5, 32)

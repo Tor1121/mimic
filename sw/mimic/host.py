@@ -48,8 +48,8 @@ class SMConfig:
         """As in the SDK, the index selects a data bit, not a pad number.
         Call host.pio_compat() before installing this configuration."""
         self._field("execctrl", R.EXECCTRL_OUT_EN_SEL_LSB, 5, enable_pin_index)
-        self._field("execctrl", R.EXECCTRL_INLINE_OUT_EN_LSB, 1, int(has_enable_pin))
-        return self._field("execctrl", R.EXECCTRL_OUT_STICKY_LSB, 1, int(sticky))
+        self._field("execctrl", R.EXECCTRL_INLINE_OUT_EN_LSB, 1, has_enable_pin)
+        return self._field("execctrl", R.EXECCTRL_OUT_STICKY_LSB, 1, sticky)
 
     def set_set_pins(self, base, count):
         self._field("pinctrl", R.PINCTRL_SET_BASE_LSB, 5, base)
@@ -64,8 +64,8 @@ class SMConfig:
     def set_sideset(self, bit_count, optional=False, pindirs=False):
         """bit_count includes the enable bit when `optional` is set."""
         self._field("pinctrl", R.PINCTRL_SIDESET_COUNT_LSB, 3, bit_count)
-        self._field("execctrl", R.EXECCTRL_SIDE_EN_LSB, 1, int(optional))
-        return self._field("execctrl", R.EXECCTRL_SIDE_PINDIR_LSB, 1, int(pindirs))
+        self._field("execctrl", R.EXECCTRL_SIDE_EN_LSB, 1, optional)
+        return self._field("execctrl", R.EXECCTRL_SIDE_PINDIR_LSB, 1, pindirs)
 
     def set_jmp_pin(self, pin):
         return self._field("execctrl", R.EXECCTRL_JMP_PIN_LSB, 5, pin)
@@ -76,14 +76,14 @@ class SMConfig:
 
     def set_in_shift(self, shift_right, autopush, push_threshold):
         _check(push_threshold, 32, "push threshold")
-        self._field("shiftctrl", R.SHIFTCTRL_IN_SHIFTDIR_LSB, 1, int(shift_right))
-        self._field("shiftctrl", R.SHIFTCTRL_AUTOPUSH_LSB, 1, int(autopush))
+        self._field("shiftctrl", R.SHIFTCTRL_IN_SHIFTDIR_LSB, 1, shift_right)
+        self._field("shiftctrl", R.SHIFTCTRL_AUTOPUSH_LSB, 1, autopush)
         return self._field("shiftctrl", R.SHIFTCTRL_PUSH_THRESH_LSB, 5, push_threshold & 0x1F)
 
     def set_out_shift(self, shift_right, autopull, pull_threshold):
         _check(pull_threshold, 32, "pull threshold")
-        self._field("shiftctrl", R.SHIFTCTRL_OUT_SHIFTDIR_LSB, 1, int(shift_right))
-        self._field("shiftctrl", R.SHIFTCTRL_AUTOPULL_LSB, 1, int(autopull))
+        self._field("shiftctrl", R.SHIFTCTRL_OUT_SHIFTDIR_LSB, 1, shift_right)
+        self._field("shiftctrl", R.SHIFTCTRL_AUTOPULL_LSB, 1, autopull)
         return self._field("shiftctrl", R.SHIFTCTRL_PULL_THRESH_LSB, 5, pull_threshold & 0x1F)
 
     def set_fifo_join(self, mode):
@@ -94,7 +94,7 @@ class SMConfig:
         return self._field("shiftctrl", R.SHIFTCTRL_FJOIN_RX_LSB, 1, int(mode == "rx"))
 
     def set_mov_status(self, rx, n):
-        self._field("execctrl", R.EXECCTRL_STATUS_SEL_LSB, 1, int(rx))
+        self._field("execctrl", R.EXECCTRL_STATUS_SEL_LSB, 1, rx)
         return self._field("execctrl", R.EXECCTRL_STATUS_N_LSB, 4, n)
 
     def set_clkdiv_int_frac(self, div_int, div_frac=0):
@@ -122,26 +122,26 @@ class SMConfig:
         when the program shifts right)."""
         if bits not in (8, 16, 32):
             raise ValueError("host width must be 8, 16 or 32 bits")
-        self._field("extctrl", R.EXTCTRL_HOSTRX_TOP_LSB, 1, int(rx_top))
+        self._field("extctrl", R.EXTCTRL_HOSTRX_TOP_LSB, 1, rx_top)
         return self._field("extctrl", R.EXTCTRL_HOSTW_LSB, 2, {32: 0, 8: 1, 16: 2}[bits])
 
     def set_tx_peek(self, on=True):
         """Enable PULL PEEK. It waits for a TX word and copies it to the
         OSR without consuming it. Use with autopull off to keep that word
         in the FIFO until an ordinary PULL."""
-        return self._field("extctrl", R.EXTCTRL_TX_PEEK_LSB, 1, int(on))
+        return self._field("extctrl", R.EXTCTRL_TX_PEEK_LSB, 1, on)
 
     def set_tx_link(self, on=True):
         """Feed this machine's TX FIFO from the RX FIFO of the machine before
         it, a word a clock, with no host in between. The machines form a
         chain, 0 to 3: machine 0 has none before it and its bit does nothing. The host can still write the TX FIFO and read that RX FIFO;
         the link waits for a clock in which it does."""
-        return self._field("extctrl", R.EXTCTRL_TXLINK_LSB, 1, int(on))
+        return self._field("extctrl", R.EXTCTRL_TXLINK_LSB, 1, on)
 
     def set_edgesync(self, on=True):
         """The clock divider follows the edges of the first IN pin: at each
         one it is put half a period before its next tick."""
-        return self._field("extctrl", R.EXTCTRL_EDGESYNC_LSB, 1, int(on))
+        return self._field("extctrl", R.EXTCTRL_EDGESYNC_LSB, 1, on)
 
     def set_status_irq(self, flag=None):
         """STATUS (MOV x, STATUS and friends) is all-ones also while IRQ
@@ -158,11 +158,11 @@ class SMConfig:
     def set_coder(self, on=True):
         """One-bit IN PINS and OUT PINS of this machine go through its line
         coder (Host.coder_config has the settings)."""
-        return self._field("extctrl", R.EXTCTRL_CODER_LSB, 1, int(on))
+        return self._field("extctrl", R.EXTCTRL_CODER_LSB, 1, on)
 
     def set_crc(self, on=True):
         """Pass this machine's one-bit IN and OUT through the CRC unit."""
-        return self._field("extctrl", R.EXTCTRL_CRC_LSB, 1, int(on))
+        return self._field("extctrl", R.EXTCTRL_CRC_LSB, 1, on)
 
     def set_watchdog(self, vector, log2_ticks):
         """Jump to `vector` after 2**log2_ticks ticks stalled on a WAIT or IRQ wait."""
@@ -469,10 +469,11 @@ class Host:
         """Pin 26 (30 for the second comparison) reads 1 when each named pad had
         its level a clock ago: a program can then `wait` or `jmp pin` on a
         combination of pads. An empty selection reads zero."""
+        _check(second, 1, "second pin match")
         mask = value = 0
         for pad, level in (levels or {}).items():
-            if not 0 <= pad < R.N_PADS:
-                raise ValueError("pad %r: the chip has pads 0 to %d" % (pad, R.N_PADS - 1))
+            if not isinstance(pad, int) or not 0 <= pad < R.N_PADS:
+                raise ValueError("pad %r must be an integer in 0..%d" % (pad, R.N_PADS - 1))
             _check(level, 1, "pin match level")
             mask |= 1 << pad
             value |= (1 if level else 0) << pad
@@ -511,6 +512,7 @@ class Host:
 
     def manchester_rx_clock(self, mhz, *, follow=False):
         """Select the 10BASE-T receive window. Set the board clock separately."""
+        _check(follow, 1, "clock tracking")
         if mhz not in (40, 48):
             raise ValueError("the receive clock must be 40 or 48 MHz")
         if follow and mhz != 48:
@@ -548,8 +550,7 @@ class Host:
 
     def crc_route(self, mask):
         """Move the selected machines to the second CRC while both units are idle."""
-        if not 0 <= mask < 1 << self.n_sm:
-            raise ValueError("invalid CRC machine mask")
+        _check(mask, (1 << self.n_sm) - 1, "CRC machine mask")
         self.bus.write(R.CRC_ROUTE, mask)
         if self.bus.read(R.CRC_ROUTE) & 15 != mask:
             raise ValueError("CRC route is busy")
@@ -558,6 +559,7 @@ class Host:
     def crc_value(self, width=32, aux=False):
         """The CRC register, as a `width`-bit number."""
         isa._field("CRC width", width, 32, 1)
+        _check(aux, 1, "auxiliary CRC")
         return self.bus.read(R.CRC_AUX if aux else R.CRC_REG) >> (32 - width)
 
     def tx_level(self, sm):
