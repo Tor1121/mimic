@@ -162,3 +162,32 @@ def test_target(address, sms):
     with pytest.raises(ValueError):
         I2CTarget(s.host, programs("i2c_target"), 0, address, sms)
     assert not s.out
+
+
+@pytest.mark.parametrize("name,payload", [("ACK", b""), ("DATA0", bytes(9))])
+def test_usb(name, payload):
+    s = Sim()
+    dev = usb_device.UsbDevice(s.host, programs("usb_device"), 0)
+    before = len(s.out)
+    with pytest.raises(ValueError, match="DATA0|eight bytes"):
+        dev.queue(name, payload)
+    assert len(s.out) == before
+
+
+def test_usb_fields():
+    with pytest.raises(ValueError, match="address"):
+        usb_device.token_word("IN", 128)
+    with pytest.raises(ValueError, match="endpoint"):
+        usb_device.token_word("OUT", 0, 16)
+    s = Sim()
+    with pytest.raises(ValueError, match="address"):
+        usb_device.UsbDevice(s.host, programs("usb_device"), 0, addr=-1)
+    assert not s.out
+    dev = usb_device.UsbDevice(s.host, programs("usb_device"), 0)
+    before = len(s.out)
+    for method in (dev.set_rx_address, dev.set_tx_address, dev.set_address):
+        with pytest.raises(ValueError, match="address"):
+            method(128)
+    with pytest.raises(ValueError, match="address"):
+        dev.queue("DATA1", then_addr=-1)
+    assert len(s.out) == before

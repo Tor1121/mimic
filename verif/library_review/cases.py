@@ -23,18 +23,11 @@ def programs(name):
 @pytest.mark.parametrize("fn,args", [
     (dali.address_byte, (64, 0)), (wiegand.card26, (256, 0)),
     (lin.pid, (64,)), (onewire_device.rom_code, (1, 1 << 48)),
-    (ps2.frame, (256,)), (usb_device.token_word, ("IN", 128)),
+    (ps2.frame, (256,)),
 ])
 def test_fields(fn, args):
     with pytest.raises(ValueError):
         fn(*args)
-
-
-@pytest.mark.parametrize("name,payload", [("ACK", b""), ("DATA0", bytes(9))])
-def test_usb(name, payload):
-    dev = usb_device.UsbDevice(Sim().host, programs("usb_device"), 0)
-    with pytest.raises(ValueError):
-        dev.queue(name, payload)
 
 
 @pytest.mark.parametrize("cls,file,prog,setup,method,args", [
