@@ -37,26 +37,3 @@ def test_partial_page_after_clear():
     assert request(5, 16) == [isa.encode_set(isa.SET_X, 16)]
     h.clear()
     assert request(1, 0) == [isa.encode_set(isa.SET_X, 0)]
-
-
-def test_read_program_preserves_fifo():
-    s = Sim()
-    h = s.host
-    h.load_program([isa.NOP], 1)
-    h.sm_init(1, SMConfig().set_out_shift(True, True, 32))
-    s.run(2)
-    h.put(1, 42)
-    assert h.tx_level(1) == 1
-    assert h.read_program(1, 1) == [isa.NOP]
-    assert h.tx_level(1) == 1
-
-
-def test_read_program_preserves_outputs():
-    s = Sim()
-    h = s.host
-    h.load_program([isa.NOP], 1)
-    h.sm_init(1, SMConfig().set_sideset_pins(2).set_sideset(1))
-    h.sm_set_pins(1, 4, 4)
-    assert h.bus.read(R.DBG_PADOUT) == 4
-    assert h.read_program(1, 1) == [isa.NOP]
-    assert h.bus.read(R.DBG_PADOUT) == 4

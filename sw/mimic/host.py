@@ -187,6 +187,7 @@ class Host:
         self.bus = bus
         self.n_sm = n_sm
         self._enable = 0
+        self._read_guards = [()] * n_sm
         self._crc_routed = False
         self._crc_used = False
         self._second_match = False
@@ -249,15 +250,28 @@ class Host:
     def read_program(self, sm, count, offset=0):
         """Read back `count` instructions from a machine's memory. The memory
         has no read port of its own: this points the (stopped) machine's
-        program counter at each word and reads the instruction it fetches."""
+        program counter at each word and reads the instruction it fetches.
+        This changes the PC, leaving it on the last instruction read.
+        Configure the stopped machine through this Host so it can suspend
+        autopull and mandatory side-set during the forced jumps."""
         _check(sm, self.n_sm - 1, "machine")
         _check(offset, R.IMEM_WORDS - 1, "program offset")
         _check(count, R.IMEM_WORDS - offset, "instruction count")
         out = []
-        for a in range(offset, offset + count):
-            self.bus.write(R.sm_reg(sm, R.SM_INSTR), a)          # jmp a
-            self.bus.read(R.sm_reg(sm, R.SM_ADDR))               # the jump takes a clock
-            out.append(self.bus.read(R.sm_reg(sm, R.SM_INSTR)))
+        saved = []
+        try:
+            if count:
+                for addr, mask in self._read_guards[sm]:
+                    value = self.bus.read(addr)
+                    saved.append((addr, value))
+                    self.bus.write(addr, value & ~mask)
+            for a in range(offset, offset + count):
+                self.bus.write(R.sm_reg(sm, R.SM_INSTR), a)          # jmp a
+                self.bus.read(R.sm_reg(sm, R.SM_ADDR))               # the jump takes a clock
+                out.append(self.bus.read(R.sm_reg(sm, R.SM_INSTR)))
+        finally:
+            for addr, value in reversed(saved):
+                self.bus.write(addr, value)
         return out
 
     # ---- state machine set-up ----------------------------------------------
@@ -270,6 +284,16 @@ class Host:
         if cfg.extctrl & (1 << R.EXTCTRL_WDT_EXACT_LSB):
             self.bus.write(R.sm_reg(sm, R.SM_WDT_LIMIT), cfg.wdt_limit)
         self.bus.write(R.sm_reg(sm, R.SM_EXTCTRL), cfg.extctrl)
+        # A forced JMP has zero side data (optional side-set is off).
+        # Keep the original bus sequence when no field needs suspending.
+        guards = []
+        pull = 1 << R.SHIFTCTRL_AUTOPULL_LSB
+        side = 7 << R.PINCTRL_SIDESET_COUNT_LSB
+        if cfg.shiftctrl & pull:
+            guards.append((R.sm_reg(sm, R.SM_SHIFTCTRL), pull))
+        if cfg.pinctrl & side and not cfg.execctrl & (1 << R.EXECCTRL_SIDE_EN_LSB):
+            guards.append((R.sm_reg(sm, R.SM_PINCTRL), side))
+        self._read_guards[sm] = guards
         self._crc_used |= bool(cfg.extctrl >> R.EXTCTRL_CRC_LSB & 1)
 
     def sm_init(self, sm, cfg, initial_pc=0):

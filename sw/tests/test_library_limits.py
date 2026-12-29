@@ -218,3 +218,67 @@ def test_driver(cls, file, prog, setup, method, args):
     with pytest.raises(ValueError, match="must be"):
         getattr(driver, method)(*args)
     assert len(s.out) == before
+
+
+def test_read_program_preserves_fifo():
+    s = Sim()
+    h = s.host
+    h.load_program([isa.NOP], 1)
+    h.sm_init(1, SMConfig().set_out_shift(True, True, 32))
+    s.run(2)
+    h.put(1, 42)
+    assert h.tx_level(1) == 1
+    assert h.read_program(1, 1) == [isa.NOP]
+    assert h.tx_level(1) == 1
+
+
+def test_read_program_preserves_outputs():
+    s = Sim()
+    h = s.host
+    h.load_program([isa.NOP], 1)
+    h.sm_init(1, SMConfig().set_sideset_pins(2).set_sideset(1))
+    h.sm_set_pins(1, 4, 4)
+    assert h.bus.read(R.DBG_PADOUT) == 4
+    assert h.read_program(1, 1) == [isa.NOP]
+    assert h.bus.read(R.DBG_PADOUT) == 4
+
+
+@pytest.mark.parametrize("spi", [False, True])
+@pytest.mark.parametrize("dirs", [False, True])
+def test_read_program_state(spi, dirs):
+    s = Sim(spi=spi)
+    h, sm = s.host, 3
+    words = [isa.NOP, isa.encode_set(isa.SET_X, 23)]
+    h.load_program(words, sm, offset=30)
+    cfg = SMConfig().set_sideset_pins(2).set_sideset(1, pindirs=dirs)
+    cfg.set_out_shift(True, True, 32)
+    h.sm_init(sm, cfg)
+    h.sm_exec(sm, isa.encode_set(isa.SET_X, 13))
+    h.sm_exec(sm, isa.encode_in(isa.SRC_X, 5))
+    h.sm_exec(sm, isa.encode_push())
+    h.sm_exec(sm, isa.encode_in(isa.SRC_X, 4))
+    h.sm_exec(sm, isa.encode_mov(isa.MOVD_OSR, 0, isa.SRC_X))
+    h.sm_exec(sm, isa.encode_out(isa.OUT_NULL, 32))
+    h.sm_set_pins(sm, 4, 4)
+    h.sm_set_pindirs(sm, 4, 4)
+    h.put(sm, 0x12345678)
+    h.put(sm, 0xabcdef01)
+
+    def snapshot():
+        local = (R.SM_CLKDIV, R.SM_EXECCTRL, R.SM_SHIFTCTRL, R.SM_PINCTRL,
+                 R.SM_EXTCTRL, R.SM_DBG_ISR, R.SM_DBG_OSR, R.SM_DBG_STATE)
+        return [h.bus.read(R.sm_reg(sm, reg)) for reg in local] + [
+            h.bus.read(reg) for reg in (R.FLEVEL, R.DBG_PADOUT, R.DBG_PADOE)]
+
+    before = snapshot()
+    assert before[5] and before[-2:] == [4, 4]
+    assert (h.tx_level(sm), h.rx_level(sm)) == (2, 1)
+    assert h.read_program(sm, 2, 30) == words
+    assert snapshot() == before
+    assert h.bus.read(R.sm_reg(sm, R.SM_ADDR)) & 31 == 31
+    assert h.get(sm) == 13 << 27
+    for value in (0x12345678, 0xabcdef01):
+        h.sm_exec(sm, isa.encode_pull())
+        s.run(2)
+        assert h.bus.read(R.sm_reg(sm, R.SM_DBG_OSR)) == value
+        h.sm_exec(sm, isa.encode_out(isa.OUT_NULL, 32))
