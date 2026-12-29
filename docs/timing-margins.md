@@ -1,7 +1,7 @@
 # Time left at 48 MHz
 
 **The frozen layout passed all three corners.** The least time left was
-**0.704743 ns for setup** and **0.201714 ns for hold**. Both include the
+**0.979368 ns for setup** and **0.225199 ns for hold**. Both include the
 flow's **0.250 ns clock uncertainty**. Subtracting it again would count
 the same allowance twice.
 
@@ -12,18 +12,18 @@ Positive slack means time to spare.
 
 | Corner | Supply | Temperature | Worst setup (ns) | Worst hold (ns) | Setup / hold violations |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Slow | 1.08 V | 125 °C | +0.704743 | +1.092395 | 0 / 0 |
-| Typical | 1.20 V | 25 °C | +5.128204 | +0.521248 | 0 / 0 |
-| Fast | 1.32 V | −40 °C | +5.597249 | +0.201714 | 0 / 0 |
+| Slow | 1.08 V | 125 °C | +0.979368 | +1.042016 | 0 / 0 |
+| Typical | 1.20 V | 25 °C | +5.366117 | +0.527022 | 0 / 0 |
+| Fast | 1.32 V | −40 °C | +5.751022 | +0.225199 | 0 / 0 |
 
 These are the chip corner labels. The [configuration](../src/config.json)
 pairs the fast corner with the SRAM library marked −55 °C.
 
 ## Where to check
 
-[Build 52214099703](https://github.com/Tor1121/mimic/actions/runs/52214099703)
-at `bd4c4ca` requested 59% placement density and a 20.833333 ns
-period. The [report job](https://github.com/Tor1121/mimic/actions/runs/52267500810/job/161636006307)
+[Build 52417529541](https://github.com/Tor1121/mimic/actions/runs/52417529541)
+at `f891c23` requested 62% placement density and a 20.833333 ns
+period. The [report job](https://github.com/Tor1121/mimic/actions/runs/52523781171/job/162499549469)
 read that build's reports. Under `runs/wokwi/` in its `GDS_logs`, compare these entries in the job output.
 
 - In `final/metrics.json`, read `timing__setup__ws__corner` and

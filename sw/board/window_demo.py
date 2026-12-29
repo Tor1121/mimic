@@ -109,7 +109,7 @@ def match(host, log):
     host.sm_init(1, SMConfig.for_program(WATCH).set_in_pins(12))
     host.set_enabled(3)
     for target in (1, 5, 7):
-        host.pin_match({12: target & 1, 13: target & 2, 14: target & 4})
+        host.pin_match({12: target & 1, 13: (target >> 1) & 1, 14: (target >> 2) & 1})
         # Hold each value until the host has looked in the queue. Finish
         # on zero so changing the comparison cannot itself give a hit.
         for value in (1, 2, 3, 4, 5, 6, 7, 0) * 2:

@@ -15,7 +15,7 @@ device needs its own route and CRC result pin (test_together.py).
 """
 from .. import isa
 from .. import regs as R
-from ..host import SMConfig
+from ..host import SMConfig, _check
 
 GOOD, BAD = 0x3FFFFFFF, 0xFFFFFFFF          # what modbus_rx sends after a frame
 
@@ -42,6 +42,10 @@ class ModbusTx:
 
     def send(self, frame):
         """A frame without its CRC: the chip appends it."""
+        if not 1 <= len(frame) <= 1 << 32:
+            raise ValueError("Modbus frame length must be 1..4294967296 bytes")
+        for byte in frame:
+            _check(byte, 255, "Modbus frame byte")
         self.host.put_blocking(self.sm, len(frame) - 1)
         for byte in frame:
             self.host.put_blocking(self.sm, byte)

@@ -11,14 +11,16 @@ drivers for sw/examples/wiegand.pio.
 D1 is the pad after D0.
 """
 from .. import isa, regs as R
-from ..host import SMConfig
+from ..host import SMConfig, _check
 
 
 def card26(facility, card):
     """The 26 bits of the common format, first bit first: an even parity bit
     over the first twelve data bits, 8 bits of facility code, 16 of card
     number, an odd parity bit over the last twelve."""
-    data = ((facility & 0xFF) << 16) | (card & 0xFFFF)
+    _check(facility, 255, "Wiegand facility")
+    _check(card, 65535, "Wiegand card")
+    data = (facility << 16) | card
     bits = [(data >> (23 - k)) & 1 for k in range(24)]
     return [sum(bits[:12]) & 1] + bits + [1 - (sum(bits[12:]) & 1)]
 
@@ -77,6 +79,8 @@ class WiegandReader:
         bits = list(bits)
         if not 1 <= len(bits) <= 32 and len(bits) != 34:
             raise ValueError("1 to 32 bits or 34 bits")
+        for bit in bits:
+            _check(bit, 1, "Wiegand bit")
         self.host.put_blocking(self.sm, len(bits) - 1)
         for start in range(0, len(bits), 32):
             chunk = bits[start:start + 32]

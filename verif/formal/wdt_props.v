@@ -13,15 +13,21 @@
 // watchdog fires, where the machine then goes, and the bound that programs
 // rely on: with a fixed setting no wait lasts beyond the limit plus one.
 //
-// Nothing here is in src/. The script (wdt.sby) makes five signals of the
+// Nothing here is in src/. The script (wdt.sby) makes nine signals of the
 // machine visible to this checker with the proof tool's `expose` command:
-// the counter, the program counter, and the three that say "an instruction
+// the counter, the program counter, four about an IRQ WAIT, and the three that say "an instruction
 // was evaluated this clock", "it stalled", "the stall is a wait".
 //
 // Why a proof and not a test: the counter is 24 bits. The fault "the count
 // goes round at its top" needs 16.7 million ticks of waiting to show, which
 // no simulation here does (docs/verification.md, section 8). A proof starts
 // from any state, the top included.
+//
+// The task `measured` proves the same with PIO_COMPAT free to change at any
+// time, MEASURED included. There an IRQ WAIT is left as soon as its flag is
+// low, between two ticks too. The next wait then starts a count of its own.
+// Without this task the old count went on into the next wait
+// (verif/line_review/README.md, fault 1).
 `default_nettype none
 
 module wdt_check (
@@ -33,6 +39,7 @@ module wdt_check (
     input wire [2:0]  cod_stuff,
     input wire        cod_idle, cod_manch, cod_lvl, mrx_valid, mrx_bit,
     input wire        force_valid,
+    input wire [3:0]  pio_options,
     input wire [15:0] force_instr,
     input wire [31:0] cfg_clkdiv, cfg_execctrl, cfg_shiftctrl, cfg_pinctrl, cfg_extctrl,
     input wire [23:0] cfg_wdt_limit,
@@ -46,7 +53,8 @@ module wdt_check (
     input wire [3:0]  rx_level,
     input wire        crc_send, crc_send_bit
 );
-    wire        wdt_fire, evaluate, stall, wait_stall;
+    wire        wdt_fire, evaluate, stall, wait_stall, poll_irq, phase, active;
+    wire [2:0]  wait_index;
     wire [23:0] wdt_cnt;
     wire [4:0]  pc;
 
@@ -54,7 +62,7 @@ module wdt_check (
         .clk(clk), .rst_n(rst_n), .en(en), .restart(restart), .clkdiv_restart(clkdiv_restart),
         .pad_oe(pad_oe), .cod_nrzi(cod_nrzi), .cod_stuff(cod_stuff), .cod_idle(cod_idle),
         .cod_manch(cod_manch), .cod_lvl(cod_lvl), .mrx_valid(mrx_valid), .mrx_bit(mrx_bit),
-        .force_valid(force_valid), .force_instr(force_instr),
+        .force_valid(force_valid), .force_instr(force_instr), .pio_options(pio_options),
         .cfg_clkdiv(cfg_clkdiv), .cfg_execctrl(cfg_execctrl), .cfg_shiftctrl(cfg_shiftctrl),
         .cfg_pinctrl(cfg_pinctrl), .cfg_extctrl(cfg_extctrl), .cfg_wdt_limit(cfg_wdt_limit),
         .mem_instr(mem_instr), .pins(pins), .irq(irq),
@@ -63,7 +71,8 @@ module wdt_check (
         .crc_send(crc_send), .crc_send_bit(crc_send_bit),
         .wdt_fire(wdt_fire),
         // made visible by `expose` in wdt.sby:
-        .wdt_cnt(wdt_cnt), .pc(pc), .evaluate(evaluate), .stall(stall), .wait_stall(wait_stall)
+        .wdt_cnt(wdt_cnt), .pc(pc), .evaluate(evaluate), .stall(stall), .wait_stall(wait_stall),
+        .poll_irq(poll_irq), .phase(phase), .wait_index(wait_index), .active(active)
     );
 
     // the settings, as docs/registers.md gives them
@@ -74,8 +83,15 @@ module wdt_check (
     wire [23:0] limit = exact ? cfg_wdt_limit : (24'd1 << log2);
 
     // "this clock the machine waited": an instruction was evaluated, it
-    // stalled, and what it stalled on is a wait
-    wire waited = evaluate & stall & wait_stall;
+    // stalled, and what it stalled on is a wait; or it looked at the flag of
+    // an IRQ WAIT it has already raised, and the flag is still up
+    wire flag   = irq[wait_index];
+    wire waited = (evaluate & stall & wait_stall) | (poll_irq & flag);
+`ifdef MEASURED
+    wire over   = pio_options[2] & phase & ~active & ~flag;   // left between two ticks
+`else
+    wire over   = 1'b0;
+`endif
 
     // ---- this file's own count of the ticks waited -----------------------
     localparam [23:0] TOP = 24'hFFFFFF;
@@ -85,7 +101,9 @@ module wdt_check (
             n <= 24'd0;
         else if (restart | force_valid)        // the host starts the machine afresh, or gives it an instruction
             n <= 24'd0;
-        else if (evaluate) begin
+        else if (over)
+            n <= 24'd0;
+        else if (evaluate | poll_irq) begin
             if (!waited | wdt_fire)            // it did something else, or the watchdog took it away
                 n <= 24'd0;
             else if (n != TOP)
@@ -99,7 +117,7 @@ module wdt_check (
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             steady <= 1'b0;  limit_then <= 24'd0;
-        end else if (n == 24'd0 || restart || force_valid || (evaluate && (!waited || wdt_fire))) begin
+        end else if (n == 24'd0 || restart || force_valid || over || ((evaluate || poll_irq) && (!waited || wdt_fire))) begin
             steady <= on;  limit_then <= limit;
         end else if (!on || limit != limit_then)
             steady <= 1'b0;

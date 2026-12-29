@@ -163,3 +163,10 @@ def test_header_and_answer_on_one_wire_read_by_sigrok():
                  channels=1, idle=1, lead=200)
     text = " / ".join(out)
     assert "ID: 11" in text and "DE" in text and "EF" in text and "Checksum invalid" not in text.split("ID: 3C")[0], text
+
+
+def test_checksum_fields_before_classic_fallback():
+    with pytest.raises(ValueError, match="identifier.*63"):
+        checksum([0], 64)
+    with pytest.raises(ValueError, match="byte.*255"):
+        checksum([1, 256])

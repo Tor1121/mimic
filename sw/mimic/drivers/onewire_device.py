@@ -17,7 +17,7 @@ onewire_search.programs() or assemble it on demand.
 """
 from .. import isa
 from .. import regs as R
-from ..host import SMConfig
+from ..host import SMConfig, _check
 
 READ_ROM = 0x33
 GO = 4                                       # the IRQ flag between the two machines
@@ -40,7 +40,9 @@ def rom_code(family, serial):
     """The eight bytes of a ROM code as they go over the wire: the family
     code (0x01 for a serial-number chip), six bytes of serial number with
     the lowest first, and the CRC of those seven."""
-    body = bytes([family & 0xFF]) + (serial & 0xFFFFFFFFFFFF).to_bytes(6, "little")
+    _check(family, 255, "ROM family")
+    _check(serial, 0xFFFFFFFFFFFF, "ROM serial")
+    body = bytes([family]) + serial.to_bytes(6, "little")
     return body + bytes([crc8(body)])
 
 

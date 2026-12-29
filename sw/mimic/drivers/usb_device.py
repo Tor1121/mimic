@@ -8,7 +8,7 @@ import struct
 
 from .. import isa
 from .. import regs as R
-from ..host import SMConfig
+from ..host import SMConfig, _check
 
 SYNC = 0x80
 _RX_READY = 3     # The last word is a checked token.
@@ -32,7 +32,11 @@ def crc5(value, nbits=11):
 def token_word(name, addr, endp=0):
     """A whole token (sync, identifier, address, endpoint, CRC5) as it sits
     in a state machine's ISR after 32 right shifts."""
-    body = (addr & 0x7F) | ((endp & 0xF) << 7)
+    if name not in ("IN", "OUT", "SETUP"):
+        raise ValueError("USB token must be IN, OUT or SETUP")
+    _check(addr, 127, "USB address")
+    _check(endp, 15, "USB endpoint")
+    body = addr | (endp << 7)
     return SYNC | (PID[name] << 8) | (body << 16) | (crc5(body) << 27)
 
 
@@ -404,6 +408,7 @@ class UsbDevice:
         endpoint. Queue a report with device.interrupt.queue(data). See
         usb_reports.InterruptIn for resources and polling constraints.
         """
+        _check(addr, 127, "USB address")
         self.interrupt = None
         if interrupt_in is not None:
             if not full_speed or retry or not isinstance(interrupt_in, int) or not 1 <= interrupt_in <= 15:
@@ -543,6 +548,7 @@ class UsbDevice:
         the first SETUP at the new address is heard however slow this side
         of SPI is. Pass status=True if this is a SET_ADDRESS and at
         least one more IN token on endpoint zero will arrive."""
+        _check(addr, 127, "USB address")
         bit = 1 << self.TOKEN
         on = self.host._enable & bit
         self.host.set_enabled(bit, False)
@@ -563,6 +569,7 @@ class UsbDevice:
         the device is set up and after a bus reset. (After a SET_ADDRESS
         the chip changes it by itself: queue(), `then_addr`.) Nothing may be
         queued."""
+        _check(addr, 127, "USB address")
         bit = 1 << self.IN
         on = self.host._enable & bit
         self.host.set_enabled(bit, False)
@@ -604,9 +611,15 @@ class UsbDevice:
         read the rest half a bit late, took the token for somebody else's
         and gave no answer. The program now drops the rest itself, as the
         last thing it does when it has sent."""
+        if name not in ("DATA0", "DATA1"):
+            raise ValueError("USB packet must be DATA0 or DATA1")
+        if len(payload) > 8:
+            raise ValueError("USB payload must contain at most eight bytes")
+        if then_addr is not None:
+            _check(then_addr, 127, "next USB address")
+        for byte in payload:
+            _check(byte, 255, "USB payload byte")
         if self.retry:
-            if name not in ("DATA0", "DATA1") or len(payload) > 8:
-                raise ValueError("retry needs a data packet of at most eight bytes")
             payload = bytes(payload)
             self._packet = (name, payload, then_addr)
             self.host.bus.write(R.IRQ, 1 << 2)

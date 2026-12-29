@@ -30,15 +30,23 @@ def test_every_protocol_is_in_the_picture_once():
 
 
 def test_the_figures_on_the_front_page_are_the_tables_and_stay_apart():
+    rounds = (("Round 4, infrared remotes only", ("Round 4",)), ("Round 4B, other wires", ("Round 4B",)),
+              ("First three rounds", ("Round 1", "Round 2", "Round 3")))
+    for words, titles in rounds:
+        this = counts(*titles)
+        misses = {name: v for title, page in picture.ROUNDS if title in titles
+                  for name, v in picture.verdicts(page) if v != "Speaks it"}
+        later = len(misses.keys() & picture.LATER.keys())
+        assert (f"| {words} | {this['Speaks it'] + later} of {this.total()} | "
+                f"{this['Speaks it']} of {this.total()}") in README
+        if words.startswith("Round 4"):          # "every miss was our mistake", and each works now
+            assert misses.keys() <= picture.OURS.keys() & picture.LATER.keys()
     first = counts("Round 1", "Round 2", "Round 3")
-    assert f"First three rounds: {first['Speaks it']} of {first.total()} work in full" in README
     assert f"and {first['Speaks part of it']} in part" in README
     assert first["Not done"] == 2 and "One was void and one unfinished" in README
-    for title, words in (("Round 4", "Round 4, infrared remotes only"), ("Round 4B", "Round 4B, other wires")):
-        this = counts(title)
-        assert f"{words}: {this['Speaks it']} of {this.total()} work" in README
     everything = first + counts("Round 4", "Round 4B")
-    assert not re.search(rf"\b{everything['Speaks it']} of {everything.total()}\b", README + picture.draw())
+    for full in (everything["Speaks it"], everything["Speaks it"] + len(picture.LATER)):
+        assert not re.search(rf"\b{full} of {everything.total()}\b", README + picture.draw())
 
 
 def test_the_marks_only_say_what_the_round_pages_say():
@@ -53,4 +61,4 @@ def test_the_marks_only_say_what_the_round_pages_say():
         assert drawn.count(note[note.rindex("{1}") + 3:]) == len(names) + 1  # and once in the legend
     assert len(picture.LATER) == len(picture.OURS) == 6
     assert "Six worked on a later try" in README and "Six were our own mistake" in README
-    assert "Later tries do not count in the scores above" in README
+    assert "Only the blind try counts as a score." in README and "On a later try the writer knew the first result" in README

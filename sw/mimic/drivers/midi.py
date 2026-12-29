@@ -12,7 +12,7 @@ adds is the meaning of the bytes, and that is the host's business:
     for message in inp.poll():            # (status byte, data bytes...) each
         ...
 """
-from ..host import SMConfig
+from ..host import SMConfig, _check
 
 BAUD = 31250
 # data bytes that follow each kind of status byte (its top four bits)
@@ -34,20 +34,38 @@ class MidiOut:
 
     def send(self, data):
         """Bytes as they are."""
-        for byte in bytes(data):
+        data = list(data)
+        for byte in data:
+            _check(byte, 255, "MIDI byte")
+        for byte in data:
             self.host.put_blocking(self.sm, byte)
 
     def note_on(self, note, velocity=64, channel=1):
-        self.send([0x90 | (channel - 1) & 15, note & 127, velocity & 127])
+        if not isinstance(channel, int) or not 1 <= channel <= 16:
+            raise ValueError("MIDI channel must be 1..16")
+        _check(note, 127, "MIDI note")
+        _check(velocity, 127, "MIDI velocity")
+        self.send([0x90 | (channel - 1), note, velocity])
 
     def note_off(self, note, velocity=0, channel=1):
-        self.send([0x80 | (channel - 1) & 15, note & 127, velocity & 127])
+        if not isinstance(channel, int) or not 1 <= channel <= 16:
+            raise ValueError("MIDI channel must be 1..16")
+        _check(note, 127, "MIDI note")
+        _check(velocity, 127, "MIDI velocity")
+        self.send([0x80 | (channel - 1), note, velocity])
 
     def control(self, controller, value, channel=1):
-        self.send([0xB0 | (channel - 1) & 15, controller & 127, value & 127])
+        if not isinstance(channel, int) or not 1 <= channel <= 16:
+            raise ValueError("MIDI channel must be 1..16")
+        _check(controller, 127, "MIDI controller")
+        _check(value, 127, "MIDI value")
+        self.send([0xB0 | (channel - 1), controller, value])
 
     def program(self, number, channel=1):
-        self.send([0xC0 | (channel - 1) & 15, number & 127])
+        if not isinstance(channel, int) or not 1 <= channel <= 16:
+            raise ValueError("MIDI channel must be 1..16")
+        _check(number, 127, "MIDI number")
+        self.send([0xC0 | (channel - 1), number])
 
 
 class MidiIn:
