@@ -320,6 +320,16 @@ class Host:
         uses them until a script has loaded its own. The page pins also
         retain their value. The first program page request on each
         machine after clear must supply all five bits (pins 27 to 31)."""
+        # A minimal read/write bus can spend the required clocks on
+        # harmless reads. Keep the usual idle timing on buses with idle().
+        def wait_clocks(count):
+            idle = getattr(self.bus, "idle", None)
+            if idle is not None:
+                idle(count)
+            else:
+                for _ in range(count):
+                    self.bus.read(R.CTRL)
+
         every = (1 << self.n_sm) - 1
         self.set_enabled(every, False)
         # Board drivers can start streams directly, even with a plain Host.
@@ -334,9 +344,13 @@ class Host:
         # swap and up to four pending ones before forcing any instructions.
         if getattr(self.bus, "_pages_used", True):
             for _ in range(64):
-                if not self.bus.read(R.PAGE_LOAD):
+                # RTL zero-extends the machine mask. An open SPI link
+                # reading all ones cannot be reporting a page swap.
+                # Continue best-effort cleanup after a failed ID probe.
+                busy = self.bus.read(R.PAGE_LOAD)
+                if busy == 0 or busy == 0xffffffff:
                     break
-                self.bus.idle(16)
+                wait_clocks(16)
             else:
                 raise TimeoutError("page load still busy during clear")
         if self._pio_options:
@@ -352,7 +366,7 @@ class Host:
             for sm in range(self.n_sm):
                 self.sm_init(sm, cfg)
                 self.sm_exec(sm, isa.encode_set(isa.SET_PINS, 0))
-            self.bus.idle(1)
+            wait_clocks(1)
             if self._crc_routed:
                 self.crc_route(0)
             self._crc_used = False

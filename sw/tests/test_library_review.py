@@ -135,3 +135,25 @@ def test_spi_address(method, args):
     with pytest.raises(ValueError):
         getattr(s.bus, method)(*args)
     assert s.bus.read(R.CTRL) == 1
+
+
+@pytest.mark.parametrize("reply", [0xffffffff, 0xf])
+def test_clear_disconnected_or_busy_page_register(monkeypatch, reply):
+    s = Sim()
+    read = s.bus.read
+    polls = []
+
+    def page_read(addr):
+        if addr == R.PAGE_LOAD:
+            polls.append(addr)
+            return reply
+        return read(addr)
+
+    monkeypatch.setattr(s.bus, "read", page_read)
+    if reply == 0xf:
+        with pytest.raises(TimeoutError, match="page load"):
+            s.host.clear()
+        assert len(polls) == 64
+    else:
+        s.host.clear()
+        assert len(polls) == 1
