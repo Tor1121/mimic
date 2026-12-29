@@ -581,9 +581,10 @@ class StoreHost(Host):
         for bit in (host, tx, rx, pages):
             if bit not in (0, 1):
                 raise ValueError("a store bank must be 0 or 1")
-        self._banks = bool(host or tx or rx or pages)
         self.bus.write(R.STORE_BANK, host | tx << 1 | rx << 2 | pages << 3)
-        return self.bus.read(R.STORE_BANK)
+        accepted = self.bus.read(R.STORE_BANK)
+        self._banks = bool(accepted)
+        return accepted
 
     def store_write(self, addr, words, wide=False):
         """At 16-bit address `addr`, store 16-bit words or 32-bit pairs, low half first."""
