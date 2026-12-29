@@ -43,7 +43,8 @@ nav{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline;padding:16px m
 <section class="band" id="usb">
   <h1>Runs your Pico's PIO programs unchanged. Answers without waiting for a processor.</h1>
   <p><span>Mimic is a chip that learns a protocol after it is made: you load a short program. Here it is a USB
-  device. A computer has just sent it this request. <b>Click a bit to damage it.</b></span></p>
+  device, and a computer has just asked it: “Send me up to 64 bytes of your device description.” <b>Click a bit to damage it
+  and see what the chip would have been asked instead.</b></span></p>
   <div id="bits" role="group" aria-label="The 80 bits of the request and its checksum"></div>
   <svg id="wire" height="232" role="img" aria-label="The two USB wires at the end of the request, and the chip's answer"></svg>
   <div id="verdict" role="status">Loading the recorded wires.</div>
@@ -51,7 +52,8 @@ nav{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline;padding:16px m
     <a href="https://tor1121.github.io/mimic/play/">Run the chip's model live</a></div>
   <p class="small" style="margin-top:16px"><span>Every answer here was computed by the chip's reference model, once for each of the
   80 bits (<a href="https://github.com/Tor1121/mimic/blob/main/web/front/make.py">how</a>). The example does not check the packet's type
-  byte, which comes before these bits; a finished USB product must.</span></p>
+  byte, which comes before these bits; a finished USB product must. USB sends each bit as a change or no change on the wires, so one damaged spot
+  spoils two bits.</span></p>
 </section>
 
 <style>
@@ -88,17 +90,20 @@ nav{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline;padding:16px m
 #blind{background:var(--cell)}
 .round{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:4px 24px;align-items:center;margin-block:16px}
 .round b{font-size:30px;font-weight:800;line-height:1}.round i{font-style:normal;display:block;font-size:15px;color:var(--soft)}
-.dots{display:flex;flex-wrap:wrap;gap:5px}.dots span{width:22px;height:22px;border-radius:50%;border:4px solid var(--green)}.dots .y{background:var(--green)}
+.dots{display:flex;flex-wrap:wrap;gap:5px}.dots span{width:22px;height:22px;border-radius:50%;border:4px solid var(--green)}.dots .y{background:var(--green)}.dots .l{background:linear-gradient(90deg,var(--green) 50%,transparent 50%)}.dots .n{border-color:var(--soft);border-width:2px}
+.round b+i{color:var(--ink);font-weight:600}
 @media(max-width:560px){.round{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band" id="blind">
-  <h2>It learns protocols we did not pick</h2>
-  <p><span>Public random draws chose protocols, or we took all that were left on a list made by other people. The chip was
-  frozen. An AI writer got the repository and a specification, and no help. A decoder that other people wrote read
-  the simulated pins.</span></p>
+  <h2>When it missed a protocol, we fixed our documents, not the chip</h2>
+  <p><span>We let public random draws choose protocols, or took all that were left on somebody else's list. An AI writer
+  got a specification and no help, and a decoder made by other people read the simulated pins. In the last two rounds every
+  miss was our mistake: we gave the writer or the decoder incomplete instructions. With those corrected, all of them
+  work <b>on the same chip</b>. The three remote controls did not need one instruction of their programs changed.</span></p>
   <div id="rounds"></div>
-  <p class="small"><span>A filled dot worked in full. The rounds are separate and are not added up.
-  <a href="https://github.com/Tor1121/mimic#the-blind-trials">Every attempt, misses included</a></span></p>
+  <p class="small"><span>A full dot worked on the first, blind try. A half dot worked on a later try, which was not blind
+  because the first result was known. A grey ring does not work in full. The scores of the first tries stay as they
+  were. The two later tries in rounds 1 to 3 ran on a later version of the chip. <a href="https://github.com/Tor1121/mimic#the-blind-trials">Every attempt, misses included</a></span></p>
 </section>
 
 <style>
@@ -157,6 +162,24 @@ const packet = (u) => {                       // the bits the computer meant: no
   const level = (k) => at(u.dp, u.data + (k + 0.5) * BIT);
   return u.damaged.map((_, k) => +(level(k + 16) === level(k + 15)));
 };
+const hex = (n) => "0x" + n.toString(16).toUpperCase().padStart(2, "0");
+const REQUESTS = { 0: "read your status", 1: "clear a feature", 3: "set a feature", 5: "change your address", 6: "send a description",
+  7: "replace a description", 8: "read your configuration", 9: "change your configuration", 10: "read your interface", 11: "change your interface" };
+const KINDS = { 1: "device", 2: "configuration", 3: "text", 4: "interface", 5: "endpoint", 6: "second-speed", 7: "other-speed" };
+function asked(bits, k) {                     // what the request says with bits k and k+1 wrong
+  const wrong = bits.map((b, i) => b ^ (i === k || i === k + 1)), byte = (n, from = wrong) => from.slice(8 * n, 8 * n + 8).reduce((a, b, i) => a | b << i, 0);
+  const changed = [...new Set([k, Math.min(k + 1, 79)].map((i) => i >> 3))], says = [];
+  for (const n of changed) {
+    const v = byte(n);
+    if (n === 0) says.push((v ^ 0x80) & 0x80 ? "take data instead of sending it" : `obey a request of another type, ${hex(v)}`);
+    if (n === 1) says.push(REQUESTS[v] || `obey request ${v}, which does not exist`);
+    if (n === 2) says.push(`send description number ${v}`);
+    if (n === 3) says.push(KINDS[v] ? `send its ${KINDS[v]} description` : `send description type ${v}, which does not exist`);
+    if (n === 4 || (n === 5 && !changed.includes(4))) says.push(`use language code ${byte(4) + 256 * byte(5)}`);
+    if (n === 6 || (n === 7 && !changed.includes(6))) says.push(`send ${byte(6) + 256 * byte(7)} bytes instead of 64`);
+  }
+  return says.join(" and ").replaceAll("your", "its");
+}
 function usb(u) {
   const svg = $("wire"), W = svg.clientWidth, narrow = W < 640;
   const a = u.end - (narrow ? 9 : 22) * BIT, b = u.end + (narrow ? 25 : 26) * BIT, X = (t) => (t - a) / (b - a) * W;
@@ -184,8 +207,14 @@ function usb(u) {
   svg.innerHTML = s;
   $("verdict").innerHTML = answers
     ? `The checksum is right, so the chip begins its answer after <span>${u.after} bit times</span>. It did not ask its controller, which looks only every 40.`
-    : `You damaged bit ${hurt + 1}. The checksum no longer fits, so the chip <span>stays silent</span>. The computer will notice and send the request again.`;
-  [...$("bits").children].forEach((c, k) => { c.classList.toggle("bad", k === hurt); c.setAttribute("aria-pressed", k === hurt); });
+    : asked(packet(u), hurt)
+      ? `Damaged like this, it would tell the chip to <span>${asked(packet(u), hurt)}</span>. The checksum gives it away, so the chip stays silent and the computer asks again.`
+      : "The request itself is fine, only its checksum is damaged. The chip cannot tell which, so it <span>stays silent</span> and the computer asks again.";
+  const meant = packet(u);
+  [...$("bits").children].forEach((c, k) => {
+    const bad = hurt !== null && (k === hurt || k === hurt + 1);
+    c.classList.toggle("bad", bad); c.setAttribute("aria-pressed", k === hurt); c.textContent = meant[k] ^ bad;
+  });
 }
 
 // ---- the Pico and the model
@@ -218,8 +247,9 @@ function four(f) {
   svg.innerHTML = s;
 }
 
-$("rounds").innerHTML = [["Rounds 1 to 3", 30, 39], ["Round 4", 1, 4, "infrared remotes only"], ["Round 4B", 3, 4, "other wires"]].map(([n, y, t, w]) =>
-  `<div class="round"><div><b>${y} of ${t}</b><i>${n}${w ? ", " + w : ""}</i></div><div class="dots" aria-hidden="true">${Array.from({ length: t }, (_, k) => `<span${k < y ? ' class="y"' : ""}></span>`).join("")}</div></div>`).join("");
+$("rounds").innerHTML = [["Round 4, infrared remotes", 1, 3, 4], ["Round 4B, other wires", 3, 1, 4], ["Rounds 1 to 3", 30, 2, 39]].map(([name, first, later, all]) =>
+  `<div class="round"><div><b>${first + later} of ${all}</b><i>${first} of ${all} on the blind try</i><i>${name}</i></div><div class="dots" aria-hidden="true">${
+    Array.from({ length: all }, (_, k) => `<span class="${k < first ? "y" : k < first + later ? "l" : "n"}"></span>`).join("")}</div></div>`).join("");
 
 fetch("data.json").then((r) => r.json()).then((d) => {
   $("bits").innerHTML = packet(d.usb).map((b, k) => `<button aria-label="Bit ${k + 1}, a ${b}">${b}</button>`).join("");
