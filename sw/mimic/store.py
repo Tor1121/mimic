@@ -591,7 +591,7 @@ class StoreHost(Host):
         """Set all four selectors. Read back the accepted mask. A busy
         engine keeps its old bank and the host can still switch."""
         for bit in (host, tx, rx, pages):
-            if not isinstance(bit, int) or bit not in (0, 1):
+            if not isinstance(bit, (int, bool)) or bit not in (0, 1):
                 raise ValueError("a store bank must be 0 or 1")
         self.bus.write(R.STORE_BANK, host | tx << 1 | rx << 2 | pages << 3)
         accepted = self.bus.read(R.STORE_BANK)

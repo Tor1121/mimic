@@ -11,7 +11,8 @@ from . import regs as R
 
 
 def _check(value, maximum, name):
-    if not isinstance(value, int) or not 0 <= value <= maximum:
+    # In MicroPython a bool is not an int, and many settings are given as one.
+    if not isinstance(value, (int, bool)) or not 0 <= value <= maximum:
         raise ValueError("%s must be an integer in 0..%d" % (name, maximum))
 
 

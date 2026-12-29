@@ -50,7 +50,8 @@ NOP = 0xA042  # mov y, y
 
 
 def _field(name, value, maximum, minimum=0):
-    if not isinstance(value, int) or not minimum <= value <= maximum:
+    # In MicroPython a bool is not an int, and flags are given as one.
+    if not isinstance(value, (int, bool)) or not minimum <= value <= maximum:
         raise ValueError("%s must be an integer in %d..%d" % (name, minimum, maximum))
     return value
 
