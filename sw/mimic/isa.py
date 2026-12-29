@@ -28,7 +28,7 @@ WAIT_GPIO, WAIT_PIN, WAIT_IRQ, WAIT_JMPPIN = range(4)
 
 # ---- IN sources / MOV sources (3 bits) -------------------------------------
 SRC_PINS, SRC_X, SRC_Y, SRC_NULL, SRC_RSVD4, SRC_STATUS, SRC_ISR, SRC_OSR = range(8)
-IN_SRC_NAMES = ["pins", "x", "y", "null", "<rsvd4>", "<rsvd5>", "isr", "osr"]
+IN_SRC_NAMES = ["pins", "x", "y", "null", "<rsvd4>", "status", "isr", "osr"]
 MOV_SRC_NAMES = ["pins", "x", "y", "null", "<rsvd4>", "status", "isr", "osr"]
 
 # ---- OUT destinations (arg[7:5]) ------------------------------------------
@@ -136,12 +136,20 @@ def disassemble(word, sideset_count=0, side_en=False):
     arg = word & 0xFF
     idx = arg & 0x1F
     hi = arg >> 5
+    # Ignored bits cannot be recovered by assembling the mnemonic.
+    # A raw word already contains its delay and side-set bits.
+    sideset_count = min(sideset_count, 5)
+    delay_bits = 5 - sideset_count
+    if side_en and not ds & 16 and ds >> delay_bits:
+        return f".word 0x{word:04x}"
     if op == OP_JMP:
         cond = JMP_COND_NAMES[hi]
         text = f"jmp {cond + ' ' if cond else ''}{idx}"
     elif op == OP_WAIT:
         pol = arg >> 7
         src = (arg >> 5) & 3
+        if (src == WAIT_IRQ and idx & 8) or (src == WAIT_JMPPIN and idx > 3):
+            return f".word 0x{word:04x}"
         if src == WAIT_IRQ:
             text = f"wait {pol} irq {idx & 7}{' rel' if idx & 0x10 else ''}"
         elif src == WAIT_JMPPIN:
@@ -149,6 +157,8 @@ def disassemble(word, sideset_count=0, side_en=False):
         else:
             text = f"wait {pol} {'gpio' if src == WAIT_GPIO else 'pin'} {idx}"
     elif op == OP_IN:
+        if hi == SRC_RSVD4:
+            return f".word 0x{word:04x}"
         text = f"in {IN_SRC_NAMES[hi]}, {idx or 32}"
     elif op == OP_OUT:
         text = f"out {OUT_DST_NAMES[hi]}, {idx or 32}"
@@ -156,27 +166,28 @@ def disassemble(word, sideset_count=0, side_en=False):
         if arg == PULL_PEEK:
             text = "pull peek"
         elif idx:
-            text = f".word 0x{word:04x}"
+            return f".word 0x{word:04x}"
         elif arg & 0x80:
             text = f"pull {'ifempty ' if arg & 0x40 else ''}{'block' if arg & 0x20 else 'noblock'}"
         else:
             text = f"push {'iffull ' if arg & 0x40 else ''}{'block' if arg & 0x20 else 'noblock'}"
     elif op == OP_MOV:
         mop = (arg >> 3) & 3
-        prefix = {0: "", 1: "!", 2: "::", 3: "<rsvd>"}[mop]
+        if mop == 3 or arg & 7 == SRC_RSVD4:
+            return f".word 0x{word:04x}"
+        prefix = ("", "!", "::")[mop]
         text = f"mov {MOV_DST_NAMES[hi]}, {prefix}{MOV_SRC_NAMES[arg & 7]}"
     elif op == OP_IRQ:
-        if arg & 0x80:
-            text = f".word 0x{word:04x}"
+        if arg & 0x88 or hi == 3:
+            return f".word 0x{word:04x}"
         else:
             mode = "clear" if arg & 0x40 else ("wait" if arg & 0x20 else "nowait")
             text = f"irq {mode} {idx & 7}{' rel' if idx & 0x10 else ''}"
     else:
         name = SET_DST_NAMES.get(hi)
-        text = f"set {name}, {idx}" if name else f".word 0x{word:04x}"
-
-    sideset_count = min(sideset_count, 5)
-    delay_bits = 5 - sideset_count
+        if not name:
+            return f".word 0x{word:04x}"
+        text = f"set {name}, {idx}"
     delay = ds & ((1 << delay_bits) - 1)
     if sideset_count:
         field = ds >> delay_bits

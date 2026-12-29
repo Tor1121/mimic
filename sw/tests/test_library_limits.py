@@ -37,3 +37,16 @@ def test_wiegand_two_full_words():
     assert len(starts) == 64
     assert [b-a for a, b in zip(starts, starts[1:])] == [200]*31 + [210] + [200]*31
     assert all(low[i:i+11] == [True]*10 + [False] for i in starts)
+
+
+@pytest.mark.parametrize("word", [0x40a1, 0x8101, 0xa0f9])
+def test_text(word):
+    line = isa.disassemble(word)
+    assert asm.assemble_one(".program p\n" + line).instructions == [word]
+
+
+def test_exact_text():
+    assert isa.disassemble(0x40a1) == "in status, 1"
+    for word in (0x8101, 0xa0f9, 0x2048, 0x2064, 0xc060, 0xc008, 0x4080, 0xe160):
+        assert isa.disassemble(word) == f".word 0x{word:04x}"
+    assert isa.disassemble(0x0800, 2, True) == ".word 0x0800"

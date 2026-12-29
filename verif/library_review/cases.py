@@ -20,12 +20,6 @@ def programs(name):
     return asm.assemble((Path(__file__).resolve().parents[2] / "sw/examples" / (name + ".pio")).read_text())
 
 
-@pytest.mark.parametrize("word", [0x40a1, 0x8101, 0xa0f9])
-def test_text(word):
-    line = isa.disassemble(word)
-    assert asm.assemble_one(".program p\n" + line).instructions == [word]
-
-
 @pytest.mark.parametrize("directive", [".pio_version nonsense", ".origin 31"])
 def test_directive(directive):
     with pytest.raises(asm.AsmError):
