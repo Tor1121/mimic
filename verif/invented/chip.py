@@ -1,0 +1,102 @@
+"""The untrusted side: one simulated Mimic with its host, behind a pipe.
+
+    python3 chip.py CANDIDATE.py PHASE_NS
+
+It speaks the line-by-line protocol of the test files (FORMAT.md, part 3).
+The chip runs at 48 MHz, so it sees the wires and changes them only on its
+own clock edges, at whole nanoseconds. Wires A, B, C, D are pads 0 to 3.
+CANDIDATE.py defines serve(sim) and never sees times, levels or answers.
+"""
+import importlib.util
+import json
+import sys
+
+THINK = 24          # clocks after each SPI transaction for the outside processor (0.5 us)
+SLEEP = 96_000      # quiet clocks (2 ms) after which the chip waits for the next edge
+
+
+class Over(Exception):
+    """The controller closed the pipe. The capture is complete."""
+
+
+class Wires:
+    def __init__(self, phase, lines, answer):
+        self.phase, self.lines, self.answer = phase, lines, answer
+        self.k = 0
+        self.level = 0xF
+        self.low = self.sent = 0        # wires the chip pulls low: now, and as last told
+        self.quiet = 0
+        self.waiting = None             # a message not yet answered
+        self.asleep = False
+        self.sim = None
+
+    def time(self, k):
+        return self.phase + k * 125 // 6
+
+    def read(self):
+        line = self.lines.readline()
+        if not line:
+            raise Over
+        return json.loads(line)
+
+    def pads(self):
+        """Levels on this clock edge. What the chip put out on the last clock
+        reaches the wires on this edge."""
+        now, after = self.time(self.k), self.time(self.k + 1)
+        self.k += 1
+        if self.sim.out:
+            out, oe = self.sim.out[-1] & 0xF, self.sim.oe[-1] & 0xF
+            if out & oe:
+                raise RuntimeError("the chip drives a wire high")
+            self.low = oe
+        if self.asleep and self.low:
+            raise RuntimeError("the chip answered after %d quiet clocks" % SLEEP)
+        self.quiet = 0 if self.low or self.sent else self.quiet + 1
+        while True:
+            message = self.waiting or self.read()
+            at, changes, wake = message
+            if at > now:
+                self.waiting = message
+                return self.level
+            self.waiting, self.asleep = None, False
+            for wire, level in changes.items():
+                bit = 1 << "ABCD".index(wire)
+                self.level = self.level | bit if level else self.level & ~bit
+                self.quiet = 0
+            drive = {}
+            if wake and at == now:
+                drive = {w: 0 if self.low >> i & 1 else None for i, w in enumerate("ABCD")
+                         if (self.low ^ self.sent) >> i & 1}
+                self.sent = self.low
+            self.asleep = at == now and self.quiet > SLEEP
+            self.answer([drive, None if self.asleep else after if at == now else now])
+
+
+def main():
+    from mimic.sim import Sim
+
+    spec = importlib.util.spec_from_file_location("candidate", sys.argv[1])
+    candidate = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(candidate)
+    out = sys.stdout
+    sys.stdout = sys.stderr
+    wires = Wires(int(sys.argv[2]), sys.stdin,
+                  lambda reply: print(json.dumps(reply, separators=(",", ":")), file=out, flush=True))
+    sim = Sim(pads=wires.pads, spi=True, clk_per_bit=8, write_clk_per_bit=4)
+    wires.sim = sim
+    for name in ("xfer", "xfer_write", "xfer_nibble"):     # the processor needs time as well
+        def slow(tx, send=getattr(sim.bus, "_" + name, None) or getattr(sim.spi, name)):
+            rx = send(tx)
+            sim.model_bus.idle(THINK)
+            return rx
+        setattr(sim.bus, "_xfer" if name == "xfer" else name, slow)
+    try:
+        candidate.serve(sim)
+        while True:
+            sim.run(1000)
+    except Over:
+        pass
+
+
+if __name__ == "__main__":
+    main()
