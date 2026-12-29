@@ -5,7 +5,8 @@
 It speaks the line-by-line protocol of the test files (FORMAT.md, part 3).
 The chip runs at 48 MHz, so it sees the wires and changes them only on its
 own clock edges, at whole nanoseconds. Wires A, B, C, D are pads 0 to 3.
-CANDIDATE.py defines serve(sim) and never sees times, levels or answers.
+CANDIDATE.py defines setup(sim), which loads the chip before the wires are powered,
+and serve(sim), which runs from power-up on. It never sees times, levels or answers.
 """
 import importlib.util
 import json
@@ -29,6 +30,7 @@ class Wires:
         self.waiting = None             # a message not yet answered
         self.asleep = False
         self.sim = None
+        self.powered = False
 
     def time(self, k):
         return self.phase + k * 125 // 6
@@ -42,6 +44,8 @@ class Wires:
     def pads(self):
         """Levels on this clock edge. What the chip put out on the last clock
         reaches the wires on this edge."""
+        if not self.powered:
+            return 0xF
         now, after = self.time(self.k), self.time(self.k + 1)
         self.k += 1
         if self.sim.out:
@@ -82,7 +86,7 @@ def main():
     sys.stdout = sys.stderr
     wires = Wires(int(sys.argv[2]), sys.stdin,
                   lambda reply: print(json.dumps(reply, separators=(",", ":")), file=out, flush=True))
-    sim = Sim(pads=wires.pads, spi=True, clk_per_bit=8, write_clk_per_bit=4)
+    sim = Sim(pads=wires.pads, spi=True, clk_per_bit=8, write_clk_per_bit=6)
     wires.sim = sim
     for name in ("xfer", "xfer_write", "xfer_nibble"):     # the processor needs time as well
         def slow(tx, send=getattr(sim.bus, "_" + name, None) or getattr(sim.spi, name)):
@@ -91,6 +95,8 @@ def main():
             return rx
         setattr(sim.bus, "_xfer" if name == "xfer" else name, slow)
     try:
+        candidate.setup(sim)
+        wires.powered = True
         candidate.serve(sim)
         while True:
             sim.run(1000)
