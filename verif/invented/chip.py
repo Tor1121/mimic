@@ -13,6 +13,9 @@ and serve(desk), which runs from power-up on. `desk` is all the outside processo
     desk.interrupt()    the chip's interrupt pin
     desk.flag(pad)      the level of output pad 12, 13, 14 or 15, wired to the processor
 
+After power-up the registers that show pads, program counters or a machine's
+working registers cannot be read: that would let the processor watch the wires.
+
 With INVENTED_VERILOG=1 every clock also runs on the chip's Verilog (build it with
 `make -C verif/replay`), and a difference ends the run with an error.
 """
@@ -96,6 +99,20 @@ class Desk:
         return self._out[-1] >> pad & 1
 
 
+def close_the_windows(bus, wires):
+    """From power-up on, refuse to read what shows a level or a moment."""
+    from mimic import regs as R
+    hidden = {R.DBG_PADOUT, R.DBG_PADOE, R.PINS} | {
+        R.sm_reg(sm, offset) for sm in range(4) for offset in (
+            R.SM_ADDR, R.SM_INSTR, R.SM_DBG_X, R.SM_DBG_Y, R.SM_DBG_ISR, R.SM_DBG_OSR, R.SM_DBG_STATE)}
+    for name in ("read", "read_stream"):
+        def guarded(addr, *more, read=getattr(bus, name)):
+            if wires.powered and addr in hidden:
+                raise PermissionError("register 0x%02X shows the wires" % addr)
+            return read(addr, *more)
+        setattr(bus, name, guarded)
+
+
 def main():
     recorder = None
     if os.environ.get("INVENTED_VERILOG"):
@@ -117,6 +134,7 @@ def main():
             sim.model_bus.idle(THINK)
             return rx
         setattr(sim.bus, "_xfer" if name == "xfer" else name, slow)
+    close_the_windows(sim.host.bus, wires)
     desk = Desk(sim)
     try:
         candidate.setup(desk)
@@ -130,7 +148,8 @@ def main():
         recorder._finish()
         (clocks, status, said), = recorder.done
         if status or said != "%d clocks identical" % clocks:
-            sys.exit("the Verilog differs from the model: " + said)
+            print("the Verilog differs from the model:", said, file=sys.stderr)
+            sys.exit(3)
         print("the Verilog did the same on %d clocks" % clocks, file=sys.stderr)
 
 

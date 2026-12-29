@@ -2,9 +2,10 @@
 
     python3 bench.py BUNDLE ID SEED CANDIDATE.py [--mode vary|min|max] [--phase NS] [--trace FILE]
 
-BUNDLE is the hidden zip or its directory. It is imported as delivered and
+BUNDLE is the unpacked hidden test, the directory with engine.py. It is imported as delivered and
 judged by its own `check`. The candidate runs in a process of its own and
-gets nothing but wire changes. Exit status 0 pass, 1 fail, 2 bench error.
+gets nothing but wire changes. Exit status 0 pass, 1 fail, 2 an
+error of the bench, which is no result.
 """
 import argparse
 import importlib
@@ -16,6 +17,10 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 LIMIT = 100_000_000         # the chip asks to be woken on every clock
+
+
+class Broken(RuntimeError):
+    """The candidate crashed, hung or broke a rule. That is a failed run."""
 
 
 class Child:
@@ -30,24 +35,30 @@ class Child:
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=stderr, env=env)
 
     def step(self, now, changes, wake):
-        self.process.stdin.write(json.dumps([now, changes, wake], separators=(",", ":")) + "\n")
-        self.process.stdin.flush()
-        line = self.process.stdout.readline()
+        try:
+            self.process.stdin.write(json.dumps([now, changes, wake], separators=(",", ":")) + "\n")
+            self.process.stdin.flush()
+            line = self.process.stdout.readline()
+        except BrokenPipeError:
+            line = ""
         if not line:
-            raise RuntimeError("the candidate stopped")
+            raise Broken("the candidate stopped")
         drive, alarm = json.loads(line)
         if set(drive) - self.wires:
-            raise RuntimeError("the candidate drives a wire the protocol does not have")
+            raise Broken("the candidate drives a wire the protocol does not have")
         return drive, alarm
 
     def close(self):
-        self.process.stdin.close()
+        try:
+            self.process.stdin.close()
+        except BrokenPipeError:
+            pass
         self.process.stdout.close()
         try:
             return self.process.wait(60)
         except subprocess.TimeoutExpired:
             self.process.kill()
-            raise RuntimeError("the candidate does not stop")
+            raise Broken("the candidate does not stop")
 
 
 def trial(bundle, number, seed, candidate, mode="vary", phase=0, stderr=None):
@@ -56,17 +67,21 @@ def trial(bundle, number, seed, candidate, mode="vary", phase=0, stderr=None):
         sys.path.insert(0, str(bundle))
     from engine import specs
     import link
-    importlib.import_module("batch%d" % ((number - 1) // 10 + 1))
+    for batch in sorted(Path(bundle).glob("batch*.py")):
+        importlib.import_module(batch.stem)
     spec = specs[number]
     requester = link.Requester(spec, seed, mode)
     child = Child(candidate, phase, spec.wires, stderr)
     trace, end = [], 0
     try:
         trace, end = link.run(spec, requester, child, LIMIT)
-        if child.close():
-            raise RuntimeError("the candidate ended with an error")
+        status = child.close()
+        if status == 3:
+            raise RuntimeError("the Verilog differs from the model")
+        if status:
+            raise Broken("the candidate ended with an error")
         answers = link.check(spec, trace, end)
-    except link.Failure as error:
+    except (link.Failure, Broken) as error:
         return str(error), trace, end
     finally:
         if child.process.poll() is None:
