@@ -1,6 +1,6 @@
 # Python library review
 
-**Library decision.** All 58 previously open inputs have ordinary
+**Lift the Python library hold.** All 58 previously open inputs have ordinary
 regressions. One is a documented caller rule. The others are repaired.
 The initial review started at `94d107f6`. The follow-up compares against
 `0ae7eec0`. See the verification results below for the freeze decision.
@@ -77,7 +77,56 @@ The assembled outputs of all 99 programs in the 59 example files
 contain 1,559 words. Compared with `0ae7eec0`, the only difference is
 `wiegand_tx` instruction 8, from `0x6060` to `0x80a0`.
 
-Verification is still in progress. Hold the freeze pending the full suite.
+The 26 assembler lockstep tests passed. Both no-host RTL tests passed
+and their decompressed traces were byte-identical to the checked-in
+captures. Ethernet and I²C made 421 and 572 SPI transactions respectively
+before cutoff and none afterward. No recording was replaced.
+
+On a second pass, the board demo needed explicit rollover from address
+63 to 0 for its DALI probe. Its existing failure injection and normal
+demo passed with 1,311,216 clocks replayed. LIN now checks the identifier
+even when selecting the classic checksum. Additional tests reject
+fractional controls and invalid selectors. A disconnected SPI link
+can read all ones. The RTL zero-extends PAGE_LOAD, so this reply cannot
+indicate a real page queue. The cleanup regression checks both this case
+and a real four-bit busy mask that persists to the timeout. Read/write-only
+buses use CTRL reads for idle clocks. Buses with idle() keep their timing.
+
+After those changes, 157 tests passed with 915,590 clocks replayed,
+including all seven no-host tests, the library regressions, clear and
+store capacity. The register-claims and documentation run passed 529
+tests with 3,527 clocks replayed, excluding 34 deliberately modified
+models. These runs overlap the full suite and should not be added to it.
+
+The direct StoreBus now tracks use just as SpiBus does. Skipping two
+idle stream cancellations and one unnecessary PAGE_LOAD read restores
+the pre-review Ethernet schedule. All three second-echo cases passed in
+a 655-test replay of the store, clear, library, no-host and documentation
+checks (1,874,597 clocks). The window demo now shifts each target bit
+to level 0 or 1 before pin_match. Its replay with the documentation tests
+passed 489 checks with one skip (14,674,521 clocks, two modified models
+excluded). No expected wire data or recorded sequences were changed.
+
+All 176 sw/tests files ran in four groups during the repairs. One group
+also ran the 79 review controls. That group passed 1,113 tests with 11
+skips, replaying 19,696,854 clocks on 1,634 chips and excluding 30
+deliberately modified models. The other groups passed 781, 651 and 1,299
+tests respectively. Excluding the 79 controls, the first runs had 3,765
+passes, 24 failures, 162 skips and 32 expected failures. The 18 parts
+cleanup failures, DALI demo failure, Ethernet timing failure and three
+window failures all passed on rerun. Five further regression inputs
+passed after the initial collection. Across the 3,988 current tests that
+gives **3,793 passed, 162 skipped, 32 expected failures and one failure**
+using the latest result per case. This combines runs on successive commits.
+
+The remaining failure is
+`test_build_of_record.py::test_the_front_pages_name_one_build`.
+The test expects src tree `d2e535d6916746afed9a279debc882f1d7127497`.
+The starting branch and the reviewed branch both have
+`8fa76a1753fe7b1f971c7ec8e3acde125ec1a2e3`. Neither the RTL nor the
+build record was changed. The library cases no longer justify a hold.
+Resolve the build provenance discrepancy before certifying a particular
+hardware build. No physical board or new routed-gate run was used.
 
 ## Call paths and remaining state
 
