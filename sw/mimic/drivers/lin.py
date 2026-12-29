@@ -34,8 +34,11 @@ def pid(ident):
 def checksum(data, ident=None):
     """Classic over the data; enhanced (ident given, and not 0x3C or 0x3D)
     over the identifier byte as well."""
+    if ident is not None:
+        _check(ident, 63, "LIN identifier")
     total = pid(ident) if ident is not None and ident < 0x3C else 0
     for byte in data:
+        _check(byte, 255, "LIN checksum byte")
         total += byte
         if total > 255:
             total -= 255
