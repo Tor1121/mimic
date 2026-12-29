@@ -50,3 +50,18 @@ def test_exact_text():
     for word in (0x8101, 0xa0f9, 0x2048, 0x2064, 0xc060, 0xc008, 0x4080, 0xe160):
         assert isa.disassemble(word) == f".word 0x{word:04x}"
     assert isa.disassemble(0x0800, 2, True) == ".word 0x0800"
+
+
+@pytest.mark.parametrize("directive", [".pio_version nonsense", ".origin 31"])
+def test_directive(directive):
+    with pytest.raises(asm.AsmError):
+        asm.assemble_one(".program p\n" + directive + "\nnop\nnop")
+
+
+def test_directive_limits():
+    for token, version in (("0", 0), ("1", 1), ("rp2040", 0), ("rp2350", 1)):
+        p = asm.assemble_one(f".pio_version {token}\n.program p\n.origin 31\nnop")
+        assert p.pio_version == version and p.origin == 31
+    for token in ("2", "1.0", "unknown"):
+        with pytest.raises(asm.AsmError, match="pio_version"):
+            asm.assemble_one(f".pio_version {token}\n.program p\nnop")

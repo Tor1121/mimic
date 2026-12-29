@@ -20,12 +20,6 @@ def programs(name):
     return asm.assemble((Path(__file__).resolve().parents[2] / "sw/examples" / (name + ".pio")).read_text())
 
 
-@pytest.mark.parametrize("directive", [".pio_version nonsense", ".origin 31"])
-def test_directive(directive):
-    with pytest.raises(asm.AsmError):
-        asm.assemble_one(".program p\n" + directive + "\nnop\nnop")
-
-
 @pytest.mark.parametrize("fn,args", [
     (isa.encode_set, (0, 32)), (isa.encode_jmp, (0, -1)),
     (isa.encode_wait, (2, 0, 1)), (isa.encode_in, (0, 33)),
