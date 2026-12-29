@@ -138,3 +138,27 @@ def test_store_preflight():
         with pytest.raises(ValueError):
             call()
         assert not s.out
+
+
+@pytest.mark.parametrize("method,args", [
+    ("write_blocking", (128, b"")), ("write_blocking", (1, [256])),
+    ("read_blocking", (1, -1)), ("write_read_blocking", (1, b"a", -1)),
+])
+def test_i2c(method, args, monkeypatch):
+    s = Sim()
+    master = I2C48(s.host, 0, programs("i2c_48"), 0)
+    # Bound even an infinite loop by trapping the first access.
+    for op in ("read", "write"):
+        monkeypatch.setattr(s.bus, op, lambda *a: pytest.fail(f"unexpected bus access {a}"))
+    with pytest.raises(ValueError):
+        getattr(master, method)(*args)
+
+
+@pytest.mark.parametrize("address,sms", [(128, (0, 1, 2)), (80, (0, 0, 1))])
+def test_target(address, sms):
+    from mimic.drivers.i2c_target import I2CTarget
+
+    s = Sim()
+    with pytest.raises(ValueError):
+        I2CTarget(s.host, programs("i2c_target"), 0, address, sms)
+    assert not s.out
