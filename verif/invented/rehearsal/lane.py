@@ -152,8 +152,8 @@ def reply(x):
     return [len(y), *y, (173 + len(y) + 7 - sum(y)) % 256]
 
 
-def setup(sim):
-    host = sim.host
+def setup(desk):
+    host = desk.host
     p = assemble(SOURCE)
     for sm, name in enumerate(("judge", "digits", "answer", "idle")):
         host.load_program(p[name], sm)
@@ -180,8 +180,8 @@ def setup(sim):
     host.enable_in_sync(15)
 
 
-def serve(sim):
-    host = sim.host
+def serve(desk):
+    host = desk.host
     coded = []
     while True:
         if not host.bus.poll() & 2:          # the status byte: a word from machine 1?

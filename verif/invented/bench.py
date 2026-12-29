@@ -21,10 +21,13 @@ LIMIT = 100_000_000         # the chip asks to be woken on every clock
 class Child:
     def __init__(self, candidate, phase, wires, stderr=None):
         self.wires = set(wires)
-        path = os.pathsep.join([str(HERE.parents[1] / "sw"), os.environ.get("PYTHONPATH", "")])
+        root = HERE.parents[1]
+        env = {"PATH": os.environ["PATH"], "PYTHONPATH": os.pathsep.join([str(root / "sw"), str(root / "verif/replay")])}
+        if os.environ.get("INVENTED_VERILOG"):
+            env["INVENTED_VERILOG"] = "1"
         self.process = subprocess.Popen(
             [sys.executable, "-B", str(HERE / "chip.py"), str(candidate), str(phase)], text=True,
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=stderr, env={"PATH": os.environ["PATH"], "PYTHONPATH": path})
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=stderr, env=env)
 
     def step(self, now, changes, wake):
         self.process.stdin.write(json.dumps([now, changes, wake], separators=(",", ":")) + "\n")

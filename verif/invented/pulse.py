@@ -12,12 +12,12 @@ PULSE = """.program pulse
 """
 
 
-def setup(sim):
-    host, program = sim.host, assemble_one(PULSE)
+def setup(desk):
+    host, program = desk.host, assemble_one(PULSE)
     host.load_program(program, 0)
     host.sm_init(0, SMConfig.for_program(program).set_set_pins(1, 1))
     host.set_enabled(1)
 
 
-def serve(sim):
+def serve(desk):
     pass

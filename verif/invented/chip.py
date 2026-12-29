@@ -5,11 +5,20 @@
 It speaks the line-by-line protocol of the test files (FORMAT.md, part 3).
 The chip runs at 48 MHz, so it sees the wires and changes them only on its
 own clock edges, at whole nanoseconds. Wires A, B, C, D are pads 0 to 3.
-CANDIDATE.py defines setup(sim), which loads the chip before the wires are powered,
-and serve(sim), which runs from power-up on. It never sees times, levels or answers.
+CANDIDATE.py defines setup(desk), which loads the chip before the wires are powered,
+and serve(desk), which runs from power-up on. `desk` is all the outside processor has:
+
+    desk.host           the calls of mimic.host, over SPI (desk.host.bus is the bus)
+    desk.run(clocks)    let time pass
+    desk.interrupt()    the chip's interrupt pin
+    desk.flag(pad)      the level of output pad 12, 13, 14 or 15, wired to the processor
+
+With INVENTED_VERILOG=1 every clock also runs on the chip's Verilog (build it with
+`make -C verif/replay`), and a difference ends the run with an error.
 """
 import importlib.util
 import json
+import os
 import sys
 
 THINK = 24          # clocks after each SPI transaction for the outside processor (0.5 us)
@@ -76,7 +85,21 @@ class Wires:
             self.answer([drive, None if self.asleep else after if at == now else now])
 
 
+class Desk:
+    def __init__(self, sim):
+        self.host, self.run, self.interrupt = sim.host, sim.run, sim.model.host_irq
+        self._out = sim.out
+
+    def flag(self, pad):
+        if pad not in (12, 13, 14, 15):
+            raise ValueError("only output pads 12 to 15 are wired to the processor")
+        return self._out[-1] >> pad & 1
+
+
 def main():
+    recorder = None
+    if os.environ.get("INVENTED_VERILOG"):
+        import recorder         # before the first model is made
     from mimic.sim import Sim
 
     spec = importlib.util.spec_from_file_location("candidate", sys.argv[1])
@@ -94,14 +117,21 @@ def main():
             sim.model_bus.idle(THINK)
             return rx
         setattr(sim.bus, "_xfer" if name == "xfer" else name, slow)
+    desk = Desk(sim)
     try:
-        candidate.setup(sim)
+        candidate.setup(desk)
         wires.powered = True
-        candidate.serve(sim)
+        candidate.serve(desk)
         while True:
             sim.run(1000)
     except Over:
         pass
+    if recorder:
+        recorder._finish()
+        (clocks, status, said), = recorder.done
+        if status or said != "%d clocks identical" % clocks:
+            sys.exit("the Verilog differs from the model: " + said)
+        print("the Verilog did the same on %d clocks" % clocks, file=sys.stderr)
 
 
 if __name__ == "__main__":

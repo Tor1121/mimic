@@ -128,8 +128,8 @@ more:
 """
 
 
-def setup(sim):
-    host, bus = sim.host, sim.bus
+def setup(desk):
+    host, bus = desk.host, desk.host.bus
     p = assemble(SOURCE)
     for sm, name in enumerate(("frame", "bytes", "answer", "pause")):
         host.load_program(p[name], sm)
@@ -166,15 +166,15 @@ def folded(data):           # each pair of bits is written with the number of it
     return [b ^ (j % 4) * 0x55 for j, b in enumerate(data)]
 
 
-def serve(sim):
-    host, state, got, decided = sim.host, 19, [], True
+def serve(desk):
+    host, state, got, decided = desk.host, 19, [], True
     txf = R.sm_reg(2, R.SM_TXF)
     while True:
-        sim.run(1)
-        flags = sim.out[-1] >> 12 & 3               # two output pads, wired to the host
+        desk.run(1)
+        flags = desk.flag(12) | desk.flag(13) << 1
         if flags == 3:
             got, decided = [], False
-        elif host_pin(sim):
+        elif desk.interrupt():                      # a byte is waiting
             # 120 clocks. A byte takes 104 to 126, so the host falls behind in a long
             # request that is sent fast, and is then too late with its answer.
             got.append(host.get(1))
@@ -197,7 +197,3 @@ def serve(sim):
                     host.bus.write_stream(txf, send[:n])
                     send = send[n:]
 
-
-def host_pin(sim):
-    """The interrupt pin: a byte is waiting."""
-    return sim.model.host_irq()
