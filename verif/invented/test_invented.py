@@ -105,12 +105,19 @@ def test_the_package_for_the_rehearsal_holds_no_solution(tmp_path):
         (tmp_path / "mimic.zip").write_bytes(z.read("mimic.zip"))
     names = ZipFile(tmp_path / "mimic.zip").namelist()
     assert "mimic/verif/invented/rehearsal/ridge.py" in names and "mimic/verif/invented/play.py" in names
-    assert not [n for n in names if n.endswith("lane.py") or "/practice/hidden/" in n]
+    assert not [n for n in names if "/rehearsal/lane" in n or "/practice/hidden/" in n]
 
 
 def deliver(path, source):
     with ZipFile(path, "w") as z:
         z.writestr("01/candidate.py", source)
+
+
+def test_the_rehearsed_delivery_counts_as_alone(practice, monkeypatch, tmp_path):
+    monkeypatch.setattr(invented, "MODES", ("min",))
+    hidden = invented.unpack(practice[1], "hidden-v3.zip", tmp_path / "x")
+    deliver(tmp_path / "00.zip", (HERE / "rehearsal" / "lane_alone.py").read_text())
+    assert invented.score(NUMBER["randomness"], hidden, tmp_path / "00.zip", 1) == (["pass"], True)
 
 
 def test_a_score(practice, monkeypatch, tmp_path):

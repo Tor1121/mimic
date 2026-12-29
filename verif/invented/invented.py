@@ -94,7 +94,7 @@ def rehearse(commit, out):
     """One package to test the instructions with. It is not scored."""
     here = "verif/invented"
     repository = subprocess.run(
-        ["git", "archive", "--format=zip", "--prefix=mimic/", commit, ".", f":(exclude){here}/rehearsal/lane.py",
+        ["git", "archive", "--format=zip", "--prefix=mimic/", commit, ".", f":(exclude){here}/rehearsal/lane*.py",
          f":(exclude){here}/practice/hidden", f":(exclude){here}/practice/FORMAT.md"],
         cwd=ROOT, check=True, capture_output=True).stdout
 
@@ -103,8 +103,8 @@ def rehearse(commit, out):
                               capture_output=True, text=True).stdout
     sheet = "01_Practice_Lane.txt"
     brief = text("BRIEF.md").replace("{number}", "00").replace("{name}", "Practice Lane").replace("{sheet}", sheet)
-    brief += ("\n## Only in this package\n\nYour sheet is one of the two practice protocols. So `rehearsal/lane.py` and "
-              "the\nhidden tests in `practice/` were taken out. `ridge.py` is there.\n")
+    brief += ("\n## Only in this package\n\nYour sheet is one of the two practice protocols. So its programs `rehearsal/lane*.py` "
+              "and\nthe hidden tests in `practice/` were taken out. `ridge.py` is there.\n")
     with ZipFile(out, "x", ZIP_DEFLATED) as z:
         z.writestr("BRIEF.md", brief)
         z.writestr(sheet, text(f"practice/sheets/{sheet}"))

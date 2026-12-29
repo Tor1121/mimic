@@ -22,8 +22,10 @@ make` or from `bash tools/setup_env.sh` (3 GB).
 
 Two practice protocols are worked out completely in `verif/invented/`: the
 sheets and the hidden tests in `practice/`, the programs in `rehearsal/`.
-`lane.py` passes. `ridge.py` passes only when the messages come slowly: its
-header says why. You may copy from both.
+`lane.py` passes. `lane_alone.py` passes too, without any help from the
+processor: it keeps several pages of program in the store and calculates with
+tables. `ridge.py` passes only when the messages come slowly: its header says
+why. You may copy from all three.
 
 ## What you deliver
 
@@ -72,7 +74,8 @@ or program counters. A program that breaks this rule fails, also if all its
 answers are right.
 
 If the processor does nothing after `setup`, write `ALONE = True` in
-`candidate.py`. Those programs also count in a second score.
+`candidate.py`. Those programs also count in a second score. It is extra: a
+program that is right with the processor's help counts fully in the first.
 
 ## How it is judged
 

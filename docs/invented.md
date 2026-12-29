@@ -108,11 +108,18 @@ They were not blind: we had read the tests.
   runs passed, the one with the slowest times. In the others the processor
   fell behind on long messages.
 
+**Then we rehearsed the instructions.** One fresh AI session got the package of
+a writer, for Practice Lane, without our program and without the hidden tests.
+Its [program](../verif/invented/rehearsal/lane_alone.py) passed 5 of 5 runs, and
+**the chip did everything alone**, the checksum and the calculated answer
+included. It is not part of the score. The 40 writers get this program as a
+third example.
+
 ## What this round cannot show
 
 - The wires are simulated. No real device speaks these protocols.
 - An AI invented them, so they show what an AI finds difficult.
 - The numbers from the inventor's side, such as 1 of 40, are its own report. We
   repeated its checks only on the practice pair.
-- The writers know the chip only from this repository, but they are given two
-  worked examples. Earlier rounds had other help. The scores do not compare.
+- The writers know the chip only from this repository, but they are given
+  three worked examples. Earlier rounds had other help. The scores do not compare.
