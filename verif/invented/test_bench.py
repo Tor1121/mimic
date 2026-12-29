@@ -49,3 +49,37 @@ def test_pulse(phase):
         assert any(phase + k * 125 // 6 == fall for k in range(fall * 6 // 125 - 2, fall * 6 // 125 + 2))
         delay = fall - rise
         assert 62 <= delay <= 125, delay                       # synchroniser, wait, set, pad
+
+
+def test_play():
+    """The tool the writers get sees what the bench sees."""
+    from play import Script, play
+    trace, _ = play(Script([(50_000, {"A": 0}), (51_000, {"A": None})]), HERE / "pulse.py", "AB", 7)
+    assert [c for _, c in trace] == [{"A": 0}, {"A": 1}, {"B": 0}, {"B": 1}]
+    assert 62 <= trace[2][0] - 51_000 <= 125 and trace[3][0] - trace[2][0] in (208, 209)
+
+
+def test_the_last_requests_of_practice_lane():
+    """The rehearsal through the writers' tool: every answer is what the sheet asks for."""
+    sys.path.insert(0, str(HERE / "practice" / "hidden"))
+    import batch1  # noqa: F401
+    import link
+    from engine import decode, specs
+    from play import play
+    spec, start = specs[1], 36
+    requester = link.Requester(spec, 5)
+    requester.index = start
+    trace, _ = play(requester, HERE / "rehearsal" / "lane.py", "A", 3)
+    assert requester.index == 40
+    frames, runs, last, level = [], [], None, 1
+    for at, change in trace:                    # an idle time ends an exchange
+        if last is not None and level and at - last >= spec.quiet:
+            frames, runs = frames + [runs], []
+        elif last is not None:
+            runs.append((int(not level), at - last))
+        last, level = at, change["A"]
+    frames.append(runs)
+    assert len(frames) == 40 - start
+    for runs, (_, _, expected) in zip(frames, requester.cases[start:]):
+        end = next((i + 1 for i, run in enumerate(runs) if link.terminal(spec, run)), len(runs))
+        assert (decode(spec, runs[end + 1:], 1) if runs[end:] else None) == expected

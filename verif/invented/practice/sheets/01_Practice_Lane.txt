@@ -1,0 +1,81 @@
+01   PRACTICE LANE   /   EASY                                     Wire rules   1/2
+==================================================================================
+Count the pulses in each burst. A long high ends one base-four digit.
+
+PINS AND TURNS
+Use A at 3.3 V, open-drain with a pull-up. Both sides release for idle (high).
+During a turn only the sender may sink A to send low. It releases A to send high.
+The receiver stays released. Use whole ns, inclusive limits, and keep changes on A
+at least 250 ns apart even on damaged traffic.
+A requester may start after at least 48000 ns of uninterrupted high from power-up
+or the last edge. There is no upper limit. Each valid request gets one answer
+starting 11000 to 28000 ns after request end. The requester stays released through
+this turn. Start is the first fall. End is the final rise.
+
+FRAME IN TIME ORDER
+For a request sink A for 7400 to 7800 ns. For an answer sink it for 8800 to 9200
+ns instead. Release for 2100 to 2350 ns. Send every coded byte as four bursts. End
+with a single low of 5100 to 5500 ns and release. No other gaps or runs are
+permitted. Measure each run independently between consecutive edges.
+
+GROUP CODE
+Read each coded byte as four two-bit digits, highest pair first. Preserve the
+numeric value v of each pair. The four digits have weights 64, 16, 4, 1.
+For a digit v send v+1 low pulses. Each low lasts 1000 to 1280 ns. Inside a burst,
+high between successive pulses lasts 1000 to 1280 ns. After its last pulse, high
+lasts 3200 to 3600 ns instead. Use that longer high after every burst, even the
+last before the final low. There is no additional byte gap.
+
+CLOSURE AND REARM
+The first rise after a low of 5100 to 5500 ns closes reception, even when the
+frame is invalid. Ignore further input on that turn. Require every run, count,
+length and check to match. Unknown leader, invalid or incomplete request means
+silence. At 48000 ns of high discard any unfinished frame and rearm for the next
+request, including if the next fall is at exactly that limit. A stuck low prevents
+rearming.
+
+COMMON RULES
+Use the observed request even if altered. The requester delivers the payload only
+for a valid, on-time answer equal to y in length and every byte. Otherwise deliver
+no payload. Do not undo a valid request on a bad or missing answer.
+01   PRACTICE LANE   /   EASY                                     Byte rules   2/2
+==================================================================================
+PACKING AND CHECK
+Both directions carry 1 to 32 unsigned payload bytes (0 to 255). Let x be this
+frame's payload in list order, n its length and d the direction (0 request, 1
+answer). Use Python 3 integer notation. % gives a nonnegative remainder. Compute
+one check byte c independently for each frame. There is no initial remainder,
+reflection or extra transformation. All coded bytes follow the same digit order.
+    c = (173 + n + 7*d - sum(x)) % 256
+    coded bytes = [n] + x + [c]
+Require exactly n+2 complete coded bytes with the stated n in range and check c
+correct. The count and check are outside the payload.
+
+OPERATION
+There is no persistent state. For each valid request x, generate answer payload y
+once at request end. Use the zero-based index i of each byte b.
+    y = [(5*b + 3*(i+1)) % 256 for i,b in enumerate(x)]
+Pack y using d = 1 and its own length.
+
+WORKED EXCHANGE FROM POWER-UP   /   ABSOLUTE NS
+Bytes below are hexadecimal. Values in the rules are decimal.
+    Request    02         coded    01 02 AC
+    Answer     0D         coded    01 0D A8
+Each time/pins entry sets exactly those pins low and releases all others. Hold
+until the next entry. A dash releases all. Idle from 0 before the first entry and
+indefinitely after the last.
+
+REQUEST    48000 to 133000 ns
+48000/A 55400/- 57500/A 58500/- 61700/A 62700/- 65900/A 66900/- 70100/A 71100/-
+72100/A 73100/- 76300/A 77300/- 80500/A 81500/- 84700/A 85700/- 88900/A 89900/-
+90900/A 91900/- 92900/A 93900/- 97100/A 98100/- 99100/A 100100/- 101100/A 102100/-
+105300/A 106300/- 107300/A 108300/- 109300/A 110300/- 113500/A 114500/- 115500/A
+116500/- 117500/A 118500/- 119500/A 120500/- 123700/A 124700/- 127900/A 133000/-
+
+ANSWER    144000 to 232400 ns    delay 11000 ns
+144000/A 152800/- 154900/A 155900/- 159100/A 160100/- 163300/A 164300/- 167500/A
+168500/- 169500/A 170500/- 173700/A 174700/- 177900/A 178900/- 182100/A 183100/-
+184100/A 185100/- 186100/A 187100/- 188100/A 189100/- 192300/A 193300/- 194300/A
+195300/- 198500/A 199500/- 200500/A 201500/- 202500/A 203500/- 206700/A 207700/-
+208700/A 209700/- 210700/A 211700/- 214900/A 215900/- 216900/A 217900/- 218900/A
+219900/- 223100/A 224100/- 227300/A 232400/-

@@ -1,0 +1,61 @@
+WIRE ENDPOINTS                                                   Python 3
+============================================================================
+
+Each side supplies one object. An adapter needs just this synchronous method.
+
+    drive, next_ns = endpoint.step(now_ns, changes, wake)
+
+Times are whole nanoseconds on one common clock, starting at zero. A fresh
+instance means power-up with all pins released and all observed levels high.
+Both sides first receive step(0, {}, True). Each return replaces that side's
+pending alarm with next_ns, either an absolute integer strictly after now_ns
+or None to disarm. Keep an existing future alarm by returning its time again.
+
+At an alarm time, call all due endpoints with an empty dict and wake=True.
+Apply their output changes simultaneously. Then, if resolved levels changed,
+notify BOTH sides at that same time, including the sender, with wake=False.
+The changes dict maps only changed physical pin names ('A', 'B', ...) to
+their new integer levels (0 low, 1 high). Batch every simultaneous edge in
+one dict. A change notification can reschedule the alarm but must return {}
+for drive. For physical input, merge external edges into the same resolution
+step before delivering notifications. There is no zero-delay feedback.
+
+Drive is a dict of changed output commands. Each named output stays that way
+until updated. For these open-drain links, 0 sinks the wire and None releases
+it to its pull-up. Driving high is forbidden. Omitted pins retain their prior
+commands. Each resolved level is low if either side sinks it, high otherwise.
+Drive only during your own turn and release at its end. Ignore analog rise and
+propagation time in simulation. Use the thresholds and timing in the sheet
+at the observation point on a physical link. A stuck low prevents rearming.
+
+The requester owns the first turn. Time alone advances between events. When
+neither side has an alarm and no external input remains, observe through at
+least the final quiet interval. A capture consists of ordered (now_ns, changes)
+pairs, one per nonempty resolved change dict, and a separate integer end time.
+It contains no driver identities, alarms, decoded bytes, or expected answers.
+This also defines the boundary for replaying a capture from an external device.
+
+Example for one open-drain pin, illustrating only the callback convention
+
+    step(0, {}, True)          -> ({}, 1000)
+    step(1000, {}, True)       -> ({'A': 0}, 1600)
+    step(1000, {'A': 0}, False)-> ({}, 1600)
+    step(1600, {}, True)       -> ({'A': None}, None)
+    step(1600, {'A': 1}, False)-> ({}, None)
+
+Sheet printing uses one monospaced text page per form-feed section. Allow
+at least 84 columns and 58 lines per page. All timing ranges are inclusive.
+
+RECEIVE TIMING AND SAMPLING
+
+Test inputs use legal durations, including exact limits, or deliberate errors
+at least 100 ns outside the legal range and at least 100 ns from every other
+range meaningful at that point. Tests never use a duration less than 100 ns
+outside a limit. A device may accept or ignore such a duration. Ranges the
+receiver must distinguish are separated by at least 100 ns, including the
+idle threshold. Apply these rules in the current direction and frame context.
+
+Sampling may cause the device to see each change up to 42 ns late. Use actual
+wire times for scoring. The device's own output limits, including answer
+start times measured from the actual request end, remain exact. No sampling
+allowance is added to a transmitted duration or deadline.
