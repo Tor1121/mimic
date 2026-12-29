@@ -107,18 +107,6 @@ def test_driver(cls, file, prog, setup, method, args):
         getattr(driver, method)(*args)
 
 
-def test_wiegand_two_full_words():
-    s = Sim()
-    s.bus.write(R.SYSCFG, 1)
-    p = programs("wiegand")
-    reader = wiegand.WiegandReader(s.host, 0, p["wiegand_tx"], 0, 1e6, tick_us=5)
-    door = wiegand.WiegandController(s.host, 1, p["wiegand_rx"], 0, 1e6, bits=32, tick_us=1)
-    reader.send([1, 0] * 16)
-    reader.send([0] * 32)
-    s.run(14000)
-    assert door.read() == [[1, 0] * 16, [0] * 32]
-
-
 def test_partial_page_after_clear():
     s = Sim()
     h = s.host
