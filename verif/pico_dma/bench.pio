@@ -1,0 +1,268 @@
+; PIO1 peer. Request symbols include two private instrument channels.
+.program play
+    out pins, 4
+
+.program timer
+    mov x, !null
+    wait 1 gpio 2
+again:
+    jmp pin seen
+    jmp x-- again
+seen:
+    mov isr, !x
+    push
+stop:
+    jmp stop
+
+.program load
+    wait 1 gpio 3
+    irq 0
+stop:
+    jmp stop
+
+.program observe
+    wait 1 gpio 4
+    in pins, 2
+.wrap_target
+    in pins, 2
+.wrap
+
+.program i2c_scope
+    wait 0 gpio 1
+    wait 1 gpio 1
+    in pins, 2
+
+.program uart_scope
+    wait 0 gpio 4 [10]
+    set x, 7
+another:
+    in pins, 1 [6]
+    jmp x-- another
+    in pins, 1
+
+.program spi_scope
+    wait 1 gpio 5
+    in pins, 1
+    wait 0 gpio 5
+
+.program pattern
+    mov x, !null
+.wrap_target
+    mov pins, x
+    jmp x-- 1
+.wrap
+
+; PIO0 jobs
+.program serial
+.side_set 1 opt
+    pull side 1 [7]
+    set x, 7 side 0 [7]
+send:
+    out pins, 1 [6]
+    jmp x-- send
+
+.program spi
+.side_set 2
+    pull side 2
+    out y, 32 side 2
+byte:
+    pull side 0
+    set x, 7 side 0
+bitloop:
+    out pins, 1 side 0 [1]
+    jmp x-- bitloop side 1 [1]
+    nop side 0
+    jmp y-- byte side 0
+
+.program record
+    wait 1 gpio 15
+.wrap_target
+    in pins, 16 [1]
+.wrap
+
+; OSR bit selects one of two paths. Each half lasts two SM ticks.
+.program manchester
+.origin 0
+.side_set 2
+    jmp low side 2 [1]
+    nop side 1 [1]
+    out pc, 1 side 2 [1]
+low:
+    out pc, 1 side 1 [1]
+public start:
+    wait 1 irq 5 side 0 [5]
+    out pc, 1 side 0 [1]
+
+; Compare each group of 32 received bits with the next DMA word.
+; TX FIFO empty after the last PULL selects the inter-frame gap.
+.program match
+    wait 1 gpio 0
+word:
+    in pins, 1 [1]
+    set x, 27 [1]
+more:
+    in pins, 1 [2]
+    jmp x-- more
+    in pins, 1
+    pull
+    mov y, osr
+    mov x, status
+    in pins, 1 [2]
+    jmp !x more_words
+    in pins, 1
+    mov x, isr
+    jmp x!=y halt
+    set x, 24
+gap:
+    jmp x-- gap [15]
+    irq 5
+halt:
+    jmp halt
+more_words:
+    in pins, 1
+    mov x, isr
+    jmp x!=y halt
+    jmp word
+
+; Count runs independently of the CRC. Flag 4 strobes each real bit.
+.program destuff
+    wait 0 gpio 0 [10]
+lo:
+    set x, 4
+lowbit:
+    irq 4 [26]
+    jmp x-- ztest [2]
+    set x, 3 [30]
+htest:
+    jmp pin same
+    jmp lo
+same:
+    jmp highbit [1]
+hi:
+    set x, 4
+highbit:
+    irq 4 [25]
+    jmp x-- htest [2]
+    set x, 3 [31]
+    nop
+ztest:
+    jmp pin hi
+    jmp lowbit
+
+; 0x20020000 | (crc << 2) | (sample << 1). Return by DMA via TX.
+.program can_crc
+    set x, 1
+    in x, 1
+    in null, 11
+    in x, 1
+    out x, 15
+    in x, 15
+    wait 1 irq 4
+    in pins, 1
+    in null, 1
+    pull
+    jmp y-- 0
+    mov x, osr
+    jmp !x valid
+.wrap_target
+park:
+    jmp park
+valid:
+    wait 1 irq 4 [20]
+    set pins, 1 [31]
+    set pins, 0
+.wrap
+
+; Compare both address bytes, push a word-aligned table address.
+; GP5 signals an address/pointer ACK. GP4 carries the read data.
+.program memory
+.side_set 1 opt
+    wait 0 gpio 0
+    wait 0 gpio 1
+.wrap_target
+byte:
+    set x, 7
+bits:
+    wait 1 gpio 1
+    in pins, 1
+    wait 0 gpio 1
+    jmp x-- bits
+    jmp !y pointer
+    mov x, isr
+    jmp x!=y halt
+accepted:
+    wait 1 gpio 1 side 1
+    wait 0 gpio 1
+    pull side 0
+    out y, 8
+    out exec, 16
+public read:
+    pull
+    set y, 3
+octet:
+    set x, 7
+bitloop:
+    out pins, 1
+    wait 1 gpio 1
+    wait 0 gpio 1
+    jmp x-- bitloop
+    set pins, 0
+    wait 1 gpio 1
+    wait 0 gpio 1
+    jmp y-- octet
+halt:
+    jmp halt
+pointer:
+    in null, 2
+    push
+    jmp accepted
+public prepare:
+    pull
+    mov isr, osr
+.wrap
+
+; EP0. Y and OSR start with the encoded SETUP token and DATA0 prefix.
+; Two software updates while the bits arrive, then compare on the SM.
+.program endpoint
+    wait 1 gpio 0
+token:
+    in pins, 1 [2]
+    jmp x-- token
+    mov x, isr
+    jmp x!=y fail
+    out y, 32
+    mov isr, null
+    set x, 14
+    wait 1 gpio 0
+prefix:
+    in pins, 1 [2]
+    jmp x-- prefix
+    in pins, 1
+    mov x, isr
+    jmp x!=y fail
+public pieces:
+    set y, 1
+chunk:
+    in pins, 1 [1]
+public middle:
+    set x, 29 [1]
+body:
+    in pins, 1 [2]
+    jmp x-- body
+    in pins, 1
+    push
+    jmp y-- chunk [1]
+    set x, 15
+check:
+    in pins, 1 [2]
+    jmp x-- check
+    mov x, isr
+    pull
+    out y, 32
+    jmp x!=y fail
+    pull [14]
+.wrap_target
+    out pins, 2 [3]
+.wrap
+fail:
+    jmp fail
