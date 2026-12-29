@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mimic protocol chip</title>
 <meta name="claude:search" content="Front page of Mimic, an open chip design that speaks serial protocols from small programs. Damage a bit of a USB packet and see whether the chip answers, compare its pins with a real Raspberry Pi Pico, and watch four protocols at once. White page with coloured signal lines, like a logic analyser or a metro map.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
 <style>
+@font-face{font-family:Figtree;src:url(figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#0b0d12,#f1f3f6);--soft:light-dark(#50565f,#a9b0ba);--line:light-dark(#d5d9de,#323844);--cell:light-dark(#eef0f3,#1d222b);--red:light-dark(#d91e18,#ff5a52);--blue:light-dark(#0a5cff,#5b93ff);--amber:light-dark(#b87a00,#ffb400);--green:light-dark(#008a4d,#1fc47c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -38,7 +38,7 @@ nav{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline;padding:16px m
 #bits button:hover{outline:2px solid var(--ink)}#bits button.bad{background:var(--red)!important;color:var(--bg)}
 @media(max-width:820px){#bits{grid-template-columns:repeat(16,minmax(0,1fr));gap:2px}}
 </style>
-<nav><b>Mimic</b><a href="https://tor1121.github.io/mimic/play/">Playground</a><a href="https://tor1121.github.io/mimic/">The chip in 3D</a><a href="https://github.com/Tor1121/mimic">Source</a></nav>
+<nav><b>Mimic</b><a href="https://tor1121.github.io/mimic/play/">Playground</a><a href="https://tor1121.github.io/mimic/layout/">The chip in 3D</a><a href="https://github.com/Tor1121/mimic">Source</a></nav>
 <main>
 <section class="band" id="usb">
   <h1>Runs your Pico's PIO programs unchanged. Answers without waiting for a processor.</h1>

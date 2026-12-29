@@ -1,11 +1,21 @@
-# The page that runs the model in a browser
+# The website
+
+[front/](front/index.html) is the first page of the
+[website](https://tor1121.github.io/mimic/). Everything it draws is in
+`front/data.json`, which [make.py](front/make.py) computes with the chip's
+model and copies from the readings of a real Pico. [Its
+test](../sw/tests/test_front_page.py) computes a part again and compares. The
+[website workflow](../.github/workflows/website.yaml) publishes all pages in a
+few minutes, with the layout of a build that already passed.
+
+## The page that runs the model in a browser
 
 `index.html` and `worker.js` are the page. `runner.py` is the only Python
 written for it: it hands the boxes of the page to the assembler, the model
 and the host library in `sw/mimic`, which are used as they are. `presets/`
 holds the examples (their programs are files of `sw/examples`).
 
-## Build it and test it on your own computer
+### Build it and test it on your own computer
 
 From the repository root, use Python 3, Node 22 and npm with access to
 the npm registry. Install Pyodide (Python for the browser) in a fresh

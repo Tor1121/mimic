@@ -23,7 +23,7 @@ def archive_files():
     """(path in the archive, file) for everything the page's Python needs."""
     for sub in ("sw/mimic", "sw/examples", "sw/board", "web"):
         for p in sorted((ROOT / sub).rglob("*")):
-            if p.is_file() and "__pycache__" not in p.parts and p.suffix in (".py", ".pio", ".json"):
+            if p.is_file() and not {"__pycache__", "front"} & set(p.parts) and p.suffix in (".py", ".pio", ".json"):
                 yield p.relative_to(ROOT).as_posix(), p
 
 

@@ -1,0 +1,57 @@
+# Publishes the website without a new layout: the front page, the playground
+# and the layout of a build that already passed. A run of gds on main does the
+# same at its end, but that takes about seven hours.
+name: website
+
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: The gds run whose layout is shown (the build of record)
+        default: "52417529541"
+
+jobs:
+  website:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: tt_submission
+          run-id: ${{ inputs.build }}
+          github-token: ${{ github.token }}
+          path: layout
+      - uses: actions/download-artifact@v7
+        with:
+          name: gds_render
+          run-id: ${{ inputs.build }}
+          github-token: ${{ github.token }}
+          path: site
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: The front page, the playground and the layout
+        run: |
+          cp "$(find layout -name '*.oas' | head -1)" site/tinytapeout.oas
+          cp "$(find layout -name '*.gds' | head -1)" site/tinytapeout.gds
+          python3 web/front/place.py site
+          mkdir pyo && (cd pyo && npm install --fetch-retries=3 --no-save pyodide@314.0.8)
+          python3 web/build.py site/play --pyodide pyo/node_modules/pyodide
+          node web/check.mjs site/play
+          mkdir pic && (cd pic && npm install --fetch-retries=3 --no-save sharp@0.35.6)
+          (cd pic && node ../web/small_picture.mjs ../site/gds_render.png ../site/gds_render_small.png)
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+          name: website-${{ github.run_attempt }}
+      - name: Give the listing a moment to show the new artifact
+        run: sleep 30
+      - uses: actions/deploy-pages@v5
+        with:
+          artifact_name: website-${{ github.run_attempt }}
