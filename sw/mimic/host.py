@@ -36,8 +36,7 @@ class SMConfig:
 
     def _field(self, reg, lsb, width, value):
         mask = ((1 << width) - 1) << lsb
-        if not 0 <= value < (1 << width):
-            raise ValueError(f"value {value} does not fit in {width} bits")
+        _check(value, (1 << width) - 1, reg)
         setattr(self, reg, (getattr(self, reg) & ~mask) | (value << lsb))
         return self
 
@@ -76,17 +75,21 @@ class SMConfig:
         return self._field("execctrl", R.EXECCTRL_WRAP_TOP_LSB, 5, wrap)
 
     def set_in_shift(self, shift_right, autopush, push_threshold):
+        _check(push_threshold, 32, "push threshold")
         self._field("shiftctrl", R.SHIFTCTRL_IN_SHIFTDIR_LSB, 1, int(shift_right))
         self._field("shiftctrl", R.SHIFTCTRL_AUTOPUSH_LSB, 1, int(autopush))
         return self._field("shiftctrl", R.SHIFTCTRL_PUSH_THRESH_LSB, 5, push_threshold & 0x1F)
 
     def set_out_shift(self, shift_right, autopull, pull_threshold):
+        _check(pull_threshold, 32, "pull threshold")
         self._field("shiftctrl", R.SHIFTCTRL_OUT_SHIFTDIR_LSB, 1, int(shift_right))
         self._field("shiftctrl", R.SHIFTCTRL_AUTOPULL_LSB, 1, int(autopull))
         return self._field("shiftctrl", R.SHIFTCTRL_PULL_THRESH_LSB, 5, pull_threshold & 0x1F)
 
     def set_fifo_join(self, mode):
         """mode: 'none', 'tx' (8-deep TX, no RX) or 'rx' (8-deep RX, no TX)."""
+        if mode not in ("none", "tx", "rx"):
+            raise ValueError("FIFO join must be none, tx or rx")
         self._field("shiftctrl", R.SHIFTCTRL_FJOIN_TX_LSB, 1, int(mode == "tx"))
         return self._field("shiftctrl", R.SHIFTCTRL_FJOIN_RX_LSB, 1, int(mode == "rx"))
 
@@ -95,8 +98,8 @@ class SMConfig:
         return self._field("execctrl", R.EXECCTRL_STATUS_N_LSB, 4, n)
 
     def set_clkdiv_int_frac(self, div_int, div_frac=0):
-        if not (0 <= div_int <= 0xFFFF and 0 <= div_frac <= 0xFF):
-            raise ValueError("clock divider out of range")
+        _check(div_int, 65535, "integer divider")
+        _check(div_frac, 255, "fractional divider")
         if div_int == 0 and div_frac:
             raise ValueError("a whole part of 0 means 65,536 and takes no fraction")
         self.clkdiv = (div_int << 16) | (div_frac << 8)
@@ -104,9 +107,9 @@ class SMConfig:
 
     def set_clkdiv(self, div):
         """Divider as a real number, 1.0 <= div <= 65536.0, in steps of 1/256."""
-        fixed = round(div * 256)
-        if not 256 <= fixed <= 65536 * 256:
+        if not isinstance(div, (int, float)) or not 1 <= div <= 65536:
             raise ValueError("clock divider must be between 1 and 65536")
+        fixed = round(div * 256)
         return self.set_clkdiv_int_frac((fixed >> 8) & 0xFFFF, fixed & 0xFF)
 
     # ---- Mimic extensions ---------------------------------------------------
@@ -117,6 +120,8 @@ class SMConfig:
         the right end whichever way the program shifts. A narrow read of RX
         takes the low bytes, or the top ones with `rx_top` (where data ends up
         when the program shifts right)."""
+        if bits not in (8, 16, 32):
+            raise ValueError("host width must be 8, 16 or 32 bits")
         self._field("extctrl", R.EXTCTRL_HOSTRX_TOP_LSB, 1, int(rx_top))
         return self._field("extctrl", R.EXTCTRL_HOSTW_LSB, 2, {32: 0, 8: 1, 16: 2}[bits])
 
@@ -161,6 +166,8 @@ class SMConfig:
 
     def set_watchdog(self, vector, log2_ticks):
         """Jump to `vector` after 2**log2_ticks ticks stalled on a WAIT or IRQ wait."""
+        _check(log2_ticks, 23, "watchdog exponent")
+        _check(vector, 31, "watchdog vector")
         self._field("extctrl", R.EXTCTRL_WDT_EXACT_LSB, 1, 0)
         self._field("extctrl", R.EXTCTRL_WDT_EN_LSB, 1, 1)
         self._field("extctrl", R.EXTCTRL_WDT_VEC_LSB, 5, vector)
@@ -168,6 +175,8 @@ class SMConfig:
 
     def set_watchdog_ticks(self, vector, ticks):
         """Jump to `vector` on stalled tick `ticks` (1 to 2**24 inclusive)."""
+        _check(vector, 31, "watchdog vector")
+        isa._field("watchdog ticks", ticks, 1 << 24, 1)
         self._field("wdt_limit", 0, 24, ticks - 1)
         self.set_watchdog(vector, 0)
         return self._field("extctrl", R.EXTCTRL_WDT_EXACT_LSB, 1, 1)
@@ -438,6 +447,7 @@ class Host:
         for pad, level in (levels or {}).items():
             if not 0 <= pad < R.N_PADS:
                 raise ValueError("pad %r: the chip has pads 0 to %d" % (pad, R.N_PADS - 1))
+            _check(level, 1, "pin match level")
             mask |= 1 << pad
             value |= (1 if level else 0) << pad
         self.bus.write(R.PIN_MATCH_B if second else R.PIN_MATCH, (mask << R.PIN_MATCH_MASK_LSB) | value)
@@ -452,9 +462,17 @@ class Host:
         Supply a width-bit `init` for a particular start value. Otherwise
         the register starts at zero, or all ones with `init_ones`.
         Call for both sets before using either: they share CRC_CTRL."""
-        if not 1 <= width <= 32 or not poly & 1:
-            raise ValueError("width must be 1..32 and the polynomial must have its constant term")
-        if init is not None and (init_ones or not 0 <= init < (1 << width)):
+        _check(which, 1, "CRC parameter set")
+        isa._field("CRC width", width, 32, 1)
+        _check(poly, (1 << width) - 1, "CRC polynomial")
+        if not poly & 1:
+            raise ValueError("CRC polynomial must be odd (include the constant term)")
+        _check(residue, (1 << width) - 1, "CRC residue")
+        _check(init_ones, 1, "init_ones")
+        _check(send_inverted, 1, "send_inverted")
+        if init is not None:
+            _check(init, (1 << width) - 1, "CRC seed")
+        if init is not None and init_ones:
             raise ValueError("init must fit the width and cannot be combined with init_ones")
         shift = 32 - width
         self.bus.write(R.CRC_POLY_B if which else R.CRC_POLY_A, (poly << shift) & 0xFFFFFFFF)
@@ -489,6 +507,13 @@ class Host:
         (CAN: stuff=4, five equal bits); the receiving side does not treat
         two low IN pins as an end, and starts afresh, at the idle level,
         while its machine is stalled in a WAIT."""
+        _check(stuff, 7, "stuff count")
+        _check(idle, 1, "idle level")
+        _check(nrzi, 1, "NRZI")
+        _check(manchester, 1, "Manchester")
+        _check(levels, 1, "levels")
+        if pair is not None:
+            _check(pair, 15, "pair base")
         v = (int(nrzi) << R.CODER_NRZI_LSB) | (stuff << R.CODER_STUFF_LSB) | (int(idle) << R.CODER_IDLE_LSB)
         v |= (int(manchester) << R.CODER_MANCH_LSB) | (int(levels) << R.CODER_LEVELS_LSB)
         if pair is not None:
@@ -506,6 +531,7 @@ class Host:
 
     def crc_value(self, width=32, aux=False):
         """The CRC register, as a `width`-bit number."""
+        isa._field("CRC width", width, 32, 1)
         return self.bus.read(R.CRC_AUX if aux else R.CRC_REG) >> (32 - width)
 
     def tx_level(self, sm):

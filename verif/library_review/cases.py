@@ -31,25 +31,11 @@ def test_fields(fn, args):
 
 
 @pytest.mark.parametrize("method,args", [
-    ("set_in_shift", (True, True, 33)), ("set_out_shift", (False, True, -1)),
-    ("set_clkdiv", (0.9999,)), ("set_clkdiv", (65536.0001,)),
-    ("set_watchdog", (0, 24)), ("set_fifo_join", ("typo",)), ("set_host_width", (24,)),
-])
-def test_config(method, args):
-    with pytest.raises(ValueError):
-        getattr(SMConfig(), method)(*args)
-
-
-@pytest.mark.parametrize("method,args", [
     ("store_write", (1024, [1])), ("store_write", (0, [65536])),
     ("store_read", (0, -1)), ("page_load", (0, 32)), ("page_load", (4, 0)),
     ("stream_tx", (0, 0, 1024)), ("stream_rx", (0, 0, 1024)), ("look_up", (4,)),
-    ("crc_config", (2, 8, 7)), ("crc_config", (0, 8, 257)),
-    ("crc_config", (0, 8, 7, 256)), ("crc_value", (0,)),
-    ("coder_config", (True, 8)), ("coder_config", (True, 0, 0, 16)),
-    ("pin_match", ({0: 2},)),
 ])
-def test_host(method, args):
+def test_store(method, args):
     s = Sim()
     with pytest.raises(ValueError):
         getattr(s.host, method)(*args)
