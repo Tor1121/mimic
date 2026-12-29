@@ -228,7 +228,7 @@ can still fail.
 | 7. The passive I2C listener overran while the host was busy | Lifted here | `I2CListener.buffer()` reserves 1,023 events, one per START or byte with ACK. The 1 MHz capture matched the decoded wires. No STOP records. The active stand-in still stretches only reads and needs service between writes, about 20 bit times. |
 | 8. The Modbus RTU device handled only functions 3 and 6 | Lifted here | Function 16 writes 1–123 holding registers after checking length and range. Function 22 masks one register. Bad CRCs leave the table untouched. Other functions still get exception 1. Provide RS-485 direction separately. |
 | 9. MDIO supported only Clause 22 and drove high | Lifted here | `read45` and `write45` send an address frame and one data frame at 1 MHz. `open_drain=True` sinks lows and releases highs, including preamble, with a pull-up. Default push-pull. Station only, full preamble, no post-increment. |
-| 10. Wiegand TX stopped at 32 bits and the card helper expected 26 | Lifted here | `send_card(..., bits=34)` and a 34-bit controller use two 16-bit fields with even then odd parity. RX joins two 17-bit words and rejects either bad parity bit. Select 26 or 34 ahead of time. No automatic framing or recovery from missing pulses. |
+| 10. Wiegand TX stopped at 32 bits and the card helper expected 26 | Lifted here | `send_card(..., bits=34)` and a 34-bit controller use two 16-bit fields with even then odd parity. RX joins two 17-bit words and rejects either bad parity bit. Select 26 or 34 ahead of time. Raw messages can have 1–32 or 34 bits. The nine-word sender preserves the next length after a full 32-bit word. No automatic framing or recovery from missing pulses. |
 
 ### Buffering a transaction
 

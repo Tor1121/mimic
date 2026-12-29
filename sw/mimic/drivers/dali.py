@@ -17,7 +17,7 @@ second the tick is 52 microseconds. A DALI interface circuit has separate
 pins for sending and receiving on the one pair of wires; so have these.
 """
 from .. import regs as R
-from ..host import SMConfig
+from ..host import SMConfig, _check
 
 BROADCAST = 0x7F
 OFF, RECALL_MAX_LEVEL, RECALL_MIN_LEVEL = 0x00, 0x05, 0x06
@@ -29,13 +29,18 @@ def word(value, bits, rest=1):
     """The word dali_tx wants for a frame of `bits` bits: `rest` units of
     two bit times of quiet first (1 to 4), the length, the start bit and
     the bits."""
-    assert 1 <= rest <= 4 and 1 <= bits <= 24
-    return (rest - 1) << 30 | bits << 25 | ((1 << bits) | (value & ((1 << bits) - 1))) << (24 - bits)
+    if not isinstance(bits, int) or not 1 <= bits <= 24:
+        raise ValueError("DALI bit count must be 1..24")
+    if not isinstance(rest, int) or not 1 <= rest <= 4:
+        raise ValueError("DALI rest must be 1..4")
+    _check(value, (1 << bits) - 1, "DALI value")
+    return (rest - 1) << 30 | bits << 25 | ((1 << bits) | value) << (24 - bits)
 
 
 def frame(got):
     """A word from dali_rx as (value, bits). bits is 8, 16 or 24 for a
     frame; anything else was not one."""
+    _check(got, 0xFFFFFFFF, "DALI receive word")
     bits = 0
     while got >> (bits + 1):                 # the place of the highest 1 (MicroPython has no bit_length)
         bits += 1
@@ -45,7 +50,10 @@ def frame(got):
 def address_byte(address, select):
     """The first byte of a command: a short address (0 to 63) or BROADCAST,
     and the select bit: 0, the second byte is a brightness; 1, a command."""
-    return (0xFE if address == BROADCAST else (address & 0x3F) << 1) | (select & 1)
+    if not isinstance(address, int) or not (0 <= address <= 63 or address == BROADCAST):
+        raise ValueError("DALI address must be 0..63 or 127 (broadcast)")
+    _check(select, 1, "DALI select")
+    return (address << 1) | select
 
 
 class DaliTx:
@@ -61,7 +69,9 @@ class DaliTx:
 
     def send(self, address, data, rest=1):
         """A command of sixteen bits: the two bytes as they are."""
-        self.host.put_blocking(self.sm, word((address & 0xFF) << 8 | (data & 0xFF), 16, rest))
+        _check(address, 255, "DALI address byte")
+        _check(data, 255, "DALI data byte")
+        self.host.put_blocking(self.sm, word(address << 8 | data, 16, rest))
 
     def send24(self, value, rest=1):
         """A DALI-2 command of twenty-four bits."""
@@ -173,7 +183,8 @@ class DaliController:
 
     def command(self, address, data, select=1):
         first = address_byte(address, select)
-        self.sent.append((first << 8 | data & 0xFF, 16))
+        _check(data, 255, "DALI data byte")
+        self.sent.append((first << 8 | data, 16))
         self.tx.send(first, data, rest=2)
 
     def level(self, address, brightness):

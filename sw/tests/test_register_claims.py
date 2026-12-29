@@ -122,9 +122,13 @@ def test_study_capacity():
     b = StoreBus(m)
     h = StoreHost(b)
     # Equal addresses. The study's 1024 samples require multiple commands.
-    h.stream_rx(0, 0, 1024)
+    with pytest.raises(ValueError, match="1023"):
+        h.stream_rx(0, 0, 1024)
+    b.write(31, 0x80000000)  # Exercise the raw encoding even though the host rejects it.
     assert b.read(31) == 0
-    h.stream_tx(0, 0, 1024)
+    with pytest.raises(ValueError, match="1023"):
+        h.stream_tx(0, 0, 1024)
+    b.write(30, 0x80000000)
     assert b.read(30) == 0
     h.stream_rx(0, 1, 1023)
     assert b.read(31) == 0x80000001
