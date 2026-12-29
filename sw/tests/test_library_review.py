@@ -140,6 +140,8 @@ def test_spi_address(method, args):
 @pytest.mark.parametrize("reply", [0xffffffff, 0xf])
 def test_clear_disconnected_or_busy_page_register(monkeypatch, reply):
     s = Sim()
+    s.host.page_load(0, 0)
+    s.run(150)
     read = s.bus.read
     polls = []
 
@@ -157,3 +159,18 @@ def test_clear_disconnected_or_busy_page_register(monkeypatch, reply):
     else:
         s.host.clear()
         assert len(polls) == 1
+
+
+def test_clear_unused_store_keeps_original_timing(monkeypatch):
+    s = Sim()
+    step = s.bus._step
+    extra = []
+
+    def capture(bus):
+        if bus and bus[1] in (R.PAGE_LOAD, R.STREAM_TX, R.STREAM_RX):
+            extra.append(bus)
+        return step(bus)
+
+    monkeypatch.setattr(s.bus, "_step", capture)
+    s.host.clear()
+    assert extra == []

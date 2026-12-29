@@ -552,7 +552,19 @@ class StoreBus(ModelBus):
     STORE_DATA, so two such accesses are at least two clocks apart. Over SPI
     they are sixteen apart and nothing needs doing; here a clock is added."""
 
+    # Match SpiBus: direct register writes by drivers count too. Once
+    # pages have been enabled, a running program can request another.
+    _stream_tx = _stream_rx = _pages_used = False
+
     def write(self, addr, data):
+        if addr == R.STREAM_TX:
+            self._stream_tx = bool(data & (1 << 31))
+        elif addr == R.STREAM_RX:
+            self._stream_rx = bool(data & (1 << 31))
+        elif addr == R.PAGE_LOAD:
+            self._pages_used = True
+        elif addr >= R.SM_BASE and (addr - R.SM_BASE) % R.SM_STRIDE == R.SM_EXTCTRL:
+            self._pages_used |= bool(data & (1 << R.EXTCTRL_PAGES_LSB))
         if R.is_sequenced(addr):
             self._step(("w", addr, data & 0xFFFFFFFF))
             while getattr(self.model, "wait", None) is not None:

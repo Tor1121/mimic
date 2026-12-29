@@ -334,8 +334,8 @@ class Host:
         self.set_enabled(every, False)
         # Board drivers can start streams directly, even with a plain Host.
         # Cancel pending words too (ordinary TX can have RUN clear already).
-        # SpiBus tracks the writes so a script with no outstanding store
-        # work keeps its original SPI sequence. Other buses always drain.
+        # SpiBus and StoreBus track the writes so an unused store costs
+        # no extra bus clocks. Untracked buses always drain.
         if getattr(self.bus, "_stream_tx", True):
             self.bus.write(R.STREAM_TX, 0)
         if getattr(self.bus, "_stream_rx", True):
