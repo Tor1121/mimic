@@ -98,6 +98,16 @@ def test_a_package(practice, monkeypatch, tmp_path):
     assert brief.startswith("# Program number 01: Practice Lane\n") and "{" not in brief
 
 
+def test_the_package_for_the_rehearsal_holds_no_solution(tmp_path):
+    invented.rehearse("HEAD", tmp_path / "r.zip")
+    with ZipFile(tmp_path / "r.zip") as z:
+        assert "{" not in z.read("BRIEF.md").decode()
+        (tmp_path / "mimic.zip").write_bytes(z.read("mimic.zip"))
+    names = ZipFile(tmp_path / "mimic.zip").namelist()
+    assert "mimic/verif/invented/rehearsal/ridge.py" in names and "mimic/verif/invented/play.py" in names
+    assert not [n for n in names if n.endswith("lane.py") or "/practice/hidden/" in n]
+
+
 def deliver(path, source):
     with ZipFile(path, "w") as z:
         z.writestr("01/candidate.py", source)

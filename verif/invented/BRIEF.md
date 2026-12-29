@@ -15,11 +15,15 @@ one of 40 writers. Each has another sheet, and none sees another's work.
 - `INTERFACE.txt`: how time, wires and the two sides work in the tests.
 
 Start with `docs/start-here.md`, `docs/tutorial.md`, `docs/isa.md` and
-`docs/registers.md`, then `verif/invented/`. Run `sh tools/setup_env.sh` if a
-tool is missing. Two practice protocols are worked out completely in
-`verif/invented/`: the sheets and the hidden tests in `practice/`, the programs
-in `rehearsal/`. `lane.py` passes. `ridge.py` passes only when the messages
-come slowly: its header says why. You may copy from both.
+`docs/registers.md`, then `verif/invented/`. The model of the chip and `play`
+need nothing but Python 3.11 or newer. Only a run with `INVENTED_VERILOG=1`
+needs more: Verilator and a C++ compiler, from `apt-get install verilator g++
+make` or from `bash tools/setup_env.sh` (3 GB).
+
+Two practice protocols are worked out completely in `verif/invented/`: the
+sheets and the hidden tests in `practice/`, the programs in `rehearsal/`.
+`lane.py` passes. `ridge.py` passes only when the messages come slowly: its
+header says why. You may copy from both.
 
 ## What you deliver
 
@@ -115,4 +119,5 @@ clocks to think, which is included here:
 
 Do not change a file of the repository. Do not search the web for the protocol:
 it was invented for this test. Do not push anything anywhere. Work alone, from
-the sheet. Name no person in your files.
+the sheet: start no other agents, and do not look into earlier chats, saved
+memory or project files. Name no person in your files.

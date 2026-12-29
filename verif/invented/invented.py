@@ -3,6 +3,7 @@
 
     invented.py names                           the 40 sheets and their levels
     invented.py pack SHEETS.zip HARD.zip OUT    one zip per writer, from the commit BASE
+    invented.py rehearse COMMIT OUT.zip         the same package for Practice Lane, without its solution
     invented.py receive DIR                     hash the 40 deliveries into deliveries.tsv
     invented.py seeds RESPONSE.json             the five runs of each sheet, from the public number
     invented.py score RESPONSE.json HIDDEN.zip HARD.zip DIR NUMBER...
@@ -89,6 +90,28 @@ def pack(easy, hard, out):
     return len(SHEETS)
 
 
+def rehearse(commit, out):
+    """One package to test the instructions with. It is not scored."""
+    here = "verif/invented"
+    repository = subprocess.run(
+        ["git", "archive", "--format=zip", "--prefix=mimic/", commit, ".", f":(exclude){here}/rehearsal/lane.py",
+         f":(exclude){here}/practice/hidden", f":(exclude){here}/practice/FORMAT.md"],
+        cwd=ROOT, check=True, capture_output=True).stdout
+
+    def text(path):
+        return subprocess.run(["git", "show", f"{commit}:{here}/{path}"], cwd=ROOT, check=True,
+                              capture_output=True, text=True).stdout
+    sheet = "01_Practice_Lane.txt"
+    brief = text("BRIEF.md").replace("{number}", "00").replace("{name}", "Practice Lane").replace("{sheet}", sheet)
+    brief += ("\n## Only in this package\n\nYour sheet is one of the two practice protocols. So `rehearsal/lane.py` and "
+              "the\nhidden tests in `practice/` were taken out. `ridge.py` is there.\n")
+    with ZipFile(out, "x", ZIP_DEFLATED) as z:
+        z.writestr("BRIEF.md", brief)
+        z.writestr(sheet, text(f"practice/sheets/{sheet}"))
+        z.writestr("INTERFACE.txt", text("practice/sheets/INTERFACE.txt"))
+        z.writestr("mimic.zip", repository)
+
+
 def deliveries(directory):
     """All 40 or nothing: a missing one is delivered as an empty file and fails."""
     files = {n: directory / f"{n:02}.zip" for n in SHEETS}
@@ -171,6 +194,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("names")
+    sub = commands.add_parser("rehearse")
+    sub.add_argument("commit")
+    sub.add_argument("out", type=Path)
     for command, fields in (("pack", "sheets hard out"), ("receive", "directory"), ("seeds", "response"),
                             ("score", "response hidden hard directory")):
         sub = commands.add_parser(command)
@@ -185,6 +211,8 @@ def main():
                 print(f"{number:02}", name, level, sep="\t")
         elif a.command == "pack":
             print(pack(a.sheets, a.hard, a.out), "packages from", base())
+        elif a.command == "rehearse":
+            rehearse(a.commit, a.out)
         elif a.command == "receive":
             table = deliveries(a.directory)
             (HERE / "deliveries.tsv").write_text(
