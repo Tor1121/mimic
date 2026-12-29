@@ -81,6 +81,9 @@ class SpiBus:
         self.xfer_write = xfer_write
         self.xfer_nibble = xfer_nibble
         self.nib_w = self.nib_r = False   # four data lines for FIFO writes, reads: as last written to SYSCFG
+        # Like HOSTW, these assume a reset chip and one bus. Keep a
+        # conservative record even after a stream or page finishes itself.
+        self._stream_tx = self._stream_rx = self._pages_used = False
         self._idle = idle
         self.n_sm = n_sm
         self.hostw = {}          # state machine -> bytes per FIFO word, as last written
@@ -115,6 +118,13 @@ class SpiBus:
     def _note(self, addr, data):
         if addr >= R.SM_BASE and (addr - R.SM_BASE) % R.SM_STRIDE == R.SM_EXTCTRL:
             self.hostw[(addr - R.SM_BASE) // R.SM_STRIDE] = _hostw_bytes(data)
+            self._pages_used |= bool(data & (1 << R.EXTCTRL_PAGES_LSB))
+        if addr == R.PAGE_LOAD:
+            self._pages_used = True
+        if addr == R.STREAM_TX:
+            self._stream_tx = bool(data & (1 << 31))
+        if addr == R.STREAM_RX:
+            self._stream_rx = bool(data & (1 << 31))
         if addr == R.SYSCFG:
             self.nib_w = bool((data >> R.SYSCFG_HOSTNIB_W_LSB) & 1)
             self.nib_r = bool((data >> R.SYSCFG_HOSTNIB_R_LSB) & 1)

@@ -289,16 +289,21 @@ class Host:
         self.set_enabled(every, False)
         # Board drivers can start streams directly, even with a plain Host.
         # Cancel pending words too (ordinary TX can have RUN clear already).
-        self.bus.write(R.STREAM_TX, 0)
-        self.bus.write(R.STREAM_RX, 0)
+        # SpiBus tracks the writes so a script with no outstanding store
+        # work keeps its original SPI sequence. Other buses always drain.
+        if getattr(self.bus, "_stream_tx", True):
+            self.bus.write(R.STREAM_TX, 0)
+        if getattr(self.bus, "_stream_rx", True):
+            self.bus.write(R.STREAM_RX, 0)
         # A page swap holds a machine even when stopped. Drain the current
         # swap and up to four pending ones before forcing any instructions.
-        for _ in range(64):
-            if not self.bus.read(R.PAGE_LOAD):
-                break
-            self.bus.idle(16)
-        else:
-            raise TimeoutError("page load still busy during clear")
+        if getattr(self.bus, "_pages_used", True):
+            for _ in range(64):
+                if not self.bus.read(R.PAGE_LOAD):
+                    break
+                self.bus.idle(16)
+            else:
+                raise TimeoutError("page load still busy during clear")
         if self._pio_options:
             self.pio_compat(False)
         if self._second_match:    # keep the old sequence of bus clocks until first use

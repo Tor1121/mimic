@@ -116,3 +116,10 @@ def test_pin_mask_before_iteration(mask, monkeypatch):
     monkeypatch.setattr(s.bus, "read", lambda addr: pytest.fail("unexpected pin access"))
     with pytest.raises(ValueError, match="pin mask"):
         s.host.sm_set_pins(0, 0, mask)
+
+
+def test_spi_clear_after_direct_lookup():
+    s = Sim(spi=True)
+    s.bus.write(R.STREAM_RX, (1 << 31) | (1 << R.STREAM_LOOK_LSB))
+    s.host.clear()
+    assert not s.bus.read(R.STREAM_RX) >> 31
