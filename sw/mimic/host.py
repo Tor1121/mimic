@@ -317,7 +317,9 @@ class Host:
 
         It is not a reset: the program memories and the CRC unit's
         parameters keep what they hold, which is harmless, because nothing
-        uses them until a script has loaded its own."""
+        uses them until a script has loaded its own. The page pins also
+        retain their value. The first program page request on each
+        machine after clear must supply all five bits (pins 27 to 31)."""
         every = (1 << self.n_sm) - 1
         self.set_enabled(every, False)
         # Board drivers can start streams directly, even with a plain Host.

@@ -1,11 +1,11 @@
 # Python library review
 
-**Hold the freeze.** A second full-width Wiegand message can disappear.
-A partial page selection can reuse a previous script's high bits.
-Reading program memory can consume TX data or change a pad. The assembler accepts IN STATUS
-but the disassembler calls its source reserved.
+**Library decision.** All 58 previously open inputs have ordinary
+regressions. One is a documented caller rule. The others are repaired.
+The initial review started at `94d107f6`. The follow-up compares against
+`0ae7eec0`. See the verification results below for the freeze decision.
 
-Reviewed the software at `94d107f6` and the repairs below. For register
+For register
 effects and timing I used the corresponding paths in `src/mimic_sm.v`,
 `mimic_core.v`, `mimic_store.v` and `mimic_spi.v`, then
 [registers](../../docs/registers.md) and [ISA](../../docs/isa.md).
@@ -19,17 +19,14 @@ From the repository root with pytest and Verilator available, run
 ```sh
 make -C verif/replay
 export PYTHONPATH=sw:verif/replay
-python3 -m pytest -q -p recorder sw/tests/test_library_review.py verif/library_review/checks.py
+python3 -m pytest -q -p recorder sw/tests/test_library_review.py sw/tests/test_library_limits.py verif/library_review/checks.py
 python3 -m pytest -q sw/tests/test_docs.py
 ```
 
-Run the following two commands separately. Both **should fail** until
-the open cases are resolved. The filenames keep the red cases out of
-ordinary discovery. No assertion is marked as an expected failure.
+For exhaustive assembly and disassembly, run
 
 ```sh
 python3 verif/library_review/roundtrip.py
-REPLAY_LOG=$(mktemp) python3 -m pytest -q -p recorder verif/library_review/cases.py
 ```
 
 Replay compares core bus replies and pad outputs clock by clock. It
@@ -55,64 +52,32 @@ unless otherwise specified. Each was run against the faulty call first.
 | `test_no_host.py::test_loader_matches_routed_spi[i2c]`, `test_spi_clear_after_direct_lookup` | Unconditional cleanup added SPI transfers after capture had already stopped. | Track start and stop writes in SpiBus. Skip idle work on an unused SPI path. The original recorded loader traffic remains the oracle. |
 | `test_spi_address` | Address 128 changes the W bit. A read could write zero to CTRL, stopping a running machine. | Reject addresses outside 0..127 before sending any of the four transaction types. |
 
-## Open cases
+## Follow-up on the 58 inputs
 
-[checks.py](checks.py) contains positive controls. [cases.py](cases.py)
-contains the following counterexamples. The 58 failures count inputs, not
-distinct root causes.
+The regression names below refer to
+[test_library_limits.py](../../sw/tests/test_library_limits.py).
+[checks.py](checks.py) retains the interrupted-program and loading controls.
 
-* **Two 32-bit cards.** `test_wiegand_two_full_words` queues alternating
-  bits and then 32 zeros through WiegandReader and listens through
-  WiegandController. Only the first card arrives. Replay matched all
-  14,146 clocks. Autopull already took the next length on the last bit.
-  The unconditional trailing `out null, 32` discards it. The example
-  program and any preassembled copies need a compatible fix.
-* **Partial page selection.** `test_partial_page_after_clear` selects
-  page 16, clears, then writes zero to only pin 27. Word zero reads
-  `0xe030` (page 16) instead of `0xe020` (page 0). Replay agreed for
-  686 clocks. The merge with page_pins in `mimic_store.v` is documented.
-  Should clear guarantee reset page pins? For now the first request
-  must supply all five bits. Writing them itself causes a swap.
-* **Instruction text.** [roundtrip.py](roundtrip.py) tries every canonical
-  argument of every opcode with all delay and side data, optional enable,
-  and both destinations for side-set. It skips ignored data when optional
-  side-set is disabled and excludes reserved aliases. Of 721,518 cases,
-  703,150 round-trip. All 18,368 failures are IN STATUS. For example,
-  `0x40a1` prints `in <rsvd5>, 1`. The assembler accepts `in status, 1`
-  and `checks.py::test_in_status` reads 1 from DBG_ISR as predicted by
-  source 5 in `mimic_sm.v`. Separately, `test_text` covers a raw reserved
-  word (`0x8101` gains an illegal delay suffix) and compatibility MOV
-  operation 3 (`0xa0f9` prints an unparseable operator). Should these use
-  a bare raw word? No change to asm.py, isa.py or model.py.
-* **Encoding.** `test_directive` accepts an unknown PIO version and a
-  two-word program at origin 31. The loader now rejects an explicit
-  offset of 31 for that length. `test_fields` shows seven low-level
-  instruction helpers mask bad arguments before the checked packer.
-  Decide whether raw-bit packing is an intended public contract.
-* **Host settings.** `test_config` shows thresholds 33 and −1 wrapping,
-  out-of-range dividers rounding back into range, watchdog exponent 24
-  saturating to 23 in hardware, an unknown join silently disabling joins
-  and a 24-bit host width getting a dictionary KeyError.
-  `test_host` covers store address, data and count overflow, invalid
-  pages and machines, CRC selection and field widths, coder fields
-  spilling into neighbors and pad level 2 becoming high. Narrow stream
-  count 1,024 encodes equal addresses and moves nothing. Only wide TX
-  uses equal addresses for a full bank.
-* **Reading stopped program memory.** `test_read_program_preserves_fifo`
-  and `test_read_program_preserves_outputs` read one NOP. The forced
-  jump runs background autopull (TX depth 1 becomes 0) and required
-  side-set (pad latch 4 becomes 0). Should this call refuse those
-  configurations, or explicitly document those side effects? The
-  existing description already implies that PC changes.
-* **I²C target setup.** `test_target` accepts address 128 or repeats a
-  machine number, installing another program over the watcher.
-* **Driver inputs.** `test_i2c` traps the first bus access for a bad
-  address, byte or negative read length. A negative remainder decreases
-  away from zero while the peer keeps answering. `test_usb` queues ACK
-  or nine bytes with retry off. `test_driver` covers DMX value 256,
-  empty Modbus and HDLC frames (negative counts), an unrepresentable
-  low pulse, MIDI note 128 and RC5 address 32. `test_fields` also checks
-  DALI, Wiegand, LIN, 1-Wire, PS/2 and USB field truncation.
+| Tests | Resolution |
+| --- | --- |
+| `test_wiegand_two_full_words` | Autopull could fetch the next length at the end of a full word. The old final OUT discarded it. PULL blocks for a new length only when needed and keeps a prefetched length. The nine-word transmitter delivers both cards. The test measures all 64 pulses and spacing, including the gap between cards. The board image and protocol limits agree. |
+| `test_text`, `test_exact_text` | IN source 5 prints as status. Reserved and ignored bits that text would lose use a bare four-digit .word. [roundtrip.py](roundtrip.py) checks all 65,536 words under all 21 side-set combinations including optional enable and direction control. All 1,376,256 round trips matched. |
+| `test_directive`, `test_directive_limits` | The assembler rejects unrecognized versions and programs extending past instruction 31 at their origin. |
+| `test_encoder`, `test_encoder_neighbors` | Check the fields before combining them. IN and OUT take counts 1 through 32. The caller review found no valid caller relying on discarded high bits. |
+| `test_config`, `test_host` | Check thresholds, dividers, watchdogs, joins, host widths, CRC selection and values, coder and pin match. |
+| `test_store`, `test_store_preflight` | Check addresses, complete payloads, pages, machines and stream counts before register access. Narrow streams stop at 1,023 words. Wide TX allows 512 pairs. The register test still writes the raw equal-address request and checks hardware behavior. |
+| `test_i2c`, `test_target`, `test_usb`, `test_usb_fields` | Check address, byte and length before START, require distinct target machines and validate USB token and queue fields in both retry modes. |
+| `test_driver`, `test_fields` | Check DALI, Wiegand, LIN, 1-Wire and PS/2 fields, DMX slots, Modbus and HDLC frames, pulse times, MIDI data and RC5 fields before transmission. |
+| `test_read_program_preserves_fifo`, `test_read_program_preserves_outputs`, `test_read_program_state` | Forced jumps used to consume TX data or drive side-set. For machines configured by the same Host, temporarily mask autopull and required side-set, then restore the registers even on an exception. Optional side-set stays inactive on JMP. Ordinary reads keep the previous bus sequence. The PC ends at the last word read. Direct and SPI replay check both FIFO contents, ISR, OSR, counts, configuration, pad levels and enables. |
+| `test_partial_page_after_clear` | **Documented rule.** The first page request by a program on each machine after clear must write all five bits. The regression checks that writing just bit zero still selects page 16 after clear and that writing all five selects page zero. Clearing the page pins would itself request a swap. No change to clear traffic. |
+
+## Follow-up verification
+
+The assembled outputs of all 99 programs in the 59 example files
+contain 1,559 words. Compared with `0ae7eec0`, the only difference is
+`wiegand_tx` instruction 8, from `0x6060` to `0x80a0`.
+
+Verification is still in progress. Hold the freeze pending the full suite.
 
 ## Call paths and remaining state
 
@@ -144,7 +109,7 @@ their backs by another controller. Reusing the same Python driver
 instance can also preserve its private parser state across hardware
 cleanup. The review did not establish a universal reset for that state.
 
-## Coverage
+## Initial review coverage
 
 * `checks.py` passed 79 tests with 74,192 replayed clocks. It assembles,
   loads, reads back and starts 104 programs from 60 PIO files. The

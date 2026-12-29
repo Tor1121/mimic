@@ -282,3 +282,25 @@ def test_read_program_state(spi, dirs):
         s.run(2)
         assert h.bus.read(R.sm_reg(sm, R.SM_DBG_OSR)) == value
         h.sm_exec(sm, isa.encode_out(isa.OUT_NULL, 32))
+
+
+def test_partial_page_after_clear():
+    s = Sim()
+    h = s.host
+    for page in (0, 16):
+        h.store_write(page * 32, [isa.encode_set(isa.SET_X, page)] + [0] * 31)
+
+    def request(count, value):
+        cfg = SMConfig().set_set_pins(27, count)
+        cfg.extctrl |= 1 << R.EXTCTRL_PAGES_LSB
+        h.sm_init(0, cfg)
+        h.sm_exec(0, isa.encode_set(isa.SET_PINS, value))
+        s.run(150)
+        return h.read_program(0, 1)
+
+    assert request(5, 16) == [isa.encode_set(isa.SET_X, 16)]
+    h.clear()
+    # A partial request keeps the previous high bits, even across clear.
+    assert request(1, 0) == [isa.encode_set(isa.SET_X, 16)]
+    h.clear()
+    assert request(5, 0) == [isa.encode_set(isa.SET_X, 0)]
