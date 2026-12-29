@@ -39,6 +39,10 @@ class Recorder:
         self._then()
 
     def __getattr__(self, name):
+        # The bus under MicroPython has only read and write. It does not know
+        # whether the store was used, so clear() must not know it here either.
+        if name in ("_stream_tx", "_stream_rx", "_pages_used"):
+            raise AttributeError(name)
         return getattr(self._bus, name)
 
 

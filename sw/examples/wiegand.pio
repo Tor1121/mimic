@@ -21,7 +21,7 @@ nought:
 gap:
     set pins, 0b11 [31]     ; both high until the next bit: 40 ticks from pulse to pulse
     jmp y-- bit    [3]
-    out null, 32            ; what is left of the last word is not part of the next card
+    pull block              ; replace a partial word, keep an untouched autopulled count
 .wrap
 
 ; `wiegand_rx` is the controller's side. IN base D0 (D1 is the next pin),

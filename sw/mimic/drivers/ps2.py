@@ -12,11 +12,12 @@ computer's side).
 Both lines are open drain: wire each to a pull-up. The clock is the pad
 after the data pad in `Ps2Host`; in `Ps2Keyboard` it is named.
 """
-from ..host import SMConfig
+from ..host import SMConfig, _check
 
 
 def frame(byte):
     """Start bit, eight bits least significant first, odd parity, stop bit."""
+    _check(byte, 255, "PS/2 byte")
     bits = [(byte >> k) & 1 for k in range(8)]
     return [0] + bits + [1 - (sum(bits) & 1)] + [1]
 

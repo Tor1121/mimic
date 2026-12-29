@@ -12,7 +12,7 @@ a CRC over a frame. For simultaneous traffic route the sender to
 the second CRC unit before starting either machine (test_together.py).
 """
 from .. import regs as R
-from ..host import SMConfig
+from ..host import SMConfig, _check
 
 POLY, WIDTH = 0x1021, 16
 
@@ -51,6 +51,10 @@ class HdlcTx:
 
     def send(self, data):
         """A frame: the chip adds flags, stuffing and the frame check."""
+        if not 1 <= len(data) <= 1 << 28:
+            raise ValueError("HDLC frame length must be 1..268435456 bytes")
+        for byte in data:
+            _check(byte, 255, "HDLC frame byte")
         put = self.host.put_blocking
         put(self.sm, (8 * len(data) - 1) << 1)
         for k in range(0, len(data), 4):

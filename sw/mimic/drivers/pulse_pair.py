@@ -16,6 +16,10 @@ class PulseTx:
         host.set_enabled(1 << sm)
 
     def pulse(self, low, period):
+        if not isinstance(low, int) or not 2 <= low <= 65537:
+            raise ValueError("pulse low time must be 2..65537 ticks")
+        if not isinstance(period, int) or not 5 <= period - low <= 65540:
+            raise ValueError("pulse period minus low time must be 5..65540 ticks")
         self.host.put_blocking(self.sm, (low - 2) | ((period - low - 5) << 16))
 
 

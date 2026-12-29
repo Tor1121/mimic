@@ -236,6 +236,12 @@ challenges for newcomers.
   repair left a word behind in a rare case, and an older test caught it.
 - That made us check [what every proof takes for granted](proof-assumptions.md).
   Some older proofs had built the state machine without an option the chip has.
+- **Three more faults in the chip,** found by a line-by-line review of the
+  Verilog and one new proof. A wait could inherit the watchdog's count from the
+  wait before it, two ticks could come too close together after a divider
+  change, and a restarted machine could still send half a bit of the program
+  before. The model had the same faults, so comparing the two had not shown
+  them. All three are repaired.
 - Four layouts in a row missed their timing or did not finish, because our own
   repair step had blind spots.
 - The challenge page showed an instruction that the assembler refuses.

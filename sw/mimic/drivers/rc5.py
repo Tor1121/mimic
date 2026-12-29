@@ -9,7 +9,7 @@
         if got is not None:
             toggle, address, command = got
 """
-from ..host import SMConfig
+from ..host import SMConfig, _check
 
 CARRIER_HZ = 36000
 BAD = 0xFFFFFFFF
@@ -28,6 +28,8 @@ class Rc5Tx:
         host.set_enabled(1 << sm)
 
     def send(self, address, command, held=False):
+        _check(address, 31, "RC5 address")
+        _check(command, 63, "RC5 command")
         if not held:
             self.toggle ^= 1
         frame = (0b11 << 12) | (self.toggle << 11) | ((address & 0x1F) << 6) | (command & 0x3F)

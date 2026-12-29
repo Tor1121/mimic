@@ -81,6 +81,9 @@ class SpiBus:
         self.xfer_write = xfer_write
         self.xfer_nibble = xfer_nibble
         self.nib_w = self.nib_r = False   # four data lines for FIFO writes, reads: as last written to SYSCFG
+        # Like HOSTW, these assume a reset chip and one bus. Keep a
+        # conservative record even after a stream or page finishes itself.
+        self._stream_tx = self._stream_rx = self._pages_used = False
         self._idle = idle
         self.n_sm = n_sm
         self.hostw = {}          # state machine -> bytes per FIFO word, as last written
@@ -110,11 +113,20 @@ class SpiBus:
         return self._xfer(tx)
 
     def _width(self, addr):
+        if not isinstance(addr, int) or not 0 <= addr < 128:
+            raise ValueError("SPI register address must be an integer in 0..127")
         return _bytes_per_word(addr, self.hostw, self.n_sm)
 
     def _note(self, addr, data):
         if addr >= R.SM_BASE and (addr - R.SM_BASE) % R.SM_STRIDE == R.SM_EXTCTRL:
             self.hostw[(addr - R.SM_BASE) // R.SM_STRIDE] = _hostw_bytes(data)
+            self._pages_used |= bool(data & (1 << R.EXTCTRL_PAGES_LSB))
+        if addr == R.PAGE_LOAD:
+            self._pages_used = True
+        if addr == R.STREAM_TX:
+            self._stream_tx = bool(data & (1 << 31))
+        if addr == R.STREAM_RX:
+            self._stream_rx = bool(data & (1 << 31))
         if addr == R.SYSCFG:
             self.nib_w = bool((data >> R.SYSCFG_HOSTNIB_W_LSB) & 1)
             self.nib_r = bool((data >> R.SYSCFG_HOSTNIB_R_LSB) & 1)
@@ -124,10 +136,13 @@ class SpiBus:
         self._xfer(bytes([R.FSTAT]))
         return self.status
 
-    def write(self, addr, data):
+    def _check_write(self, addr, data):
         if addr == R.SYSCFG and self.xfer_nibble is None and \
                 data & (1 << R.SYSCFG_HOSTNIB_W_LSB | 1 << R.SYSCFG_HOSTNIB_R_LSB):
             raise ValueError("this bus has no exchange for four data lines")
+
+    def write(self, addr, data):
+        self._check_write(addr, data)
         n = self._width(addr)
         self._send(bytes([0x80 | addr]) + (data & ((1 << 8 * n) - 1)).to_bytes(n, "little"))
         self._note(addr, data)
@@ -141,8 +156,13 @@ class SpiBus:
         transaction."""
         n = self._width(addr)
         mask = (1 << 8 * n) - 1
-        self._send(bytes([0x80 | addr]) + b"".join((w & mask).to_bytes(n, "little") for w in words))
+        tx = bytearray([0x80 | addr])
         for w in words:
+            self._check_write(addr, w)
+            tx.extend((w & mask).to_bytes(n, "little"))
+        self._send(bytes(tx))
+        if len(tx) > 1:
+            # Only the last setting survives. The iterable may be exhausted.
             self._note(addr, w)
 
     def read_stream(self, addr, count):
