@@ -281,6 +281,10 @@ def test_read_program_state(spi, dirs):
         h.sm_exec(sm, isa.encode_pull())
         s.run(2)
         assert h.bus.read(R.sm_reg(sm, R.SM_DBG_OSR)) == value
+        # Repeat with a nonempty OSR as well as the empty-OSR case above.
+        loaded = snapshot()
+        assert h.read_program(sm, 1, 30) == words[:1]
+        assert snapshot() == loaded
         h.sm_exec(sm, isa.encode_out(isa.OUT_NULL, 32))
 
 
@@ -324,3 +328,29 @@ def test_selector_types(method, args):
 def test_no_truncation_in_config():
     with pytest.raises(ValueError, match="0..1"):
         SMConfig().set_out_shift(True, 1.5, 32)
+
+
+@pytest.mark.parametrize("optional", [False, True])
+def test_read_program_ordinary_sequence(optional, monkeypatch):
+    s = Sim()
+    h = s.host
+    h.load_program([isa.NOP], 2)
+    h.sm_init(2, SMConfig().set_sideset(1 if optional else 0, optional))
+    transfers = []
+    read, write = s.bus.read, s.bus.write
+
+    def record_read(reg):
+        transfers.append(("r", reg))
+        return read(reg)
+
+    def record_write(reg, value):
+        transfers.append(("w", reg, value))
+        write(reg, value)
+
+    monkeypatch.setattr(s.bus, "read", record_read)
+    monkeypatch.setattr(s.bus, "write", record_write)
+    assert h.read_program(2, 0) == []
+    assert h.read_program(2, 1) == [isa.NOP]
+    assert transfers == [("w", R.sm_reg(2, R.SM_INSTR), 0),
+                         ("r", R.sm_reg(2, R.SM_ADDR)),
+                         ("r", R.sm_reg(2, R.SM_INSTR))]
