@@ -25,7 +25,8 @@ blind rounds 30 of 39 protocols worked in full. Two small later rounds gave
 and an FPGA board. The [table](#what-it-does-and-where-the-proof-is) says
 which is which.
 
-**[Try the chip's model in your browser](https://tor1121.github.io/mimic/play/)**,
+**[See what it does in two minutes](https://tor1121.github.io/mimic/)**,
+[run the chip's model in your browser](https://tor1121.github.io/mimic/play/),
 [write a program for it yourself](docs/your-turn.md) with three small challenges,
 see [six demonstrations](docs/demo.md) in five minutes, or take the
 [fifteen-minute tour](docs/tour.md) of the evidence.
@@ -371,7 +372,7 @@ The complete build of this source passed on December 29 (`gds` run 52417529541, 
 
 The live layout preview shows the roughly 1.7 mm by 0.7 mm die. It can change
 with deployment. Use the [dated build](https://github.com/Tor1121/mimic/actions/runs/52417529541) for measurements
-([turn it in 3D](https://tor1121.github.io/mimic/)):
+([turn it in 3D](https://tor1121.github.io/mimic/layout/)):
 
 [![The layout of the chip as it came out of place and route](https://tor1121.github.io/mimic/gds_render_small.png)](https://tor1121.github.io/mimic/gds_render.png)
 
