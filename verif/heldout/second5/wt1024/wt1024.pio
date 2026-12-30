@@ -1,0 +1,281 @@
+; SM1, TX. Three independent FIFO values: power-up, offset tenths, channel.
+.program pack_fields
+    set x, 5
+    in x, 4
+    pull
+    in osr, 8
+    pull
+    in osr, 12
+    set x, 2
+    in x, 2
+    pull
+    in osr, 2
+    set x, 15
+    in x, 4
+    push
+park:
+    jmp park
+
+; SM2, both directions, page 0. Left shifts. Side-set writes CRC_EN.
+; Send a copy downstream, then CRC-8 poly 01 over 32 bits for byte XOR.
+.program checks
+.side_set 1 opt
+    pull
+    mov isr, osr
+    push
+    mov isr, osr
+    set x, 31 side 1
+xor_loop:
+    out null, 1
+    jmp x-- xor_loop
+
+; X now -1. Maintain X = ~sum. For Y units, subtract one from X
+; on each taken counting jump. Only multi-bit shifts during this part.
+    mov osr, isr
+byte_loop:
+    out y, 8
+    jmp test_byte
+add_byte:
+    jmp x-- test_byte
+test_byte:
+    jmp y-- add_byte
+    jmp !osre byte_loop
+    mov osr, !x
+    out y, 24
+    jmp test_carry
+add_carry:
+    jmp x-- test_carry
+test_carry:
+    jmp y-- add_carry
+
+; Shift in CRC_BIT itself so the feedback bit is always zero.
+    mov isr, null
+    set y, 7
+read_xor:
+    in pins, 1
+    jmp y-- read_xor
+    mov y, isr side 0
+    jmp test_xor
+add_xor:
+    jmp x-- test_xor
+test_xor:
+    jmp y-- add_xor
+    mov x, !x
+    in x, 8
+    set pins, 1
+
+; SM2 page 1. TX aligns checks and stop bit at the high end for autopull.
+.program tx_finish
+.side_set 1 opt
+    set y, 1
+    in y, 1
+    in null, 15
+    push
+    set pins, 0
+
+; SM3, TX. The first PULL is a barrier. 48 down to 0 is 49 bits.
+.program pulse_tx
+    pull
+    set pindirs, 1
+    set y, 3
+    in y, 2
+    in null, 4
+    mov y, isr
+    set pins, 1 [3]
+    nop [31]
+    nop [31]
+    set pins, 0 [8]
+    set x, 18
+separator:
+    jmp x-- separator [30]
+symbol:
+    out x, 1
+    set pins, 1 [31]
+    jmp !x longer [31]
+    jmp space [3]
+longer:
+    set x, 3
+extend:
+    jmp x-- extend [29]
+space:
+    set pins, 0 [31]
+    nop [31]
+    nop [31]
+    jmp y-- symbol [2]
+    set y, 4 [3]
+outer:
+    set x, 29
+inner:
+    jmp x-- inner [31]
+    jmp y-- outer [17]
+    irq 0
+quiet:
+    jmp quiet
+
+; SM0 pages 2/3. Eight short marks then a long sync. The page
+; transfer during the sync low finishes before the first data high.
+.program leader
+restart:
+    set x, 7
+train:
+    wait 1 gpio 0 [21]
+    jmp pin minimum [26]
+    jmp restart
+minimum:
+    jmp pin reject
+    jmp x-- train
+    wait 1 gpio 0
+    set x, 25
+sync_high:
+    jmp x-- sync_high [31]
+    jmp pin matched
+    jmp restart
+reject:
+    wait 0 gpio 0
+    jmp restart
+matched:
+    wait 0 gpio 0
+    set x, 3
+    mov isr, x
+    push
+    set pins, 3
+
+; Data highs are about 67 or 184 ticks. A long low tags the
+; preceding symbol as terminal and returns to preamble search.
+.program pulse_rx
+    wait 1 gpio 0
+rise:
+    set x, 3
+sample:
+    jmp x-- sample [22]  ; sample at 93..106, before even a short next bit
+    jmp pin wide
+    set y, 1
+    jmp fall
+wide:
+    set y, 0
+fall:
+    wait 0 gpio 0
+    set x, 30
+space:
+    jmp pin more
+    jmp x-- space [8]
+    set x, 2
+    mov isr, x
+    in y, 1
+    push
+    set pins, 2
+more:
+    in y, 1
+    push
+    jmp rise
+
+; SM1, RX. Accept exactly one 1 with a row gap, then 32 plain
+; symbols (autopush), 16 plain symbols, and a 1 with reset.
+; After committing a body always supply a check word, -1 on error.
+; Discard the rest of a malformed row through its gap or reset.
+.program rows
+discard:
+    pull
+.wrap_target
+skip_token:
+    out null, 1
+    out y, 2
+    jmp !y discard
+public seek:
+    pull
+    mov x, osr
+    set y, 3
+    jmp x!=y skip_token
+    mov isr, null
+    set x, 31
+body:
+    pull
+    mov y, osr
+    jmp y-- body_nonzero
+body_bit:
+    in osr, 1
+    jmp x-- body
+    set x, 15
+tail:
+    pull
+    mov y, osr
+    jmp y-- tail_nonzero
+tail_bit:
+    in osr, 1
+    jmp x-- tail
+    pull
+    mov x, osr
+    set y, 5
+    jmp x!=y abort_tail
+    push
+    jmp seek
+body_nonzero:
+    jmp !y body_bit
+    jmp seek
+tail_nonzero:
+    jmp !y tail_bit
+abort_tail:
+    mov isr, !null
+    push
+.wrap
+
+; SM2 page 1. The body has already gone downstream. Follow it
+; with a success flag after comparing both computed check bytes.
+.program rx_finish
+.side_set 1 opt
+    mov x, isr
+    pull
+    mov y, osr
+    mov isr, null
+    jmp x!=y result
+    mov isr, !null
+result:
+    push
+    set pins, 0
+
+; SM3 pages 4/5. Retain the last verified body in Y. A matching
+; second copy consumes the candidate, even for repeated pairs.
+.program fields
+reset_pair:
+    set y, 0
+retry:
+    pull
+    mov isr, osr
+    pull
+    mov x, osr
+    jmp !x reset_pair
+    mov x, isr
+    jmp x!=y remember
+    set pins, 5
+remember:
+    mov y, x
+    jmp retry
+
+.program publish
+    mov osr, isr
+    out x, 4
+    set y, 5
+    jmp x!=y done
+    out null, 20
+    out x, 2
+    set y, 2
+    jmp x!=y done
+    out null, 2
+    out x, 4
+    set y, 15
+    jmp x!=y done
+    mov osr, isr
+    out null, 4
+    out isr, 4
+    out null, 4
+    mov x, osr
+    out y, 4
+    in y, 4
+    mov osr, x
+    out x, 12
+    in x, 12
+    out null, 2
+    out isr, 2
+    push
+done:
+    set pins, 4

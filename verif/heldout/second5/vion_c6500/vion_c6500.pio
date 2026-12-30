@@ -1,0 +1,531 @@
+; TX0. Seven logical fields, one per pull. Right shifts.
+.program fields
+    pull
+    mov y, osr
+    out null, 8
+    out isr, 8
+    push
+    mov osr, y
+    out isr, 8
+    push
+    set x, 2
+speeds:
+    pull
+    out isr, 8
+    push
+    jmp x-- speeds
+    set x, 2
+    set y, 1
+    mov y, ::y             ; fixed bit initially at bit 31
+angles:
+    pull
+    out isr, 8
+    push
+    mov isr, y
+    in osr, 1
+    mov y, isr
+    jmp x-- angles
+    mov isr, y
+    in null, 25           ; three high bits to bits 6..4
+    push
+    mov isr, !null
+    push
+
+; TX1. Y holds the ones' complement of the running sum.
+.program pack
+    mov y, !null
+byte_loop:
+    pull
+    mov x, !osr
+    jmp !x finish
+    in osr, 8
+    out x, 5
+    jmp count
+subtract:
+    jmp y-- count
+count:
+    jmp x-- subtract
+    jmp byte_loop
+finish:
+    mov osr, !y              ; TX mutation
+    in osr, 5
+    in null, 19              ; auto-push final group, padded with zeros
+halt:
+    jmp halt
+
+; TX2. Each length minus one precedes its data. Upper bits mark
+; continuation after a full group. Preserve the three groups in X/Y/OSR.
+.program repeat_rows
+    set x, 7
+    mov isr, x
+    push
+    set x, 10
+    in x, 4
+    in x, 4
+    push
+    mov isr, !null
+    push
+    pull
+    mov x, osr
+    mov isr, x
+    push
+    mov isr, !null
+    push
+    pull
+    mov y, osr
+    mov isr, y
+    push
+    mov osr, !null
+    in osr, 1
+    in null, 3
+    in osr, 1
+    push
+    pull
+    mov isr, osr
+    push
+    set pins, 1             ; page 1, OSR still holds the tail
+
+.program second_row
+    mov isr, !null
+    push
+    mov isr, x
+    push
+    mov isr, !null
+    push
+    mov isr, y
+    push
+    set x, 16
+    mov isr, x
+    push
+    mov isr, osr
+    push
+halt:
+    jmp halt
+
+; TX3. One tick = 2 us. OSR shifts right. Only this machine drives.
+.program pwm
+start:
+    pull
+    out y, 5
+    mov isr, osr
+    pull
+bit_loop:
+    out x, 1
+    jmp !x long_high
+    set pins, 1 [31]
+    nop [31]
+    nop [6]
+    set pins, 0 [7]
+    set x, 6
+    jmp common
+long_high:
+    set pins, 1 [31]
+    set x, 4 [6]
+more_high:
+    jmp x-- more_high [19]
+    set pins, 0 [7]
+    set x, 2
+    nop
+common:
+    jmp y-- regular
+    mov y, isr
+    jmp !y gap
+more_low:
+    jmp x-- more_low [16]
+    jmp start
+regular:
+    jmp x-- regular [16]
+    jmp bit_loop [6]
+gap:
+    set x, 18
+gap_loop:
+    jmp x-- gap_loop [19]
+
+; RX0. A bit is (value << 1) | 1. A row break is 0, reset is 2.
+; Y enables data only after two consecutive sync marks. Sample near
+; 98 and 175 ticks to distinguish 71, 139 and 208 tick highs.
+.program classify
+    wait 1 gpio 0
+rising:
+    set x, 2
+short_test:
+    jmp x-- short_test [31]
+    jmp pin wide
+    set x, 3
+    jmp data_bit
+wide:
+    set x, 2
+long_test:
+    jmp x-- long_test [24]
+    jmp pin sync_pair
+    set x, 1
+data_bit:
+    wait 0 gpio 0
+    jmp !y 0
+    mov isr, x
+    push
+    jmp 0
+sync_pair:
+    wait 0 gpio 0
+    wait 1 gpio 0
+    set x, 5
+second:
+    jmp x-- second [28]
+    jmp pin paired
+    jmp data_bit
+paired:
+    wait 0 gpio 0
+    push                    ; end previous row, ISR cleared by PUSH
+    set y, 1
+    jmp 0
+public row_gap:
+    push
+    set y, 0
+idle:
+    jmp pin rising
+    jmp idle
+
+; SM3 measures the low independently of SM0 classification latency.
+.program silence
+public reset_burst:
+    irq 5
+.wrap_target
+    wait 1 gpio 0
+    wait 0 gpio 0
+.wrap
+
+; RX1. Assemble an LSB-first byte by shifting left, then transfer it
+; MSB-first to RX2 via virtual pins. IRQ0 strobes, IRQ1 holds data.
+; IRQ2 marks an end event with IRQ3 for 1/2 residual bits, IRQ4 reset.
+.program collect
+restart:
+    mov isr, null
+    set y, 7
+get_bit:
+    pull
+    out x, 1
+    jmp !x boundary
+    in osr, 1
+    jmp y-- get_bit
+    mov osr, isr
+    set y, 7
+transfer:
+    out x, 1
+    jmp !x strobe
+    irq 1
+strobe:
+    irq wait 0
+    irq clear 1
+    jmp y-- transfer
+    jmp restart
+boundary:
+    irq 2
+    mov x, osr
+    jmp !x tail
+    irq 4
+    jmp publish
+tail:
+    set x, 6
+    jmp x!=y alt
+    jmp valid
+alt:
+    set x, 5
+    jmp x!=y publish
+valid:
+    irq 3
+publish:
+    irq wait 0
+    irq clear 2
+    irq clear 3
+    irq clear 4
+
+; RX2 page 0. Capture candidate bytes at addresses 9 down to 0.
+; The first nine writes carry a whole byte, the tenth five bits.
+.program capture
+restart:
+    set x, 9
+    mov isr, null
+octet:
+    wait 1 gpio 16
+    jmp pin early
+    set y, 1
+    in y, 1
+    in x, 10
+    in null, 8
+    set y, 7
+read_bit:
+    wait 1 irq 0
+    in pins, 1
+    jmp y-- read_bit
+    jmp !x last
+    push
+    jmp x-- octet
+last:
+    mov osr, isr
+    out y, 5
+    mov isr, !null
+    in null, 10
+    in y, 16
+    push
+    wait 1 gpio 16
+    jmp pin tail
+    set pins, 2
+tail:
+    mov osr, pins
+    wait 1 irq 0
+    out null, 2
+    out y, 1
+    jmp !y restart
+    set pins, 1
+early:
+    wait 1 irq 0
+    jmp restart
+
+; Page 1. Compare byte by byte, preserving the index in the ISR.
+.program compare_rows
+    set x, 9
+octet:
+    mov isr, null
+    wait 1 gpio 16
+    jmp pin early
+    set y, 7
+read_bit:
+    wait 1 irq 0
+    in pins, 1
+    jmp y-- read_bit
+    mov osr, isr
+    mov isr, x
+    push
+    jmp !x last
+    out y, 8
+    jmp check
+last:
+    out y, 5
+check:
+    mov isr, x
+    pull
+    out x, 8
+    jmp x!=y discard
+    mov x, isr
+    jmp x-- octet
+    wait 1 gpio 16
+    jmp pin tail
+discard:
+    set pins, 2
+tail:
+    mov osr, pins
+    wait 1 irq 0
+    out null, 2
+    out y, 1
+    jmp !y reject
+    set pins, 3
+early:
+    wait 1 irq 0
+reject:
+    set pins, 0
+
+; Page 2. Drain through the next boundary after a mismatch/overrun.
+.program discard_row
+drain:
+    wait 1 gpio 16
+    jmp pin boundary
+    wait 1 irq 0
+    jmp drain
+boundary:
+    wait 1 irq 0
+    set pins, 0
+
+; Page 3. Sum bytes 0..8, compare low five bits to address 0.
+.program verify_sum
+    irq clear 5
+    set x, 9
+    mov y, !null
+octet:
+    mov isr, x
+    push
+    mov isr, x
+    pull
+    out x, 5
+    jmp count
+subtract:
+    jmp y-- count
+count:
+    jmp x-- subtract
+    mov x, isr
+    jmp x-- advance
+advance:
+    jmp !x finish
+    jmp octet
+finish:
+    mov osr, !y              ; RX mutation
+    out y, 5
+    mov isr, null
+    push
+    pull
+    out x, 5
+    jmp x!=y reject
+    set pins, 4
+reject:
+    set pins, 0
+
+; Page 4. Insert direction bit 4 of byte 8. If set, require
+; (low byte >> 3) <= 12, i.e. low byte <= 103. Store whole degrees.
+.program average
+    set x, 1
+    mov isr, x
+    push
+    pull
+    out null, 4
+    out y, 1
+    set x, 4
+    mov isr, x
+    push
+    pull
+    mov isr, !null
+    in x, 10
+    in null, 7
+    in y, 1
+    in osr, 8
+    jmp !y accept
+    out null, 3
+    out y, 5
+    set x, 12
+bound:
+    jmp !y accept
+    jmp x-- decrement
+    set pins, 0
+decrement:
+    jmp y-- bound
+accept:
+    push
+    set pins, 5
+
+; Page 5. Insert direction bit 5 of byte 8. If set, require
+; (low byte >> 3) <= 12, i.e. low byte <= 103. Store whole degrees.
+.program maximum
+    set x, 1
+    mov isr, x
+    push
+    pull
+    out null, 5
+    out y, 1
+    set x, 3
+    mov isr, x
+    push
+    pull
+    mov isr, !null
+    in x, 10
+    in null, 7
+    in y, 1
+    in osr, 8
+    jmp !y accept
+    out null, 3
+    out y, 5
+    set x, 12
+bound:
+    jmp !y accept
+    jmp x-- decrement
+    set pins, 0
+decrement:
+    jmp y-- bound
+accept:
+    push
+    set pins, 6
+
+; Page 6. Insert direction bit 6 of byte 8. If set, require
+; (low byte >> 3) <= 12, i.e. low byte <= 103. Store whole degrees.
+.program instant
+    set x, 1
+    mov isr, x
+    push
+    pull
+    out null, 6
+    out y, 1
+    set x, 2
+    mov isr, x
+    push
+    pull
+    mov isr, !null
+    in x, 10
+    in null, 7
+    in y, 1
+    in osr, 8
+    jmp !y accept
+    out null, 3
+    out y, 5
+    set x, 12
+bound:
+    jmp !y accept
+    jmp x-- decrement
+    set pins, 0
+decrement:
+    jmp y-- bound
+accept:
+    push
+    set pins, 7
+
+; Page 7. Form one unsigned ID at address 8, high byte first.
+.program identifier
+    set x, 9
+    mov isr, x
+    push
+    pull
+    out y, 8
+    set x, 8
+    mov isr, x
+    push
+    pull
+    mov isr, !null
+    in x, 10
+    in y, 8
+    in osr, 8
+    push
+    set pins, 8
+
+; Page 8. Copy validated fields from 8..2 into descending result RAM.
+; Address 10 contains the next free address. Commit after seven writes.
+.program save
+    set x, 10
+    mov isr, x
+    push
+    pull
+    out x, 10
+    out null, 10
+    out y, 6                ; high six bits of replicated pointer
+    jmp !y full
+    set y, 8
+field:
+    mov isr, y
+    push
+    pull
+    mov isr, !null
+    in x, 10
+    in osr, 16
+    push
+    jmp x-- advance
+advance:
+    mov osr, x
+    set x, 2
+    jmp x!=y another
+    set x, 10
+    mov isr, !null
+    in x, 10
+    in osr, 16
+    push
+    set pins, 9
+another:
+    mov x, osr
+    jmp y-- field
+full:
+    jmp full
+
+; Page 9. A burst contributes only once. Re-arm on the reset event.
+.program quiet
+drain:
+    wait 1 gpio 16
+    mov osr, pins
+    wait 1 irq 0
+    out null, 4             ; IRQ5, from the silence watchdog
+    out y, 1
+    jmp !y drain
+    set pins, 0
