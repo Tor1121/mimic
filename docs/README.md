@@ -69,6 +69,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | [held-out-4.md](held-out-4.md) | Four infrared codes, strict decoder results and a separate experiment on input formatting |
 | [held-out-4b.md](held-out-4b.md) | Four wire protocols, DSView readings, Verilog replay and a missing CRC table |
 | [held-out-5.md](held-out-5.md) | Round five registration. All 31 qualifying families, with separate send and receive results. No trials yet |
+| [invented.md](invented.md) | The plan for forty protocols that were invented for the test, fixed before any program is written. No result yet |
 | [verification-log.md](verification-log.md) | Selected dated runs and their results |
 | [ai-usage.md](ai-usage.md) | What the owner decided, what the AI tools did, and why the result does not rest on the AI's word |
 | [ai-usage-log.md](ai-usage-log.md) | The same, day by day, with what went wrong |

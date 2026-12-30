@@ -304,6 +304,7 @@ jobs:
       - name: Build the page, with the Python it runs
         run: |
           mkdir site && tar -xf published/artifact.tar -C site
+          python3 web/front/place.py site
           mkdir pyo && (cd pyo && npm install --fetch-retries=3 --no-save pyodide@314.0.8)
           python3 web/build.py site/play --pyodide pyo/node_modules/pyodide
       - name: Every example of the page, under the page's own Python
