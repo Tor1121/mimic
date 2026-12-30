@@ -1482,3 +1482,468 @@
 4	mimic_cfg.v:49:34 + -> -	invalid (the generate loop never ends)
 4	mimic_fifo.v:109:40 + -> -	invalid (the generate loop never ends)
 4	mimic_core.v:625:37 + -> -	invalid (the generate loop never ends)
+5	mimic_core.v:223:53 == -> !=	lockstep
+5	mimic_core.v:397:41 == -> !=	lockstep
+5	mimic_core.v:361:42 && -> ||	lockstep
+5	mimic_core.v:478:14 if (h_we && h_addr == A_CRC_ROUTE && !crc_ct) -> if (1'b1)	lockstep
+5	mimic_core.v:633:22 if (sw_setup && sw_sel_sm && (sw_index == g)) -> if (1'b0)	lockstep
+5	mimic_sm.v:423:9 if (poll_irq) -> if (1'b1)	pins unnoticed/host.sv
+5	mimic_sm.v:341:61 & -> |	lockstep
+5	mimic_sm.v:235:47 == -> !=	lockstep
+5	mimic_sm.v:481:59 ! removed	lockstep
+5	mimic_sm.v:627:5 assign pins_mask = ~(...)	pins unnoticed/more.sv
+5	mimic_sm.v:655:80 > -> <=	pins unnoticed/more.sv
+5	mimic_sm.v:517:94 ! removed	lockstep
+5	mimic_sm.v:596:5 assign mrx_take = ~(...)	lockstep
+5	mimic_sm.v:903:58 3'd0 -> 3'd1	lockstep
+5	mimic_sm.v:690:31 1'b0 -> 1'b1	lockstep
+5	mimic_fifo.v:151:13 if (do_rx_pop) -> if (1'b0)	lockstep
+5	mimic_sm.v:837:13 if (clkdiv_restart) -> if (1'b0)	lockstep
+5	mimic_mrx.v:57:17 if (edg) -> if (1'b1)	lockstep
+5	mimic_fifo.v:60:43 1'b1 -> 1'b0	lockstep
+5	mimic_store.v:130:32 && -> ||	pins unnoticed/host.sv
+5	mimic_mrx.v:94:21 if (mid) -> if (1'b0)	lockstep
+5	mimic_store.v:178:5 assign eng_ptr = ~(...)	pins unnoticed/host.sv
+5	mimic_store.v:249:64 != -> ==	pins unnoticed/host.sv
+5	mimic_crc.v:101:74 == -> !=	latch
+5	mimic_store.v:273:71 1'b0 -> 1'b1	pins unnoticed/host.sv
+5	mimic_store.v:336:79 10'd0 -> 10'd1	lockstep
+5	mimic_spi.v:126:36 && -> ||	formal spi.sby prove
+5	mimic_spi.v:186:35 1'b1 -> 1'b0	formal spi.sby prove
+5	mimic_store.v:147:56 && -> ||	lockstep
+5	mimic_store.v:292:9 if (f_look) -> if (1'b0)	lockstep
+5	mimic_core.v:146:34 1'b0 -> 1'b1	survived
+5	mimic_core.v:92:65 < -> >=	pins unnoticed/host.sv
+5	mimic_core.v:391:69 == -> !=	lockstep
+5	mimic_core.v:257:13 assign f_rx_top = ~(...)	lockstep
+5	mimic_sm.v:222:28 | -> &	pins unnoticed/host.sv
+5	mimic_core.v:209:39 != -> ==	lockstep
+5	mimic_core.v:450:13 ! removed	lockstep
+5	mimic_sm.v:412:75 1'b0 -> 1'b1	lockstep
+5	mimic_core.v:613:43 8'd0 -> 8'd1	lockstep
+5	mimic_sm.v:582:32 1'b1 -> 1'b0	pins unnoticed/host.sv
+5	mimic_sm.v:618:71 | -> &	pins window/host.sv
+5	mimic_sm.v:301:54 & -> |	lockstep
+5	mimic_sm.v:457:26 if (in_held) -> if (1'b0)	lockstep
+5	mimic_sm.v:514:17 if (idx != 5'd0 && !peek && (!measured || cf) -> if (1'b0)	lockstep
+5	mimic_sm.v:649:41 & -> |	lockstep
+5	mimic_sm.v:866:50 24'd1 -> 24'd0	lockstep
+5	mimic_sm.v:673:36 == -> !=	lockstep
+5	mimic_sm.v:790:47 2'b00 -> 2'b1	lockstep
+5	mimic_sm.v:937:61 4'd0 -> 4'd1	lockstep
+5	mimic_fifo.v:145:13 if (do_tx_push) -> if (1'b0)	lockstep
+5	mimic_crc.v:190:5 assign ctrl_rd = ~(...)	lockstep
+5	mimic_store.v:85:62 3'd2 -> 3'd3	lockstep
+5	mimic_crc.v:86:36 == -> !=	lockstep
+5	mimic_store.v:213:41 + -> -	invalid (Yosys elaboration)
+5	mimic_store.v:264:9 if (pg_busy && pg_jump) -> if (1'b1)	pins unnoticed/host.sv
+5	mimic_store.v:142:20 ! removed	lockstep
+5	mimic_mrx.v:84:46 && -> ||	lockstep
+5	mimic_spi.v:94:22 ! removed	formal spi.sby prove
+5	mimic_spi.v:165:26 1'b0 -> 1'b1	pins window/host.sv
+5	mimic_store.v:322:36 && -> ||	lockstep
+5	mimic_store.v:162:30 3'd2 -> 3'd3	lockstep
+5	mimic_store.v:284:38 != -> ==	lockstep
+5	mimic_core.v:414:37 ~ removed	pins window/host.sv
+5	mimic_core.v:188:47 && -> ||	lockstep
+5	mimic_core.v:518:103 1'b0 -> 1'b1	lockstep
+5	mimic_sm.v:258:13 3'd2 -> 3'd3	lockstep
+5	mimic_sm.v:386:31 == -> !=	pins window/host.sv
+5	mimic_sm.v:130:56 5'd0 -> 5'd1	lockstep
+5	mimic_sm.v:489:73 3'd7 -> 3'd6	pins window/host.sv
+5	mimic_core.v:378:5 assign hostnib = ~(...)	lockstep
+5	mimic_core.v:228:37 & -> |	latch
+5	mimic_sm.v:431:47 | -> &	lockstep
+5	mimic_sm.v:657:33 & -> |	pins unnoticed/more.sv
+5	mimic_sm.v:539:57 6'd0 -> 6'd1	lockstep
+5	mimic_sm.v:845:13 if (evaluate || poll_irq) -> if (1'b0)	pins unnoticed/host.sv
+5	mimic_sm.v:909:13 if (out0_off) -> if (1'b1)	pins window/host.sv
+5	mimic_sm.v:597:57 | -> &	lockstep
+5	mimic_seq.v:47:25 && -> ||	lockstep
+5	mimic_sm.v:638:39 3'd2 -> 3'd3	lockstep
+5	mimic_sm.v:693:47 && -> ||	lockstep
+5	mimic_fifo.v:94:32 & -> |	lockstep
+5	mimic_store.v:139:56 ! removed	pins unnoticed/host.sv
+5	mimic_store.v:157:31 && -> ||	lockstep
+5	mimic_crc.v:120:32 ~ removed	lockstep
+5	mimic_store.v:190:53 1'b0 -> 1'b1	lockstep
+5	mimic_store.v:279:19 && -> ||	lockstep
+5	mimic_mrx.v:101:26 if (x != s_last) -> if (1'b0)	lockstep
+5	mimic_store.v:255:17 && -> ||	lockstep
+5	mimic_spi.v:134:40 && -> ||	formal spi.sby prove
+5	mimic_spi.v:196:36 2'd0 -> 2'd1	pins unnoticed/host.sv
+5	mimic_mrx.v:67:67 6'd36 -> 6'd37	lockstep
+5	mimic_store.v:298:25 && -> ||	lockstep
+5	mimic_store.v:351:26 == -> !=	lockstep
+5	mimic_core.v:381:5 assign pads_out = ~(...)	lockstep
+5	mimic_core.v:422:30 & -> |	lockstep
+5	mimic_sm.v:193:30 < -> >=	pins window/host.sv
+5	mimic_core.v:190:59 == -> !=	lockstep
+5	mimic_sm.v:386:53 & -> |	pins window/host.sv
+5	mimic_core.v:519:103 1'b0 -> 1'b1	lockstep
+5	mimic_sm.v:491:21 if (tx_stuff) -> if (1'b1)	pins window/host.sv
+5	mimic_sm.v:260:13 3'd6 -> 3'd7	lockstep
+5	mimic_sm.v:611:28 ~ removed	pins unnoticed/host.sv
+5	mimic_sm.v:431:63 ! removed	lockstep
+5	mimic_sm.v:657:79 5'd27 -> 5'd26	pins window/host.sv
+5	mimic_sm.v:550:32 1'b1 -> 1'b0	lockstep
+5	mimic_sm.v:707:65 >= -> <	lockstep
+5	mimic_core.v:232:37 & -> |	latch
+5	mimic_sm.v:855:66 3'd0 -> 3'd1	lockstep
+5	mimic_sm.v:913:13 if (restart) -> if (1'b0)	lockstep
+5	mimic_fifo.v:95:32 & -> |	lockstep
+5	mimic_seq.v:56:31 1'b0 -> 1'b1	lockstep
+5	mimic_crc.v:120:59 & -> |	lockstep
+5	mimic_store.v:139:65 && -> ||	pins unnoticed/host.sv
+5	mimic_mrx.v:76:60 < -> >=	lockstep
+5	mimic_store.v:158:18 if (rx_can && !rx_empty[rx_sm]) -> if (1'b0)	lockstep
+5	mimic_mrx.v:102:40 == -> !=	lockstep
+5	mimic_store.v:191:50 1'b0 -> 1'b1	lockstep
+5	mimic_store.v:304:23 && -> ||	pins unnoticed/host.sv
+5	mimic_store.v:279:22 ! removed	lockstep
+5	mimic_spi.v:135:59 == -> !=	pins unnoticed/host.sv
+5	mimic_spi.v:216:62 + -> -	pins unnoticed/host.sv
+5	mimic_store.v:259:47 && -> ||	lockstep
+5	mimic_store.v:377:14 if (h_we && h_addr == A_PAGE_ORDER) -> if (1'b0)	lockstep
+5	mimic_sm.v:643:27 3'd0 -> 3'd1	survived
+5	mimic_core.v:396:67 == -> !=	pins window/host.sv
+5	mimic_core.v:215:53 & -> |	lockstep
+5	mimic_core.v:333:42 32'd0 -> 32'd1	lockstep
+5	mimic_sm.v:227:42 ~ removed	pins unnoticed/host.sv
+5	mimic_core.v:451:38 == -> !=	lockstep
+5	mimic_sm.v:418:21 1'b0 -> 1'b1	lockstep
+5	mimic_sm.v:481:30 && -> ||	pins unnoticed/more.sv
+5	mimic_core.v:141:42 ^ -> &	lockstep
+5	mimic_core.v:631:40 ! removed	lockstep
+5	mimic_sm.v:341:51 & -> |	lockstep
+5	mimic_sm.v:517:59 || -> &&	lockstep
+5	mimic_sm.v:655:59 > -> <=	pins unnoticed/more.sv
+5	mimic_sm.v:817:50 3'd0 -> 3'd1	lockstep
+5	mimic_sm.v:883:35 == -> !=	lockstep
+5	mimic_fifo.v:50:26 << -> >>	pins unnoticed/host.sv
+5	mimic_sm.v:622:99 32'd0 -> 32'd1	lockstep
+5	mimic_sm.v:594:5 assign crc_step_bit = ~(...)	lockstep
+5	mimic_fifo.v:150:41 & -> |	lockstep
+5	mimic_mrx.v:55:34 1'b0 -> 1'b1	lockstep
+5	mimic_sm.v:689:13 if (restart || !cfg_execctrl[17] || fl_go) -> if (1'b0)	lockstep
+5	mimic_store.v:86:74 3'd3 -> 3'd2	lockstep
+5	mimic_mrx.v:90:25 if (!s_seen) -> if (1'b1)	lockstep
+5	mimic_store.v:236:35 - -> +	pins unnoticed/host.sv
+5	mimic_store.v:143:33 || -> &&	lockstep
+5	mimic_crc.v:98:65 & -> |	latch
+5	mimic_store.v:288:18 if (f_rx) -> if (1'b1)	lockstep
+5	mimic_store.v:335:76 2'd0 -> 2'd1	lockstep
+5	mimic_spi.v:123:71 2'd1 -> 2'd0	formal spi.sby prove
+5	mimic_spi.v:182:50 2'b00 -> 2'b1	formal spi.sby prove
+5	mimic_store.v:164:35 + -> -	lockstep
+5	mimic_store.v:271:32 1'b1 -> 1'b0	lockstep
+5	mimic_core.v:431:30 & -> |	lockstep
+5	mimic_core.v:243:43 & -> |	lockstep
+5	mimic_core.v:389:76 == -> !=	lockstep
+5	mimic_sm.v:296:33 == -> !=	pins window/host.sv
+5	mimic_core.v:556:31 6'd1 -> 6'd0	lockstep
+5	mimic_core.v:197:68 == -> !=	lockstep
+5	mimic_sm.v:204:36 1'b0 -> 1'b1	lockstep
+5	mimic_sm.v:387:54 30'd0 -> 30'd1	lockstep
+5	mimic_sm.v:433:59 if (!jmp_hold) -> if (1'b0)	lockstep
+5	mimic_sm.v:615:34 & -> |	lockstep
+5	mimic_sm.v:506:44 1'b1 -> 1'b0	lockstep
+5	mimic_sm.v:568:21 if (irq[irqn]) -> if (1'b0)	lockstep
+5	mimic_sm.v:863:29 ! removed	lockstep
+5	mimic_sm.v:645:51 ~ removed	lockstep
+5	mimic_sm.v:667:51 - -> +	lockstep
+5	mimic_sm.v:774:36 > -> <=	lockstep
+5	mimic_sm.v:923:21 ! removed	lockstep
+5	mimic_crc.v:186:20 & -> |	lockstep
+5	mimic_mrx.v:163:35 1'b0 -> 1'b1	lockstep
+5	mimic_store.v:140:53 && -> ||	pins unnoticed/host.sv
+5	mimic_seq.v:60:13 if (accept) -> if (1'b1)	lockstep
+5	mimic_store.v:199:34 | -> &	pins unnoticed/host.sv
+5	mimic_store.v:261:40 1'b1 -> 1'b0	pins unnoticed/host.sv
+5	mimic_store.v:158:32 ! removed	lockstep
+5	mimic_store.v:309:27 == -> !=	pins unnoticed/host.sv
+5	mimic_spi.v:93:30 || -> &&	pins unnoticed/host.sv
+5	mimic_mrx.v:77:44 6'd4 -> 6'd5	lockstep
+5	tt_um_tor1121_mimic.v:51:25 1'b1 -> 1'b0	pins unnoticed/host.sv
+5	mimic_store.v:281:27 10'd1 -> 10'd0	lockstep
+5	mimic_spi.v:151:25 8'd0 -> 8'd1	survived
+5	mimic_fifo.v:98:31 4'd0 -> 4'd1	survived
+5	mimic_core.v:398:24 ! removed	pins unnoticed/host.sv
+5	mimic_core.v:147:47 != -> ==	lockstep
+5	mimic_core.v:361:54 == -> !=	lockstep
+5	mimic_sm.v:237:61 3'd2 -> 3'd3	pins window/host.sv
+5	mimic_core.v:478:33 == -> !=	lockstep
+5	mimic_core.v:224:37 & -> |	latch
+5	mimic_sm.v:481:68 && -> ||	pins window/host.sv
+5	mimic_core.v:633:61 == -> !=	lockstep
+5	mimic_sm.v:357:35 | -> &	lockstep
+5	mimic_sm.v:627:32 | -> &	pins unnoticed/more.sv
+5	mimic_sm.v:655:82 3'd2 -> 3'd3	pins unnoticed/more.sv
+5	mimic_sm.v:424:21 1'b1 -> 1'b0	lockstep
+5	mimic_sm.v:523:37 1'b1 -> 1'b0	lockstep
+5	mimic_sm.v:905:26 & -> |	pins unnoticed/more.sv
+5	mimic_fifo.v:72:33 ~ removed	lockstep
+5	mimic_sm.v:843:32 - -> +	lockstep
+5	mimic_sm.v:596:44 & -> |	lockstep
+5	mimic_fifo.v:152:35 1'b1 -> 1'b0	lockstep
+5	mimic_mrx.v:59:59 3'd0 -> 3'd1	lockstep
+5	mimic_sm.v:691:32 && -> ||	lockstep
+5	mimic_crc.v:116:13 if (vpin_n[0] && owner_n != m[OW-1:0]) -> if (1'b0)	lockstep
+5	mimic_store.v:133:25 | -> &	lockstep
+5	mimic_store.v:250:43 & -> |	pins unnoticed/host.sv
+5	mimic_store.v:153:9 if (!h_bus && !(own && bank_addr)) -> if (1'b1)	lockstep
+5	mimic_store.v:278:9 if (f_tx) -> if (1'b1)	lockstep
+5	mimic_store.v:292:9 if (f_look) -> if (1'b1)	lockstep
+5	mimic_spi.v:132:69 3'd7 -> 3'd6	pins unnoticed/host.sv
+5	mimic_spi.v:191:17 if (byte_end) -> if (1'b0)	pins unnoticed/host.sv
+5	mimic_store.v:340:40 1'b0 -> 1'b1	lockstep
+5	mimic_mrx.v:98:17 if (mid) -> if (1'b0)	lockstep
+5	mimic_store.v:186:54 32'd1 -> 32'd0	lockstep
+5	mimic_core.v:235:33 & -> |	pins window/host.sv
+5	mimic_core.v:533:42 && -> ||	lockstep
+5	mimic_sm.v:193:47 6'd1 -> 6'd0	invalid (Yosys elaboration)
+5	mimic_core.v:425:41 == -> !=	lockstep
+5	mimic_sm.v:267:40 && -> ||	lockstep
+5	mimic_core.v:389:41 == -> !=	lockstep
+5	mimic_sm.v:493:30 if (out_crc) -> if (1'b1)	pins window/host.sv
+5	mimic_core.v:197:46 && -> ||	lockstep
+5	mimic_sm.v:386:55 ~ removed	lockstep
+5	mimic_sm.v:433:47 | -> &	lockstep
+5	mimic_sm.v:658:40 5'd0 -> 5'd1	pins unnoticed/host.sv
+5	mimic_sm.v:566:36 && -> ||	lockstep
+5	mimic_sm.v:614:36 3'd0 -> 3'd1	lockstep
+5	mimic_sm.v:740:14 if (y_en) -> if (1'b0)	lockstep
+5	mimic_sm.v:644:56 << -> >>	lockstep
+5	mimic_seq.v:60:13 if (accept) -> if (1'b0)	pins unnoticed/host.sv
+5	mimic_crc.v:160:23 1'b0 -> 1'b1	lockstep
+5	mimic_sm.v:863:25 if (!wait_stall) -> if (1'b1)	lockstep
+5	mimic_sm.v:914:78 5'd0 -> 5'd1	lockstep
+5	mimic_store.v:139:79 6'd32 -> 6'd33	pins unnoticed/host.sv
+5	mimic_store.v:158:18 if (rx_can && !rx_empty[rx_sm]) -> if (1'b1)	pins unnoticed/host.sv
+5	mimic_fifo.v:95:34 ~ removed	lockstep
+5	mimic_store.v:260:46 1'b0 -> 1'b1	pins unnoticed/host.sv
+5	mimic_store.v:191:72 1'b0 -> 1'b1	lockstep
+5	mimic_store.v:308:9 if (own && h_addr == A_STORE_PTR && h_we) -> if (1'b1)	pins unnoticed/host.sv
+5	mimic_store.v:381:31 == -> !=	pins unnoticed/host.sv
+5	mimic_spi.v:146:13 ! removed	pins unnoticed/host.sv
+5	mimic_spi.v:220:17 if (sck_fall) -> if (1'b1)	pins unnoticed/host.sv
+5	mimic_mrx.v:149:31 | -> &	lockstep
+5	mimic_store.v:280:33 + -> -	lockstep
+5	mimic_mrx.v:76:62 6'd44 -> 6'd45	lockstep
+5	mimic_core.v:393:41 == -> !=	lockstep
+5	mimic_core.v:209:45 & -> |	lockstep
+5	mimic_core.v:275:42 == -> !=	lockstep
+5	mimic_core.v:127:29 1'b0 -> 1'b1	lockstep
+5	mimic_core.v:451:14 if (wr_glob && bus_addr == A_MRX_CLOCK && !m) -> if (1'b0)	lockstep
+5	mimic_core.v:630:22 if (!pio_compat[PIO_COMPAT_OUTPUTS_LSB] || () -> if (1'b0)	lockstep
+5	mimic_sm.v:305:45 & -> |	lockstep
+5	mimic_sm.v:413:16 1'b0 -> 1'b1	lockstep
+5	mimic_sm.v:514:17 if (idx != 5'd0 && !peek && (!measured || cf) -> if (1'b1)	lockstep
+5	mimic_sm.v:224:43 && -> ||	lockstep
+5	mimic_sm.v:653:110 3'd0 -> 3'd1	pins unnoticed/more.sv
+5	mimic_sm.v:674:5 assign allow_write = ~(...)	pins unnoticed/more.sv
+5	mimic_sm.v:583:21 3'd1 -> 3'd0	lockstep
+5	mimic_sm.v:464:21 if (cod_in) -> if (1'b0)	lockstep
+5	mimic_sm.v:619:62 3'd0 -> 3'd1	lockstep
+5	mimic_sm.v:938:28 2'd0 -> 2'd1	lockstep
+5	mimic_sm.v:880:21 if (jump) -> if (1'b0)	lockstep
+5	mimic_sm.v:790:54 & -> |	lockstep
+5	mimic_fifo.v:147:13 if (do_rx_push) -> if (1'b0)	lockstep
+5	mimic_mrx.v:53:23 ^ -> &	lockstep
+5	mimic_store.v:142:53 && -> ||	lockstep
+5	mimic_store.v:85:75 3'd3 -> 3'd2	lockstep
+5	mimic_store.v:215:19 && -> ||	pins window/host.sv
+5	mimic_store.v:264:21 && -> ||	pins unnoticed/host.sv
+5	mimic_store.v:285:18 && -> ||	lockstep
+5	mimic_crc.v:89:36 == -> !=	lockstep
+5	mimic_spi.v:119:27 && -> ||	formal spi.sby prove
+5	mimic_spi.v:177:23 1'b0 -> 1'b1	formal spi.sby prove
+5	mimic_store.v:163:38 1'b0 -> 1'b1	lockstep
+5	mimic_mrx.v:85:37 >= -> <	lockstep
+5	mimic_store.v:324:50 && -> ||	lockstep
+5	mimic_core.v:393:69 == -> !=	lockstep
+5	mimic_core.v:451:14 if (wr_glob && bus_addr == A_MRX_CLOCK && !m) -> if (1'b1)	lockstep
+5	mimic_core.v:213:49 ~ removed	lockstep
+5	mimic_core.v:139:13 ! removed	lockstep
+5	mimic_sm.v:225:38 & -> |	lockstep
+5	mimic_core.v:295:39 | -> &	lockstep
+5	mimic_sm.v:319:38 1'b0 -> 1'b1	lockstep
+5	mimic_sm.v:514:42 && -> ||	lockstep
+5	mimic_core.v:631:37 && -> ||	lockstep
+5	mimic_sm.v:473:36 1'b1 -> 1'b0	lockstep
+5	mimic_sm.v:654:33 & -> |	pins unnoticed/host.sv
+5	mimic_sm.v:622:32 & -> |	pins unnoticed/more.sv
+5	mimic_sm.v:584:21 3'd2 -> 3'd3	lockstep
+5	mimic_sm.v:683:13 ! removed	lockstep
+5	mimic_fifo.v:49:35 + -> -	pins unnoticed/host.sv
+5	mimic_sm.v:798:13 ! removed	lockstep
+5	mimic_fifo.v:149:13 if (do_tx_pop) -> if (1'b0)	lockstep
+5	mimic_sm.v:882:26 if (!exec_valid) -> if (1'b1)	lockstep
+5	mimic_crc.v:92:25 & -> |	lockstep
+5	mimic_store.v:86:46 3'd1 -> 3'd0	pins unnoticed/host.sv
+5	mimic_mrx.v:87:54 + -> -	lockstep
+5	mimic_store.v:142:86 ! removed	lockstep
+5	mimic_store.v:217:9 if (m_ren && !m_wen) -> if (1'b0)	pins unnoticed/host.sv
+5	mimic_store.v:270:44 && -> ||	pins unnoticed/host.sv
+5	mimic_store.v:164:30 3'd2 -> 3'd3	lockstep
+5	mimic_store.v:330:13 ! removed	pins unnoticed/host.sv
+5	mimic_spi.v:123:63 2'd2 -> 2'd3	formal spi.sby prove
+5	mimic_spi.v:180:17 if (sck_rise) -> if (1'b1)	pins unnoticed/host.sv
+5	mimic_store.v:285:29 == -> !=	lockstep
+5	mimic_sm.v:413:49 1'b0 -> 1'b1	survived
+5	mimic_mrx.v:54:21 1'b0 -> 1'b1	survived
+6	mimic_core.v:249:27 < -> >=	pins unnoticed/host.sv
+6	mimic_core.v:390:41 == -> !=	lockstep
+6	mimic_core.v:451:26 && -> ||	lockstep
+6	mimic_core.v:578:79 4'd0 -> 4'd1	lockstep
+6	mimic_core.v:141:84 16'd0 -> 16'd1	lockstep
+6	mimic_sm.v:262:32 32'd0 -> 32'd1	lockstep
+6	mimic_sm.v:321:27 ~ removed	lockstep
+6	mimic_sm.v:129:64 6'd32 -> 6'd33	lockstep
+6	mimic_sm.v:550:21 3'd0 -> 3'd1	lockstep
+6	mimic_sm.v:600:53 3'd0 -> 3'd1	lockstep
+6	mimic_sm.v:660:5 assign page_mask = ~(...)	pins unnoticed/host.sv
+6	mimic_sm.v:419:42 1'b0 -> 1'b1	lockstep
+6	mimic_sm.v:489:101 3'd0 -> 3'd1	lockstep
+6	mimic_sm.v:735:13 ! removed	lockstep
+6	mimic_sm.v:830:36 - -> +	lockstep
+6	mimic_sm.v:638:73 != -> ==	lockstep
+6	mimic_crc.v:95:25 & -> |	lockstep
+6	mimic_sm.v:915:26 1'b0 -> 1'b1	lockstep
+6	mimic_mrx.v:145:5 assign { = ~(...)	lockstep
+6	mimic_fifo.v:81:51 & -> |	lockstep
+6	mimic_crc.v:170:27 & -> |	lockstep
+6	mimic_store.v:166:42 ~ removed	pins unnoticed/host.sv
+6	mimic_store.v:217:22 ! removed	pins unnoticed/host.sv
+6	mimic_store.v:266:25 1'b0 -> 1'b1	pins unnoticed/host.sv
+6	mimic_store.v:295:17 == -> !=	pins unnoticed/host.sv
+6	mimic_store.v:336:24 10'd0 -> 10'd1	lockstep
+6	mimic_store.v:135:32 && -> ||	lockstep
+6	mimic_spi.v:172:13 if (!selected) -> if (1'b1)	pins unnoticed/host.sv
+6	mimic_spi.v:119:43 == -> !=	formal spi.sby prove
+6	mimic_store.v:153:29 && -> ||	lockstep
+6	mimic_mrx.v:77:58 < -> >=	lockstep
+6	mimic_core.v:227:33 & -> |	pins unnoticed/more.sv
+6	mimic_core.v:376:5 assign host_irq = ~(...)	lockstep
+6	mimic_core.v:431:41 == -> !=	lockstep
+6	mimic_sm.v:237:31 3'd0 -> 3'd1	lockstep
+6	mimic_core.v:114:34 ^ -> &	lockstep
+6	mimic_sm.v:401:33 & -> |	pins unnoticed/more.sv
+6	mimic_sm.v:309:35 & -> |	lockstep
+6	mimic_core.v:630:26 ! removed	lockstep
+6	mimic_sm.v:534:30 if (rx_full) -> if (1'b1)	lockstep
+6	mimic_sm.v:472:25 if (autopush && isr_cnt_inc >= push_thresh) -> if (1'b0)	lockstep
+6	mimic_sm.v:653:91 3'd1 -> 3'd0	pins unnoticed/more.sv
+6	mimic_sm.v:583:36 1'b1 -> 1'b0	lockstep
+6	mimic_sm.v:624:41 32'd0 -> 32'd1	lockstep
+6	mimic_sm.v:895:13 if (active) -> if (1'b0)	pins window/host.sv
+6	mimic_fifo.v:69:31 & -> |	lockstep
+6	mimic_sm.v:693:41 | -> &	lockstep
+6	mimic_sm.v:806:18 if (evaluate) -> if (1'b1)	lockstep
+6	mimic_crc.v:153:58 32'd0 -> 32'd1	lockstep
+6	mimic_seq.v:51:25 1'b0 -> 1'b1	lockstep
+6	mimic_store.v:129:35 == -> !=	pins unnoticed/host.sv
+6	mimic_mrx.v:70:77 6'd17 -> 6'd16	lockstep
+6	mimic_store.v:142:33 ! removed	lockstep
+6	mimic_mrx.v:102:66 3'd1 -> 3'd0	lockstep
+6	mimic_store.v:250:45 ~ removed	pins unnoticed/host.sv
+6	mimic_store.v:285:40 && -> ||	lockstep
+6	mimic_store.v:335:24 1'b0 -> 1'b1	lockstep
+6	mimic_spi.v:95:30 && -> ||	pins unnoticed/host.sv
+6	mimic_store.v:161:35 + -> -	lockstep
+6	mimic_store.v:207:57 1'b1 -> 1'b0	macro
+6	mimic_core.v:543:18 32'd0 -> 32'd1	survived
+6	mimic_spi.v:151:59 1'b0 -> 1'b1	survived
+6	mimic_core.v:387:57 || -> &&	pins unnoticed/host.sv
+6	mimic_core.v:560:9 if (rd_sel_sm) -> if (1'b1)	pins window/host.sv
+6	mimic_core.v:243:33 & -> |	lockstep
+6	mimic_core.v:117:50 | -> &	lockstep
+6	mimic_core.v:444:30 & -> |	lockstep
+6	mimic_sm.v:410:18 1'b0 -> 1'b1	lockstep
+6	mimic_sm.v:257:13 3'd1 -> 3'd0	lockstep
+6	mimic_core.v:633:78 == -> !=	lockstep
+6	mimic_sm.v:599:38 ~ removed	pins unnoticed/more.sv
+6	mimic_sm.v:481:41 >= -> <	lockstep
+6	mimic_sm.v:655:38 > -> <=	pins unnoticed/more.sv
+6	mimic_sm.v:543:33 32'd0 -> 32'd1	lockstep
+6	mimic_sm.v:814:24 6'd0 -> 6'd1	lockstep
+6	mimic_sm.v:309:57 ~ removed	lockstep
+6	mimic_fifo.v:71:31 & -> |	pins unnoticed/host.sv
+6	mimic_sm.v:721:31 == -> !=	lockstep
+6	mimic_sm.v:638:57 3'd1 -> 3'd0	lockstep
+6	mimic_sm.v:914:61 6'd32 -> 6'd33	lockstep
+6	mimic_crc.v:165:13 if (en) -> if (1'b1)	lockstep
+6	mimic_store.v:135:24 && -> ||	lockstep
+6	mimic_crc.v:89:76 == -> !=	latch
+6	mimic_mrx.v:76:33 && -> ||	lockstep
+6	mimic_mrx.v:103:44 3'd6 -> 3'd7	lockstep
+6	mimic_store.v:163:35 + -> -	lockstep
+6	mimic_store.v:147:88 >= -> <	lockstep
+6	mimic_store.v:335:94 5'd0 -> 5'd1	lockstep
+6	mimic_spi.v:96:30 && -> ||	pins unnoticed/host.sv
+6	mimic_spi.v:172:13 if (!selected) -> if (1'b0)	pins unnoticed/host.sv
+6	mimic_store.v:262:17 == -> !=	lockstep
+6	mimic_store.v:289:54 10'd1 -> 10'd0	lockstep
+6	mimic_store.v:217:9 if (m_ren && !m_wen) -> if (1'b1)	survived
+6	mimic_core.v:336:13 assign f_rdata = ~(...)	pins unnoticed/host.sv
+6	mimic_core.v:175:49 && -> ||	lockstep
+6	mimic_sm.v:193:32 6'd32 -> 6'd33	pins window/host.sv
+6	mimic_sm.v:267:27 ^ -> &	pins window/host.sv
+6	mimic_core.v:394:84 || -> &&	lockstep
+6	mimic_core.v:478:14 if (h_we && h_addr == A_CRC_ROUTE && !crc_ct) -> if (1'b0)	lockstep
+6	mimic_core.v:593:64 13'd0 -> 13'd1	lockstep
+6	mimic_sm.v:425:18 if (evaluate) -> if (1'b1)	lockstep
+6	mimic_sm.v:607:56 ~ removed	pins unnoticed/more.sv
+6	mimic_sm.v:341:34 & -> |	lockstep
+6	mimic_sm.v:661:45 | -> &	pins unnoticed/host.sv
+6	mimic_sm.v:501:25 3'd0 -> 3'd1	lockstep
+6	mimic_sm.v:845:13 if (evaluate || poll_irq) -> if (1'b1)	pins unnoticed/host.sv
+6	mimic_sm.v:781:38 16'd1 -> 16'd0	lockstep
+6	mimic_fifo.v:109:23 < -> >=	lockstep
+6	mimic_crc.v:114:37 + -> -	invalid (Yosys elaboration)
+6	mimic_sm.v:565:37 1'b1 -> 1'b0	lockstep
+6	mimic_sm.v:641:42 & -> |	lockstep
+6	mimic_mrx.v:162:59 3'd0 -> 3'd1	lockstep
+6	mimic_sm.v:915:64 1'b0 -> 1'b1	lockstep
+6	mimic_store.v:155:50 && -> ||	pins unnoticed/more.sv
+6	mimic_crc.v:174:51 && -> ||	lockstep
+6	mimic_store.v:242:87 ~ removed	pins unnoticed/host.sv
+6	mimic_store.v:270:17 if (n_pend[i] && !n_picked && (!prefer_highe) -> if (1'b0)	pins unnoticed/host.sv
+6	mimic_store.v:304:87 == -> !=	pins unnoticed/host.sv
+6	mimic_store.v:336:61 10'd0 -> 10'd1	lockstep
+6	mimic_spi.v:130:35 && -> ||	pins unnoticed/host.sv
+6	mimic_store.v:177:5 assign eng_imem = ~(...)	lockstep
+6	mimic_spi.v:200:25 if (rw) -> if (1'b1)	formal spi.sby prove
+6	mimic_store.v:140:20 ! removed	lockstep
+6	mimic_mrx.v:81:65 2'b00 -> 2'b1	lockstep
+6	mimic_core.v:366:100 1'b0 -> 1'b1	lockstep
+6	mimic_core.v:534:38 + -> -	lockstep
+6	mimic_core.v:209:13 assign link_en = ~(...)	lockstep
+6	mimic_core.v:113:35 ^ -> &	lockstep
+6	mimic_sm.v:226:38 & -> |	lockstep
+6	mimic_sm.v:382:33 32'd1 -> 32'd0	lockstep
+6	mimic_core.v:428:87 == -> !=	latch
+6	mimic_sm.v:303:45 != -> ==	lockstep
+6	mimic_sm.v:580:28 1'b1 -> 1'b0	pins unnoticed/host.sv
+6	mimic_sm.v:450:38 && -> ||	lockstep
+6	mimic_sm.v:653:89 > -> <=	pins unnoticed/more.sv
+6	mimic_sm.v:532:43 < -> >=	lockstep
+6	mimic_sm.v:623:54 | -> &	lockstep
+6	mimic_sm.v:882:26 if (!exec_valid) -> if (1'b0)	lockstep
+6	mimic_fifo.v:65:5 assign tx_full = ~(...)	pins unnoticed/host.sv
+6	mimic_cfg.v:50:13 if (!MASK[i]) -> if (1'b1)	pins unnoticed/host.sv
+6	mimic_sm.v:691:35 ! removed	lockstep
+6	mimic_crc.v:153:37 1'b0 -> 1'b1	lockstep
+6	mimic_sm.v:804:25 || -> &&	lockstep
+6	mimic_store.v:121:36 == -> !=	lockstep
+6	mimic_store.v:142:30 && -> ||	lockstep
+6	mimic_store.v:161:30 3'd2 -> 3'd3	lockstep
+6	mimic_store.v:198:35 | -> &	pins unnoticed/host.sv
+6	mimic_store.v:249:67 5'd0 -> 5'd1	pins unnoticed/host.sv
+6	mimic_mrx.v:96:57 3'd0 -> 3'd1	lockstep
+6	mimic_store.v:331:36 2'b00 -> 2'b1	lockstep
+6	mimic_store.v:377:33 == -> !=	lockstep
+6	mimic_store.v:281:55 1'b0 -> 1'b1	lockstep
+6	mimic_core.v:621:36 16'd0 -> 16'd1	survived
+6	mimic_mrx.v:70:60 6'd23 -> 6'd22	survived
+6	mimic_spi.v:150:39 2'd0 -> 2'd1	survived

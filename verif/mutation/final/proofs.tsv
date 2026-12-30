@@ -53,3 +53,15 @@ mimic_sm.v:686:25 1'b0 -> 1'b1	held
 mimic_mrx.v:161:25 3'd0 -> 3'd1	reset
 mimic_sm.v:685:26 32'd0 -> 32'd1	held
 mimic_store.v:147:91 10'd1 -> 10'd0	window
+mimic_sm.v:643:27 3'd0 -> 3'd1	step
+mimic_spi.v:151:25 8'd0 -> 8'd1	window
+mimic_fifo.v:98:31 4'd0 -> 4'd1	step
+mimic_sm.v:413:49 1'b0 -> 1'b1	step
+mimic_mrx.v:54:21 1'b0 -> 1'b1	step
+mimic_core.v:543:18 32'd0 -> 32'd1	step
+mimic_spi.v:151:59 1'b0 -> 1'b1	window
+mimic_store.v:217:9 if (m_ren && !m_wen) -> if (1'b1)	step
+mimic_mrx.v:70:60 6'd23 -> 6'd22	step
+mimic_spi.v:150:39 2'd0 -> 2'd1	window
+mimic_core.v:146:34 1'b0 -> 1'b1	reset
+mimic_core.v:621:36 16'd0 -> 16'd1	reset

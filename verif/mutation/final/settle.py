@@ -55,6 +55,8 @@ stays_inside = load("newlines", "newlines.prove", "e2double").stays_inside
 
 SM = after_reset.SM
 RESET = {                                   # place: (register, bits)
+    "mimic_core.v:146:34": (r"(u_core\.)?match_b_q", 1),
+    "mimic_core.v:621:36": (r"(u_core\.)?input_stage", 16),
     "mimic_core.v:629:29": (r"u_core\.g_output_mode\[\d\]\.mode", 28),
     "mimic_sm.v:684:27": (SM + "held_valid", 4),
     "mimic_mrx.v:161:25": (r"u_core\.u_mrx\.phase_hi", 3),
