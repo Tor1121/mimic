@@ -569,8 +569,8 @@ difference, and all 31 judgements came out the same.
 
 ## The independent review
 
-A fresh session of another AI tool, which had not taken part, [reviewed the
-round](../verif/heldout/review5/REVIEW.md). It ran all 46 judgements again with the pinned decoder and got the
+A fresh session of Codex, which had not taken part, [reviewed the
+round](../verif/heldout/review5/REVIEW.md). Other sessions of the same tool had written the programs. It ran all 46 judgements again with the pinned decoder and got the
 same results, compared every value with a program of its own, and repeated all of them
 beside the Verilog. It found no difference between the chips of both tries, and no
 driver in which the processor times or decodes the signal, sorts out damaged messages

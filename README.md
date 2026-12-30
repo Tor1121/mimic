@@ -82,8 +82,9 @@ The later tries were not blind: we had measured the same recordings to correct
 our descriptions. None of the misses came from a limit of the chip. We had
 described seven signals wrongly or not completely, six programs gave a reading
 in another form than the decoder, and our converter refused three recordings.
-A second AI tool [repeated the whole round](docs/held-out-5.md#the-independent-review)
-and got the same results. [Every miss and its reason](docs/held-out-5.md#results).
+A fresh AI session that had not taken part
+[repeated the whole round](docs/held-out-5.md#the-independent-review) and got
+the same results. [Every miss and its reason](docs/held-out-5.md#results).
 
 **Only the blind try counts as a score.** On a later try the writer knew
 the first result. The two later successes of the first three rounds ran on
