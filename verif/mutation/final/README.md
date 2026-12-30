@@ -16,3 +16,17 @@ The rules, written before the first run:
   catches it. Those tests are listed. What is only read and not proven is
   said to be so.
 - All of them are listed with their verdict, whatever comes out.
+
+## Batch 0, the newest lines: all 102 settled
+
+| Verdict | Faults |
+|---|---|
+| Caught by the tool's checks | 98 |
+| Caught by a check that runs on every change but that the tool does not start | 2 |
+| Harmless, proven | 2 |
+
+The two in the middle undo the repair of reads over SPI in `mimic_core.v`. [one_taker.py](../../formal/one_taker.py),
+the proof that belongs to that repair, fails with either of them. The two harmless ones
+change only what a register holds after reset, and [prove.py](prove.py) shows that nothing
+can see it. No check ran out of time. The run is
+[52724311118](https://github.com/Tor1121/mimic/actions/runs/52724311118), and [results.tsv](results.tsv) has each fault.
