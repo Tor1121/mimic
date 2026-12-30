@@ -1,0 +1,2 @@
+Send, original keys 0/3, split 3/3
+Receive, original keys 0/3, split 3/3. Controls 0/3 both ways on receive.

@@ -1,0 +1,33 @@
+Verified ancestry 2e17f74 ae51a4a 0fa78e0 d049782 4868076 5fe9cdd 040ded3 5446bc2 62a8633 fcd9aed 6470c20 cead8f6
+Verified ancestry 5446bc2 b28cdea 2f947ab fcd9aed
+verif/heldout/BRIEF5.md unchanged since d049782
+verif/heldout/descriptions5 unchanged since d049782
+verif/heldout/records5.tsv unchanged since d049782
+verif/heldout/review5.tsv unchanged since d049782
+verif/heldout/pads5.py unchanged since d049782
+verif/heldout/score5.py unchanged since d049782
+verif/heldout/round5.py unchanged since d049782
+verif/heldout/runs5 unchanged since 4868076
+verif/heldout/map5.json unchanged since 5fe9cdd
+verif/heldout/results5.jsonl unchanged since 040ded3
+verif/heldout/second5/RULES.md unchanged since 5446bc2
+verif/heldout/second5/pads5_second.py unchanged since 5446bc2
+verif/heldout/judge5.py unchanged since 62a8633
+verif/heldout/second5/judge5_second.py unchanged since 62a8633
+verif/heldout/second5/results5_second.jsonl unchanged since 6470c20
+judge5.py added 5fe9cddc489579cb32da5df2e8a85738f0effb59
+map5.json added 5fe9cddc489579cb32da5df2e8a85738f0effb59
+results5.jsonl added 040ded3e3b852eb1f8de1d18407cf2f79c023c23
+second5/RULES.md added 5446bc2d722f54f1add0d5ad596ac95005e1e7eb
+second5/judge5_second.py added 62a86330800bc561b92dc18c870ceb17563829d0
+second5/results5_second.jsonl added 6470c206c4925e945ff50c39b1154f919c09f4c0
+src diff none
+src tree 8fa76a1753fe7b1f971c7ec8e3acde125ec1a2e3
+sw/mimic diff none
+sw/mimic tree 1985bb9aa063aea528bcd473960fb7bbb3734a33
+31 distinct SHA-256 entries match directory names. No original ZIPs to hash.
+Changed parsed declarations by device and seed count
+alectov1 3 missing -> declared
+lacrossetx 3 missing -> declared
+rubicson 2 missing -> declared
+wt450 3 missing -> declared
