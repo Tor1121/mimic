@@ -10,3 +10,7 @@ PARTS = parts_bench dht11 hx711 can mdio hd44780
 
 parts_programs.py: $(PARTS:%=../examples/%.pio) ../mimic/asm.py
 	cd .. && python3 -m mimic.asm -f py $(PARTS:%=examples/%.pio) > board/parts_programs.py
+
+# Ethernet sending at 48 MHz, for eth_ping48.py.
+eth48_programs.py: eth_ping48.pio ../mimic/asm.py
+	cd .. && python3 -m mimic.asm -f py board/eth_ping48.pio > board/eth48_programs.py
