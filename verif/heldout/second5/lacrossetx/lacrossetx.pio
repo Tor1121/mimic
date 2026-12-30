@@ -1,0 +1,285 @@
+; TX0. Two independent host words, ID and the temperature in BCD.
+; Reconstruct the second row from the same ID and the saved digits.
+.program compose
+    pull
+    mov y, osr
+    pull
+    mov isr, osr
+make_row:
+    set pins, 1         ; CRC-1 enable
+    set x, 11
+parity_loop:
+    out null, 1
+    jmp x-- parity_loop
+    mov osr, isr
+    mov isr, null
+    set x, 10
+    in x, 8
+    in null, 4
+    in y, 7
+    in pins, 1          ; read CRC_BIT as parity
+    set pins, 0
+    push
+    in osr, 12
+    out null, 4
+    in osr, 8
+    mov x, isr
+    push
+    jmp pin finished    ; IRQ 0 marks second copy
+    irq set 0
+    mov osr, x
+    out null, 8
+    mov isr, osr
+    jmp make_row
+finished:
+    jmp finished
+
+; TX1. Two 20-bit blocks in, left-aligned blocks and checksum out.
+; Decrementing ~0 once per unit leaves the complement of their sum.
+.program sum_tx
+.wrap_target
+    mov y, !null
+piece:
+    pull
+    in osr, 20
+    in null, 12
+    push
+nibble:
+    out x, 4
+    jmp count
+add_unit:
+    jmp y-- count
+count:
+    jmp x-- add_unit
+    jmp !osre nibble
+    jmp pin checkword
+    irq set 1
+    jmp piece
+checkword:
+    irq clear 1
+    mov isr, !y
+    in null, 28
+    push
+.wrap
+
+; TX2. 50 us per tick. 43 down to zero, autopull every 20 bits.
+.program pwm
+    set pindirs, 1
+    set y, 21
+    in y, 5
+    set y, 1
+    in y, 1
+row_start:
+    pull
+    mov y, isr
+bit_start:
+    out x, 1
+    set pins, 1 [9]
+    jmp !x wide
+    set pins, 0 [17]
+    jmp y-- bit_start
+    jmp space
+wide:
+    nop [16]
+    set pins, 0 [17]
+    jmp y-- bit_start
+    jmp space
+space:
+    out null, 16        ; finish this 20-bit container
+    jmp pin last_space
+    irq set 2
+    set x, 18 [2]
+between:
+    jmp x-- between [29]
+    jmp row_start        ; included in low time
+last_space:
+    set x, 18 [5]
+final_loop:
+    jmp x-- final_loop [29]
+    irq set 3
+quiet:
+    jmp quiet
+
+; RX0. Capture a 12-bit header and a 32-bit tail, MSB first.
+; A nonempty OSR means the header is saved. Y = -1 at a gap
+; means exactly 44 marks. The watchdog also disposes of short rows.
+.program slice_pwm
+restart:
+    out null, 32
+    mov isr, null
+    set y, 11
+edge:
+    wait 1 gpio 0
+    set x, 25 [1]
+sample:
+    jmp pin high
+    mov x, !null
+    jmp save
+high:
+    jmp x-- sample [1]   ; sample at 3,6,...,78 clocks
+    wait 0 gpio 0
+    mov x, null
+save:
+    in x, 1
+    jmp y-- edge
+    jmp !osre full_row
+    mov osr, isr
+    set y, 31
+    jmp edge
+full_row:
+    wait 1 gpio 0
+    set y, 0             ; overflow, discard through the next gap
+excess:
+    wait 0 gpio 0
+    wait 1 gpio 0
+    jmp excess
+public boundary:
+    mov x, !y
+    jmp !x forward
+    jmp restart
+forward:
+    mov x, isr
+    mov isr, osr
+    push
+    mov isr, x
+    push
+    jmp restart
+
+; RX1. Validate 0A, then subtract type and seven tail nibbles
+; from checksum. The remaining low nibble must equal 0+A.
+.program sum_rx
+header:
+    pull
+    out x, 4
+    mov isr, x
+    out x, 8
+    set y, 10           ; expected header
+    jmp x!=y discard_tail
+    pull
+    out y, 4
+    mov x, isr
+    in osr, 28          ; type, ID, parity, digits, copy
+    jmp subtract
+tail_digit:
+    out x, 4
+    jmp subtract
+unit_step:
+    jmp y-- subtract    ; underflow falls through to same destination
+subtract:
+    jmp x-- unit_step
+    jmp !osre tail_digit
+    mov osr, y
+    out x, 4
+    set y, 10
+    jmp x!=y header
+    push
+    jmp header
+discard_tail:
+    pull
+
+; RX2. Compare the two copies and divide parity|value by x+1.
+.program verify_rx
+.wrap_target
+    set pins, 0
+    pull
+    mov isr, osr
+    out null, 11
+    set x, 12
+    set pins, 1
+par_loop:
+    out null, 1
+    jmp x-- par_loop
+    jmp pin even
+    jmp rejected
+even:
+    out y, 8
+    mov osr, isr
+    out null, 12
+    out x, 8
+    jmp x!=y rejected
+    push
+rejected:
+    set pins, 0
+.wrap
+
+; RX3, page 0. Reject unknown types and nondecimal digits for 0/E.
+; A decimal nibble whose top bit is 1 must have both middle bits 0.
+.program classify
+get_row:
+    pull
+    mov isr, osr
+    out x, 4
+    jmp !x decimal
+    set y, 14
+    jmp x!=y other
+decimal:
+    out null, 8
+    set y, 2
+digit:
+    out x, 1
+    jmp !x small
+    out x, 2
+    jmp !x legal
+    jmp get_row
+small:
+    out null, 2
+legal:
+    out null, 1
+    jmp y-- digit
+    mov osr, isr
+    out null, 12
+    set pins, 1
+other:
+    set y, 10
+    jmp x!=y get_row
+    out null, 8
+    out y, 12
+    set pins, 2
+
+; RX3, page 1. Twice apply A <- 10*A + digit, starting at hundreds.
+; Preserve the original fields in ISR until conversion succeeds.
+.program decimal_value
+    out x, 4
+times_ten:
+    mov y, !null
+    jmp tens_test
+ten_units:
+    jmp y-- u2
+u2: jmp y-- u3
+u3: jmp y-- u4
+u4: jmp y-- u5
+u5: jmp y-- u6
+u6: jmp y-- u7
+u7: jmp y-- u8
+u8: jmp y-- u9
+u9: jmp y-- u10
+u10: jmp y-- tens_test
+tens_test:
+    jmp x-- ten_units
+    out x, 4
+    jmp ones_test
+each_unit:
+    jmp y-- ones_test
+ones_test:
+    jmp x-- each_unit
+    jmp pin converted
+    irq set 4
+    mov x, !y
+    jmp times_ten
+converted:
+    irq clear 4
+    mov y, !y
+    set pins, 2
+
+; RX3, page 2. Emit three complete logical fields in separate words.
+.program publish
+    mov osr, isr
+    out x, 4
+    mov isr, x
+    push
+    out x, 7
+    mov isr, x
+    push
+    mov isr, y
+    push
+    set pins, 0

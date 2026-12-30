@@ -1,0 +1,268 @@
+; TX0. The only host word is the house ID.
+.program packet
+    pull
+    set x, 12             ; TX magic
+    in x, 4
+    in osr, 4
+    set x, 14             ; 01 11 0 (channel 2, fixed pair, battery OK)
+    in x, 5
+    set x, 27
+    in x, 6
+    in x, 1               ; 0110111 humidity
+    set x, 9
+    in x, 5
+    in null, 7            ; 9 * 128 sixteenths
+    mov osr, isr
+    set x, 2
+series:
+    mov isr, osr
+    push
+    mov y, !x
+    in y, 2               ; low two bits of ~2, ~1, ~0
+    in null, 30
+    push
+    jmp x-- series
+halt:
+    jmp halt
+
+; TX1. CRC-2 with polynomial x^2 + 1 is the pair XOR.
+.program parity
+    pull
+    set pins, 1
+    set y, 31
+body:
+    out x, 1
+    mov isr, x
+    push
+    jmp y-- body
+    pull
+    set y, 1
+seq:
+    out x, 1
+    mov isr, x
+    push
+    jmp y-- seq
+    set pins, 3
+    set y, 1
+columns:
+    out x, 1
+    mov isr, x
+    push
+    jmp y-- columns
+    set pins, 0
+
+; TX2. OUT PC uses entries 0 and 1. Times relative to the bit edge.
+.program modulate
+    jmp stay [31]         ; 2
+    jmp flip [31]
+flip:
+    mov x, !x [26]        ; 34
+    mov pins, x           ; 61
+    jmp tail
+stay:
+    nop [28]              ; 34..62
+tail:
+    nop [31]              ; 63
+    jmp y-- more [24]     ; 95
+    nop [1]               ; 120
+    set pins, 1 [1]       ; 122, trailer
+    set x, 5
+hold:
+    jmp x-- hold [29]
+    set pins, 0           ; 305, idle
+    set y, 3 [2]
+gap:
+    set x, 23
+delaygap:
+    jmp x-- delaygap [31]
+    jmp y-- gap
+    jmp begin [31]
+public begin:
+    pull
+    set y, 17
+    mov x, !null
+    mov isr, y
+    in x, 1
+    mov y, isr
+    set x, 0
+    jmp edge
+more:
+    pull                  ; 120
+edge:
+    mov x, !x             ; 121
+    mov pins, x           ; 0
+    out pc, 1             ; 1
+
+; RX0. Classify each polarity anew at every edge. X holds the timeout
+; continuation. The first timeout changes from the short to the long
+; window. A second timeout (including the trailer) ends this row.
+; Tokens are also branch addresses in the second machine.
+.program widths
+public timeout:
+    mov pc, x
+bad:
+    set y, 2
+    in y, 5
+lowstart:
+    jmp pin lowstart
+    set y, 31 [2]
+quiet:
+    jmp pin lowstart [31]
+    jmp y-- quiet [2]
+    jmp pin lowstart        ; last sample before the 18 ms boundary
+.wrap_target
+public idle:
+    jmp pin sync
+.wrap
+sync:
+    jmp rise [1]
+rise:
+    set y, 13 [17]
+    set x, marklong [31]
+    jmp pin mark
+    jmp bad
+mark:
+    wait 0 gpio 0
+    in y, 5
+    set y, 13 [18]
+    set x, spacelong [31]
+    jmp pin bad
+space:
+    wait 1 gpio 0
+    in y, 5
+    jmp rise
+marklong:
+    set y, 24 [10]
+    set x, bad [31]
+    jmp pin mark
+    jmp bad
+spacelong:
+    set y, 24 [10]
+    set x, bad [31]
+    jmp pin bad
+    wait 1 gpio 0
+    in y, 5
+    jmp rise
+
+; RX1. First token dispatch uses the two LSBs. Second token dispatch
+; uses all five bits, so a long after a short goes to discard.
+.program decode
+    jmp fullbit           ; 0
+    jmp halfbit           ; 1
+.wrap_target
+public resetrow:
+    set pins, 0           ; 2
+    set x, header
+    set y, 3
+    mov isr, null
+    set pins, 1
+symbol:
+    pull
+    out pc, 2
+halfbit:
+    pull
+    mov pc, osr
+fullbit:
+    in null, 1
+    jmp step
+paired:
+    in osr, 1             ; 13
+step:
+    jmp y-- symbol
+    mov pc, x
+header:
+    mov x, isr
+    set y, 12             ; RX magic
+    jmp x!=y discard
+    set x, residue
+    set y, 31
+    jmp symbol
+residue:
+    jmp pin boundary
+    jmp discard
+discard:
+    mov isr, null         ; 24, zero cannot have the fixed 11
+boundary:
+    pull
+    mov x, osr
+    set y, 2
+    jmp x!=y discard
+    mov x, isr
+    jmp !x resetrow
+    push
+.wrap
+
+; RX2. Keep the original in ISR. Compare by decrementing both sides.
+; Failures just loop for another row, with nothing pushed.
+.program bounds
+row:
+    pull
+    mov isr, osr
+    out null, 9
+    out x, 7
+    set y, 25
+    mov osr, y
+    out null, 2
+    mov y, osr            ; 100
+hum:
+    jmp !x temp
+    jmp x-- hdec
+hdec:
+    jmp y-- hum
+    jmp row
+temp:
+    mov osr, isr
+    out null, 16
+    out x, 8              ; integer part of offset temperature
+    set y, 31
+    mov osr, y
+    out null, 2
+    mov y, osr            ; 124
+degrees:
+    jmp !x passrow
+    jmp x-- tdec
+tdec:
+    jmp y-- degrees
+    jmp !x fraction       ; exactly 125 before decrementing
+    jmp row
+fraction:
+    mov osr, isr
+    out null, 24
+    out x, 4
+    jmp !x passrow
+    jmp row
+passrow:
+    push
+
+; RX3. Require the fixed bits and temperature >= 15 offset degrees.
+; Then output one unpacked FIFO entry per measurement field.
+.program fields
+row:
+    pull
+    mov isr, osr
+    out null, 6
+    out x, 2
+    set y, 3
+    jmp x!=y row
+    out null, 8
+    out x, 8
+    set y, 14
+minimum:
+    jmp !x row
+    jmp x-- mindec
+mindec:
+    jmp y-- minimum
+    mov osr, isr
+    out isr, 4
+    push
+    out isr, 2
+    push
+    out null, 2
+    out isr, 1
+    push
+    out isr, 7
+    push
+    out isr, 12
+    push
+    out isr, 2
+    push
