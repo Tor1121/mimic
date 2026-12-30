@@ -1,0 +1,281 @@
+; TX SM0. IN left, OUT right. Build the second half first, retaining
+; the depth in OSR for both halves. Y and X hold the two completed words.
+.program pack_fields
+    pull                    ; temperature code
+    mov x, osr
+    out null, 4
+    in osr, 8               ; unused zero above temperature[11:4]
+    set y, 8
+    in y, 4                 ; interval
+    in x, 4
+    set y, 5
+    in y, 4                 ; flags
+    pull                    ; depth
+    in osr, 4
+    mov y, isr
+    out null, 4
+    in osr, 8
+    set x, 17
+    in x, 8                 ; type
+    pull                    ; ID
+    in osr, 8
+    set x, 31
+    in x, 5
+    set x, 2
+    in x, 3                 ; sync 11111 010
+    mov x, isr
+    push
+    mov isr, y
+    push
+    mov isr, x
+    push
+    mov isr, y
+    push
+packed:
+    jmp packed
+
+; TX SM1. CRC polynomial x^8 + 1. Send a token for each bit, a 2
+; between rows and a 3 after both. PUSH can block without redoing OUT.
+.program serialize
+    set y, 1
+packet:
+    set pins, 1
+    set x, 1
+halfword_pair:
+    pull
+data_bit:
+    out isr, 1
+    push
+    jmp !osre data_bit
+    jmp x-- halfword_pair
+    set pins, 3             ; enable CRC_SEND
+    set x, 7
+xor_bit:
+    out isr, 1
+    push
+    jmp x-- xor_bit
+    set pins, 0
+    jmp !y finish
+    set x, 2
+    mov isr, x
+    push
+    set y, 0
+    jmp packet
+finish:
+    set x, 3
+    mov isr, x
+    push
+sent:
+    jmp sent
+
+; TX SM2. One tick = 4 us. Consume the next token during the low.
+.program ppm
+    set pindirs, 1
+token:
+    pull
+    mov x, osr
+    set pins, 1 [3]
+    set y, 11
+mark:
+    jmp y-- mark [9]        ; 4 + 1 + 120 = 125
+    set pins, 0
+    jmp !x short_gap
+    jmp x-- dec_a
+dec_a:
+    jmp !x long_gap
+    jmp x-- dec_b
+dec_b:
+    jmp !x separator
+    set x, 15 [11]          ; terminal low
+outer:
+    set y, 24
+inner:
+    jmp y-- inner [30]
+    jmp x-- outer [3]
+    irq 0                   ; 6 + 12 + 16*(1+775+4) clocks before IRQ
+quiet:
+    jmp quiet
+short_gap:
+    set y, 10
+short_loop:
+    jmp y-- short_loop [9]
+    jmp token               ; 2 + 1 + 110 + 3
+long_gap:
+    set y, 21 [9]
+long_loop:
+    jmp y-- long_loop [9]
+    jmp token               ; 4 + 10 + 220 + 3
+separator:
+    set y, 21 [19]
+sep_loop:
+    jmp y-- sep_loop [19]
+    jmp token               ; 6 + 20 + 440 + 3
+
+; RX SM0. From the sampled falling edge, look for the next mark.
+; Tokens are 1 (short), 5 (long), 0 (first row ended). Y suppresses
+; all later rows until the burst ends. A new burst always starts armed.
+.program gaps
+idle:
+    set y, 0
+    wait 1 gpio 0
+fall:
+    wait 0 gpio 0
+    jmp !y active
+    set x, 24 [17]
+skipping:
+    jmp pin fall            ; t = 20,40,...,500
+    jmp x-- skipping [18]
+    jmp idle
+active:
+    set x, 21 [5]
+early:
+    jmp pin short_bit       ; t = 8,16,...,176
+    jmp x-- early [6]
+    set x, 14 [3]
+late:
+    jmp pin long_bit        ; t = 188,196,...,300
+    jmp x-- late [6]
+    mov isr, null
+    push
+    set y, 1
+    set x, 23 [4]
+boundary:
+    jmp pin fall            ; t = 316,324,...,500
+    jmp x-- boundary [6]
+    jmp idle
+short_bit:
+    set x, 1
+    jmp emit
+long_bit:
+    set x, 5
+emit:
+    mov isr, x
+    push
+    jmp fall
+
+; RX SM1. The possible sync suffixes are prefix-free. Compare the
+; first five bits in time order, then consume 3, 2 or 1 more ones.
+; OUT PC dispatches only to addresses 0, 1 and 5 from the gaps program.
+.program sync_suffix
+    jmp seek
+discard:
+    pull
+    mov x, osr
+    jmp !x seek
+    jmp discard
+    jmp y-- tail_ones       ; PC 5
+.wrap_target
+    pull
+    mov isr, osr
+    push
+    mov x, osr
+    jmp !x seek
+.wrap
+public seek:
+    mov isr, null
+    set y, 4
+prefix:
+    pull
+    out x, 2
+    jmp !x seek
+    in osr, 1
+    jmp y-- prefix
+    mov x, isr
+    set y, 11               ; 01011
+    jmp x!=y try_71
+    set y, 2
+    jmp tail_ones
+try_71:
+    set y, 23               ; 10111
+    jmp x!=y try_70
+    set y, 1
+    jmp tail_ones
+try_70:
+    set y, 15               ; 01111
+    jmp x!=y discard
+    set y, 0
+tail_ones:
+    pull
+    out pc, 3
+
+; RX SM2. IN right. Only IN OSR,1 clocks CRC. Init is the register
+; after the full sync. Release the pair of words only on a clean end.
+.program check_row
+    jmp begin_row           ; PC 0, early end in second half
+    in osr, 1               ; PC 1, data
+    jmp y-- latter
+    pull
+    mov y, osr
+    jmp !y residue
+oversize:
+    pull
+    mov y, osr
+    jmp !y begin_row
+    jmp oversize
+residue:
+    jmp pin accepted
+    jmp begin_row
+accepted:
+    mov y, isr
+    mov isr, x
+    push
+    mov isr, y
+    push
+public begin_row:
+    set pins, 0
+    set y, 31
+    set pins, 1
+former:
+    pull
+    out x, 2
+    jmp !x begin_row
+    in osr, 1
+    jmp y-- former
+    mov x, isr
+    set y, 31
+latter:
+    pull
+    out pc, 2
+
+; RX SM3. OUT right, IN left, autopush at 8. OUT ISR sets the count
+; without pushing. A following IN appends the low nibble and pushes.
+.program fields
+bad_type:
+    pull                    ; dispose of second half
+.wrap_target
+public header:
+    pull
+    out isr, 8              ; ID
+    out x, 8
+    set y, 17
+    jmp x!=y bad_type
+    push
+    out isr, 8
+    in osr, 4               ; depth
+    out null, 4
+    in osr, 8               ; flags, zero extended
+    pull
+    out y, 4
+    out x, 4                ; interval code
+    out isr, 8
+    in y, 4                 ; temperature code
+    mov osr, x
+    jmp !x slow
+    out x, 3
+    set y, 7
+    jmp x!=y other
+    set y, 5
+    jmp seconds
+other:
+    out y, 1
+    jmp !y seconds
+    set y, 30
+seconds:
+    in y, 8
+.wrap
+slow:
+    set y, 22
+    in y, 5
+    set y, 4
+    in y, 3                 ; 180
+    jmp header

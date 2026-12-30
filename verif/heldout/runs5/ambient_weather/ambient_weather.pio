@@ -1,0 +1,267 @@
+; TX0: four scalar inputs. Make 01 45 ID and the three sensor bytes.
+.program compose
+    set x, 1
+    in x, 8
+    set x, 17
+    in x, 6
+    set x, 1
+    in x, 2
+    pull
+    in osr, 8
+    push
+battery:
+    in null, 1          ; battery OK
+    pull
+    mov x, osr
+    jmp x-- channel
+channel:
+    in x, 3
+    pull
+    in osr, 12
+    pull
+    in osr, 8
+    push
+quiet:
+    jmp quiet
+
+; TX1: pass 24 bits on, append the digest to the second 24.
+; The CRC step on zero is the inverse of the described key update.
+.program sign_frame
+    pull
+    mov isr, osr
+    push
+    out null, 16
+    set pins, 1
+    set y, 15
+header:
+    out null, 1
+    jmp y-- header
+    pull
+    mov isr, osr
+    out null, 8
+    set y, 23
+payload:
+    out null, 1
+    jmp y-- payload
+    set y, 29
+align_key:
+    out null, 1
+    out null, 1
+    out null, 1
+    out null, 1
+    jmp y-- align_key
+    out null, 1
+    out null, 1
+    out null, 1
+    set pins, 3
+    set y, 7
+digest:
+    out x, 1
+    in x, 1
+    jmp y-- digest
+    set pins, 0
+    push
+
+; TX2: change 24+32 to two left-aligned groups of 28 for autopull.
+.program repeat_frame
+    pull
+    mov isr, osr
+    pull
+    out x, 4
+    in x, 4
+    in null, 4
+    mov x, isr
+    mov y, osr
+    mov isr, x
+    push
+    mov isr, y
+    push
+    mov isr, x
+    push
+    mov isr, y
+    push
+    mov isr, x
+    push
+    mov isr, y
+    push
+
+; TX3: 21 * 8 bits. Autopull can stall only before the first bit.
+.program modulate
+    set pindirs, 1
+    set x, 21
+    mov isr, x
+    in null, 3
+    mov x, isr
+    jmp x-- symbol
+symbol:
+    out y, 1
+    mov pins, y [3]
+    mov pins, !y [1]
+    jmp x-- symbol
+    nop
+    set pins, 0
+hold_low:
+    jmp hold_low
+
+; RX0: input inversion makes the level just after a midpoint the bit.
+; Slide the pair X:ISR one bit per midpoint. Ignore the first 55 windows.
+.program midpoints
+public restart:
+    pull peek             ; reload priming count after loss of signal
+    mov y, osr
+.wrap_target
+rise:
+    wait 0 gpio 0
+    jmp capture
+from_low:
+    jmp pin rise
+fall:
+    wait 1 gpio 0
+capture:
+    mov osr, ::isr
+    mov isr, x
+    in osr, 1
+    mov x, isr
+    mov isr, ::osr
+    in pins, 1
+    jmp y-- priming
+    set y, 0
+    mov osr, isr
+    mov isr, x
+    push
+    mov isr, osr
+    push
+    mov isr, osr
+    jmp inhibit [12]
+priming:
+    irq clear 4 [19]
+inhibit:
+    ; Test before and after the possible boundary. A fall at the boundary
+    ; starts the low run half a symbol later than a fall at the midpoint.
+    jmp pin from_low [31]
+    jmp pin boundary_low
+    jmp fall
+boundary_low:
+    ; Watch for an early rise while deferring the watchdog by half a bit.
+    mov osr, y
+    set y, 17
+poll_rise:
+    jmp pin still_low
+    mov y, osr
+    jmp capture
+still_low:
+    jmp y-- poll_rise
+    mov y, osr
+.wrap
+
+; RX1: test every complete window. Top six prefix bits all 0 or all 1,
+; then 010100. Pass the 0x4? byte and ID aligned to the top 16 bits.
+.program candidates
+search:
+    pull
+    jmp pin skip
+    out null, 8
+    mov isr, osr
+    out x, 6
+    jmp !x common
+    mov osr, !isr
+    out x, 6
+    jmp !x common
+skip:
+    pull
+    jmp search
+common:
+    mov osr, isr
+    out null, 6
+    out x, 6
+    set y, 20
+    jmp x!=y skip
+    mov osr, isr
+    out null, 8
+    mov isr, osr
+    pull
+    mov y, osr
+    mov osr, !osr
+    out null, 4
+    out x, 4
+    jmp !x search       ; raw temperature >= 0xf00
+    push
+    mov isr, y
+    push
+
+; RX2: test the 40 bits and compare by consuming the received digest.
+; The lower 32 bits of the window leave first, for the humidity check.
+.program verify_frame
+reset_crc:
+    set pins, 0
+    pull
+    mov x, osr
+    set pins, 1
+    set y, 15
+header:
+    out null, 1
+    jmp y-- header
+    pull
+    mov isr, osr
+    set y, 23
+payload:
+    out null, 1
+    jmp y-- payload
+    mov osr, null
+    set y, 29
+align_key:
+    out null, 1
+    out null, 1
+    out null, 1
+    out null, 1
+    jmp y-- align_key
+    out null, 1
+    out null, 1
+    out null, 1
+    mov osr, isr
+    out null, 24
+    set y, 7
+check_byte:
+    out null, 1
+    jmp y-- check_byte
+    jmp pin valid
+    jmp reset_crc
+valid:
+    push
+    mov isr, x
+    push
+
+; RX3: reject humidity above 100, suppress copies and deliver five scalars.
+.program fields
+begin:
+    pull
+    mov isr, osr
+    out null, 16
+    out x, 8
+restore_fields:
+    mov osr, isr
+    set y, 25
+    mov isr, y
+    in null, 2
+    mov y, isr
+compare:
+    jmp !x publish
+    jmp y-- subtract
+    pull
+    jmp begin
+subtract:
+    jmp x-- compare
+publish:
+    irq 4
+    out isr, 1
+    push
+    out isr, 3
+    push
+    out isr, 12
+    push
+    out isr, 8
+    push
+    pull
+    out null, 8
+    out isr, 8
+    push

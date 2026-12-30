@@ -1,0 +1,333 @@
+; TX 0. Four logical inputs, including one-based channel. The last
+; four bits go into the CRC, but never become pulse symbols.
+.program compose
+    pull
+    in osr, 8
+    pull
+    in osr, 1
+    in null, 1
+    pull
+    mov x, osr
+    jmp x-- channel_code
+channel_code:
+    in x, 2
+    pull
+    in osr, 12
+    set x, 15
+    in x, 4
+    in null, 4
+    mov x, isr
+    set y, 11
+copies:
+    mov isr, x
+    push
+    jmp y-- copies
+park:
+    jmp park
+
+; TX 1. Tick = 62.5 us. A nonempty linked FIFO after the CRC
+; means another copy follows. SET writes EN/SEND. Side-set drives 0.
+.program emit
+.side_set 1
+row:
+    pull                side 0
+    set pins, 1         side 0
+    set y, 27           side 0
+body:
+    out x, 1            side 1 [7]
+    jmp !x body_end     side 0 [8]
+    nop                 side 0 [15]
+body_end:
+    jmp y-- body_again  side 0
+public tx_fault:
+    out null, 1         side 0
+    out null, 1         side 0
+    out null, 1         side 0
+    out null, 1         side 0
+    set pins, 3         side 0
+    set y, 7            side 0
+check_bit:
+    out x, 1            side 1 [7]
+    jmp !x check_end    side 0 [11]
+    nop                 side 0 [15]
+check_end:
+    jmp y-- check_again side 0
+    set pins, 0         side 0
+    mov x, status       side 0
+    jmp !x separator    side 0
+    nop                 side 1 [7]
+    irq 0               side 0
+finished:
+    jmp finished        side 0
+body_again:
+    jmp body            side 0 [5]
+check_again:
+    jmp check_bit       side 0 [2]
+separator:
+    nop                 side 1 [7]
+    nop                 side 0 [15]
+    nop                 side 0 [15]
+    nop                 side 0 [15]
+    jmp row             side 0 [12]
+
+; RX 0. 25 us per clock. Tokens 1/5 carry 0/1 above a two-bit
+; dispatch address. Tokens 2/3 finish a row/burst respectively.
+.program gaps
+idle_low:
+    wait 1 gpio 0
+mark:
+    wait 0 gpio 0
+    set x, 28 [1]
+short_gap:
+    jmp pin bit_low             ; 3,5,...,59
+    jmp x-- short_gap
+    set x, 28 [1]
+long_gap:
+    jmp pin bit_high            ; 63,65,...,119
+    jmp x-- long_gap
+    set x, 31 [7]
+between:
+    jmp pin boundary            ; 129,131,...,191
+    jmp x-- between
+    set x, 3
+    mov isr, x
+    push
+    jmp idle_low
+boundary:
+    set x, 2
+    jmp submit
+bit_high:
+    set x, 5
+    jmp submit
+bit_low:
+    set x, 1
+submit:
+    mov isr, x
+    push
+    jmp mark
+
+; RX 1, page 0. OUT PC consumes the tag. An early boundary
+; abandons the row. Use the checked zero as the first CRC zero.
+.program payload
+.side_set 1 opt
+    jmp begin_row
+    jmp data_in
+    jmp begin_row
+    jmp end_burst
+begin_row:
+    mov isr, null   side 0
+    set y, 27       side 1
+take:
+    pull
+    out pc, 2
+data_in:
+    in osr, 1
+    jmp y-- take
+    mov osr, isr
+    out x, 4
+    set y, 15
+    jmp x!=y reject
+    out null, 14
+    out x, 1
+    jmp !x pad_crc
+reject:
+skip_data:
+    pull            side 0
+    out x, 2
+    jmp x-- reduced
+reduced:
+    jmp !x skip_data
+    jmp x-- reduced_again
+reduced_again:
+    jmp !x begin_row
+end_burst:
+    mov isr, null   side 0
+    push
+    irq wait 0
+    jmp begin_row
+pad_crc:
+    mov x, isr
+    in null, 1
+    in null, 1
+    in null, 1
+    set pins, 1
+
+; RX 1, page 1. Eight more CRC clocks, then test residue zero.
+; Save candidate in ISR or use zero to discard. IRQ 0 serialises
+; these pushes against the downstream table's look-up replies.
+.program residue
+.side_set 1 opt
+    jmp checksum
+    jmp add_bit
+    jmp restart
+    jmp reset_burst
+checksum:
+    set y, 7
+read_bit:
+    pull
+    out pc, 2
+add_bit:
+    in osr, 1
+    jmp y-- read_bit
+    jmp pin verified
+    set x, 0
+verified:
+    mov isr, x      side 0
+    set y, 2
+trailer:
+    pull
+    out x, 2
+    jmp x-- reduced
+reduced:
+    jmp !x extra
+    mov y, isr
+    jmp !y closing
+    push
+    irq wait 0
+closing:
+    jmp x-- reduced_again
+reduced_again:
+    jmp !x restart
+reset_burst:
+    mov isr, null   side 0
+    push
+    irq wait 0
+restart:
+    set pins, 0     side 0
+extra:
+    jmp y-- trailer
+    mov isr, null
+    jmp trailer
+
+; RX 2, page 2. A contiguous log of previously validated payloads,
+; newest at the bottom (lower address). A zero pair ends it.
+; IRQ 4 = matched once during this scan, 5 = already reported.
+.program count_rows
+    pull
+    mov y, osr
+    mov osr, !null
+    out x, 10
+    jmp !y erase
+    jmp pin ack
+    irq clear 4
+scan:
+    mov isr, x
+    push
+    jmp x-- low_word
+low_word:
+    mov isr, x
+    push
+    pull
+    in osr, 16
+    pull
+    in osr, 16
+    mov osr, x
+    mov x, isr
+    jmp !x append
+    jmp x!=y advance
+    mov x, status
+    jmp !x found
+    set pins, 4
+found:
+    irq 4
+advance:
+    mov x, osr
+    jmp x-- scan
+ack:
+    irq clear 0
+    jmp 0
+erase:
+    irq clear 5
+    set pins, 3
+append:
+    mov x, osr
+    set pins, 3
+
+; RX 2, page 3. On entry X is the even slot for insertion,
+; or 1023 if Y=0 (reset). Every command sets write-enable bit 26.
+.program log_row
+    jmp !y sentinel
+    mov isr, !null
+    in x, 10
+    in y, 16
+    push
+    mov x, !x
+    jmp x-- incremented
+incremented:
+    mov x, !x
+    mov osr, y
+    out null, 16
+    mov isr, !null
+    in x, 10
+    in osr, 16
+    push
+    jmp x-- lower
+lower:
+    jmp x-- sentinel
+    jmp saved
+sentinel:
+    mov isr, !null
+    in x, 10
+    in null, 16
+    push
+    jmp x-- clear_low
+clear_low:
+    mov isr, !null
+    in x, 10
+    in null, 16
+    push
+saved:
+    irq clear 0
+    set pins, 2
+
+; RX 2, page 4. Serial internal handoff (MSB first). IRQ 2
+; carries a bit, IRQ 1 is a request, SM3 clears 1 after sampling.
+.program winner
+    irq 5
+    mov osr, ::y
+    out null, 4
+    set y, 23
+transfer_bit:
+    out x, 1
+    jmp !x send_low
+    irq 2
+    jmp strobe
+send_low:
+    irq clear 2
+strobe:
+    irq wait 1
+    jmp y-- transfer_bit
+    irq clear 0
+    set pins, 2
+
+; RX 3. Read the 24 payload bits into ISR[23:0].
+; Push four whole fields. Sign extension happens here, too.
+.program fields
+    set y, 23
+read_internal:
+    wait 1 gpio 17
+    in pins, 1
+    irq clear 1
+    jmp y-- read_internal
+public rx_fault:
+    mov osr, isr
+    out null, 8
+    out isr, 8
+    push
+    out isr, 1
+    push
+    out null, 1
+    out isr, 2
+    push
+    out x, 12
+    mov osr, x
+    out null, 20
+    out y, 1
+    jmp !y nonnegative
+    mov isr, !null
+    in x, 12
+    jmp publish
+nonnegative:
+    mov isr, x
+publish:
+    push

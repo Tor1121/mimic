@@ -1,0 +1,202 @@
+; SEND. Each field arrives separately, least significant bits used.
+.program compose
+    pull
+    in osr, 8
+    pull
+    in osr, 4
+    pull
+    in osr, 12
+    pull
+    in osr, 8
+    push
+
+; Send the payload on first. The checksum can run in parallel with it.
+; X = ~sum. Decrement Y first to subtract exactly Y from X.
+.program append_sum
+    pull
+    mov isr, osr
+    push
+    mov x, !null
+octet:
+    out y, 8
+    jmp reduce
+increment:
+    jmp x-- reduce
+reduce:
+    jmp y-- increment
+    jmp !osre octet
+    mov isr, !x         ; TX fault site
+    in null, 24
+    push
+
+; 50 us per instruction tick. Left shifts, payload then checksum.
+.program emit
+    set pindirs, 1
+    pull
+    set y, 31
+body:
+    set pins, 1 [8]
+    out x, 1
+    set pins, 0 [15]
+    jmp !x advance
+    nop [19]
+advance:
+    jmp y-- again
+    pull
+    set y, 7
+checkbit:
+    set pins, 1 [8]
+    out x, 1
+    set pins, 0 [17]
+    jmp !x stepbit
+    nop [19]
+stepbit:
+    jmp y-- checkbit
+    set pins, 1 [9]     ; final mark
+    set pins, 0 [4]
+    set x, 30
+quiet:
+    jmp x-- quiet [31]
+    irq 0               ; low tick 999, visible to host on tick 1000
+park:
+    jmp park
+again:
+    jmp body [1]        ; balance pull + set at the byte boundary
+
+; RECEIVE. Each rise closes the preceding data gap and starts a mark.
+; Long idle produces just one delimiter. No host pulse measurements.
+.program classify
+hunt:
+    wait 1 gpio 0
+mark:
+    wait 0 gpio 0
+    set x, 29
+early:
+    jmp pin short_gap
+    jmp x-- early
+    set x, 28 [1]
+late:
+    jmp pin long_gap
+    jmp x-- late
+    set x, 2
+    mov isr, x
+    push
+    jmp hunt
+short_gap:
+    mov isr, null
+    push
+    jmp mark
+long_gap:
+    set x, 1
+    mov isr, x
+    push
+    jmp mark
+
+; Tokens 0,1 carry a bit. Token 2 ends a row. Shift right on OUT
+; so that after discarding bit 0 only the delimiter flag remains.
+; A speculative payload push always gets a companion, even on error.
+.program frame
+fresh:
+    mov isr, null
+    set y, 31
+payload:
+    pull
+    in osr, 1
+    out null, 1
+    mov x, osr
+    jmp !x keep
+    jmp fresh
+keep:
+    jmp y-- payload
+    push
+    set y, 7
+trailer:
+    pull
+    in osr, 1
+    out null, 1
+    mov x, osr
+    jmp !x trailer_bit
+    jmp invalid
+trailer_bit:
+    jmp y-- trailer
+    pull
+    out null, 1
+    mov x, osr
+    jmp !x discard
+    push
+    jmp fresh
+discard:
+    pull
+    out null, 1
+    mov x, osr
+    jmp !x discard
+invalid:
+    mov isr, !null
+    push
+
+; Preserve the payload while accumulating all four bytes, low byte first.
+; A full zero sum fails even if the on-wire check byte is zero.
+.program validate
+start_row:
+    pull
+    mov isr, osr
+    mov x, !null
+octet:
+    out y, 8
+    jmp reduce
+increment:
+    jmp x-- reduce
+reduce:
+    jmp y-- increment
+    jmp !osre octet
+    mov x, !x
+    jmp !x blank
+    mov osr, x
+    out x, 8
+    pull
+    mov y, osr
+    jmp x!=y start_row
+    mov osr, isr
+    out y, 8            ; humidity
+    mov osr, isr        ; save payload while building 100
+    set x, 25
+    mov isr, x
+    in null, 2
+    mov x, isr
+limit:
+    jmp !y publish
+    jmp y-- decrease
+decrease:
+    jmp x-- limit
+    jmp start_row
+publish:
+    mov isr, osr
+    push
+    jmp start_row
+blank:
+    pull                ; discard companion
+
+; Five separate results, left shifts. Replicate sign above low 11 bits.
+.program fields
+    pull
+    out isr, 8          ; ID
+    push
+    mov x, osr
+    out isr, 4          ; status
+    push
+    mov osr, x
+    out y, 1
+    mov x, !y           ; RX fault site
+    in x, 1             ; battery OK, previous push cleared ISR
+    push
+    out null, 3
+    out x, 1            ; temperature sign
+    mov isr, null
+    jmp !x magnitude
+    mov isr, !null
+magnitude:
+    out x, 11
+    in x, 11
+    push
+    out isr, 8          ; RH
+    push

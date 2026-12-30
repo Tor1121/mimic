@@ -1,0 +1,258 @@
+; TX SM0. The host supplies only the biased thermometer reading.
+.program compose
+    pull
+    set x, 0x12         ; type 1 and channel code 2
+    in x, 8
+    in osr, 10
+    in null, 7
+    set x, 1            ; good battery and tail 01
+    in x, 3
+    mov osr, isr
+    out null, 4         ; left align without disturbing ISR
+    set pins, 1         ; CRC_EN
+    set x, 27
+feed:
+    out null, 1
+    jmp x-- feed
+    ; IN of CRC_BIT feeds back the top bit itself, so feedback is zero.
+    in pins, 1
+    in pins, 1
+    in pins, 1
+    in pins, 1
+    set pins, 0
+    mov osr, isr
+    set x, 2
+copies:
+    mov isr, osr
+    push
+    jmp x-- copies
+
+; TX SM1. 4 kHz ticks. X is data or a timer, Y counts bits.
+.program pwm
+    pull
+    set y, 7
+lead:
+    set pins, 1 [7]
+    set pins, 0 [21]
+    jmp !y payload
+    jmp y-- lead
+payload:
+    set y, 31
+symbol:
+    set pins, 1 [5]
+    out x, 1
+    jmp !x short_mark
+    nop [15]
+    set pins, 0
+    jmp !y gap
+    jmp y-- symbol [5]
+short_mark:
+    set pins, 0
+    jmp !y gap
+    jmp y-- symbol [21]
+gap:
+    mov x, status       ; TX level below 1 means last copy
+    jmp !x another
+    set x, 18 [3]
+tail:
+    jmp x-- tail [9]
+    irq 7               ; +198, observed by register read at +199
+park:
+    jmp park
+another:
+    set x, 9
+pause:
+    jmp x-- pause [9]
+    pull [8]
+    set y, 3
+    jmp lead
+
+; RX SM0. One IRQ 0 per rise. IRQ 1 tags an extra strobe after a
+; 30 ms low. X suppresses repeated delimiters during prolonged idle.
+.program edges
+.wrap_target
+rise:
+    wait 1 gpio 0
+    irq 0
+    set x, 1
+fall:
+    jmp pin fall
+.wrap
+public boundary:
+    jmp !x rise
+    irq 1
+    irq 0
+    set x, 0
+    nop
+    irq clear 1
+    jmp rise
+
+; RX SM1. Receive the initial zero nibble, skip each copy prefix,
+; send exactly three words to SM2. A failed frame is padded and tagged.
+.program frame
+start_frame:
+    set y, 2
+    set x, 3
+initial:
+    wait 1 irq 0
+    jmp pin abort
+    nop [27]            ; sample 32 clocks after the rise
+    in pins, 1
+    jmp x-- initial
+    mov x, isr
+    jmp !x copy
+discard:
+    wait 1 irq 0
+    jmp pin abort
+    jmp discard
+copy:
+    set x, 3
+skip:
+    wait 1 irq 0
+    jmp pin abort
+    jmp x-- skip
+    set x, 31
+body:
+    wait 1 irq 0
+    jmp pin abort
+    nop [27]            ; sample 32 clocks after the rise
+    in pins, 1
+    jmp x-- body
+    jmp !y finish
+    push
+    jmp y-- copy
+finish:
+    wait 1 irq 0
+    jmp pin deliver
+    jmp discard
+abort:
+    irq 4
+deliver:
+    push
+    jmp y-- deliver
+    irq 3
+
+; RX SM2. STATUS reflects the bad-frame flag. Reverse each copy so
+; one low bit of each register contributes to the same vote.
+.program transpose
+collect:
+    wait 1 irq 3
+    mov x, status
+    jmp !x valid
+    pull
+    pull
+    pull
+    irq clear 4
+    jmp collect
+valid:
+    pull
+    mov x, ::osr
+    pull
+    mov y, ::osr
+    pull
+    mov osr, ::osr
+column:
+    mov isr, !null      ; low five bits will be 11abc
+    in x, 1
+    in y, 1
+    in osr, 1
+    push
+    out null, 1
+    mov isr, osr
+    mov osr, x
+    out null, 1
+    mov x, osr
+    mov osr, y
+    out null, 1
+    mov y, osr
+    mov osr, isr
+    wait 1 irq 6
+    jmp pin complete
+    jmp column
+complete:
+    irq clear 5
+
+; RX SM3 page 0. Only majority INs advance the CRC. IRQ 6 advances
+; the column sequencer, IRQ 5 tells it that the last bit was consumed.
+.program vote
+.side_set 1 opt
+    mov isr, null side 0
+    set y, 1
+    set x, 31 side 1
+triplet:
+    pull
+    mov pc, osr
+vote_high:
+    in y, 1
+    jmp counted
+vote_low:
+    in null, 1
+counted:
+    jmp x-- more
+    irq 5
+    irq 6
+    jmp pin checked
+    jmp 0 side 0
+checked:
+    mov osr, isr
+    set pins, 1 side 0  ; page 1
+more:
+    irq 6
+    jmp triplet
+    ; pad to address 24
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    jmp vote_low        ; 000
+    jmp vote_low        ; 001
+    jmp vote_low        ; 010
+    jmp vote_high       ; 011
+    jmp vote_low        ; 100
+    jmp vote_high       ; 101
+    jmp vote_high       ; 110
+    jmp vote_high       ; 111
+
+; RX SM3 page 1. Validate all fixed fields before committing anything.
+.program fields
+.side_set 1 opt
+    out x, 4
+    set y, 1
+    jmp x!=y resume
+    out null, 14
+    out x, 7
+    jmp !x suffix
+    jmp resume
+suffix:
+    out null, 1
+    out x, 2
+    jmp x!=y resume
+    mov osr, isr
+    out null, 4
+    out x, 4
+    set y, 2
+    jmp !x publish
+    jmp x!=y check_four
+    set y, 1
+    jmp publish
+check_four:
+    set y, 4
+    jmp x!=y unknown
+    set y, 3
+    jmp publish
+unknown:
+    set y, 0
+publish:
+    mov isr, y
+    push
+    out isr, 10
+    push
+    out null, 7
+    mov osr, !osr
+    out isr, 1
+    push
+resume:
+    set pins, 0

@@ -1,0 +1,339 @@
+; The links carry the first 32 and last 16 bits of a row, earliest in bit 0.
+; The sender leaves the last five positions for the common folding stage.
+.program fields_tx
+    set x, 4
+    in x, 4
+    set x, 3
+    in x, 4
+    pull
+    in osr, 20
+    in null, 4          ; 00, healthy, 0
+    push
+    in null, 1
+public command_tx:
+    set x, 5
+    in x, 3
+    set x, 2
+    in x, 2
+    in null, 1
+    set x, 1
+    in x, 2
+    in null, 1          ; first
+    in x, 1             ; long press
+    in null, 21
+    push
+halt_tx:
+    jmp halt_tx
+
+; SM1 on transmit, SM2 on receive. Page 0. SET changes pages. Side-set
+; controls EN, SEND and parameter selection. All page entries are PC 0.
+.program fold
+.side_set 3 opt
+    pull
+    mov y, osr side 1
+    set x, 31
+first_word:
+    out null, 1
+    jmp x-- first_word
+    pull
+    mov isr, osr
+    set x, 10
+last_bits:
+    out null, 1
+    jmp x-- last_bits
+    mov osr, null
+    out null, 1 side 3  ; pad 43 to 44 with a zero, then select CRC_SEND
+    in pins, 1          ; CRC_BIT. During SEND, only OUT steps the unit
+    out null, 1
+    in pins, 1
+    out null, 1
+    in pins, 1
+    out null, 1
+    in pins, 1 side 0
+    in null, 1          ; ISR = second word : four-bit fold : zero
+    mov osr, isr
+    out x, 5            ; OSR restored, X = 2 * fold
+    jmp !x vanished
+    set pins, 1
+vanished:
+    set pins, 2         ; zero maps to zero
+
+; Page 1. Index 2*n for n=1..15. X[0] is parity, X[1..4] the check
+; from most to least significant. The next page is direction specific.
+.program suffix
+.side_set 3 opt
+    mov pc, x
+    nop
+    set x, 25
+    set pins, 2
+    set x, 3
+    set pins, 2
+    set x, 26
+    set pins, 2
+    set x, 9
+    set pins, 2
+    set x, 16
+    set pins, 2
+    set x, 10
+    set pins, 2
+    set x, 19
+    set pins, 2
+    set x, 7
+    set pins, 2
+    set x, 30
+    set pins, 2
+    set x, 4
+    set pins, 2
+    set x, 29
+    set pins, 2
+    set x, 14
+    set pins, 2
+    set x, 23
+    set pins, 2
+    set x, 13
+    set pins, 2
+    set x, 20
+    set pins, 2
+
+; TX page 2. An odd weight check implies a final high data run, so
+; delay the start in that case to put the final falling edge at a fixed time.
+.program finish_tx
+.side_set 3 opt
+    mov isr, y
+    push
+    mov isr, x
+    in osr, 11
+    push
+    mov osr, x
+    out null, 1 side 5  ; skip parity, enable width 1
+    out null, 1
+    out null, 1
+    out null, 1
+    out null, 1
+    jmp pin parked side 0
+    irq set 4
+parked:
+    jmp parked
+
+; 20 clocks per bit. H and L designate the level starting a bit.
+.program modulate
+    set x, 15
+prepare:
+    jmp x-- prepare [31]
+    set y, 23
+    in y, 5
+    in y, 1
+    mov y, isr          ; 47
+    set pindirs, 1
+    jmp pin later
+    jmp high_bit
+later:
+    nop [30]
+high_bit:
+    set pins, 1
+    out x, 1 [7]
+    jmp !x high_zero
+    set pins, 0 [8]
+    jmp y-- high_bit
+    set pins, 1 [28]
+    jmp idle_low
+high_zero:
+    nop [8]
+    jmp y-- low_bit
+    set pins, 0
+    jmp idle_low
+low_bit:
+    set pins, 0
+    out x, 1 [7]
+    jmp !x low_zero
+    set pins, 1 [8]
+    jmp y-- low_bit
+    set pins, 0
+    jmp idle_low
+low_zero:
+    nop [8]
+    jmp y-- high_bit
+    set pins, 1 [29]
+.wrap_target
+idle_low:
+    set pins, 0
+.wrap
+
+; RX SM0. Measure both polarities from each edge. 80 clocks per ms.
+; Send 8 (double), 21 (single) or 2 (delimiter) to the row assembler.
+.program intervals
+single_run:
+    set y, 21
+    jmp deliver
+double_run:
+    set y, 8
+    jmp deliver
+boundary:
+    set y, 2
+    jmp deliver
+deliver:
+    mov isr, y
+    push
+    jmp pin high_run
+    jmp low_run
+high_run:
+    set x, 22 [8]
+    jmp pin high_short
+    jmp boundary
+high_short:
+    jmp pin still_high
+    jmp single_run
+still_high:
+    jmp x-- high_short
+    set x, 20
+high_long:
+    jmp pin high_again
+    jmp double_run
+high_again:
+    jmp x-- high_long
+    wait 0 gpio 0
+    jmp boundary
+low_run:
+    set x, 22 [6]
+    jmp pin boundary
+low_short:
+    jmp pin single_run
+    jmp x-- low_short
+    set x, 20
+low_long:
+    jmp pin double_run
+    jmp x-- low_long
+public rising:
+    wait 1 gpio 0
+    jmp boundary
+
+; RX SM1. The first dispatch uses two bits, the second uses four.
+; 8 >> 2 supplies a zero. 21 >> 4 supplies a one, only after two
+; singles. A double following a single discards the incomplete row.
+.program rows
+    jmp take_bit        ; 0
+    jmp half_bit        ; 1
+    jmp new_row         ; 2 (both dispatches)
+half_bit:
+    pull
+    out pc, 4
+    jmp take_bit        ; 5
+fetch_run:
+    pull
+    out pc, 2
+discard:                ; 8
+    pull
+    out x, 2
+    jmp !x discard
+    jmp x-- nonzero_run
+nonzero_run:
+    jmp !x discard
+public new_row:
+    mov isr, null
+    set x, 0
+    set y, 31
+    jmp fetch_run
+take_bit:
+    in osr, 1
+    jmp y-- fetch_run
+    jmp !x saved
+    in null, 16
+    mov y, isr
+    mov isr, x
+    push
+    mov isr, y
+    push
+    jmp discard
+saved:
+    mov x, isr
+    jmp !x discard      ; first 32 all zero cannot have the required type
+    mov isr, null
+    set y, 15
+    jmp fetch_run
+
+; RX page 2. Feed the received five bits and then X's five bits through
+; the width-5 fold. Zero residue iff both fields match exactly.
+.program finish_rx
+.side_set 3 opt
+    mov isr, osr
+    out null, 11 side 5
+    out null, 1
+    out null, 1
+    out null, 1
+    out null, 1
+    out null, 1
+    mov osr, x
+    out null, 1
+    out null, 1
+    out null, 1
+    out null, 1
+    out null, 1
+    jmp pin verified side 0
+    set pins, 0
+verified:
+    push                ; second word first
+    mov isr, y
+    push
+    set pins, 0
+
+; RX SM3 page 3. Check header and each of the five reserved bits.
+.program validate
+    pull
+    mov isr, osr
+    pull
+    out x, 4
+    set y, 4
+    jmp x!=y reject
+    out x, 4
+    set y, 3
+    jmp x!=y reject
+    mov y, osr
+    out null, 20
+    out x, 2
+    jmp !x battery
+    jmp reject
+battery:
+    out null, 1
+    out x, 1
+    jmp !x remaining
+    jmp reject
+remaining:
+    mov osr, isr
+    out x, 1
+    jmp !x commands
+    jmp reject
+commands:
+    out null, 5
+    out x, 1
+    jmp !x valid
+reject:
+    jmp 0
+valid:
+    mov osr, y
+    mov y, isr
+    set pins, 4
+
+; RX SM3 page 4. Publish a fixed tuple of complete logical values.
+.program publish
+    out isr, 20
+    push
+    out null, 2
+    out x, 1
+public battery_rx:
+    mov osr, ~x
+    out isr, 1
+    push
+    mov osr, y
+    out null, 1
+    out isr, 3
+    push
+    out isr, 2
+    push
+    out null, 1
+    out isr, 2
+    push
+    out isr, 1
+    push
+    out isr, 1
+    push
+    set pins, 3

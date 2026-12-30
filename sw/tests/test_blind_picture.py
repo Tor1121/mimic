@@ -4,6 +4,7 @@ of their own, so the page may not add them to the first three."""
 from collections import Counter
 import importlib.util
 from pathlib import Path
+import json
 import re
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -62,3 +63,23 @@ def test_the_marks_only_say_what_the_round_pages_say():
     assert len(picture.LATER) == len(picture.OURS) == 6
     assert "Six worked on a later try" in README and "Six were our own mistake" in README
     assert "Only the blind try counts as a score." in README and "On a later try the writer knew the first result" in README
+
+
+def test_round_five_is_counted_from_its_results():
+    def load(path):
+        return {r["name"]: r for r in map(json.loads, (ROOT / path).read_text().splitlines())}
+
+    def full(result, way):
+        return len(result[way]) == 3 and all(c["program"].get("strict") is True and c["control"].get("strict") is False
+                                             for c in result[way])
+    first, second = load("verif/heldout/results5.jsonl"), load("verif/heldout/second5/results5_second.jsonl")
+    page = (ROOT / "docs/held-out-5.md").read_text()
+    assert len(first) == 31 and second.keys() <= first.keys()
+    for words, way in (("Send", "send"), ("Receive", "receive")):
+        blind = sum(full(r, way) for r in first.values())
+        now = sum(full(second.get(name, r), way) for name, r in first.items())
+        assert f"| **{words}** | {now} of 31 | **{blind} of 31** |" in page
+        assert re.search(rf"\| {words}[a-z ]* \| {now} of 31 \| {blind} of 31 \|", README)
+    for name, r in first.items():
+        row = next(line for line in page.splitlines() if line.startswith(f"| `{name}` |"))
+        assert [cell.strip() == "**Speaks it**" for cell in row.split("|")[2:4]] == [full(r, "send"), full(r, "receive")]

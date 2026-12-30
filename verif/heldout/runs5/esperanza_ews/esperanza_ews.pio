@@ -1,0 +1,225 @@
+; TRANSMIT. Each stage runs at 4000 Hz. Blocking links supply backpressure.
+.program pack_fields
+    pull                     ; identifier
+    in osr, 8
+    in null, 2               ; reserved
+    pull                     ; channel code
+    in osr, 2
+    pull                     ; unsigned temperature code
+    set y, 2
+temp_digit:
+    out x, 4                 ; right OUT takes the low nibble first
+    in x, 4                  ; left IN appends the whole nibble
+    jmp y-- temp_digit
+    pull                     ; relative humidity
+    out x, 4
+    in x, 4
+    out x, 4
+    in x, 4
+    mov x, isr
+    set y, 5
+copies:
+    mov isr, x
+    push
+    jmp y-- copies
+packed:
+    jmp packed
+
+.program frame_bits
+    set y, 5
+packet:
+    set x, 2                 ; two separator tokens
+    mov isr, x
+    push
+    mov isr, x
+    push
+    push                     ; pushes clear ISR, so these are the 00 prefix
+    push
+    pull
+    set pins, 1              ; CRC on
+covered:
+    out isr, 1
+    push
+    jmp !osre covered
+    set pins, 3              ; freeze and serialize CRC on the next four OUTs
+    push                     ; four zero flags, hence XOR with zero
+    push
+    push
+    push
+    set x, 3
+check_digit:
+    out isr, 1
+    push
+    jmp x-- check_digit
+    set pins, 0
+    jmp y-- packet
+    set x, 2
+    mov isr, x
+    push
+    set x, 3                 ; terminator
+    mov isr, x
+    push
+framed:
+    jmp framed
+
+.program pulse_train
+.side_set 1
+    jmp symbol    side 0 [6]     ; 7 + PULL = 8 ticks
+    jmp symbol    side 0 [14]    ; 15 + PULL = 16
+    jmp separator side 0 [10]    ; 11 + 16 + PULL = 28
+    jmp finish    side 0 [4]
+separator:
+    jmp symbol    side 0 [15]
+public entry:
+    set pindirs, 1 side 0
+symbol:
+    pull          side 0
+    out pc, 2     side 1 [1]     ; 500 us mark and dispatch by token
+finish:
+    set x, 11     side 0
+hold_low:
+    jmp x-- hold_low side 0 [15]
+    irq 0         side 0         ; 5 + 1 + 12*16 + IRQ + status read = 200
+quiet:
+    jmp quiet     side 0
+
+; RECEIVE. At 40 kHz the time origin for each space is WAIT 0.
+; Flag 4 carries the bit, 5 means row end, 0 strobes either event.
+; Flag 7 suppresses further reports until a reset gap.
+.program gaps
+    wait 1 gpio 0
+high_seen:
+    irq clear 5
+    irq clear 4
+    wait 0 gpio 0
+    set x, 29 [2]
+short_gap:
+    jmp pin emit_bit             ; last sample at 120 ticks
+    jmp x-- short_gap [2]
+    irq 4
+    set x, 12 [2]
+long_gap:
+    jmp pin emit_bit             ; last sample at 176 ticks
+    jmp x-- long_gap [2]
+    irq 5
+    irq 0
+    set x, 23 [1]
+sep_a:
+    jmp pin high_seen
+    jmp x-- sep_a [2]
+    set x, 23 [3]
+sep_b:
+    jmp pin high_seen            ; last sample at 376 ticks
+    jmp x-- sep_b [2]
+    irq clear 7
+    jmp 0
+emit_bit:
+    irq 0
+    jmp high_seen [4]            ; keep data stable through the reader's IN
+
+.program rows
+row_begin:
+    mov isr, null
+    set x, 1
+prefix:
+    wait 1 irq 0
+    jmp pin row_begin
+    in pins, 1
+    jmp x-- prefix
+    mov x, isr
+    jmp !x collect
+discard:
+    wait 1 irq 0
+    jmp pin row_begin
+    jmp discard
+collect:
+    set x, 31
+payload:
+    wait 1 irq 0
+    jmp pin row_begin
+    in pins, 1
+    jmp x-- payload
+    mov osr, isr
+    set x, 7
+tail:
+    wait 1 irq 0
+    jmp pin row_begin
+    in pins, 1
+    jmp x-- tail
+    wait 1 irq 0
+    jmp pin boundary
+    jmp discard
+boundary:
+    mov x, status                ; only IRQ 7
+    jmp !x forward
+    jmp row_begin
+forward:
+    in null, 24                  ; flags and CRC in high byte
+    push
+    mov isr, osr
+    push
+
+.program validate
+begin_check:
+    set pins, 0
+    pull
+    out x, 4                     ; flags
+    mov isr, osr                 ; check digit now at top
+    pull
+    jmp !x healthy
+    set y, 4
+    jmp x!=y begin_check         ; reject other flag bits
+    set pins, 5                  ; set B, residue C for flags 4
+    jmp calculate
+healthy:
+    set pins, 1                  ; set A, residue 0
+calculate:
+    mov y, osr
+data_bit:
+    out null, 1
+    jmp !osre data_bit
+    mov osr, isr
+    out null, 1
+    out null, 1
+    out null, 1
+    out null, 1
+    jmp pin residue_ok
+    jmp begin_check
+residue_ok:
+    mov isr, x
+    mov osr, y
+    out null, 8
+    out x, 2
+    jmp !x accept
+    jmp begin_check
+accept:
+    irq 7
+    push                         ; flags
+    mov isr, y
+    push                         ; body
+
+.program extract_fields
+    pull
+    mov osr, !osr                ; battery OK is inverse low warning
+    out null, 29
+    out isr, 1
+    push
+    pull
+    out isr, 8                   ; id
+    push
+    out null, 2
+    out isr, 2                   ; channel code
+    push
+    set y, 2
+temp_part:
+    out x, 4                     ; MS nibble of remaining wire data
+    in x, 4                      ; right IN places first digit lowest
+    jmp y-- temp_part
+    in null, 20
+    push                         ; unsigned temperature code
+    out x, 4
+    in x, 4
+    out x, 4
+    in x, 4
+    in null, 24
+    push                         ; humidity

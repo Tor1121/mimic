@@ -1,0 +1,605 @@
+; TX0. Assemble four logical inputs into the low-bit-first payload.
+.program pack
+    pull
+    in osr, 8              ; id
+    in null, 4             ; battery good, temperature, button up
+    pull
+    in osr, 12             ; tenths
+    pull
+    in osr, 4              ; decimal units
+    pull
+    in osr, 4              ; decimal tens
+    mov osr, isr
+    set x, 15              ; TX fault site
+txdigit:
+    out y, 4
+txsubtract:
+    jmp !y txcontinue
+    jmp y-- txdebit
+txdebit:
+    jmp x-- txsubtract
+    jmp txsubtract         ; also on underflow
+txcontinue:
+    jmp !osre txdigit
+    push
+    in x, 4                ; checksum at bits 31..28
+    push
+txstop:
+    jmp txstop
+
+; TX1. Replay the two words as eight pairs.
+.program replay
+    pull
+    mov x, osr
+    pull
+    set y, 7
+copies:
+    mov isr, x
+    push
+    mov isr, osr
+    push
+    jmp y-- copies
+finished:
+    jmp finished
+
+; TX2. 8 kHz. Both loops have 4 clocks high and 16 or 32 low.
+.program pulse
+    set pindirs, 1
+    set y, 7
+another:
+    pull
+    set pins, 1 [3]
+    set pins, 0 [31]
+    nop [31]
+    nop [5]
+bodypad:
+    nop [1]
+    set pins, 1 [2]
+    out x, 1
+    set pins, 0 [11]
+    jmp !x bodyend
+    nop [15]
+bodyend:
+    jmp !osre bodypad
+    pull
+    out null, 28
+tailbit:
+    set pins, 1 [2]
+    out x, 1
+    set pins, 0 [11]
+    jmp !x tailend
+    nop [15]
+tailend:
+    jmp !osre tailpad
+    jmp y-- another
+    nop
+    set pins, 1 [3]
+    set pins, 0 [12]
+    set x, 11
+rest:
+    jmp x-- rest [31]
+    irq 0
+park:
+    jmp park
+tailpad:
+    jmp tailbit [1]
+
+; RX0. (62,47) loaded once. Emit 0/2 for bits 0/1, 1 for a
+; row boundary, 1 then 3 for reset. A timeout needs no next rise.
+.program gaps
+    pull
+    mov y, osr
+    pull
+listen:
+    wait 1 gpio 0
+fall:
+    wait 0 gpio 0
+    mov x, osr             ; first 2, last 96 after falling edge
+early:
+    jmp pin shortgap
+    jmp x-- early
+    mov x, y [1]           ; first 100, last 224
+middle:
+    jmp pin longgap
+    jmp x-- middle
+    mov x, osr
+    jmp x-- late           ; first 228, last 320
+late:
+    jmp pin boundary
+    jmp x-- late
+    set x, 1
+    mov isr, x
+    push
+    set x, 3
+    mov isr, x
+    push
+    jmp listen
+shortgap:
+    set x, 0
+    jmp emit
+longgap:
+    set x, 2
+    jmp emit
+boundary:
+    set x, 1
+emit:
+    mov isr, x
+    push
+    jmp fall
+
+; RX1 pages 0..2. Output (payload,status) pairs. Status codes
+; 0 reset, 1 good, 2 bad sum, 3 wrong length, 4 empty.
+.program collect
+    set y, 31
+bitloop:
+    pull
+    out x, 1
+    jmp x-- partial
+    in osr, 1
+    jmp y-- bitloop
+    set pins, 1
+partial:
+    mov isr, null
+    push
+    out x, 1
+    jmp !x split
+    set x, 0
+    jmp sendtag
+split:
+    set x, 31
+    jmp x!=y truncated
+    set x, 4
+    jmp sendtag
+truncated:
+    set x, 3
+sendtag:
+    mov isr, x
+    push
+    jmp 0
+
+.program verify
+    mov osr, isr
+    out null, 9
+    out y, 7
+    set x, 27              ; reverse8(0x6c) >> 1
+    irq clear 4
+    jmp x!=y standard
+    irq 4
+    set x, 8               ; ~(8 - sum) equals sum + 7 mod 16
+    jmp addends
+standard:
+    set x, 15
+addends:
+    mov osr, isr
+    push
+nibble:
+    out y, 4
+subtract:
+    jmp !y advance
+    jmp y-- debit
+debit:
+    jmp x-- subtract
+    jmp subtract
+advance:
+    jmp !osre nibble
+    jmp pin rainfall
+    jmp compare
+rainfall:
+    mov x, !x
+compare:
+    nop                    ; RX fault site
+reduce:
+    in x, 4
+    mov x, isr
+    mov isr, null
+    set pins, 2
+
+; Consume four bits and require a boundary immediately afterwards.
+.program trailer
+    pull
+    out y, 1
+    jmp y-- malformed
+    in osr, 1
+    pull
+    out y, 1
+    jmp y-- malformed
+    in osr, 1
+    pull
+    out y, 1
+    jmp y-- malformed
+    in osr, 1
+    pull
+    out y, 1
+    jmp y-- malformed
+    in osr, 1
+    pull
+    out y, 1
+    jmp !y surplus
+    mov y, isr
+    jmp x!=y badsum
+    set x, 1
+    jmp tag
+badsum:
+    set x, 2
+    jmp tag
+surplus:
+    pull
+    out y, 1
+    jmp !y surplus
+malformed:
+    set x, 3
+tag:
+    mov isr, x
+    push
+    set pins, 0
+
+; RX2 pages 3..7. Only validated prefixes cross this link.
+; Zero terminates each prefix, including on failure.
+.program startburst
+    pull
+    pull
+    mov x, osr
+    jmp !x 0
+    set y, 4
+    jmp x!=y drop
+    pull
+    mov isr, osr
+    out x, 8
+    pull
+    mov y, osr
+    jmp !y drop
+    jmp !x drop
+    jmp y-- firstsum
+firstsum:
+    jmp !y accepted
+drop:
+    set pins, 7
+accepted:
+    push
+    set pins, 4
+
+.program secondthird
+    pull
+    mov isr, osr
+    out y, 8
+    pull
+    jmp x!=y drop
+    mov y, osr
+    jmp !y drop
+    jmp y-- second
+second:
+    jmp !y secondok
+    jmp y-- secondbad
+secondbad:
+    jmp !y secondok
+    jmp drop
+secondok:
+    push
+    pull
+    mov isr, osr
+    out y, 8
+    pull
+    jmp x!=y drop
+    mov y, osr
+    jmp !y drop
+    jmp y-- third
+third:
+    jmp !y thirdok
+    jmp y-- thirdbad
+thirdbad:
+    jmp !y thirdok
+drop:
+    set pins, 7
+thirdok:
+    push
+    set pins, 5
+
+.program fourthfifth
+    pull
+    mov isr, osr
+    out y, 8
+    pull
+    jmp x!=y drop
+    mov y, osr
+    jmp !y drop
+    jmp y-- fourth
+fourth:
+    jmp !y fourthok
+    jmp y-- fourthbad
+fourthbad:
+    jmp !y fourthok
+    jmp drop
+fourthok:
+    push
+    pull
+    mov isr, osr
+    out y, 8
+    pull
+    jmp x!=y drop
+    mov y, osr
+    jmp !y drop
+    jmp y-- fifth
+fifth:
+    jmp !y fifthok
+drop:
+    set pins, 7
+fifthok:
+    mov osr, isr
+    out null, 8
+    out y, 8
+    mov osr, isr
+    jmp !y drop
+    push
+    set pins, 6
+
+.program subsequent
+    pull
+    mov isr, osr
+    out y, 8
+    pull
+    jmp x!=y drop
+    mov y, osr
+    jmp !y drop
+    jmp y-- sixth
+sixth:
+    jmp !y sixthok
+    jmp y-- sixthbad
+sixthbad:
+    jmp !y sixthok
+    jmp drop
+sixthok:
+    push
+    jmp 0
+drop:
+    set pins, 7
+
+.program discard
+    mov isr, null
+    push
+    mov y, osr
+    jmp !y done
+rejectloop:
+    pull
+    pull
+    mov y, osr
+    jmp !y done
+    jmp rejectloop
+done:
+    set pins, 3
+
+; RX3 pages 8..16. Zero can never be a forwarded payload.
+; If direction leads, seek the next speed before counting four rows.
+.program choose
+    pull
+    mov x, osr
+    jmp !x 0
+    mov isr, osr
+    out null, 9
+    out x, 2
+    set y, 3
+    jmp x!=y ordinary
+    out null, 1
+    out x, 3
+    set y, 7
+    jmp x!=y ordinary
+seek:
+    pull
+    mov x, osr
+    jmp !x 0
+    mov isr, osr
+    out null, 9
+    out x, 2
+    set y, 3
+    jmp x!=y seek
+    out null, 1
+    out x, 12
+    set y, 1
+    jmp x!=y seek
+    set y, 1               ; no additional row needed after direction
+    set pins, 9
+ordinary:
+    set y, 0
+    set pins, 9
+
+.program pairrows
+    pull
+    mov x, osr
+    jmp !x aborted
+    pull
+    mov x, osr
+    jmp !x aborted
+    pull
+    mov x, osr
+    jmp !x aborted
+    pull
+    mov x, osr
+    jmp !x aborted
+    jmp !y needsix
+    mov y, osr
+    set pins, 10
+needsix:
+    mov y, osr
+    pull
+    mov x, osr
+    jmp !x aborted
+    set pins, 10
+aborted:
+    set pins, 8
+
+.program dispatch
+    mov osr, isr
+    out null, 9
+    out x, 2
+    mov osr, y
+    set y, 3
+    jmp x!=y thermal
+    mov y, osr
+    mov osr, isr
+    out null, 12
+    out x, 4
+    mov osr, y
+    set y, 3               ; wire 1100
+    jmp x!=y anemometer
+    set pins, 13
+anemometer:
+    set y, 1               ; wire 1000
+    jmp x!=y invalid
+    set pins, 14
+thermal:
+    set pins, 11
+invalid:
+    set pins, 16
+
+; Check both decimal digits. Allow A0 for the endpoint 100.
+.program decimal
+    mov osr, isr
+    out null, 24
+    out x, 4
+    set y, 9
+units:
+    jmp !x tens
+    jmp !y invalid
+    jmp y-- decunit
+decunit:
+    jmp x-- units
+tens:
+    out x, 4
+    set y, 10
+tensloop:
+    jmp !x limit
+    jmp !y invalid
+    jmp y-- decten
+decten:
+    jmp x-- tensloop
+limit:
+    jmp !y hundred
+    jmp valid
+hundred:
+    mov osr, isr
+    out null, 24
+    out x, 4
+    jmp !x valid
+invalid:
+    set pins, 16
+valid:
+    mov osr, isr
+    out null, 24
+    out x, 4
+    mov x, !x
+    out y, 4
+    set pins, 12
+
+.program temperature
+    jmp !y humidity
+decade:
+    jmp x-- d1
+d1:
+    jmp x-- d2
+d2:
+    jmp x-- d3
+d3:
+    jmp x-- d4
+d4:
+    jmp x-- d5
+d5:
+    jmp x-- d6
+d6:
+    jmp x-- d7
+d7:
+    jmp x-- d8
+d8:
+    jmp x-- d9
+d9:
+    jmp x-- d10
+d10:
+    jmp y-- 0
+humidity:
+    mov y, isr
+    mov isr, !x
+    push
+    mov osr, y
+    out null, 23
+    out x, 1
+    jmp !x positive
+    mov isr, !null
+positive:
+    mov osr, y
+    out null, 12
+    in osr, 12
+    push
+    push
+    set x, 1
+    set pins, 15
+
+.program rainfall
+    mov y, isr
+    mov osr, y
+    out null, 16
+    out isr, 16
+    push
+    push
+    push
+    set x, 2
+    set pins, 15
+
+; ISR = speed row, OSR = direction row
+.program wind
+    out null, 9
+    out x, 2
+    set y, 3
+    jmp x!=y invalid
+    out null, 1
+    out x, 3
+    set y, 7
+    jmp x!=y invalid
+    mov y, osr
+    mov osr, isr
+    out null, 16
+    out x, 8
+    jmp !x windok
+invalid:
+    set pins, 16
+windok:
+    mov x, y
+    mov y, isr
+    out isr, 8
+    push
+    mov osr, x
+    out isr, 9
+    push
+    out isr, 8
+    push
+    set x, 3
+    set pins, 15
+
+; Four common fields after the model tag. IN shifts left here.
+.program common
+    mov isr, x
+    push
+    mov osr, y
+    out isr, 8
+    push
+    mov osr, y
+    out null, 4
+    out x, 1
+    in x, 1
+    out x, 1
+    in x, 1
+    push
+    mov osr, !y
+    out null, 8
+    out isr, 1
+    push
+    mov osr, y
+    out null, 11
+    out isr, 1
+    push
+    set pins, 16
+
+.program remainder
+    pull
+    mov x, osr
+    jmp !x complete
+    jmp 0
+complete:
+    set pins, 8

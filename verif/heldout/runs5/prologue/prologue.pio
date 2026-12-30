@@ -1,0 +1,373 @@
+; TX SM0. Three independent FIFO fields, fixed battery/button/channel.
+.program pack
+    pull
+    in osr, 8
+    set x, 9             ; flags 1 0 01
+    in x, 4
+    pull
+    in osr, 12
+    pull
+    in osr, 8
+    push
+park:
+    jmp park
+
+; TX SM1. Hold the payload in ISR through all seven copies.
+.program transmit
+    pull
+    mov isr, osr
+    set y, 6
+    nop [9]             ; align completion to the 16-clock poll cadence
+    set pindirs, 1
+separator:
+    set pins, 1 [3]
+    set pins, 0 [31]
+    set x, 9 [31]        ; subtype
+    mov osr, x [5]
+    out null, 28
+    irq clear 4
+mark:
+    set pins, 1 [2]
+    out x, 1
+    set pins, 0
+    jmp !x common [9]
+    nop [15]
+common:
+    jmp !osre more
+    jmp pin finished     ; IRQ4 set only for payload
+    mov osr, isr
+    irq 4
+    jmp mark
+more:
+    jmp mark [3]
+finished:
+    jmp y-- separator [2]
+    set pins, 1 [3]
+    set pins, 0
+    set x, 17
+silence:
+    jmp x-- silence [21]
+    irq 0
+halt:
+    jmp halt
+
+; RX SM0. Token bits are {data,0}, 11 separator, 01 reset.
+; IRQ4 means first row already safe or closed, IRQ5 poisons the burst.
+.program gaps
+restart:
+    set y, 8
+    irq clear 4
+    wait 1 gpio 0
+    irq clear 5
+.wrap_target
+fall:
+    wait 0 gpio 0
+    set x, 23
+short_loop:
+    jmp pin short_gap
+    jmp x-- short_loop [1]
+    set x, 30 [3]
+long_loop:
+    jmp pin long_gap
+    jmp x-- long_loop [1]
+    set x, 22 [2]
+sep_loop:
+    jmp pin row_gap
+    jmp x-- sep_loop [1]
+    set x, 1
+    in x, 2
+    jmp restart
+short_gap:
+    in null, 2
+    jmp count_bit
+long_gap:
+    set x, 2
+    in x, 2
+count_bit:
+    jmp y-- fall
+    irq 4
+    jmp fall
+row_gap:
+    set x, 8
+    jmp x!=y check_first
+    jmp close_row
+check_first:
+    mov x, !status
+    jmp !x close_row
+    irq 5
+close_row:
+    irq 4
+    in status, 2
+.wrap
+
+; RX SM1. Computed branch on token bit 0. The sentinel above the
+; header keeps even subtype 0 distinct from an unfinished header.
+.program rows
+    jmp append_bit
+    jmp delimiter
+public begin_row:
+    set y, 0
+    set x, 3
+    mov isr, !null
+.wrap_target
+take_bit:
+    pull
+    out pc, 1
+append_bit:
+    in osr, 1
+    jmp x-- take_bit
+    jmp !y header
+    pull
+    out x, 1
+    jmp !x trailing
+complete:
+    jmp pin delimiter    ; IRQ5
+    wait 1 irq 0         ; exclusive access to SM2's TX queue
+    mov x, isr
+    mov isr, y
+    push
+    mov isr, x
+    push
+delimiter:
+    mov x, osr
+    jmp x-- begin_row
+    wait 1 irq 0
+    mov isr, null
+    push                 ; separate zero command ends a burst
+    jmp begin_row
+header:
+    mov y, isr
+    set x, 31
+    jmp take_bit
+trailing:
+    pull
+    out x, 1
+    jmp x-- complete     ; second surplus bit underflows X, skip to delimiter
+.wrap
+
+; RX SM2. Paged dictionary. Record y occupies 4*y + {0,1,2,3}:
+; subtype, payload low, payload high, countdown. Zero is scratch.
+; Leading ones in addressed writes set bit 26. Reads always clear it.
+.program clear_rows       ; page 0
+    set y, 15
+erase:
+    mov isr, !null
+    in y, 8
+    in null, 18
+    push
+    jmp y-- erase
+    set pins, 1
+
+.program accept_row       ; page 1
+ready:
+    irq 0
+    pull
+    mov x, osr
+    jmp !x end_burst
+    out x, 4
+    set y, 9
+    jmp x!=y alternate
+    jmp save_row
+alternate:
+    set y, 5
+    jmp x!=y discard
+save_row:
+    mov isr, !null
+    in null, 10
+    in x, 16
+    push
+    pull
+    set x, 1
+    mov isr, !null
+    in x, 10
+    in osr, 16
+    push
+    out null, 16
+    set x, 2
+    mov isr, !null
+    in x, 10
+    in osr, 16
+    push
+    set y, 15
+    set pins, 2
+discard:
+    pull
+    jmp ready
+end_burst:
+    set pins, 0
+
+.program scan_rows        ; page 2
+probe:
+    jmp !y full_table
+    mov isr, y
+    in null, 2
+    push
+    pull
+    out x, 16
+    jmp !x vacant
+    mov isr, null
+    push
+    pull
+    mov isr, y
+    out y, 16
+    jmp x!=y advance
+    mov y, isr
+    set pins, 3
+advance:
+    mov y, isr
+    jmp y-- probe
+full_table:
+    set pins, 1
+vacant:
+    set pins, 4
+
+.program compare_words    ; page 3
+    set x, 1
+    mov isr, y
+    in x, 2
+    push
+    mov isr, x
+    push
+    pull
+    mov x, osr
+    pull
+    mov isr, y
+    mov y, osr
+    jmp x!=y miss
+    mov y, isr
+    set x, 2
+    mov isr, y
+    in x, 2
+    push
+    mov isr, x
+    push
+    pull
+    mov x, osr
+    pull
+    mov isr, y
+    mov y, osr
+    jmp x!=y miss
+    mov y, isr
+    set pins, 5
+miss:
+    mov y, isr
+    jmp y-- retry
+    set pins, 1
+retry:
+    set pins, 2
+
+.program insert_row       ; page 4
+    set x, 2
+copy_word:
+    mov isr, x
+    push
+    pull
+    mov isr, !null
+    in y, 8
+    in x, 2
+    in osr, 16
+    push
+    jmp x-- copy_word
+    set x, 3
+    mov isr, !null
+    in y, 8
+    in x, 2
+    set x, 2
+    in x, 16
+    push
+    set pins, 1
+
+.program tally            ; page 5
+    set x, 3
+    mov isr, y
+    in x, 2
+    push
+    pull
+    mov isr, !null
+    in y, 8
+    in x, 2
+    out x, 16
+    jmp x-- fewer
+    set pins, 6
+fewer:
+    in x, 16
+    push
+    set pins, 1
+
+; Send subtype and two halves LSB first over IRQ1, handshake on IRQ2.
+.program forward_row      ; page 6
+    mov isr, null
+    push
+    pull
+    set y, 3
+    jmp shift_bit
+low_half:
+    set x, 1
+    mov isr, x
+    push
+    pull
+    set y, 15
+    irq 3
+    jmp shift_bit
+high_half:
+    set x, 2
+    mov isr, x
+    push
+    pull
+    set y, 15
+    irq clear 3
+    irq 6
+shift_bit:
+    out x, 1
+    jmp !x level_low
+    irq 1
+    jmp strobe
+level_low:
+    irq clear 1
+strobe:
+    irq wait 2
+    jmp y-- shift_bit
+    jmp pin high_half    ; IRQ3
+    mov x, status        ; IRQ6
+    jmp !x low_half
+    irq clear 6
+    set pins, 7
+
+.program suppress         ; page 7
+    irq 0
+    pull
+    mov x, osr
+    jmp !x fresh
+    pull
+    jmp 0
+fresh:
+    set pins, 0
+
+; RX SM3. Only complete, accepted records reach this machine.
+.program fields
+    set x, 3
+subtype_bit:
+    wait 1 irq 2
+    in pins, 1
+    jmp x-- subtype_bit
+    mov osr, isr
+    out isr, 4
+    push
+    set x, 31
+payload_bit:
+    wait 1 irq 2
+    in pins, 1
+    jmp x-- payload_bit
+    mov osr, isr         ; payload for extraction
+    out isr, 8           ; id
+    push
+    out isr, 1           ; battery OK
+    push
+    out isr, 1           ; button
+    push
+    out isr, 2           ; channel code
+    push
+    out isr, 12          ; signed tenths
+    push
+    out isr, 8           ; humidity
+    push

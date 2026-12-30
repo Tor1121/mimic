@@ -1,0 +1,411 @@
+; TX0. Host supplies only id, channel, biased temperature and humidity.
+.program compose
+    pull
+    in osr, 8
+    in null, 2              ; good battery, button released
+    pull
+    in osr, 2
+    pull
+    in osr, 12
+    pull
+    in osr, 8
+    mov osr, isr
+    mov x, ~null            ; X holds the complement of the running sum
+byte_loop:
+    out y, 8
+subtract:
+    jmp y-- add_unit
+    jmp !osre byte_loop
+    jmp ready
+add_unit:
+    jmp x-- subtract
+ready:
+    mov y, isr
+    mov x, ~x
+    push
+    mov isr, x
+    push
+    mov isr, y
+    push
+    mov isr, x
+    push
+    mov isr, y
+    push
+    mov isr, x
+    push
+park:
+    jmp park
+
+; TX1. 32 kHz. Eight ticks per 250 us, side-set drives pad 0.
+.program waveform
+.side_set 1
+row_start:
+    pull                side 0
+    set y, 3            side 0
+preamble:
+    nop                 side 1 [15]
+    nop                 side 1 [7]
+    nop                 side 0 [15]
+    jmp y-- preamble    side 0 [7]    ; Y becomes -1 on exit
+symbol:
+    out x, 1            side 1 [6]
+    jmp !x early        side 1
+    jmp space           side 1 [7]
+early:
+    nop                 side 0 [7]
+space:
+    jmp !osre ordinary  side 0
+    jmp !y row_end      side 0
+    pull                side 0
+    out null, 24        side 0        ; low byte of sum
+    set y, 0            side 0
+    jmp symbol          side 0 [2]
+ordinary:
+    jmp symbol          side 0 [6]
+row_end:
+    mov y, status       side 0        ; TX level < 1
+    jmp !y row_start    side 0 [2]
+    jmp !x finish       side 0
+    nop                 side 0 [7]    ; equalise elapsed low to 15 ticks
+finish:
+    set y, 2            side 0 [1]
+blocks:
+    set x, 31           side 0 [13]
+delay_loop:
+    nop                 side 0 [14]
+    jmp x-- delay_loop  side 0
+    jmp y-- blocks      side 0
+    irq 0               side 0
+idle_low:
+    jmp idle_low        side 0
+
+; RX0. 80 kHz. Tokens 8/9 data, 10 sync, 11 gap, 12 reset.
+; See a rising edge in WAIT or a low-count loop, then test every
+; two clocks so a short low cannot be missed between width tests.
+.program widths
+await_mark:
+    wait 1 gpio 0
+rise:
+    set x, 14
+short_test:
+    jmp pin high_a
+    set y, 8
+    jmp emit
+high_a:
+    jmp x-- short_test
+    set x, 8
+long_test:
+    jmp pin high_b
+    set y, 9
+    jmp emit
+high_b:
+    jmp x-- long_test
+    wait 0 gpio 0
+    set y, 10 [1]
+emit:
+    mov isr, y
+    push
+    set x, 21
+space_test:
+    jmp pin rise
+    jmp x-- space_test
+    jmp pin rise
+    set x, 10
+    jmp x!=y gap_event
+    jmp more_low [2]          ; ordinary sync low
+gap_event:
+    set y, 11
+    mov isr, y
+    push
+more_low:
+    set x, 20 [1]             ; final low test at clock 100
+reset_test:
+    jmp pin rise
+    jmp x-- reset_test
+    jmp pin rise
+    set y, 12
+    mov isr, y
+    push
+.wrap
+
+; RX1. In each page the five slots 8..12 dispatch an RX0 token.
+; A page load resumes at 0. All pages wrap at 31 (driver).
+.program hunt
+fetch_sync:
+    pull
+    mov pc, osr
+public restart_sync:
+    set x, 3
+    jmp fetch_sync
+another_sync:
+    jmp x-- fetch_sync
+    set pins, 1
+notify_reset:
+    mov isr, ~null
+    push
+    jmp restart_sync          ; 8
+    jmp restart_sync
+    jmp another_sync
+    jmp restart_sync
+    jmp notify_reset
+
+.program payload
+    mov isr, null
+    set x, 31
+get_bit:
+    pull
+    mov pc, osr
+append_bit:
+    in osr, 1
+    jmp x-- get_bit
+    mov y, isr
+    set pins, 2
+    jmp append_bit            ; 8
+    jmp append_bit
+    jmp extra_sync
+    jmp abandon
+    jmp end_burst
+extra_sync:
+    set y, 31
+    jmp x!=y interrupted
+    jmp get_bit               ; more sync before any data
+interrupted:
+    set x, 2                  ; partial row, first of four new syncs
+    set pins, 0
+end_burst:
+    mov isr, ~null
+    push
+abandon:
+    set x, 3
+    set pins, 0
+
+.program trailer_byte
+    mov isr, null
+    set x, 7
+check_bit:
+    pull
+    mov pc, osr
+append_check:
+    in osr, 1
+    jmp x-- check_bit
+    set x, 2
+    set pins, 3
+    jmp append_check          ; 8
+    jmp append_check
+    jmp first_sync
+    jmp abandon
+    jmp end_burst
+first_sync:
+    set x, 2
+    set pins, 0
+end_burst:
+    mov isr, ~null
+    push
+abandon:
+    set x, 3
+    set pins, 0
+
+; Hold the row until its length is known. Emit check, payload,
+; plus a separate all-ones word at a burst boundary.
+.program boundary
+more:
+    pull
+    mov pc, osr
+extra_bit:
+    jmp x-- more
+    jmp abandon
+on_sync:
+    set x, 2
+    jmp commit_row
+on_gap:
+    set x, 3
+    jmp commit_row
+    jmp extra_bit             ; 8
+    jmp extra_bit
+    jmp on_sync
+    jmp on_gap
+    jmp on_reset
+commit_row:
+    push
+    mov isr, y
+    push
+    set pins, 0
+on_reset:
+    push
+    mov isr, y
+    push
+    mov isr, ~null
+    push
+abandon:
+    set x, 3
+    set pins, 0
+
+; RX2. Compare all 40 bits. IRQ4 (virtual input 20) remembers a
+; second match. A mismatch starts a fresh candidate at that row.
+.program copies
+fresh:
+    pull
+    mov y, ~osr
+    jmp !y fresh
+candidate:
+    mov isr, y               ; complemented checksum
+    pull
+    mov y, osr
+remember:
+    mov x, y                 ; payload
+    irq clear 4
+compare:
+    pull
+    mov y, ~osr
+    jmp !y fresh
+    mov osr, x
+    mov x, isr
+    jmp x!=y candidate
+    mov x, osr
+    pull
+    mov y, osr
+    jmp x!=y remember
+    jmp pin matched
+    irq 4
+    jmp compare
+matched:
+    mov y, ~isr
+    mov isr, x
+    push
+    mov isr, y
+    push
+suppress:
+    pull
+    mov y, ~osr
+    jmp !y fresh
+    pull
+    jmp suppress
+
+; RX3, page 4. The checksum waits in TX FIFO during addition.
+.program verify_sum
+    pull
+    mov isr, osr
+    mov x, ~null
+next_byte:
+    out y, 8
+subtract:
+    jmp y-- add_unit
+    jmp !osre next_byte
+    jmp check_sum
+add_unit:
+    jmp x-- subtract
+check_sum:
+    mov osr, ~x
+    out null, 24
+    out x, 8
+    pull
+    mov y, osr
+    jmp x!=y retry
+    set pins, 5
+retry:
+    jmp 0
+
+; RX3, page 5. ISR keeps the whole checked payload across pages.
+.program limits
+    mov osr, isr
+    out null, 10
+    out x, 2
+    jmp !x reject
+    out null, 12
+    out x, 8
+    mov osr, isr
+    set y, 13
+    mov isr, y
+    set y, 6
+    in y, 3
+    mov y, isr               ; 13*8+6 = 110
+    mov isr, osr
+humidity_loop:
+    jmp !x temp
+    jmp !y reject
+    jmp x-- dec_hum
+dec_hum:
+    jmp y-- humidity_loop
+temp:
+    out null, 12
+    out x, 4
+    jmp !x reject
+    jmp x-- nonzero
+nonzero:
+    jmp !x reject
+    jmp x-- at_least_two
+at_least_two:
+    jmp !x edge_case
+    set y, 6
+nibble:
+    jmp x-- dec_bound
+    set pins, 7              ; upper nibble 3..8
+dec_bound:
+    jmp y-- nibble
+    jmp !x edge_case_high    ; upper nibble 9
+reject:
+    set pins, 4
+edge_case_high:
+    set x, 1
+edge_case:
+    set pins, 6
+
+; RX3, page 6. For high nibble 2 require low byte >= 188,
+; for 9 require <= 196. Build limits while preserving the payload.
+.program edges
+    mov osr, isr
+    jmp !x minimum
+    set y, 24
+    mov isr, y
+    set y, 4
+    in y, 3
+    mov y, isr
+    mov isr, osr
+    out null, 16
+    out x, 8
+max_loop:
+    jmp !x good
+    jmp !y bad
+    jmp x-- max_dec
+max_dec:
+    jmp y-- max_loop
+minimum:
+    set y, 23
+    mov isr, y
+    set y, 4
+    in y, 3
+    mov y, isr
+    mov isr, osr
+    out null, 16
+    out x, 8
+min_loop:
+    jmp !y good
+    jmp !x bad
+    jmp x-- min_dec
+min_dec:
+    jmp y-- min_loop
+bad:
+    set pins, 4
+good:
+    set pins, 7
+
+; RX3, page 7. Separate FIFO words for six fields, with two IRQs.
+.program fields
+    mov osr, isr
+    out isr, 8
+    push
+    out x, 1
+    mov x, ~x
+    in x, 1
+    push
+    out isr, 1
+    push
+    out isr, 2
+    push
+    irq wait 0
+    out isr, 12
+    push
+    out isr, 8
+    push
+    irq wait 1
+    set pins, 4

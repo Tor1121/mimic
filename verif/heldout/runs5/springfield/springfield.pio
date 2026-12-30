@@ -1,0 +1,235 @@
+; TX SM0. The three FIFO entries are ID, tenths C and moisture steps.
+; Left shifts. Keep the 28-bit payload in Y while folding it MSB first.
+.program build_row
+    pull
+    in osr, 8
+    in null, 1           ; battery low = false
+    set x, 1             ; button
+    in x, 1
+    set x, 2             ; channel 3
+    in x, 2
+    pull
+    in osr, 12
+    pull
+    in osr, 4
+    mov y, isr
+    in null, 4
+    mov osr, isr
+    set pins, 1          ; enable x^4 + 1
+    set x, 27
+fold:
+    out null, 1
+    jmp x-- fold
+    mov isr, y
+    set pins, 3          ; CRC_SEND replaces the OSR bit
+    set y, 3
+append_check:
+    out x, 1
+    in x, 1
+    jmp y-- append_check
+    set pins, 0
+    push
+park:
+    jmp park
+
+; TX SM1. One clock = 125 us. ISR is the replay buffer.
+.program pulse_tx
+    set pindirs, 1
+    pull
+    mov isr, osr
+    set y, 2
+row:
+    mov osr, isr
+symbol:
+    set pins, 1 [2]
+    out x, 1
+    set pins, 0 [13]
+    jmp !x short_gap
+    nop [15]
+short_gap:
+    jmp !osre symbol
+    set pins, 1 [3]
+    set pins, 0 [14]
+    set x, 2
+padding:
+    set pins, 1 [3]
+    set pins, 0 [14]
+    jmp x-- padding
+    set pins, 1 [3]       ; separator or terminal mark
+    set pins, 0
+    jmp y-- between
+    set x, 17 [0]
+finish_low:
+    jmp x-- finish_low [20]
+    nop [16]
+    irq set 0
+stopped:
+    jmp stopped
+between:
+    nop [25]
+    jmp row [26]
+
+; RX SM0. 25 us ticks. Measure from the synchronized falling edge.
+; FIFO events packed LSB first: data flag, then value (or reset flag).
+.program gaps
+.wrap_target
+    wait 1 gpio 0
+    wait 0 gpio 0
+    set x, 29 [2]
+short_window:
+    jmp pin bit_clear
+    jmp x-- short_window [2]    ; last test at 120
+    set x, 18 [3]
+long_window:
+    jmp pin bit_set
+    jmp x-- long_window [2]     ; last test at 200
+    set x, 20 [3]
+gap_a:
+    jmp pin separator
+    jmp x-- gap_a [2]
+    set x, 18 [3]
+gap_b:
+    jmp pin separator
+    jmp x-- gap_b [2]           ; last test at 368
+    set x, 2
+    jmp emit
+bit_clear:
+    set x, 1
+    jmp emit
+bit_set:
+    set x, 3
+    jmp emit
+separator:
+    set x, 0
+emit:
+    mov isr, x
+    push
+.wrap
+
+; RX SM1. Shift 32 data bits through the CRC. A partial row cannot
+; survive 32 subsequent left shifts. Forward only checked candidates,
+; with one zero token at reset (the zero prefix is explicitly illegal).
+.program rows
+.wrap_target
+fresh:
+    set pins, 0
+    set pins, 1
+    set x, 31
+prefix:
+    pull
+    out y, 1
+    jmp !y boundary
+    in osr, 1
+    jmp x-- prefix
+    jmp pin tail
+discard:
+    pull
+    out y, 1
+    jmp !y boundary
+    jmp discard
+tail:
+    set x, 3
+unused:
+    pull
+    out y, 1
+    jmp !y boundary
+    jmp x-- unused
+    pull
+    out y, 1
+    jmp !y complete
+    pull
+    out y, 1
+    jmp !y complete
+    jmp discard
+complete:
+    mov x, isr
+    jmp !x boundary
+    push
+boundary:
+    mov y, osr
+    jmp !y fresh
+    mov isr, null
+    push
+.wrap
+
+; RX SM2. Magnitude bounds using a countdown. For a negative
+; temperature complement the lower 11 bits (-300 maps to 299).
+.program temperature
+.wrap_target
+candidate:
+    pull
+    mov x, osr
+    jmp !x forward
+    mov isr, osr
+    out null, 12
+    out y, 1
+    jmp !y warm
+    mov osr, !osr
+    out x, 11
+    mov osr, isr
+    set y, 9
+    mov isr, y
+    set y, 11
+    jmp limit
+warm:
+    out x, 11
+    mov osr, isr
+    set y, 21
+    mov isr, y
+    set y, 28
+limit:
+    in y, 5              ; 9*32+11 or 21*32+28
+    mov y, isr
+compare:
+    jmp !x forward
+    jmp x-- count_down
+count_down:
+    jmp y-- compare
+    jmp candidate
+forward:
+    mov isr, osr
+    push
+.wrap
+
+; RX SM3. A moisture nibble of 15 also excludes the all-ones prefix.
+; The first valid row wins until the burst reset token.
+.program fields
+again:
+    pull
+    mov x, osr
+    jmp !x again
+    out null, 24
+    out y, 4
+    mov osr, x
+    set x, 10
+moist:
+    jmp !y publish
+    jmp y-- decrease
+decrease:
+    jmp x-- moist
+    jmp again
+publish:
+    out isr, 8          ; id
+    push
+    out x, 1
+    mov x, !x           ; battery OK
+    in x, 1
+    push
+    out isr, 1          ; button
+    push
+    out isr, 2          ; zero-based channel
+    push
+    out x, 1            ; sign
+    jmp !x magnitude
+    mov isr, !null
+magnitude:
+    out x, 11
+    in x, 11
+    push
+    out isr, 4          ; moisture steps
+    push
+.wrap_target
+    pull
+    mov x, osr
+    jmp !x again
+.wrap

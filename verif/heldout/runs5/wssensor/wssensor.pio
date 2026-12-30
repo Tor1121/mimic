@@ -1,0 +1,238 @@
+; 125 kHz, 8 us per tick. Host supplies five separate logical quantities.
+.program weather_tx
+    pull
+    in osr, 12
+    pull
+    in osr, 1            ; battery
+    pull
+    in osr, 1            ; startup
+    pull
+    mov x, osr
+    jmp x-- channel_index
+channel_index:
+    in x, 2
+    pull
+    in osr, 8
+    in null, 8           ; left justify
+    set y, 22
+repeat_row:
+    mov osr, isr
+data_mark:
+    set pins, 1 [26]
+    out x, 1
+    set pins, 0
+    jmp !x common_gap
+    set x, 6
+extension:
+    jmp x-- extension [16]   ; 1 + 7*17 = 120 extra ticks
+common_gap:
+    set x, 4
+base_gap:
+    jmp x-- base_gap [24]
+    jmp !osre data_mark      ; low for 1+1+1+5*25+1 = 129 or 249
+    set pins, 1 [26]
+    jmp !y finish
+    set pins, 0
+    set x, 19 [18]
+separator:
+    jmp x-- separator [23]
+    jmp y-- repeat_row       ; low for 1+19+20*24+1+1 = 502
+finish:
+    set pins, 0
+    irq wait 0               ; stay low indefinitely, host leaves flag set
+
+; SM0. Three loop counts in Y, least significant byte first.
+; Each symbol is a dispatch address in the SM1 program.
+.program gaps
+    pull
+    mov y, osr
+.wrap_target
+seek:
+    wait 1 gpio 0
+    wait 0 gpio 0
+    mov osr, y
+    out x, 8
+early:
+    jmp pin short_gap
+    jmp x-- early
+    out x, 8
+late:
+    jmp pin long_gap
+    jmp x-- late
+    set x, 12                ; end row even if no more edges follow
+    mov isr, x
+    push
+    out x, 8
+quiet:
+    jmp pin seek
+    jmp x-- quiet
+    set x, 7                 ; end burst
+    jmp post
+short_gap:
+    set x, 0
+    jmp post
+long_gap:
+    set x, 4
+post:
+    mov isr, x
+    push
+.wrap
+
+; SM1. Left-shift the bits in wire order. A 25th bit underflows X.
+; Only X=0 at a separator is accepted. STATUS is always all ones
+; (TX level <= 4 < 5). Row 0 is reserved for the reset token to SM2.
+.program rows
+public short_symbol:
+    in null, 1
+    jmp x-- symbol
+symbol:
+    pull
+    out pc, 5
+public long_symbol:
+    in status, 1
+    jmp x-- symbol
+    jmp symbol
+public new_burst:
+    irq set 2                ; reset store pointer on next submission
+    push                     ; ISR zero after the row boundary
+fresh:
+    mov isr, null
+    set x, 24
+    jmp symbol
+public row_end:
+    jmp !x full_row
+    jmp fresh
+full_row:
+    mov x, isr
+    jmp !x fresh
+    mov osr, ~null
+    out y, 24
+    jmp x!=y submit
+    jmp fresh
+submit:
+    mov osr, isr
+    push                     ; SM2 gets the original row through TXLINK
+    irq wait 1               ; SM3 will take the same bits LSB first
+    set y, 23
+serial:
+    out x, 1
+    irq clear 0
+    jmp !x strobe
+    irq set 0
+strobe:
+    irq wait 3
+    jmp y-- serial
+    jmp fresh
+
+; SM2. IRQ4 strobes a match or (IRQ5 set) end of comparison.
+; Report upon the fourth hit, including the new row. Ignore further
+; winners until the zero token arrives. Split off one whole field per PUSH.
+.program readings
+begin_burst:
+    set y, 0
+candidate:
+    pull
+    mov x, osr
+    jmp !x begin_burst
+    set x, 3
+hits:
+    wait 1 irq 4
+    jmp pin candidate
+    jmp x-- hits
+    jmp !y publish
+    jmp hits
+publish:
+    out isr, 8               ; ID
+    push [31]
+    out x, 2
+    mov x, ~x
+    jmp x-- logical_channel
+logical_channel:
+    mov isr, ~x
+    push [31]
+    out isr, 1               ; button
+    push [31]
+    out isr, 1               ; battery OK
+    push [31]
+    mov x, osr
+    out null, 11
+    out y, 1
+    jmp !y positive
+    mov isr, ~null           ; extend temperature sign through bit 31
+positive:
+    in x, 12
+    push
+    set y, 1
+    jmp hits
+
+; SM3 page 0. History grows downward from address 1023. A negative X
+; supplies the write flag at bit 26 after shifting in 16 data bits.
+; Reversing every row is bijective, so it preserves exact equality.
+.program append_row
+    wait 1 irq 1
+    jmp pin rewind
+    jmp collect
+rewind:
+    irq clear 2
+    mov x, ~null
+collect:
+    mov isr, null
+    set y, 23
+get_bit:
+    wait 1 irq 3
+    in pins, 1               ; virtual pin 16 = IRQ0
+    jmp y-- get_bit
+    mov y, isr               ; Y = query, retained across page change
+    mov osr, y
+    mov isr, x
+    in osr, 16
+    push
+    jmp x-- upper
+upper:
+    out null, 16
+    mov isr, x
+    in osr, 16
+    push
+    jmp x-- save_ptr
+save_ptr:
+    mov x, ~x                ; number of words used
+    mov isr, ~null
+    in null, 10
+    in x, 16
+    push                     ; store[0] = number of words
+    jmp x-- scan
+scan:
+    set pins, 1              ; page 1
+
+; SM3 page 1. X counts down from 2*n - 1. Read each pair from
+; address (~X & 1023), upper then lower, restoring X after comparison.
+.program scan_rows
+pair_loop:
+    mov osr, ~x
+    in osr, 10
+    push
+    jmp x-- lower
+lower:
+    mov osr, ~x
+    in osr, 10
+    push
+    pull
+    in osr, 16
+    pull
+    in osr, 16
+    mov osr, x
+    mov x, isr
+    jmp x!=y miss
+    irq wait 4
+miss:
+    mov x, osr
+    mov isr, null
+    jmp x-- pair_loop
+    push                     ; read saved length at address zero
+    pull
+    out x, 16
+    mov x, ~x
+    irq set 5
+    irq wait 4
+    irq clear 5
+    set pins, 0              ; page 0

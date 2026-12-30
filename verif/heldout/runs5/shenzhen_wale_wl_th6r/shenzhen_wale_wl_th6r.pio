@@ -1,0 +1,688 @@
+; TRANSMIT. All internal FIFO words except those entering the PWM
+; engine carry their value at the low end. SM0 holds the one logical ID.
+.program source_fields
+    set x, 4
+copy_row:
+    push                    ; ID[23:16] = 0
+    push                    ; ID[15:8] = 0
+    pull peek
+    in osr, 8
+    push
+    push                    ; temperature high = 0
+    set y, 5
+    mov isr, ~y             ; low byte FA = 250 tenths
+    push
+    set y, 25
+    in y, 5
+    in null, 1
+    push                    ; humidity
+    set y, 3
+    in y, 2
+    in null, 5
+    push                    ; battery
+    jmp x-- copy_row
+park:
+    jmp park
+
+; SM1. Y holds the complement of the running sum. Fold LSb first
+; through x^8+1. Only single-bit shifts clock the unit. A5 mirrors to A5.
+.program add_check
+    set pins, 1
+    mov y, ~null
+    set x, 6
+octet:
+    pull
+    in osr, 8
+    push
+    mov isr, x
+    out x, 8
+    mov osr, x
+add_loop:
+    jmp !x folded
+    jmp y-- count_down
+count_down:
+    jmp x-- add_loop
+folded:
+    set x, 7
+fold_byte:
+    out null, 1
+    jmp x-- fold_byte
+    mov x, isr
+    mov isr, null
+    jmp x-- octet
+    mov osr, ~y
+    set x, 15
+fold_sum:
+    out null, 1
+    jmp x-- fold_sum
+    set pins, 3
+    set x, 7
+unload:
+    out y, 1
+    in y, 1
+    jmp x-- unload
+    mov osr, ::isr
+    out null, 24
+    mov isr, osr
+    push
+    set pins, 0
+
+; SM2. Prefix a byte by a 1, align to MSB. A zero word means stop.
+.program frame_bytes
+    mov isr, ~null
+    set y, 5
+    in y, 4
+    in y, 4
+    in null, 23
+    push                    ; 55
+    push                    ; stop
+.wrap_target
+    set x, 6
+mask_byte:
+    pull
+    out y, 1
+    mov y, ~y               ; cycle 1, no pairing => toggle only bit zero
+    mov isr, ~null
+    in osr, 7
+    in y, 1
+    in null, 23
+    push
+    jmp x-- mask_byte
+    mov isr, ~null
+    set y, 1
+    in y, 8
+    in null, 23
+    push                    ; byte 7
+    pull
+    mov isr, ~null
+    in osr, 8               ; TX_FAULT
+    in null, 23
+    push
+    push                    ; stop
+.wrap
+
+; SM3. 5 us per tick. The final pull stalls low.
+.program pwm_send
+stop_mark:
+    nop [1]                 ; match set y / out x in the byte path
+    set pins, 1 [31]
+    nop [22]
+    set pins, 0 [24]
+    set x, 18
+stretch:
+    jmp x-- stretch [31]
+    jmp fetch
+same_byte:
+    jmp emit_bit [3]
+.wrap_target
+public fetch:
+    pull
+    out x, 1
+    jmp !x stop_mark
+    set y, 7
+emit_bit:
+    out x, 1
+    set pins, 1 [31]
+    jmp !x short_high [31]
+    nop [31]
+    jmp fall [24]
+short_high:
+    nop [8]
+fall:
+    set pins, 0 [31]
+    jmp !x extend_low [31]
+    jmp finish_bit [2]
+extend_low:
+    nop [31]
+    nop [18]
+finish_bit:
+    jmp y-- same_byte
+.wrap
+
+; RECEIVE. SM0 gives SM1 tokens 00 / 10 for bits, 01 for a row
+; boundary and 11 for long idle. Count from the accepted rising edge.
+.program pwm_read
+    pull                    ; gap loop reload
+hunt:
+    wait 1 gpio 0
+rise:
+    nop [28]
+    nop [30]
+    jmp pin probe_short     ; +305 us
+    jmp uncounted
+probe_short:
+    set x, 10
+short_window:
+    jmp pin short_more      ; +315 ... +415 us
+    jmp found_short
+short_more:
+    jmp x-- short_window
+    nop [23]
+    jmp pin probe_long      ; +545 us
+    jmp uncounted
+probe_long:
+    set x, 10
+long_window:
+    jmp pin long_more       ; +555 ... +655 us
+    jmp found_long
+long_more:
+    jmp x-- long_window
+uncounted:
+    wait 0 gpio 0           ; includes 275 us stop
+    jmp low_time
+found_long:
+    set x, 2
+    jmp give
+found_short:
+    set x, 0
+give:
+    in x, 2
+low_time:
+    mov x, osr
+poll_low:
+    jmp pin rise
+    jmp x-- poll_low
+    set x, 1
+    in x, 2
+    jmp hunt
+public long_idle:
+    set x, 3
+    in x, 2
+    jmp hunt
+
+; SM1. Tag each finished byte with bit 8. At the gap report 1 for
+; zero or one trailing bits, 2 for a partial byte longer than one.
+.program make_octets
+fresh:
+    set x, 7
+    set y, 1
+    mov isr, y
+collect:
+    pull
+    out y, 1
+    jmp !y datum
+    out y, 1
+    jmp !y row_end
+    mov isr, null
+    push                    ; 0 = reset
+    jmp fresh
+datum:
+    in osr, 1
+    jmp x-- collect
+    push
+    jmp fresh
+row_end:
+    set y, 7
+    jmp x!=y partial
+    jmp acceptable
+partial:
+    set y, 6
+    jmp x!=y too_many
+acceptable:
+    set y, 1
+    jmp boundary
+too_many:
+    set y, 2
+boundary:
+    mov isr, y
+    push
+    jmp fresh
+
+; SM2. The store owns both FIFOs of SM3. Send nine bits over
+; virtual pins, with IRQ0 as request/acknowledge and IRQ1 as data.
+.program relay
+    pull
+    out null, 23
+    set y, 8
+transfer:
+    out x, 1
+    irq clear 1
+    jmp !x ready
+    irq set 1
+ready:
+    irq wait 0
+    jmp y-- transfer
+
+; SM3. All pages use IN left, OUT right and the same pin map.
+; Optional side-set reaches CRC_EN, CRC_SEND and CRC_SET.
+; Page 0. Current row at 9 down to 1. Slot 0 holds history size.
+.program acquire
+.side_set 3 opt
+start_row:
+    set x, 9
+token:
+    mov isr, null
+    set y, 8
+serial:
+    wait 1 irq 0
+    in pins, 1
+    jmp y-- serial
+    mov osr, isr
+    out null, 8
+    mov y, osr
+    jmp !y control
+    jmp !x overflow
+    mov osr, isr
+    mov isr, ~null
+    in null, 6
+    mov y, ~x
+    jmp !y token
+    in x, 4
+    in null, 8
+    in osr, 8
+    push
+    jmp x-- token
+overflow:
+    mov x, ~null
+    jmp token
+control:
+    mov y, isr
+    jmp !y reset_burst
+    jmp y-- check_end
+check_end:
+    jmp !y row_size
+    jmp start_row
+row_size:
+    jmp !x complete
+    jmp start_row
+complete:
+    set pins, 1
+reset_burst:
+    set pins, 2
+
+; Page 1. Do not publish twice in a burst.
+.program compare_rows
+.side_set 3 opt
+    mov x, status           ; IRQ4 alone (already published)
+    jmp !x history
+    set pins, 0
+history:
+    mov isr, null
+    push
+    pull
+    out x, 6
+    set pins, 3
+
+; Page 2. Clear the history count without touching old entries.
+.program new_burst
+.side_set 3 opt
+    irq clear 4
+    set x, 1
+    mov isr, null
+    in x, 1
+    in null, 26
+    push
+    set pins, 0
+
+; Page 3. X = (candidate number << 4) | byte address.
+; Queue both reads, then use ISR to preserve X over the compare.
+.program older
+.side_set 3 opt
+    jmp candidate
+mismatch:
+    mov osr, isr
+    out null, 4
+    out x, 6
+    jmp x-- candidate
+candidate:
+    jmp !x novel
+    set y, 9
+    mov isr, null
+    in x, 6
+    in y, 4
+    mov x, isr
+compare_byte:
+    mov isr, null
+    in x, 4
+    push
+    in x, 10
+    push
+    mov isr, x
+    pull
+    mov y, osr
+    pull
+    mov x, osr
+    jmp x!=y mismatch
+    mov x, isr
+    jmp x-- test_more
+test_more:
+    mov osr, x
+    out y, 4
+    jmp !y matched
+    jmp compare_byte
+matched:
+    set pins, 4
+novel:
+    set pins, 5
+
+; Page 5. Append to history, one 16-word block per candidate.
+.program remember
+.side_set 3 opt
+    mov isr, null
+    push
+    pull
+    out x, 6
+    set y, 31
+    jmp x!=y append_row
+    set pins, 0
+append_row:
+    mov x, ~x
+    jmp x-- incremented
+incremented:
+    mov x, ~x
+    set y, 1
+    in y, 1
+    in null, 10
+    in x, 16
+    push
+    set y, 9
+save_byte:
+    in y, 4
+    push
+    mov isr, ~null
+    in x, 6
+    in y, 4
+    pull
+    in osr, 16
+    push
+    jmp y-- remaining
+remaining:
+    jmp !y saved
+    jmp save_byte
+saved:
+    set pins, 0
+
+; Page 4. Unmask in place. Set B starts at 00, folds key and
+; ciphertext LSb first, then sends the eight XOR bits LSb first.
+.program unmask
+.side_set 3 opt
+    set x, 9
+decode_byte:
+    set y, 2
+    mov isr, y
+    push
+    in x, 4
+    push
+    pull side 5
+    set y, 7
+key_bit:
+    out null, 1
+    jmp y-- key_bit
+    pull
+    set y, 7
+cipher_bit:
+    out null, 1
+    jmp y-- cipher_bit
+    set y, 7 side 7
+extract:
+    mov osr, pins
+    out null, 8
+    in osr, 1              ; virtual input 25 (CRC_BIT)
+    out null, 1
+    jmp y-- extract
+    mov osr, ::isr side 0
+    out null, 24
+    mov isr, ~null
+    in null, 6
+    in x, 4
+    in osr, 16
+    push
+    jmp x-- test_key
+test_key:
+    set y, 2
+    jmp x!=y decode_byte
+    set pins, 6
+
+; Page 6. Sum the seven clear bytes and fold them into set A.
+.program check_data
+.side_set 3 opt
+    mov y, ~null side 1     ; RX_FAULT
+    set x, 9
+feed:
+    mov isr, x
+    push
+    pull
+    mov isr, x
+    out x, 8
+    mov osr, x
+    out null, 1
+    out null, 1
+    out null, 1
+    out null, 1
+    out null, 1
+    out null, 1
+    out null, 1
+    out null, 1
+add_byte:
+    jmp !x added
+    jmp y-- subtract
+subtract:
+    jmp x-- add_byte
+added:
+    mov x, isr
+    mov osr, y
+    set y, 3
+    jmp x!=y another
+    mov y, osr
+    set pins, 7
+another:
+    mov y, osr
+    jmp x-- feed
+
+; Page 7. The two sum bytes and byte 8 must cancel the accumulator.
+.program check_sum
+.side_set 3 opt
+    mov osr, ~y
+    set x, 15
+sum_bit:
+    out null, 1
+    jmp x-- sum_bit
+    set y, 1
+    mov isr, y
+    push
+    pull
+    set x, 7
+check_bit:
+    out null, 1
+    jmp x-- check_bit
+    jmp pin valid
+    set pins, 0 side 0
+valid:
+    set pins, 8 side 0
+
+; Page 8. Assemble the 24-bit identifier. Mailbox 768..769 is a
+; single wide field (low word first). 28 << 6 includes the write bit.
+.program identity
+.side_set 3 opt
+    set x, 9
+    mov isr, x
+    push
+    set x, 8
+    mov isr, x
+    push
+    set x, 7
+    mov isr, x
+    push
+    pull
+    in osr, 8
+    pull
+    in osr, 8
+    pull
+    in osr, 8
+    mov osr, isr
+    set x, 28
+    mov isr, x
+    in null, 6
+    in osr, 16
+    push
+    out null, 16
+    mov isr, x
+    set y, 1
+    in y, 6
+    in osr, 16
+    push
+    set pins, 9
+
+; Page 9. Assemble signed tenths and classify the high byte.
+.program temperature
+.side_set 3 opt
+    set x, 6
+    mov isr, x
+    push
+    set x, 5
+    mov isr, x
+    push
+    pull
+    in osr, 8
+    pull
+    in osr, 8
+    mov osr, isr
+    set x, 28
+    mov isr, x
+    set y, 2
+    in y, 6
+    in osr, 16
+    push
+    out x, 8
+    out y, 8
+    jmp !y normal
+    jmp y-- at_least_one
+at_least_one:
+    jmp !y normal
+    jmp y-- at_least_two
+at_least_two:
+    jmp !y upper
+    set pins, 10
+upper:
+    set pins, 11
+normal:
+    set pins, 12
+
+; Page 10. High byte must have been FF (Y = FD), low >= 56.
+.program below_freezing
+.side_set 3 opt
+    mov isr, x
+    set x, 2
+    mov osr, ~x
+    out x, 8
+    jmp x!=y outside
+    mov x, isr
+    set y, 7
+    mov isr, y
+    in null, 3
+    mov y, isr
+    jmp check_bound
+decrease:
+    jmp x-- check_bound
+    jmp outside
+check_bound:
+    jmp !y inside
+    jmp y-- decrease
+outside:
+    set pins, 0
+inside:
+    set pins, 12
+
+; Page 11. High byte 02, low <= 88 (600 tenths).
+.program upper_bound
+.side_set 3 opt
+    set y, 11
+    mov isr, y
+    in null, 3
+    mov y, isr
+count_low:
+    jmp !x inside
+    jmp !y outside
+    jmp y-- decrement
+decrement:
+    jmp x-- count_low
+outside:
+    set pins, 0
+inside:
+    set pins, 12
+
+; Page 12. Humidity and battery percentages. Reject humidity bit 7.
+.program percentages
+.side_set 3 opt
+    set x, 4
+    mov isr, x
+    push
+    set x, 3
+    mov isr, x
+    push
+    set x, 28
+    pull
+    mov isr, x
+    set y, 3
+    in y, 6
+    in null, 8
+    in osr, 8
+    out null, 7
+    out y, 1
+    jmp !y acceptable
+    set pins, 0
+acceptable:
+    push
+    pull
+    mov isr, x
+    set y, 4
+    in y, 6
+    in osr, 16
+    push
+    out x, 8
+    set pins, 13
+
+; Page 13. Mailbox index 5 is presence of battery_ok.
+.program battery_flag
+.side_set 3 opt
+    set y, 19
+compare_level:
+    jmp !x weak
+    jmp x-- lower
+lower:
+    jmp y-- compare_level
+    set x, 0
+    jmp flag
+weak:
+    set x, 1
+flag:
+    set y, 28
+    mov isr, y
+    set y, 5
+    in y, 6
+    in x, 16
+    push
+    set pins, 14
+
+; Page 14. Cycle saturates at 64. Pairing occupies its own field.
+; IRQ4 suppresses repeats, IRQ5 hands the complete record to the host.
+.program metadata
+.side_set 3 opt
+    set x, 2
+    mov isr, x
+    push
+    pull
+    out x, 6
+    out y, 1
+    jmp !y cycle_ready
+    set x, 1
+    mov isr, x
+    in null, 6
+    mov x, isr
+cycle_ready:
+    set y, 28
+    mov isr, y
+    set y, 6
+    in y, 6
+    in x, 16
+    push
+    out x, 1
+    set y, 28
+    mov isr, y
+    set y, 7
+    in y, 6
+    in x, 16
+    push
+    irq set 4
+    irq set 5
+    set pins, 0

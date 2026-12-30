@@ -1,0 +1,218 @@
+; SM0 TX. Right OUT, left IN. Pull and push automatically at 32.
+; One logical field per wide entry. The average appears twice because
+; X and Y are holding direction and gust when its high bit is needed.
+.program pack
+    out y, 4
+    in osr, 4           ; high ID nibble, reserved nibble above it zero
+    push
+    out null, 28
+    in y, 4
+    in osr, 1           ; battery low
+    out null, 32
+    out x, 8
+    in osr, 1
+    out null, 24
+    out y, 8
+    in osr, 1
+    out null, 24
+    out null, 8
+    in osr, 1
+    out null, 24
+    in osr, 8           ; average
+    out null, 32
+    in y, 8             ; gust
+    in x, 8             ; direction
+    in osr, 16          ; rain (upper four zero)
+    out null, 32
+    out x, 16           ; light low
+    in osr, 1           ; light high
+    out null, 16
+    in osr, 15          ; biased temperature, three high zeros
+    out null, 32
+    in osr, 8           ; humidity
+    out null, 32
+    in x, 16
+    in osr, 8           ; UV
+halt:
+    jmp halt
+
+; SM1 TX. Left OUT, autopull at 32. Build sync before the first
+; linked word arrives. 8 ticks/half including all loop transitions.
+.program transmit
+    set x, 20
+    mov osr, x
+    out null, 20
+    set y, 12
+    mov isr, y
+    set y, 7
+    in y, 3             ; ISR now holds 103
+    set y, 11
+syncbit:
+    out x, 1
+    mov pins, x [7]
+    mov pins, !x [2]
+    jmp y-- moresync
+    out null, 24        ; first linked word has 8 significant bits
+    set pins, 1         ; start CRC
+    mov y, isr
+databit:
+    out x, 1
+    mov pins, x [7]
+    mov pins, !x [3]
+    jmp y-- moredata
+    set pins, 3         ; send CRC
+    set y, 7
+checkbit:
+    out x, 1
+    mov pins, x [7]
+    mov pins, !x [5]
+    jmp y-- checkbit
+    set pins, 0
+    mov pins, null
+quiet:
+    jmp quiet
+moresync:
+    jmp syncbit [2]
+moredata:
+    jmp databit [1]
+
+; SM0 RX. Reacquire the midpoint on every bit. At +750 us
+; the level is the FIRST half of the next bit. Wait for its inverse.
+; One linked word per midpoint: 2 rising, 3 falling, 0 timeout.
+.program manchester
+public timeout:
+    mov isr, null
+    push
+    jmp rising
+falling:
+    wait 0 gpio 0
+    set x, 3
+    mov isr, x
+    push [26]
+    jmp pin falling
+.wrap_target
+public rising:
+    wait 1 gpio 0
+    set x, 2
+    mov isr, x
+    push [26]
+    jmp pin falling
+.wrap
+
+; SM1 RX. Sliding 12-bit sync search, then 7 automatic pushes.
+; IRQ0 releases SM2. IRQ4 tells it to discard buffered words.
+.program frame
+restart:
+    set pins, 0
+    mov isr, !null       ; ones before row cannot match leading zeros
+    set y, 20
+searchbit:
+    pull
+    mov x, osr
+    jmp !x restart
+    in osr, 1
+    mov isr, isr         ; keep history, reset autopush count
+    mov osr, isr
+    out x, 12
+    jmp x!=y searchbit
+    irq clear 4
+    set y, 6
+    mov isr, y
+    set y, 15
+    in y, 4
+    mov y, isr           ; 111
+    mov isr, null
+    set pins, 1
+payload:
+    pull
+    mov x, osr
+    jmp !x reject
+    in osr, 1
+    jmp y-- payload
+    jmp pin release
+reject:
+    irq 4
+    irq 0
+    jmp restart
+release:
+    irq 0
+.wrap_target
+    pull                 ; one report per event, wait for the gap
+    mov x, osr
+    jmp !x restart
+.wrap
+
+; SM2 RX. A frame fits in the two linked four-entry queues.
+; With no readers until IRQ0, even failed frames can be discarded
+; here. Unpack battery, ID and three 9-bit wind fields.
+.program wind
+dropword:
+    pull
+flush:
+    mov x, status
+    jmp !x dropword
+.wrap_target
+public gate:
+    wait 1 irq 0
+    jmp pin flush
+    pull
+    out x, 3
+    out isr, 1
+    push
+    out isr, 8
+    push
+    pull
+    out y, 8
+    in x, 1
+    in osr, 8
+    mov osr, x
+    out null, 1
+    out isr, 1
+    in y, 8
+    out isr, 1
+    pull
+    out y, 8
+    in osr, 8
+    in y, 4             ; high rain nibble
+    push
+    set x, 3
+copyword:
+    pull
+    mov isr, osr
+    push
+    jmp x-- copyword
+.wrap
+
+; SM3 RX. Pass five fields. Reassemble rain, temperature and light.
+; Write lux in store-wide order (low word, high word).
+.program weather
+    set x, 4
+copyfield:
+    pull
+    mov isr, osr
+    push
+    jmp x-- copyfield
+    pull
+    in osr, 4
+    pull
+    out x, 4
+    out null, 3
+    out y, 1
+    in osr, 8
+    push
+    in x, 4
+    pull
+    out x, 8
+    in osr, 8
+    push
+    mov isr, x
+    push
+    pull
+    in osr, 16
+    push
+    in y, 1
+    push
+    pull
+    out null, 8
+    in osr, 8
+    push

@@ -1,0 +1,343 @@
+; TX SM0. 125 us/tick, side-set drives pad 0, SET controls CRC.
+.program wh_send
+.side_set 1 opt
+    set x, 4
+    in x, 4
+    pull
+    in osr, 8               ; identity
+    in null, 1              ; positive
+    pull
+    in osr, 11              ; tenths C
+    pull
+    in osr, 8               ; percent
+    mov osr, isr
+    set y, 6
+lead:
+    nop side 1 [3]
+    jmp y-- lead side 0 [7]
+    nop side 1 [3]          ; eighth preamble mark
+    set pins, 1 side 0 [5]
+    set y, 8
+emit_bit:
+    out x, 1                ; data or CRC_SEND, last tick of low
+    jmp !x wide side 1 [2]
+    jmp space
+wide:
+    nop [7]
+    nop
+space:
+    nop side 0 [3]
+    jmp !osre more_data
+    set pins, 3
+    jmp y-- emit_bit
+    set pins, 0 [7]         ; off, t=7 from last falling edge
+    set x, 24 [7]
+tail:
+    nop [7]
+    jmp x-- tail [6]
+    irq 0                   ; t=398, visible to host on following tick
+park:
+    jmp park
+more_data:
+    jmp emit_bit [1]
+
+; RX SM0, 5 us/tick. Emit SM1 dispatch addresses
+; 1 = zero, 2 = one, 3 = reset gap, 4 = malformed high.
+.program widths
+rising:
+    wait 1 gpio 0
+    set y, 31
+    set x, 21 [1]
+early:
+    jmp pin still_early     ; t=4,7,...,67
+    jmp bad
+still_early:
+    jmp x-- early [1]
+short_mark:
+    jmp pin short_more      ; t=70,72,...,132
+    set x, 2
+    jmp deliver
+short_more:
+    jmp y-- short_mark
+    set y, 31
+    set x, 31
+middle:
+    jmp pin between         ; t=136,140,...,260
+    jmp bad
+between:
+    jmp x-- middle [2]
+    nop [2]
+    jmp pin late            ; t=267
+    jmp bad
+late:
+    nop [1]
+long_mark:
+    jmp pin long_more       ; t=270,272,...,332
+    set x, 1
+    jmp deliver
+long_more:
+    jmp y-- long_mark
+bad:
+    jmp pin bad
+    set x, 4
+    jmp deliver
+public separator:
+    set x, 3
+deliver:
+    mov isr, x
+    push
+    jmp rising
+
+; SM1 pages 0..3. OUT PC uses the same four token addresses in each.
+; SET pins requests the next page. Side-set gates CRC on pin 24.
+.program prefix
+.side_set 1 opt
+    jmp fresh
+    jmp start_body
+    jmp another
+    jmp fresh
+discard:
+    pull
+    out x, 5
+    set y, 3
+    jmp x!=y discard
+fresh:
+    set x, 9 side 0
+read_lead:
+    pull
+    out pc, 5
+another:
+    jmp x-- read_lead
+    jmp discard
+start_body:
+    set y, 2
+    jmp x!=y shorter
+    jmp found
+shorter:
+    set y, 1
+    jmp x!=y longest
+    jmp found
+longest:
+    jmp !x found
+    jmp discard
+found:
+    mov y, x                ; 9 minus number of leading ones
+    set x, 30
+    mov isr, null side 1
+    in null, 1              ; high bit of type, first CRC clock
+    set pins, 1
+
+.program body
+.side_set 1 opt
+    jmp read_bit
+    jmp low_bit
+    jmp high_bit
+    set pins, 0             ; incomplete row
+drop_row:
+    pull
+    out x, 5
+    set y, 3
+    jmp x!=y drop_row
+    set pins, 0
+high_bit:
+    mov osr, ~null
+    in osr, 1
+    jmp took_bit
+low_bit:
+    in null, 1
+took_bit:
+    jmp x-- read_bit
+    push                    ; tentative body to SM2, always followed by a verdict
+    mov isr, y
+    set x, 7
+    set pins, 2
+read_bit:
+    pull
+    out pc, 5
+
+.program check_crc
+.side_set 1 opt
+    jmp read_bit
+    jmp low_bit
+    jmp high_bit
+    jmp cancel
+drop_row:
+    pull
+    out x, 5
+    set y, 3
+    jmp x!=y drop_row
+cancel:
+    mov isr, null
+    push
+    set pins, 0 side 0
+high_bit:
+    mov osr, ~null
+    in osr, 1
+    jmp took_bit
+low_bit:
+    in null, 1
+took_bit:
+    jmp x-- read_bit
+    jmp pin verified
+    jmp drop_row
+verified:
+    set pins, 3 side 0
+read_bit:
+    pull
+    out pc, 5
+
+.program trailer
+.side_set 1 opt
+    jmp begin_tail
+    jmp low_bit
+    jmp high_bit
+    jmp gap
+drop_row:
+    pull
+    out x, 5
+    set y, 3
+    jmp x!=y drop_row
+cancel:
+    mov isr, null
+    jmp send_verdict
+begin_tail:
+    set x, 7
+read_bit:
+    pull
+    out pc, 5
+high_bit:
+    mov osr, ~null
+    in osr, 1
+    jmp took_bit
+low_bit:
+    in null, 1
+took_bit:
+    jmp x-- read_bit
+    set x, 2
+    jmp x!=y drop_row       ; only seven leading ones permit the extra byte
+    pull
+    out y, 5
+    set x, 3
+    jmp x!=y drop_row
+    jmp x-- pack            ; status 2
+gap:
+    set y, 7
+    jmp x!=y cancel         ; partial extra byte
+    in null, 8
+    set x, 1
+pack:
+    in x, 2                 ; 0 invalid, 1 no extra, 2 extra
+send_verdict:
+    push
+    set pins, 0
+
+; SM2 pages 4..6. Only a validated model/body pair reaches SM3.
+.program classify
+candidate:
+    pull
+    mov isr, osr
+    out null, 28
+    out x, 4
+    set y, 4                ; type comparator
+    pull
+    jmp x!=y candidate      ; type must equal 4
+    out x, 2
+    jmp !x candidate        ; cancelled by SM1
+    set y, 1
+    jmp x!=y extended
+    out null, 16
+    out y, 2
+    set x, 2
+    jmp x!=y publish        ; 0 TelldusProove or 1 WH2
+    set pins, 5
+extended:
+    set pins, 6
+publish:
+    mov osr, isr
+    mov isr, y
+    push
+    mov isr, osr
+    push
+    jmp candidate
+
+.program wh_five
+    mov osr, isr
+    out null, 8
+    out x, 12
+    mov osr, isr
+    set y, 31
+    mov isr, y
+    set y, 9
+    in y, 5
+    mov y, isr              ; 31 * 32 + 9 = 1001
+compare:
+    jmp !y reject
+    jmp !x valid
+    jmp y-- reduce
+reduce:
+    jmp x-- compare
+valid:
+    set y, 2
+    mov isr, y
+    push
+    mov isr, osr
+    push
+reject:
+    set pins, 4
+
+.program extra_byte
+    out x, 8                ; subtract CRC and four body bytes from extra
+    out y, 8
+    mov osr, isr
+    jmp subtract
+another_byte:
+    out y, 8
+subtract:
+    jmp y-- reduce
+    jmp !osre another_byte
+    mov osr, ~isr
+    out y, 8
+    jmp !y tfa              ; humidity FF
+    set y, 3                ; WH2A ignores the extra byte
+    jmp publish
+reduce:
+    jmp x-- subtract        ; fall through on unsigned underflow
+    jmp subtract
+tfa:
+    mov osr, x
+    out x, 8
+    jmp !x sum_ok
+    set pins, 4
+sum_ok:
+    set y, 4
+publish:
+    mov osr, isr
+    mov isr, y
+    push
+    mov isr, osr
+    push
+    set pins, 4
+
+; SM3. Five separate field words, in fixed order, into STREAM_RX.
+.program fields
+    pull
+    mov isr, osr
+    mov y, osr
+    push
+    pull
+    out isr, 8              ; humidity
+    push
+    set x, 2
+    jmp x!=y sign_magnitude
+    out isr, 12             ; WH5 unsigned, offset by 400
+    push
+    mov isr, null
+    jmp flag
+sign_magnitude:
+    out isr, 11
+    push
+    out isr, 1              ; negative, or battery low on TFA
+flag:
+    push
+    out isr, 8              ; ID
+    push

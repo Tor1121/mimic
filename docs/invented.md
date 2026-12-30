@@ -1,6 +1,10 @@
-# Forty invented protocols: the plan, before any program is written
+# Forty invented protocols
 
-**Status: planned. No program has been written and there is no result.** This
+**Status: the 40 packages were handed out on December 29, 2026. There is no
+result yet.** The writers are 40 fresh sessions of Claude Opus 5.6 at its high
+setting. All of them hold the chip as it was at commit
+[`f4e61ed`](https://github.com/Tor1121/mimic/tree/f4e61edb44ec9807b6034c5ddb88caeef49ee88e),
+and [packages.sha256](../verif/invented/packages.sha256) lists their hashes. This
 page fixes the rules first, so that the result can be checked against them.
 
 Our earlier blind rounds used protocols that exist. An AI writer may have seen

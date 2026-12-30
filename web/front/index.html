@@ -43,8 +43,10 @@ nav{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline;padding:16px m
 <section class="band" id="usb">
   <h1>Runs your Pico's PIO programs unchanged. Answers without waiting for a processor.</h1>
   <p><span>Mimic is a chip that learns a protocol after it is made: you load a short program. Here it is a USB
-  device, and a computer has just asked it: “Send me up to 64 bytes of your device description.” <b>Click a bit to damage it
-  and see what the chip would have been asked instead.</b></span></p>
+  device, and a computer has just asked it: “Send me up to 64 bytes of your device description.” <b>Click a bit to disturb
+  the wires while it is sent, and see what the chip would have been asked instead.</b></span></p>
+  <p class="small"><span>Two bits turn red because USB does not send a 1 or a 0 directly. A 0 is a change on the wires and a 1 is no change,
+  so each bit is compared with the one before it. One disturbed moment spoils its own bit and the next.</span></p>
   <div id="bits" role="group" aria-label="The 80 bits of the request and its checksum"></div>
   <svg id="wire" height="232" role="img" aria-label="The two USB wires at the end of the request, and the chip's answer"></svg>
   <div id="verdict" role="status">Loading the recorded wires.</div>
@@ -52,8 +54,7 @@ nav{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline;padding:16px m
     <a href="https://tor1121.github.io/mimic/play/">Run the chip's model live</a></div>
   <p class="small" style="margin-top:16px"><span>Every answer here was computed by the chip's reference model, once for each of the
   80 bits (<a href="https://github.com/Tor1121/mimic/blob/main/web/front/make.py">how</a>). The example does not check the packet's type
-  byte, which comes before these bits; a finished USB product must. USB sends each bit as a change or no change on the wires, so one damaged spot
-  spoils two bits.</span></p>
+  byte, which comes before these bits; a finished USB product must.</span></p>
 </section>
 
 <style>
@@ -95,13 +96,12 @@ nav{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline;padding:16px m
 @media(max-width:560px){.round{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band" id="blind">
-  <h2>When it missed a protocol, we fixed our documents, not the chip</h2>
-  <p><span>We took the protocols that three open-source decoder programs can read (sigrok, DSView and
-  IrpTransmogrifier), and set rules that dropped those we had tried before. Public random numbers drew from the rest, and one round took all that
-  were left. An AI writer
-  got a specification and no help, and a decoder made by other people read the simulated pins. In the last two rounds every
-  miss was our mistake: we gave the writer or the decoder incomplete instructions. With those corrected, all of them
-  work <b>on the same chip</b>. The three remote controls did not need one instruction of their programs changed.</span></p>
+  <h2>31 of 31 real devices, and the hardware never changed</h2>
+  <p><span>Weather sensors and remote controls from the list of rtl_433, a public decoder for radio devices. That decoder reads
+  each signal that the chip sends, and the chip reads 93 recordings of the real devices. On the first, blind try an AI
+  writer got only a description and never saw a recording. <b>The misses came from our side:</b> descriptions with
+  mistakes, names and rounding, and a converter that was too strict. With that corrected, all of them work on the same chip,
+  in simulation.</span></p>
   <div id="rounds"></div>
   <p class="small"><span>A full dot worked on the first, blind try. A half dot worked on a later try, which was not blind
   because the first result was known. A grey ring does not work in full. The scores of the first tries stay as they
@@ -249,7 +249,7 @@ function four(f) {
   svg.innerHTML = s;
 }
 
-$("rounds").innerHTML = [["Round 4, infrared remotes", 1, 3, 4], ["Round 4B, other wires", 3, 1, 4], ["Rounds 1 to 3", 30, 2, 39]].map(([name, first, later, all]) =>
+$("rounds").innerHTML = [["Round 5, sending", 27, 4, 31], ["Round 5, reading real recordings", 16, 15, 31], ["Round 4, infrared remotes", 1, 3, 4], ["Round 4B, other wires", 3, 1, 4], ["Rounds 1 to 3", 30, 2, 39]].map(([name, first, later, all]) =>
   `<div class="round"><div><b>${first + later} of ${all}</b><i>${first} of ${all} on the blind try</i><i>${name}</i></div><div class="dots" aria-hidden="true">${
     Array.from({ length: all }, (_, k) => `<span class="${k < first ? "y" : k < first + later ? "l" : "n"}"></span>`).join("")}</div></div>`).join("");
 

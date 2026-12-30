@@ -1,0 +1,315 @@
+; SM0 TX. Two separate host words, one whole-degree value apiece.
+.program pack_fields
+    set x, 3
+    in x, 2
+    in null, 6
+    pull
+    in osr, 12
+    pull
+    in osr, 12
+    push
+    wait 1 irq 0
+    ; Completion timer starts on tick 3 of terminal low
+    set y, 24 [19]
+outer:
+    set x, 15 [1]
+inner:
+    jmp x-- inner [30]
+    jmp y-- outer
+    irq 1
+park:
+    jmp park
+
+; SM1, both directions. Forward payload, then computed check.
+; On RX, also pass the received check. On TX the last pull just waits.
+; OSR shifts right, starting at byte 3. Accumulate ~sum in Y.
+.program integrity
+    pull
+    mov isr, osr
+    push
+    mov y, !null
+octet:
+    set pins, 1        ; enable width-one polynomial x + 1, seed 1
+    out x, 1
+    jmp !x weight2
+    jmp y-- weight2
+weight2:
+    out x, 1
+    jmp !x weight4
+    jmp y-- add2b
+add2b:
+    jmp y-- weight4
+weight4:
+    out x, 1
+    jmp !x rest
+    jmp y-- add4b
+add4b:
+    jmp y-- add4c
+add4c:
+    jmp y-- add4d
+add4d:
+    jmp y-- rest
+rest:
+    set x, 4
+upper:
+    out null, 1
+    jmp x-- upper
+    in pins, 1         ; sample CRC_BIT before disabling and re-seeding
+    set pins, 0
+    jmp !osre octet
+    mov y, !y
+    in null, 1
+    in y, 3
+    push
+    pull
+    mov isr, osr
+    push
+
+; SM2 TX. Follow each payload with check in bits 31:24 and a private
+; countdown in 23:20. The countdown never reaches the wire as data.
+.program copies
+    pull
+    mov x, osr
+    pull
+    set y, 8
+again:
+    mov isr, x
+    push
+    in osr, 8
+    in y, 4
+    in null, 20
+    push
+    jmp y-- again
+park:
+    jmp park
+
+; SM3 TX, 4 us/tick, shift left. Every route from tail takes 5
+; ticks to reach either data_mark or boundary, including tail itself.
+.program ppm_send
+.wrap_target
+new_row:
+    pull
+    set y, 31
+    jmp data_mark
+more:
+    jmp data_mark [3]
+data_mark:
+    set pins, 1 [31]
+    out x, 1 [31]
+    nop [31]
+    jmp !x short_gap [12]
+    set pins, 0 [18]
+    set x, 14
+long_loop:
+    jmp x-- long_loop [30]
+    jmp tail [9]
+short_gap:
+    set pins, 0 [25]
+    set x, 6
+short_loop:
+    jmp x-- short_loop [31]
+tail:
+    jmp y-- more
+    jmp !osre end_row
+    pull
+    set y, 7
+    jmp data_mark
+end_row:
+    out x, 4
+    nop [1]
+boundary:
+    set pins, 1 [31]
+    nop [31]
+    nop [31]
+    jmp !x finish [12]
+    set pins, 0 [21]
+    set x, 29
+sep_loop:
+    jmp x-- sep_loop [31]
+    jmp new_row [1]
+finish:
+    set pins, 0
+    irq 0
+.wrap
+
+; SM0 RX. Read at 100 kHz. A rise in the first window codes 0,
+; the second codes 1. A longer gap closes the row. IRQ4 latches
+; a burst boundary for SM2 until the next valid row.
+.program ppm_read
+.wrap_target
+    irq 4
+idle:
+    wait 1 gpio 0
+row:
+    set y, 31
+    mov isr, null
+    out null, 32       ; OSRE denotes the first part of the row
+mark:
+    wait 0 gpio 0
+    set x, 24 [5]
+early:
+    jmp pin bit_zero
+    jmp x-- early [4]
+    set x, 23 [4]
+late:
+    jmp pin bit_one
+    jmp x-- late [4]
+    mov y, !y
+    jmp !y complete
+    jmp closed [4]
+complete:
+    mov x, isr
+    mov isr, osr
+    push
+    mov isr, x
+    push
+closed:
+    set x, 29 [1]
+boundary_loop:
+    jmp pin row
+    jmp x-- boundary_loop [13]
+.wrap
+bit_zero:
+    in null, 1
+    jmp counted
+bit_one:
+    in pins, 1
+counted:
+    jmp y-- mark
+    jmp !osre mark     ; Y is now -1 at exactly 40 bits
+    mov osr, isr
+    mov isr, null
+    set y, 7
+    jmp mark
+
+; RX SM2 uses the following pages, all configured to wrap 31 -> 0.
+; Page 1. Check whole received byte against SM1 and check header.
+.program validate
+fetch_row:
+    pull
+    mov isr, osr
+    pull
+    mov x, osr
+    pull
+    mov y, osr
+    jmp x!=y fetch_row
+    mov osr, isr
+    out null, 24
+    out x, 6
+    jmp !x prefix
+    jmp fetch_row
+prefix:
+    out x, 2
+    set y, 3
+    jmp x!=y fetch_row
+    mov x, isr
+    mov isr, null
+    jmp pin wipe
+    mov y, status       ; IRQ5 marks an already published burst
+    jmp !y scan
+    jmp fetch_row
+wipe:
+    irq clear 4
+    irq clear 5
+    set y, 31
+    mov osr, !null
+erase:
+    in osr, 1
+    in y, 10
+    in null, 16
+    push
+    jmp y-- erase
+scan:
+    set pins, 2
+
+; Page 2. Only validated words enter the dictionary. Check is a
+; function of all 32 bits, so equality here implies 40-bit equality.
+.program compare_rows
+    set y, 15
+slot:
+    mov isr, null
+    mov osr, !null
+    in osr, 1
+    in y, 4
+    push               ; high half at 16 + Y
+    in y, 4
+    push               ; low half at Y
+    pull
+    in osr, 16
+    pull
+    in osr, 16
+    mov osr, y
+    mov y, isr
+    jmp x!=y different
+    set pins, 4
+different:
+    jmp !y insert
+    mov y, osr
+    jmp y-- slot
+    set pins, 1
+insert:
+    set pins, 3
+
+; Page 3. Bit 26 marks a write. Zero is safe for an unused slot,
+; because all valid payload words have a nonzero header.
+.program save_row
+    mov y, osr
+    mov isr, null
+    mov osr, !null
+    in osr, 1
+    in null, 6
+    in y, 4
+    in x, 16
+    push
+    in osr, 1
+    in null, 5
+    in osr, 1
+    in y, 4
+    mov osr, x
+    out null, 16
+    in osr, 16
+    push
+    set pins, 1
+
+; Page 4. Internal serial link, LSB first, from IRQ1 to SM3.
+; IRQ0 is the strobe and its clearing acknowledges receipt.
+.program publish
+    irq 5
+    mov osr, x
+    set y, 23
+bit_loop:
+    out x, 1
+    jmp !x strobe
+    irq 1
+strobe:
+    irq wait 0
+    irq clear 1
+    jmp y-- bit_loop
+    set pins, 1
+
+; SM3 RX. Shift right. Recover two separate 12-bit values and
+; substitute a non-temperature marker for an absent field.
+.program unpack_fields
+    pull
+    mov y, osr
+.wrap_target
+    set x, 23
+get_bit:
+    wait 1 irq 0
+    in pins, 1
+    jmp x-- get_bit
+    mov osr, isr
+    out null, 8
+    out x, 12
+    jmp x!=y second_present
+    mov x, !null
+second_present:
+    mov isr, x
+    push
+    out x, 12
+    jmp x!=y first_present
+    mov x, !null
+first_present:
+    mov isr, x
+    push
+.wrap
