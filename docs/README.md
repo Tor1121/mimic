@@ -69,7 +69,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | [held-out-4.md](held-out-4.md) | Four infrared codes, strict decoder results and a separate experiment on input formatting |
 | [held-out-4b.md](held-out-4b.md) | Four wire protocols, DSView readings, Verilog replay and a missing CRC table |
 | [held-out-5.md](held-out-5.md) | Round five. All 31 qualifying devices with pulses on one wire. All 31 work now. Blind: send 26 of 31, receive 15 of 31, with every miss |
-| [invented.md](invented.md) | Forty protocols that were invented for the test: the plan, fixed before any program was written. No result yet |
+| [invented.md](invented.md) | Forty protocols that were invented for the test. All 40 work, on a chip that was final before the first program was written. By a strict rule about the processor beside it 26 count, and in 11 the chip did everything alone |
 | [verification-log.md](verification-log.md) | Selected dated runs and their results |
 | [ai-usage.md](ai-usage.md) | What the owner decided, what the AI tools did, and why the result does not rest on the AI's word |
 | [ai-usage-log.md](ai-usage-log.md) | The same, day by day, with what went wrong |
