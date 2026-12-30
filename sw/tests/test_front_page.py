@@ -44,7 +44,7 @@ def test_the_figures_are_the_front_page_s():
     readme = " ".join((ROOT / "README.md").read_text().replace("**", "").split())
     for figure in ("14,414", "56", "300 of 300", "372 of 556"):
         assert figure in PAGE and figure in readme
-    for name, now, first in (("Round 5, sending", 31, 27), ("Round 5, reading real recordings", 31, 16),
+    for name, now, first in (("Round 5, sending", 31, 26), ("Round 5, reading real recordings", 31, 15),
                              ("Round 4, infrared remotes", 4, 1), ("Round 4B, other wires", 4, 3), ("Rounds 1 to 3", 32, 30)):
         ours = re.search(rf'\["{name}", (\d+), (\d+), (\d+)\]', PAGE)
         blind, later, total = map(int, ours.groups())

@@ -1,7 +1,8 @@
 # Held-out round 5 · pulses on one wire
 
-**Works now: send 31 of 31, receive 31 of 31. On the blind try: send 27 of 31,
-receive 16 of 31.** The chip is the same. [Details](#results). What follows
+**Works now: send 31 of 31, receive 31 of 31. On the blind try: send 26 of 31,
+receive 15 of 31.** The chip is the same. The later tries were not blind, and their
+facts were partly measured from the same recordings. [Details](#results). What follows
 is the registration as it stood before the first program.
 
 **Registration.** The first plan was to draw eight families.
@@ -453,36 +454,44 @@ hardware, skips and failures. No second attempt alters these scores.
 ## Results
 
 **Today the chip handles all 31 devices, and it is the same chip.** The score of
-the round is the blind try. It stays as it was.
+the round is the blind try. The later tries were not blind: we knew the first
+results and had measured the same recordings. Each device was tried with three
+messages to send and three recordings to read.
 
 | | Works now | On the blind try |
 | --- | --- | --- |
-| **Send** | 31 of 31 | **27 of 31** |
-| **Receive** | 31 of 31 | **16 of 31** |
+| **Send** | 31 of 31 | **26 of 31** |
+| **Receive** | 31 of 31 | **15 of 31** |
+
+**We first published 27 and 16.** They counted `regency_fan`, whose reading had one field
+where the decoder prints two. Our name map split it. [The review](#the-independent-review) pointed out that
+the rules only allow to rename a field, so we took that device off both scores.
 
 ## The blind try
 
-**The outside decoder read the signals of all 31 programs,** three messages
-each, with every value right. Four of them still count as misses: they also
+**The outside decoder read the signals of all 31 programs,** from three sends
+each, with every value right. Five of them still count as misses. Four also
 reported a field that the decoder does not print, and the rules forbid to
-leave a field out.
+leave a field out. One put a name and its value into a single field.
 
-**Receiving was harder, because the recordings are real.** The writers never saw
-them. Of the 15 misses:
+**Receiving gave more misses.** The writers did not get the recordings. Of the 16
+misses:
 
-- **Five read every message, but not in the registered form.** Three have
-  the extra field from above. Two gave a number with more decimals than the
-  decoder prints.
-- **One read only the first message of a burst.** Our description did not say
-  that the decoder reports each one.
-- **Three were not judged in full.** In one recording each, a spike of noise is
-  shorter than one clock of the chip at the speed the writer chose. The registered
+- **Six read every message, but not in the decoder's form.** Three have
+  the extra field from above and one the single field. Two gave a number with
+  more decimals than the decoder prints.
+- **One read only the first of several bursts.** The program waited for 12 ms
+  of silence, but the decoder ends a burst after 10. Our description did not say so.
+- **Three were not judged in full.** In one recording each, a pulse is so
+  short that both its edges fall on the same clock of the chip at the speed the writer chose. The registered
   converter refuses such a recording. Outside the score we left out these
-  spikes, and all three programs read all their recordings.
+  pulses, and all three programs read all their recordings.
 - **Six read nothing.** Our description of the signal was wrong or not complete. With
-  the corrected one, all six work.
+  corrected facts and new programs, all six work.
 
-So **every miss was ours, not the chip's.** The [second tries](#the-second-tries-not-blind) show it.
+So **no miss came from a limit of the chip.** The [second tries](#the-second-tries-not-blind) show it: the
+same chip does all of them. They changed several things at once, so they do not prove
+which single correction was needed.
 
 | Family | Send | Receive |
 | --- | --- | --- |
@@ -505,13 +514,13 @@ So **every miss was ours, not the chip's.** The [second tries](#the-second-tries
 | `philips_aj3650` | **Speaks it** | **Speaks it** |
 | `power_smart` | Not done. The decoder read every value. The program also reported `data`, which the decoder does not print. | Not done. Same extra field, all else right. |
 | `prologue` | **Speaks it** | **Speaks it** |
-| `regency_fan` | **Speaks it** | **Speaks it** |
+| `regency_fan` | Not done. The decoder read every value. The program reported `fan_speed` where the decoder prints `command` and `value`. | Not done. Same field, all else right. |
 | `rubicson` | **Speaks it** | **Speaks it** |
 | `shenzhen_wale_wl_th6r` | **Speaks it** | **Speaks it** |
 | `springfield` | **Speaks it** | **Speaks it** |
 | `tfa_twin_plus_303049` | **Speaks it** | **Speaks it** |
-| `thermor` | **Speaks it** | Not done. Read nothing. The pauses in the recordings last 1.45 and 6.5 ms, our description said 1.0 and 4.5. |
-| `tr_502msv` | **Speaks it** | Not done. Read nothing. The recordings hold three packets 14 ms apart, our description promised one and then silence. |
+| `thermor` | **Speaks it** | Not done. Read nothing. The last sync pulse has a pause of its own that our description did not have, and the pauses between rows are longer than it said. |
+| `tr_502msv` | **Speaks it** | Not done. Read nothing. The recordings hold three packets 14 ms apart, our description allowed repeats without giving the pause between them. |
 | `ts_ft002` | **Speaks it** | **Speaks it** |
 | `vion_c6500` | **Speaks it** | Not done. Read nothing. The recordings separate the copies by pulses of 0.4 ms, our description said pauses of 0.8 ms. |
 | `wssensor` | **Speaks it** | **Speaks it** |
@@ -520,22 +529,23 @@ So **every miss was ours, not the chip's.** The [second tries](#the-second-tries
 
 ## The second tries, not blind
 
-We knew the first results, so these tries change no score. Before any second
-program was written we published [the corrected facts](../verif/heldout/second5/RULES.md), taken from the
+We knew the first results, so these tries change no score. Before the second
+programs were delivered we published [the corrected facts](../verif/heldout/second5/RULES.md), taken from the
 decoder and from measuring the recordings, and [the judge](https://github.com/Tor1121/mimic/commit/62a86330) before
 it ran.
 
 - **Three needed no new program.** Our converter had refused one recording of each. The
-  [corrected one](../verif/heldout/second5/pads5_second.py) leaves out spikes that a pin sampled once a clock cannot see. For the
+  [corrected one](../verif/heldout/second5/pads5_second.py) leaves out a pulse whose two edges fall on the same clock. For the
   other 90 recordings both give the same levels.
-- **Five changed only the form:** a field too many, a name or the rounding. Their
+- **Six changed only the form:** a field too many, a name or the rounding. Their
   programs for the chip are the same as before.
-- **Seven got new receiving programs** for the signal as it really is.
+- **Seven got new receiving programs** for the corrected description.
 
-The session that wrote them did not get the recordings. All 15 then passed the same comparison as the
-first time, and every deliberately wrong program failed. The chip still does all
+The session that wrote twelve of them did not get the recordings. `regency_fan` came last, after
+the review. All 16 then passed the same exact
+comparison without renaming any field, and every deliberately wrong program failed. The chip still does all
 work on the wire. The [readings](../verif/heldout/second5/results5_second.jsonl) are complete. Beside
-the Verilog they came out the same: 180 chips, 11,297,232 clocks, no difference.
+the Verilog they came out the same: 192 chips, 11,814,108 clocks, no difference.
 
 ## How it was judged
 
@@ -549,12 +559,32 @@ field names we translated. [results5.jsonl](../verif/heldout/results5.jsonl) hol
 every reading, and [runs5](../verif/heldout/runs5/deliveries.sha256) the hash of every delivery.
 
 **The judge itself was corrected after the first run,** never a delivery. At first it did not find
-the expected readings of three reports that spread them over several lines. It
-stopped at a refused recording instead of going on. And it took too short a time for the
-readout of `vion_c6500`, whose report states it. No comparison changed.
+the expected readings of four reports that spread them over several lines. It
+stopped at a refused recording instead of going on. And it expected too short a time for the
+readout of `vion_c6500`, whose report states it. No comparison of values changed.
 
 In every case that counts, the deliberately wrong program failed. The model's
 runs were repeated beside the Verilog: 366 chips, 21,801,321 clocks, no
 difference, and all 31 judgements came out the same.
 
-**Not done:** the fresh independent review that the rules ask for.
+## The independent review
+
+A fresh session of another AI tool, which had not taken part, [reviewed the
+round](../verif/heldout/review5/REVIEW.md). It ran all 46 judgements again with the pinned decoder and got the
+same results, compared every value with a program of its own, and repeated all of them
+beside the Verilog. It found no difference between the chips of both tries, and no
+driver in which the processor times or decodes the signal, sorts out damaged messages
+or knows an expected answer.
+
+Its findings, and what we did:
+
+- **One device counted by a split field.** Taken off both scores, see above.
+- **The pages did not say early enough that the later tries were not blind.** They
+  do now, beside the totals.
+- **Some sentences named a cause we had not proved.** Corrected above.
+- **Five writers noted another hash for their package than a new build gives.**
+  All five are [the packages we handed out](../verif/heldout/packages5.sha256). The compression differs from
+  machine to machine.
+
+**What nobody else can check:** Git shows the order of the commits, but not what a
+writer saw or when a session ran. For that there is only our word.

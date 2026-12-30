@@ -70,29 +70,33 @@ remote controls did not need one instruction changed.
 **In round 5 the chip handles all 31 devices, and the hardware never
 changed.** They are weather sensors and remote controls, every one on the list
 of the public decoder rtl_433 that met our rules, with pulses on one wire. The
-decoder reads every signal that the chip sends. The chip reads three real recordings of each device, 93 in all. This is
-simulation, without a radio.
+decoder reads every signal that the chip sends. The chip reads three real
+recordings of each device, 93 in all. This is simulation, without a radio.
 
 | Round 5 | Works now | On the blind try |
 | --- | --- | --- |
-| Send | 31 of 31 | **27 of 31** |
-| Receive real recordings | 31 of 31 | **16 of 31** |
+| Send | 31 of 31 | **26 of 31** |
+| Receive real recordings | 31 of 31 | **15 of 31** |
 
-The misses came from our side: we had described seven signals wrongly or not
-completely, five programs named or rounded a value in another way than the
-decoder, and our converter refused three recordings. With that corrected, all of
-them work on the same chip. [Every miss and its reason](docs/held-out-5.md#results).
+The later tries were not blind: we had measured the same recordings to correct
+our descriptions. None of the misses came from a limit of the chip. We had
+described seven signals wrongly or not completely, six programs gave a reading
+in another form than the decoder, and our converter refused three recordings.
+A second AI tool [repeated the whole round](docs/held-out-5.md#the-independent-review)
+and got the same results. [Every miss and its reason](docs/held-out-5.md#results).
 
 **Only the blind try counts as a score.** On a later try the writer knew
 the first result. The two later successes of the first three rounds ran on
 a later version of the chip.
 
 **We did not choose the protocols one by one.** The names are those that
-three open-source decoder programs can read: sigrok, DSView and
-IrpTransmogrifier. We set rules that dropped what we had tried before.
-Public random numbers drew from the rest, and one round took all that were
+four open-source decoder programs can read: sigrok, DSView,
+IrpTransmogrifier and, in round 5, rtl_433. We set rules that dropped what
+we had tried before.
+Public random numbers drew from the rest, and two rounds took all that were
 left. The chip was frozen during each round. A fresh AI session or a second
-AI tool wrote each program from the protocol's specification, and one of
+AI tool wrote each program from the protocol's specification or, in round 5,
+from our description of the signal, and one of
 those decoders read the pins of the simulated chip.
 
 ![The blind trials, round by round, each protocol marked as working in full, working in part or without a result. Two more marks show which misses worked on a later try and which were our own mistake](docs/img/blind.svg)

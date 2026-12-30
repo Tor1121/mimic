@@ -1,0 +1,214 @@
+; TX SM0. Host supplies only logical channel. As IN shifts left, build
+; from the last field back to the leader, then hand off the low 21 bits.
+.program packet
+    pull
+    mov x, osr
+    set y, 6                 ; seven decrements for command 2 and value nibbles 5,0
+subtract:
+    jmp x-- counted          ; decrements even at zero
+counted:
+    jmp y-- subtract
+    mov x, !x                ; ~(channel - 7) = ~channel + 7
+    in x, 4
+    mov y, osr               ; preserve logical channel
+    mov osr, isr
+    out null, 3
+    out x, 1                 ; final bit, to equalize total bench clocks
+    jmp !x pad_short
+    jmp payload
+pad_short:
+    set x, 2 [3]             ; 4 + 3*32 vs 1 above = 99 ticks extra
+padding:
+    jmp x-- padding [31]
+public payload:
+    set x, 5                 ; TX fault site
+    in x, 8
+    set x, 2
+    in x, 4
+    mov x, !y
+    in x, 4
+    in null, 1
+    push
+park:
+    jmp park
+
+; TX SM1. Tick = 4 us. OUT shifts right. Low includes the return path
+; through advance and both instructions at bit_loop until the next SET.
+.program pulses
+    set pindirs, 1
+    pull
+    set y, 20
+bit_loop:
+    out x, 1
+    jmp !x short_mark
+    set pins, 1 [2]
+    set x, 7
+long_hi:
+    jmp x-- long_hi [29]     ; 3 + 1 + 240
+    set pins, 0 [4]
+    set x, 4
+short_lo:
+    jmp x-- short_lo [26]    ; 5 + 1 + 135 + 4
+    jmp advance
+short_mark:
+    set pins, 1 [8]
+    set x, 4
+short_hi:
+    jmp x-- short_hi [26]    ; 9 + 1 + 135
+    set pins, 0 [7]
+    set x, 7
+long_lo:
+    jmp x-- long_lo [28]     ; 8 + 1 + 232 + 3
+advance:
+    jmp y-- bit_loop
+idle_low:
+    jmp idle_low
+
+; RX SM0. Count highs from each new rise to the fall or the midpoint.
+; A watchdog on WAIT detects end-of-row. Only exactly 21 pulses may pass.
+.program capture
+restart_row:
+    mov isr, null
+    set y, 21
+listen:
+    wait 1 pin 0
+    set x, 29
+probe:
+    jmp pin still_high
+    jmp short_pulse
+still_high:
+    jmp x-- probe
+    jmp pin long_pulse       ; tick 62 after WAIT succeeds (775 us)
+short_pulse:
+    set x, 0
+    jmp append_bit
+long_pulse:
+    set x, 1
+fall:
+    jmp pin fall
+    nop [1]
+append_bit:
+    in x, 1                  ; right shift, first bit ultimately at 11
+    jmp y-- listen
+    jmp listen               ; too many, Y has wrapped below zero
+public gap:
+    jmp !y complete
+    jmp restart_row
+complete:
+    push
+    jmp restart_row
+
+; RX SM1. Preserve the data in ISR. Sum by decrementing the complement
+; once per unit of each nibble. OUT counter reaches 28 before checksum.
+.program check_sum
+read_row:
+    pull
+    out null, 11
+    out x, 1
+    jmp !x leader_ok
+    jmp read_row
+leader_ok:
+    mov isr, osr
+    mov x, !null
+nibble:
+    out y, 4
+    jmp test_unit
+unit:
+    jmp x-- test_unit
+test_unit:
+    jmp y-- unit
+    jmp !osre nibble
+    out y, 4
+    mov osr, !x
+    out x, 4
+    jmp x!=y read_row
+    mov osr, isr
+    out null, 4
+    out x, 4
+    set y, 1
+    jmp x!=y passed
+    out y, 8                 ; command 1 must have value C0
+    set x, 3
+    mov osr, ::x
+    out null, 24
+    mov x, osr
+    jmp x!=y read_row
+passed:
+    push
+
+; RX SM2. Keep 1 and 6 for separate checks. For 4, V <= 99 iff
+; floor(V / 4) <= 24. Test each bound by exhausting Y before X.
+.program ranges
+fetch:
+    pull
+    mov isr, osr
+    out null, 4
+    out x, 4
+    out y, 8
+    jmp !x fetch
+    jmp x-- from_one
+from_one:
+    jmp !x valid
+    jmp x-- from_two
+from_two:
+    jmp x-- from_three
+    jmp !y fetch
+    set x, 7
+    jmp limit
+from_three:
+    jmp !x fetch
+    jmp x-- from_four
+from_four:
+    jmp x-- from_five
+    mov osr, y
+    out null, 2
+    mov y, osr
+    set x, 24
+    jmp limit
+from_five:
+    jmp x-- from_six
+    set x, 1
+limit:
+    jmp y-- consume
+    jmp valid
+consume:
+    jmp x-- limit
+    jmp fetch
+from_six:
+    jmp x-- fetch
+valid:
+    push
+
+; RX SM3. Check direction, extract individual fields, undo channel
+; complement. Host FIFO records are three separate words V, command, CH.
+.program fields
+record:
+    pull
+    mov isr, osr
+    out null, 4
+    out x, 4
+    set y, 6
+    jmp x!=y unpack
+    out y, 8
+    set x, 7
+    jmp x!=y other_direction
+    jmp unpack
+other_direction:
+    mov osr, y
+    out x, 7
+    set y, 3
+    jmp x!=y record
+    mov x, osr
+    jmp !x record            ; low 7 = 3 and top bit set, so 83
+unpack:
+    mov osr, isr
+    out x, 4
+    out y, 4
+    out isr, 8
+    push
+    mov isr, y
+    push
+public decode_channel:
+    mov osr, !x              ; RX fault site
+    out isr, 4
+    push
