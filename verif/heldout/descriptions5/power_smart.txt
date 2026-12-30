@@ -1,0 +1,10 @@
+[C] PowerSmart remote. Eight 64-bit copies run together. Each half lasts 225. A one is high then low, a zero low then high.
+[P] Widths following field names count bits. Times are microseconds. A row is a group of bits between separators. Send the stated profile, including any specified repeats.
+[D] Fields travel in listed order, most significant bit first unless specified. Signed fields use two’s complement. Byte and bit indices start at zero, bit 0 of a number is its least significant bit. Each nibble is four bits.
+[D] Unless stated otherwise, report one reading per valid burst. A battery low flag is the inverse of battery OK. Use logical values after scaling.
+[D] Manchester here uses the first half as the bit value. Combine adjacent equal levels.
+[P] Start from low idle and end with 50000 low, extending the last low if present.
+[D] Manchester, half 225. Begin directly with the first high. Search for physical half-bit pattern 0xAAA6, decode all 64 complementary pairs and report first valid copy.
+[D] Bytes are FD, A, B, Y, AA, complemented A, complemented B, check. Check equals 254 minus Y modulo 256. A and B together are button high bit, channel 6, data 8, button low bit.
+[D] ID concatenates channel, data and Y. For ID below 64 set channel and data to zero. Button values 0 to 3 mean Unknown, Down, Up and Stop respectively.
+[D] Report PowerSmart-Remote, CHECKSUM, including button number and control text.

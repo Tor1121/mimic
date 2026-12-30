@@ -1,0 +1,10 @@
+[D] Springfield soil sensor. Moisture is in steps of ten percent.
+[P] Widths following field names count bits. Times are microseconds. A row is a group of bits between separators. Send the stated profile, including any specified repeats.
+[D] Fields travel in listed order, most significant bit first unless specified. Signed fields use two’s complement. Byte and bit indices start at zero, bit 0 of a number is its least significant bit. Each nibble is four bits.
+[D] Unless stated otherwise, report one reading per valid burst. A battery low flag is the inverse of battery OK. Use logical values after scaling.
+[D] PPM lists high duration, low for zero, low for one. Each bit is one high followed by the selected low. A separator is an additional high of the same duration followed by the specified longer low.
+[P] After the last data gap and any required separator, add one more high followed by 50000 low to end the burst.
+[D] PPM 500/2000/4000. Send three matching 36-bit rows separated by 7000. Allow a 37th bit. Reject first 32 all ones or all zeros.
+[D] ID 8, battery low 1, button 1, channel minus one 2, signed tenths °C 12 (−30 to 70 °C), moisture 4 (0 to 10), check 4, unused 4 (send zero).
+[D] XOR the first seven nibbles starting at zero. Send the result as check.
+[D] Report Springfield-Soil, CHECKSUM, including button and transmit mode MANUAL if set, AUTO otherwise.

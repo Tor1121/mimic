@@ -1,0 +1,10 @@
+[C] Vion wind. A short preamble row precedes two copies. Each byte goes LSB first.
+[P] Widths following field names count bits. Times are microseconds. A row is a group of bits between separators. Send the stated profile, including any specified repeats.
+[D] Fields travel in listed order, most significant bit first unless specified. Signed fields use two’s complement. Byte and bit indices start at zero, bit 0 of a number is its least significant bit. Each nibble is four bits.
+[D] Unless stated otherwise, report one reading per valid burst. A battery low flag is the inverse of battery OK. Use logical values after scaling.
+[D] PWM lists high for zero, high for one, then low duration. Two comma-separated lows apply to zero and one respectively. Each bit is a high then a low.
+[P] A stated inter-row low replaces the last bit’s low. Use 50000 low at the very end instead of the final low unless otherwise specified.
+[D] PWM 278/142/142,278. Send eight alternating bits starting with zero, then two copies separated from each other and preamble by 800 low. Append two zero bits to first copy and one to second. Require matching first 77 bits and length 81 or 82.
+[D] Bytes 0 to 7 are ID high and low, average, maximum and instant speeds in half km/h, then low bytes of corresponding directions in degrees. Reject any direction above 359.
+[D] Byte 8 starts at 0x08. Set bits 4,5,6 to high bits of average, maximum, instant direction respectively, with bit 7 zero. Byte 9 is sum of bytes 0 through 8 modulo 32. Only its low five bits are checked.
+[D] Report Vion-C6500, CHECKSUM, all three speeds and directions.

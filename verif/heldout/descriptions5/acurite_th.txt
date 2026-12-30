@@ -1,0 +1,10 @@
+[C] Acurite temperature and humidity. Temperature uses signed tenths °C.
+[P] Widths following field names count bits. Times are microseconds. A row is a group of bits between separators. Send the stated profile, including any specified repeats.
+[D] Fields travel in listed order, most significant bit first unless specified. Signed fields use two’s complement. Byte and bit indices start at zero, bit 0 of a number is its least significant bit. Each nibble is four bits.
+[D] Unless stated otherwise, report one reading per valid burst. A battery low flag is the inverse of battery OK. Use logical values after scaling.
+[D] PPM lists high duration, low for zero, low for one. Each bit is one high followed by the selected low. A separator is an additional high of the same duration followed by the specified longer low.
+[P] After the last data gap and any required separator, add one more high followed by 50000 low to end the burst.
+[D] PPM 500/1000/2000. One 40-bit row. Report each valid row.
+[D] ID 8, status 4 (send 2, top bit means low battery), temperature 12, humidity percent 8 (at most 100), checksum 8.
+[D] Add the first four bytes. Reject a zero full sum. Send the sum modulo 256.
+[D] Report Acurite-609TXC, CHECKSUM, including status and battery OK.

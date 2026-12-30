@@ -1,0 +1,9 @@
+[C] Prologue. Seven copies of 36 bits. Use 500 high and 2000 low for zero or 4000 low for one.
+[P] Widths following field names count bits. Times are microseconds. A row is a group of bits between separators. Send the stated profile, including any specified repeats.
+[D] Fields travel in listed order, most significant bit first unless specified. Signed fields use two’s complement. Byte and bit indices start at zero, bit 0 of a number is its least significant bit. Each nibble is four bits.
+[D] Unless stated otherwise, report one reading per valid burst. A battery low flag is the inverse of battery OK. Use logical values after scaling.
+[D] PPM lists high duration, low for zero, low for one. Each bit is one high followed by the selected low. A separator is an additional high of the same duration followed by the specified longer low.
+[P] After the last data gap and any required separator, add one more high followed by 50000 low to end the burst.
+[D] PPM 500/2000/4000. Start with a separator and separate copies by 9000. Reject a nonempty first row of eight bits or fewer. Require four matches. Ignore a possible extra trailing bit.
+[D] Subtype 4 (send 9, also accept 5), ID 8, battery OK 1, button 1, channel minus one 2, signed tenths °C 12, humidity percent 8 (send 0xCC for absent). No checksum, CRC or parity.
+[D] Report Prologue-TH with subtype. Omit absent humidity.

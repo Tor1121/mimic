@@ -1,0 +1,10 @@
+[C] GT-WT02 weather sensor. Temperature and humidity share a packet.
+[P] Widths following field names count bits. Times are microseconds. A row is a group of bits between separators. Send the stated profile, including any specified repeats.
+[D] Fields travel in listed order, most significant bit first unless specified. Signed fields use two’s complement. Byte and bit indices start at zero, bit 0 of a number is its least significant bit. Each nibble is four bits.
+[D] Unless stated otherwise, report one reading per valid burst. A battery low flag is the inverse of battery OK. Use logical values after scaling.
+[D] PPM lists high duration, low for zero, low for one. Each bit is one high followed by the selected low. A separator is an additional high of the same duration followed by the specified longer low.
+[P] After the last data gap and any required separator, add one more high followed by 50000 low to end the burst.
+[D] PPM 500/2500/5000. Send two 37-bit rows separated by 10000. Require at least two rows. Stop at first success, skipping two prefix bits on 39-bit rows. Reject all zero.
+[D] ID 8, battery low 1, button 1, channel minus one 2 (0 to 2), signed tenths °C 12 (−20 to 60 °C), humidity percent 7 (20 to 90, codes 10 and 110 mean 0 and 100), checksum 6.
+[D] Pad first 31 bits with one low zero for calculation only. Sum the eight nibbles modulo 64.
+[D] Report GT-WT02, CHECKSUM.

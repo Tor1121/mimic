@@ -1,0 +1,11 @@
+[C] Rubicson temperature. Send twelve copies of 36 bits.
+[P] Widths following field names count bits. Times are microseconds. A row is a group of bits between separators. Send the stated profile, including any specified repeats.
+[D] Fields travel in listed order, most significant bit first unless specified. Signed fields use two’s complement. Byte and bit indices start at zero, bit 0 of a number is its least significant bit. Each nibble is four bits.
+[D] Unless stated otherwise, report one reading per valid burst. A battery low flag is the inverse of battery OK. Use logical values after scaling.
+[D] PPM lists high duration, low for zero, low for one. Each bit is one high followed by the selected low. A separator is an additional high of the same duration followed by the specified longer low.
+[P] After the last data gap and any required separator, add one more high followed by 50000 low to end the burst.
+[D] CRC uses the stated register width. For each covered bit in transmission order, XOR it with the current top bit, then shift the register left by one, discarding overflow and inserting zero. If the XOR was one, XOR in the polynomial. No reflection, extra clocks or final XOR except where explicitly stated. Send the result high bit first.
+[D] PPM 500/1000/2000. Separate copies by 4000.
+[D] ID 8, battery OK 1, zero 1, channel minus one 2, signed tenths °C 12, hex F 4, CRC 8. Require three matching rows of 36 to 38 bits. Ignore trailing extras.
+[D] CRC-8 over the first 28 bits plus four zero bits for calculation only. Start 0x6C, polynomial 0x31.
+[D] Report Rubicson-Temperature, CRC.

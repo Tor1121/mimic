@@ -1,0 +1,10 @@
+[C] WL-TH6R. A stop follows the alternating preamble and each of five copies. Stop is 275 high and 3200 low.
+[P] Widths following field names count bits. Times are microseconds. A row is a group of bits between separators. Send the stated profile, including any specified repeats.
+[D] Fields travel in listed order, most significant bit first unless specified. Signed fields use two’s complement. Byte and bit indices start at zero, bit 0 of a number is its least significant bit. Each nibble is four bits.
+[D] Unless stated otherwise, report one reading per valid burst. A battery low flag is the inverse of battery OK. Use logical values after scaling.
+[D] PWM lists high for zero, high for one, then low duration. Two comma-separated lows apply to zero and one respectively. Each bit is a high then a low.
+[P] A stated inter-row low replaces the last bit’s low. Use 50000 low at the very end instead of the final low unless otherwise specified.
+[D] PWM 365/605/605,365. Send preamble 01010101. Require two matching 72-bit prefixes, at most one extra bit. Extend final stop low to idle.
+[D] Seven clear bytes are ID 24, signed tenths °C 16 (−20 to 60 °C), humidity percent 8 (at most 127), battery percent 8. Byte 7 is pairing in bit 7 and cycle in low seven (report 64 if bit 6 set). XOR each clear byte with byte 7 for transmission, then send byte 7 unchanged.
+[D] Final byte is 0xA5 XOR all seven clear bytes XOR both bytes of their ordinary sum. Exclude byte 7 from both calculations.
+[D] Report WL-TH6R, CHECKSUM. Include battery percent, battery OK only when below 20 (report 0), pairing only when set.
