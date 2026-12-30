@@ -1,0 +1,19 @@
+{
+ "rename": {
+  "cotech_36_7959": {"uv": "uvi"},
+  "lacrossetx": {"rain_count": "rain_raw"},
+  "tr_502msv": {"socket": "socket_id"},
+  "ts_ft002": {"interval_s": "transmit_s"},
+  "vion_c6500": {"wind_speed_km_h": "wind_spd_km_h"},
+  "wt450": {"sequence": "seq"}
+ },
+ "split": {
+  "regency_fan": {"fields": ["fan_speed", "light_intensity", "light_delay", "fan_direction"], "name": "command", "text": "value"}
+ },
+ "not_printed_by_the_judge": {
+  "alectov1": ["button"],
+  "bresser_3ch": ["button"],
+  "funkbus_remote": ["type", "subtype"],
+  "power_smart": ["data"]
+ }
+}
