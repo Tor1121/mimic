@@ -1,0 +1,100 @@
+02   PRACTICE RIDGE   /   HARD                                    Wire rules   1/2
+==================================================================================
+The responder returns data and a challenge. The requester replies to that
+challenge with a receipt. Both replies are mandatory after valid input.
+
+PINS AND TURNS
+Use A, B, C, D at 3.3 V, each open-drain with a pull-up. Both sides release for
+idle (all high). Mask weights are A=1, B=2, C=4, D=8. The sender simultaneously
+sinks pins for set bits and releases all others. The receiver releases all pins.
+Times are whole ns, bounds inclusive. Allow at least 250 ns between changes of the
+same pin even on damaged traffic.
+A request starts after at least 7200 ns idle from power-up or last edge, no
+maximum. A frame starts at first fall and ends at release of its closing mask.
+Directions d, sender, leader mask, closing mask and allowed start delay are
+    d   sender        leader  close   delay from prior frame end (ns)
+    0   requester        8      12    initial or fresh idle as above
+    1   responder        1       5    650+T to 2100+T
+    2   requester        2      10    800 to 2250
+Use T = 100*(x[0] & 3) ns from request payload x. Both replies use fresh leaders.
+
+FRAME IN TIME ORDER
+Hold the leader mask for L = 2880 to 3207 ns. Set U = L//8 for this frame. A run
+marked k lasts k*U to k*U+45 ns, independently. Measure at every mask change.
+After leader send idle k=2, then coded bytes without extra gaps. Hold the closing
+mask for 2060 to 2220 ns and release. Leader and close have their own times.
+
+GROUP CODE
+Index coded bytes j from 0. For each byte send four two-bit groups i=0,1,2,3, low
+pair first, then mask 3 for k=2 as byte separator, including the final byte. Each
+group uses k=1 and the following mask. | means bitwise OR and ^ means XOR.
+    v = (byte >> (2*i)) & 3
+    mask = (4 if i%2==0 else 8) | (v ^ (j%4))
+
+REQUEST RECOVERY
+Only in a request, mask 15 for k=4 erases the current partial byte. Resume at
+group 0 of the same j. Allow repeated erasures. Since the leader gap, last
+separator or last erasure there must be 1 to 3 observed runs, each with a mask
+other than 0, 3 or 15. Discard those runs even if damaged. A separator commits
+exactly four valid groups to the frame. Idle inside the body, malformed separators
+or erasures, or damage to completed bytes cannot be erased.
+
+CLOSURE AND REARM
+The first release to idle from the expected closing mask held 2060 to 2220 ns
+closes reception even if invalid. Ignore further input on that turn. At 7200 ns
+idle discard unfinished frames and rearm, including on an edge at the limit.
+Unknown, damaged or incomplete request means silence and unchanged state. A stuck
+low prevents rearming.
+02   PRACTICE RIDGE   /   HARD                                    Byte rules   2/2
+==================================================================================
+PACKING AND CHECK
+Use Python 3 integer notation. In each frame x is its payload of 1 to 32 unsigned
+bytes (0 to 255). Compute c from scratch. All bytes, including c, follow the same
+group order. There is no extra reflection or final operation.
+    c = 11 + 29*d
+    for j,b in enumerate(x):
+        c = (5*c + (j+1)*b + 13) % 251
+    coded bytes = x + [c]
+Require 2 to 33 whole coded bytes and a correct check. A receipt has exactly one
+payload byte. All timing, masking, direction and byte rules must hold.
+
+OPERATION
+Initialize s = 19 at power-up. For each valid observed request x, both sides
+compute y and commit the resulting s once at request end. Keep s across idle.
+    y = []
+    for i,b in enumerate(x):
+        y.append(((b+s) & 255) ^ i)
+        s = (3*s + b + 1) % 251
+The responder sends y as its answer. Its last byte challenges the requester. After
+a valid answer the requester must return receipt payload z.
+    z = [(sum(y) + 3*y[-1] + len(y)) % 256]
+
+COMMON RULES
+Accept only a valid, on-time answer exactly equal to y and a valid, on-time
+receipt exactly equal to z. Discard a bad or missing reply without responding.
+Never undo a commit. The receipt ends the exchange and does not change s.
+
+WORKED EXCHANGE FROM POWER-UP   /   ABSOLUTE NS
+Bytes below are hexadecimal. Values in the rules are decimal.
+    Request    12 39      coded    12 39 37
+    Answer     25 84      coded    25 84 15
+    Receipt    37         coded    37 A2
+After commit s = 35 decimal. The request retries the second byte after its second
+sample ran long. All three leaders use U = 360 ns.
+Each time/pins entry sets exactly those pins low and releases all others. Hold
+until the next entry. A dash releases all. Idle from 0 before the first entry and
+indefinitely after the last.
+
+REQUEST    7200 to 22220 ns
+7200/D 10080/- 10800/BC 11160/D 11520/AC 11880/D 12240/AB 12960/C 13320/ABD
+14400/ABCD 15840/C 16200/ABD 16560/BC 16920/AD 17280/AB 18000/AC 18360/ABD
+18720/AC 19080/BD 19440/AB 20160/CD 22220/-
+
+ANSWER    23070 to 35210 ns    delay 850 ns
+23070/A 25950/- 26670/AC 27030/AD 27390/BC 27750/D 28110/AB 28830/AC 29190/D
+29550/AC 29910/ABD 30270/AB 30990/ABC 31350/ABD 31710/ABC 32070/BD 32430/AB
+33150/AC 35210/-
+
+RECEIPT    36010 to 45990 ns    delay 800 ns
+36010/B 38890/- 39610/ABC 39970/AD 40330/ABC 40690/D 41050/AB 41770/ABC 42130/AD
+42490/ABC 42850/ABD 43210/AB 43930/BD 45990/-
