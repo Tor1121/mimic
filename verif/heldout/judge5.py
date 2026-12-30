@@ -36,20 +36,24 @@ def renamed(name, reading):
 
 
 def declared(report):
-    """Every one-line JSON list of readings in the report, in order."""
-    lists = []
-    for line in report.splitlines():
-        m = re.search(r'\[\{"model".*\}\]', line)
-        if m:
-            try:
-                lists.append(json.loads(m[0]))
-            except json.JSONDecodeError:
-                pass
+    """Every JSON list of readings in the report, in order, on one line or on several."""
+    lists, decoder = [], json.JSONDecoder()
+    for m in re.finditer(r'\[\s*\{\s*"model"', report):
+        try:
+            lists.append(decoder.raw_decode(report, m.start())[0])
+        except json.JSONDecodeError:
+            pass
     return lists
 
 
-def intended(lists, field, value):
-    return next((x for x in lists if x and all(e.get(field) == value for e in x)), None)
+def intended(lists, field, values, value):
+    """The first list for this seed. Some reports put the three single readings into one list."""
+    for x in lists:
+        if [e.get(field) for e in x] == values:
+            return [x[values.index(value)]]
+        if x and all(e.get(field) == value for e in x):
+            return x
+    return None
 
 
 def less(name, readings):
@@ -75,10 +79,12 @@ def main():
         driver = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(driver)
         drain = next(getattr(driver, k) for k in ("DRAIN", "DRAIN_CLOCKS", "RX_DRAIN", "_DRAIN") if hasattr(driver, k))
+        drain = {"vion_c6500": 6118}.get(name, drain)     # its report: the constant plus the readout
         lists = declared((folder / "REPORT.md").read_text())
         result = {"name": name, "send": [], "receive": []}
-        for value in round5.seeds(name, *map(int, bounds.split("-"))):
-            want = intended(lists, field, value)
+        values = round5.seeds(name, *map(int, bounds.split("-")))
+        for value in values:
+            want = intended(lists, field, values, value)
             row = {"case": value, "expected": want}
             for wrong in (False, True):
                 key = "control" if wrong else "program"
@@ -107,9 +113,12 @@ def main():
             for p, h in ((recording, digest), (published, answer_digest)):
                 if sha256(p.read_bytes()).hexdigest() != h:
                     raise ValueError("a pinned input changed")
-            levels = bytes(pads5.receive(binary, recording, driver.RX_HZ))
-            row = {"case": digest[:12]}
-            for wrong in (False, True):
+            row, levels = {"case": digest[:12]}, None
+            try:
+                levels = bytes(pads5.receive(binary, recording, driver.RX_HZ))
+            except ValueError as error:          # no valid case, so no credit
+                row["program"] = row["control"] = {"error": f"recording at {driver.RX_HZ} Hz: {error}"}
+            for wrong in (False, True) if levels else ():
                 key = "control" if wrong else "program"
                 try:
                     stream = iter(())

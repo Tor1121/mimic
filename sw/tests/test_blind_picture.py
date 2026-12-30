@@ -4,6 +4,7 @@ of their own, so the page may not add them to the first three."""
 from collections import Counter
 import importlib.util
 from pathlib import Path
+import json
 import re
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -62,3 +63,18 @@ def test_the_marks_only_say_what_the_round_pages_say():
     assert len(picture.LATER) == len(picture.OURS) == 6
     assert "Six worked on a later try" in README and "Six were our own mistake" in README
     assert "Only the blind try counts as a score." in README and "On a later try the writer knew the first result" in README
+
+
+def test_round_five_is_counted_from_its_results():
+    results = [json.loads(line) for line in (ROOT / "verif/heldout/results5.jsonl").read_text().splitlines()]
+    page = (ROOT / "docs/held-out-5.md").read_text()
+    assert len(results) == len({r["name"] for r in results}) == 31
+    for words, way in (("Send", "send"), ("Receive", "receive")):
+        full = sum(all(c["program"].get("strict") is True and c["control"].get("strict") is False for c in r[way])
+                   for r in results)
+        assert f"| **{words}** | **{full} of 31** |" in page
+        assert re.search(rf"\| {words}[a-z ]* \| {full} of 31 \|", README)
+    for r in results:
+        row = next(line for line in page.splitlines() if line.startswith(f"| `{r['name']}` |"))
+        assert [cell.strip() == "**Speaks it**" for cell in row.split("|")[2:4]] == [r["send_strict"], r["receive_strict"]]
+    assert all(c["program"].get("without") is True for r in results for c in r["send"])
