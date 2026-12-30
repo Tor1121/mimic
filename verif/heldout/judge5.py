@@ -79,7 +79,8 @@ def main():
         driver = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(driver)
         drain = next(getattr(driver, k) for k in ("DRAIN", "DRAIN_CLOCKS", "RX_DRAIN", "_DRAIN") if hasattr(driver, k))
-        drain = {"vion_c6500": 6118}.get(name, drain)     # its report: the constant plus the readout
+        if name == "vion_c6500" and drain == 4096:     # its first report: the constant plus the readout
+            drain = 6118
         lists = declared((folder / "REPORT.md").read_text())
         result = {"name": name, "send": [], "receive": []}
         values = round5.seeds(name, *map(int, bounds.split("-")))
