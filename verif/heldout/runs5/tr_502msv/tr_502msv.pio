@@ -1,0 +1,136 @@
+; TX SM0. Assemble a right-aligned frame. The host gives only the ID.
+.program build_frame
+    pull block
+    set x, 1
+    in x, 1
+    in osr, 12
+    set x, 19          ; 100 | 1 | 1 : socket 4, DIM
+    in x, 5
+    mov osr, x
+    set pins, 1        ; enable two-bit alternating parity
+    set y, 4
+parity:
+    out null, 1        ; five bits in reverse order preserve each parity
+    jmp y-- parity
+    in null, 1         ; fixed zero rotates the two parities into wire order
+    set pins, 3        ; freeze feedback and enable CRC_SEND
+    in pins, 1         ; check A
+    out null, 1        ; advance the CRC register
+    in pins, 1         ; check B
+    set pins, 0
+    push block
+
+; TX SM1. One tick = 20 us. One cell = 107 ticks.
+.program drive_pwm
+    set pindirs, 1
+    pull block
+    out null, 11
+    set y, 20
+bitloop:
+    out x, 1
+    set pins, 1 [31]
+    jmp !x wide [4]
+    set pins, 0 [31]   ; 1: 37 high, 32+32+1+4+1 low
+    nop [31]
+    jmp advance
+wide:
+    nop [31]
+    nop
+    set pins, 0 [31]   ; 0: 70 high, 32+4+1 low
+advance:
+    jmp y-- bitloop [3]
+park:
+    jmp park
+
+; RX SM0. One tick = 10 us. Sample the synchronized mark against both
+; width windows. IRQ0 holds the bit. IRQ1 indicates a qualified mark.
+.program qualify
+.wrap_target
+    wait 0 gpio 0
+    wait 1 gpio 0 [31] ; t = 0
+    nop [31]           ; 32
+    nop [1]            ; 64
+    jmp pin possible [14] ; 66
+    jmp 0
+possible:
+    jmp pin longer     ; 81
+    irq set 0
+    jmp accept
+longer:
+    nop [31]           ; 82
+    nop [17]           ; 114
+    jmp pin near_end [14] ; 132
+    jmp 0
+near_end:
+    jmp pin 0          ; 147
+    irq clear 0
+accept:
+    irq set 1
+.wrap
+
+; RX SM1. Hold back the last mark until the next rising edge or reset.
+; Read IRQ0 via IN_BASE 16 and IRQ1 via JMP_PIN 17.
+.program collect
+.wrap_target
+restart_row:
+    mov isr, null
+    set x, 20
+    irq clear 1
+    wait 1 gpio 0
+fall:
+    wait 0 gpio 0
+    wait 1 gpio 0      ; exact watchdog, 8399 stalled ticks after fall
+    jmp pin qualified
+    mov x, !null       ; poison count until gap
+qualified:
+    in pins, 1
+    irq clear 1
+    jmp x-- fall
+    jmp fall           ; underflow also poisons an overlong row
+public gap:
+    jmp !x full_row
+    jmp restart_row
+full_row:
+    jmp pin last_valid
+    jmp restart_row
+last_valid:
+    in pins, 1
+    push block
+.wrap
+
+; RX SM2. Save the candidate, validate constants and both parity lanes,
+; then emit three independent words. JMP_PIN 24 is CRC_OK.
+.program unpack
+.wrap_target
+discard:
+    set pins, 0
+    pull block
+    mov y, osr
+    out null, 11
+    out x, 1
+    jmp !x discard
+    out null, 12
+    set pins, 1
+    set x, 4
+feed:
+    out null, 1
+    jmp x-- feed
+    out x, 1
+    jmp !x check_tail
+    jmp discard
+check_tail:
+    out null, 1
+    out null, 1
+    jmp pin matched
+    jmp discard
+matched:
+    set pins, 0
+    mov osr, y
+    out null, 12
+    out isr, 12
+    push block
+    out isr, 3
+    push block
+    out isr, 2
+    push block
+.wrap

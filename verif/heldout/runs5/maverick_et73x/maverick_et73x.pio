@@ -1,0 +1,263 @@
+; Shared identity engine. IRQ 0 carries data, IRQ 1 is the strobe.
+; Degree 16 polynomial x^16 + 1 rotates in the XOR of each input
+; bit and the old MSB. Sixteen OUTs therefore XOR a complete word.
+.program identity
+    set pins, 1             ; CRC_EN, seed 0
+    set y, 15
+load_id:
+    wait 1 gpio 17          ; don't acknowledge until after sampling
+    in pins, 1              ; IRQ 0 via IN_BASE
+    irq clear 1
+    jmp y-- load_id
+    set y, 23
+key_bit:
+    wait 1 gpio 17
+    jmp pin include_key     ; IRQ 0
+    jmp ack
+include_key:
+    mov isr, y
+    push
+    pull                    ; store[23-i], repeated in both halves
+    set x, 15
+xor_word:
+    out null, 1
+    jmp x-- xor_word
+ack:
+    irq clear 1
+    jmp y-- key_bit
+    set pins, 3             ; CRC_SEND makes the top bit available
+    set y, 15
+result:
+    irq wait 2              ; peer samples pin 25 after clearing IRQ
+    out null, 1             ; advance one bit
+    jmp y-- result
+    set pins, 0
+
+; TX SM0. Four host words, right justified. Start the identity
+; engine with ID, then supply the same body that goes to SM1.
+.program tx_fields
+    pull
+    out null, 16
+    set y, 15
+id_bit:
+    out x, 1
+    irq clear 0
+    jmp !x send_id
+    irq 0
+send_id:
+    irq wait 1
+    jmp y-- id_bit
+    pull
+    in osr, 4
+    pull
+    in osr, 10
+    pull
+    in osr, 10
+    in null, 8
+    mov osr, isr
+    push
+    set y, 23
+body_bit:
+    out x, 1
+    irq clear 0
+    jmp !x send_body
+    irq 0
+send_body:
+    irq wait 1
+    jmp y-- body_bit
+    set y, 15
+encoded:
+    wait 1 irq 2
+    in pins, 1
+    jmp y-- encoded
+    push
+park:
+    jmp park
+
+; TX SM1. Build FA8 and split the complete message into two
+; left-aligned 26-bit words. Only SM2 determines wire timing.
+.program tx_frame
+    set x, 31
+    in x, 5
+    set x, 10
+    in x, 5
+    in null, 2
+    pull
+    out x, 14
+    in x, 14
+    in null, 6
+    push
+    out y, 10
+    in y, 10
+    pull
+    in osr, 16
+    in null, 6
+    push
+    irq 3
+park:
+    jmp park
+
+; TX SM2. Allow a fixed preparation time even for an all-ones
+; message. A 1 becomes 0110 and a 0 becomes 1001 (23 ticks/half).
+.program tx_wire
+    set y, 31
+settle:
+    jmp y-- settle [31]
+    set y, 31
+settle_more:
+    jmp y-- settle_more [31]
+    wait 1 irq 3
+    set y, 25
+    in y, 5
+    set y, 1
+    in y, 1
+    mov y, isr              ; 51
+symbol:
+    out x, 1
+    jmp !x lo_bit
+    set pins, 0 [22]
+    set pins, 1 [22]
+    nop [22]
+    set pins, 0 [18]
+    jmp tail
+lo_bit:
+    set pins, 1 [22]
+    set pins, 0 [22]
+    nop [22]
+    set pins, 1 [18]
+    nop
+tail:
+    jmp y-- symbol
+    nop [1]
+    set pins, 0
+park:
+    jmp park
+
+; RX SM0. Start on a rising midpoint. Each central run must be
+; long. A short run after it implies a bit change, so wait for
+; the opposite midpoint. Re-lock at each edge instead of integrating
+; timing error over a row. IRQ 6=data, 5=strobe, 4=end, 7=clean.
+.program rx_wire
+seek:
+    jmp pin rising
+    jmp seek
+more_high:
+    wait 1 gpio 0
+rising:
+    set y, 0 [31]           ; timeout inside a pair invalidates the row
+    nop [1]
+    jmp pin high_center
+bad:
+    wait 0 gpio 0           ; e.g. isolated wake pulse
+    wait 1 gpio 0
+    jmp bad
+high_center:
+    wait 0 gpio 0 [30]
+    irq 6
+    irq 5
+    set y, 1                ; trailing low begins at the falling edge
+    jmp pin more_low
+    jmp more_high
+more_low:
+    wait 0 gpio 0 [31]
+    set y, 0 [1]
+    jmp pin bad
+    wait 1 gpio 0 [30]
+    irq clear 6
+    irq 5
+    set y, 12               ; last 0 still has a high quarter (23 ticks)
+    jmp pin more_low
+    jmp more_high [1]
+public timeout:
+    jmp !y signal_end
+tail_test:
+    jmp pin rising          ; another edge before reset
+    jmp y-- tail_test
+    irq 7
+signal_end:
+    irq 4
+    irq 5 [3]
+    irq clear 4
+    irq clear 7
+.wrap
+
+; RX SM1. A permanent TX FIFO head supplies the required prefix.
+; Preserve the body in X while collecting the identity in ISR.
+.program rx_frame
+restart:
+    mov isr, null
+    set y, 11
+head:
+    wait 1 irq 5
+    jmp pin restart
+    in pins, 1
+    jmp y-- head
+    mov x, isr
+    pull peek
+    mov y, osr
+    jmp x!=y skip_row
+    mov isr, null
+    set y, 23
+body:
+    wait 1 irq 5
+    jmp pin restart
+    in pins, 1
+    jmp y-- body
+    mov x, isr
+    set y, 15
+word:
+    wait 1 irq 5
+    jmp pin restart
+    in pins, 1
+    jmp y-- word
+    wait 1 irq 5
+    mov y, status           ; IRQ 7 only
+    jmp !y skip_row
+    push
+    mov isr, x
+    push
+    jmp restart
+skip_row:
+    jmp pin restart
+    wait 1 irq 5
+    jmp skip_row
+
+; RX SM2. Consume identity then body. Only the low 16 bits of
+; the first FIFO word belong to identity. Output one word per field.
+.program rx_fields
+    pull
+    out null, 16
+    set y, 15
+id_bit:
+    out x, 1
+    irq clear 0
+    jmp !x send_id
+    irq 0
+send_id:
+    irq wait 1
+    jmp y-- id_bit
+    pull
+    out null, 8
+    mov y, osr
+    out isr, 4
+    push
+    out isr, 10
+    push
+    out isr, 10
+    push
+    mov osr, y
+    set y, 23
+body_bit:
+    out x, 1
+    irq clear 0
+    jmp !x send_body
+    irq 0
+send_body:
+    irq wait 1
+    jmp y-- body_bit
+    set y, 15
+decoded:
+    wait 1 irq 2
+    in pins, 1
+    jmp y-- decoded
+    push

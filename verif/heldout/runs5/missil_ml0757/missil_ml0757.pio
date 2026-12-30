@@ -1,0 +1,368 @@
+; TX SM0. Keep the first 32 bits in X. Emit two FIFO words per row.
+.program make_rows
+    pull
+    in osr, 8               ; ID
+    in null, 8              ; flags
+    pull
+    in osr, 12              ; signed tenths
+    in null, 4              ; top of unused byte
+    mov x, isr
+    set y, 8
+copy_row:
+    mov isr, x
+    push
+    mov osr, !null
+    in null, 4              ; rest of unused byte
+    in osr, 4               ; fixed F
+    push
+    jmp y-- copy_row
+park:
+    jmp park
+
+; TX SM1. 25 us/tick. IRQ0 distinguishes the second word.
+.program modulate
+    set pindirs, 1
+    set y, 8
+separator:
+    pull
+    set pins, 1 [19]
+    set pins, 0 [10]
+    set x, 3
+space_loop:
+    jmp x-- space_loop [31]
+symbol:
+    set pins, 1 [18]
+    out x, 1
+    set pins, 0 [31]
+    jmp !x short_gap
+    nop [31]
+    nop [6]
+short_gap:
+    jmp !osre more_bits
+    jmp pin end_row
+    irq 0
+    pull
+    out null, 24
+    jmp symbol
+more_bits:
+    jmp symbol [4]
+end_row:
+    irq clear 0 [1]
+    jmp y-- separator
+    nop
+    set pins, 1 [19]
+    set pins, 0 [8]
+    set y, 1
+outer:
+    set x, 30
+inner:
+    jmp x-- inner [31]
+    jmp y-- outer
+    irq 1
+halted:
+    jmp halted
+
+; RX SM0. WAIT anchors the counter to the falling edge (tick 0).
+; Token values are branch addresses in collect. 0 separator, 1 reset,
+; 2 short, 3 long, 4 invalid. A timeout does not need another rise.
+.program gaps
+.wrap_target
+    wait 1 gpio 0
+    wait 0 gpio 0 [23]
+    set x, 22
+early:
+    jmp pin invalid_gap     ; 25, 27, ... 69
+    jmp x-- early
+    set x, 7
+short_window:
+    jmp pin short_hit       ; 72 ... 86
+    jmp x-- short_window
+    set x, 29
+middle:
+    jmp pin invalid_gap     ; 89 ... 147
+    jmp x-- middle
+    set x, 7
+long_window:
+    jmp pin long_hit        ; 150 ... 164
+    jmp x-- long_window
+    set x, 16 [1]
+late:
+    jmp pin invalid_gap     ; 168 ... 200
+    jmp x-- late
+    set x, 31 [2]
+sep_window:
+    jmp pin sep_hit         ; 205, 210, ... 360
+    jmp x-- sep_window [3]
+    set y, 1
+    jmp emit
+invalid_gap:
+    set y, 4
+    jmp emit
+short_hit:
+    set y, 2
+    jmp emit
+long_hit:
+    set y, 3
+    jmp emit
+sep_hit:
+    set y, 0
+emit:
+    mov isr, y
+    push
+.wrap
+
+; RX SM1. Only enter a row after a separator. X counts bits still due.
+; Nonzero Y contains the first 16 bits with a sentinel above them.
+.program collect
+    jmp boundary            ; 0
+    jmp boundary            ; 1
+    nop                     ; 2
+    jmp x-- append_bit      ; 3, or fall through on excess data
+public broken:
+    set x, 0                ; 4
+    set y, 0
+.wrap_target
+fetch:
+    pull
+    mov pc, osr
+append_bit:
+    in osr, 1
+    jmp !x chunk_end
+    jmp fetch
+chunk_end:
+    jmp !y head_end
+    jmp fetch
+head_end:
+    mov y, isr
+    mov isr, null
+    set x, 24
+    jmp fetch
+boundary:
+    jmp !y route
+    jmp !x complete
+    jmp route
+complete:
+    push                    ; 24-bit tail
+    mov isr, y
+    push                    ; tagged 16-bit head
+route:
+    mov x, osr
+    jmp !x begin_row
+    mov isr, !null          ; reset token distinct from any tail
+    push
+    jmp broken
+begin_row:
+    set x, 16
+    mov isr, !null
+    set y, 0
+.wrap
+
+; RX SM2, page 0. Check the last nibble before voting.
+.program validate
+accept_pair:
+    pull
+    mov x, !osr
+    jmp !x end_burst
+    out x, 4
+    set y, 15
+    jmp x!=y discard
+    mov x, osr              ; first:second (20 bits)
+    pull
+    out y, 16               ; ID:flags
+    irq wait 1              ; start a vote
+    set pins, 1
+end_burst:
+    irq 3
+    irq wait 1
+    irq clear 3
+    jmp accept_pair
+discard:
+    pull
+    jmp accept_pair
+
+; SM2 page 1. Send 16 + 32 bits (including 12 zeros) MSB first
+; over internal IRQ0. IRQ2 is held until SM3 has sampled each bit.
+.program submit
+    mov isr, x
+    mov osr, ::y
+    out null, 16
+head_bit:
+    out x, 1
+    jmp !x send_head
+    irq 0
+send_head:
+    irq wait 2
+    irq clear 0
+    jmp !osre head_bit
+    mov osr, ::isr
+tail_bit:
+    out x, 1
+    jmp !x send_tail
+    irq 0
+send_tail:
+    irq wait 2
+    irq clear 0
+    jmp !osre tail_bit
+    wait 1 irq 4            ; decision ready
+    jmp pin publish
+    set pins, 0
+publish:
+    irq clear 5
+    mov x, isr
+    set pins, 2
+
+; SM2 page 2. One FIFO entry per field, sign extend temperature.
+.program fields
+    mov osr, !y
+    out null, 7
+    out isr, 1              ; battery OK
+    push
+    mov osr, y
+    out null, 2
+    out y, 1
+    mov isr, y              ; type
+    push
+    out null, 5
+    out isr, 8              ; ID
+    push
+    mov osr, x
+    out isr, 8              ; wind / unused
+    push
+    out x, 12
+    jmp !y temperature
+    mov isr, x              ; rain
+    push
+    set pins, 0
+temperature:
+    mov osr, x
+    out null, 11
+    out y, 1
+    mov isr, null
+    jmp !y positive
+    mov isr, !null
+positive:
+    in x, 12
+    push
+    set pins, 0
+
+; RX SM3, page 3. Store has ten four-word slots. Slot zero is
+; scratch. Offset 3 is remaining votes (0 = free), 2..0 hold the key.
+.program ballot
+request:
+    wait 1 gpio 17
+    jmp pin restart_vote
+    irq clear 1
+    set x, 2
+get_word:
+    mov isr, !null
+    in x, 10
+    set y, 15
+get_bit:
+    wait 1 gpio 18
+    in pins, 1
+    irq clear 2
+    jmp y-- get_bit
+    push
+    jmp x-- get_word
+    set x, 9
+    set pins, 4
+public restart_vote:
+    irq clear 1
+    set x, 9
+erase:
+    mov isr, !null
+    in x, 8
+    set y, 3
+    in y, 2
+    in null, 16
+    push
+    jmp x-- erase
+    jmp request
+
+; SM3 page 4. Search occupied slots downwards. Queue both addresses
+; before comparing, saving the scan coordinates in ISR across PULLs.
+.program scan
+slot:
+    mov isr, x
+    set y, 3
+    in y, 2
+    push
+    pull
+    mov y, osr
+    jmp !y insert_key
+    set y, 2
+compare:
+    mov isr, x
+    in y, 2
+    push
+    mov isr, y
+    push
+    mov isr, x
+    in y, 2
+    pull
+    mov x, osr
+    pull
+    mov y, osr
+    mov osr, isr
+    jmp x!=y mismatch
+    out y, 2
+    out x, 8
+    jmp y-- compare
+    set pins, 5
+mismatch:
+    out null, 2
+    out x, 8
+    jmp x-- slot            ; slot 0 is always free
+insert_key:
+    set pins, 6
+
+; SM3 page 5. Count down on exact matches. At five, signal once
+; and park the count above the number of rows left in a burst.
+.program matched
+    mov isr, x
+    set y, 3
+    in y, 2
+    push
+    pull
+    out y, 16
+    mov isr, !null
+    in x, 8
+    set x, 3
+    in x, 2
+    jmp y-- decreased
+decreased:
+    jmp !y winner
+    jmp save_count
+winner:
+    irq 5
+    set y, 31
+save_count:
+    in y, 16
+    push
+    irq 4
+    set pins, 3
+
+; SM3 page 6. First occurrence, four more required.
+.program insert_row
+    jmp !x table_full
+    set y, 2
+copy_word:
+    mov isr, y
+    push
+    pull
+    mov isr, !null
+    in x, 8
+    in y, 2
+    in osr, 16
+    push
+    jmp y-- copy_word
+    mov isr, !null
+    in x, 8
+    set y, 3
+    in y, 2
+    set y, 4
+    in y, 16
+    push
+table_full:
+    irq 4
+    set pins, 3

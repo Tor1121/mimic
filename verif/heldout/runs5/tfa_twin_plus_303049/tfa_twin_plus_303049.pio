@@ -1,0 +1,279 @@
+; TX 0. Three logical inputs: ID, signed temperature in tenths, humidity.
+; Shift right on IN and OUT so that the first bit winds up at bit 0.
+.program compose
+    pull
+    out x, 4
+    in x, 4
+    set x, 2             ; fixed logical channel
+    mov y, ::x
+    mov x, osr           ; retain high ID while aligning reversed channel
+    mov osr, y
+    out null, 30
+    in osr, 2
+    in x, 2
+    set x, 1             ; battery OK
+    mov x, !x
+    in x, 1
+    in null, 3
+    pull
+    in osr, 12
+    pull
+    mov x, !osr
+    set y, 27
+bias:
+    jmp x-- counted
+counted:
+    jmp y-- bias
+    mov x, !x
+    in x, 7
+    set x, 1
+    in x, 1
+    push
+
+; TX 1. OUT right makes each four-bit group the reverse of the
+; written wire nibble. X is the complement of the accumulated sum.
+.program repeat_sum
+    pull
+    mov isr, osr
+    mov x, !null
+nibble:
+    out y, 4
+unit:
+    jmp !y added
+    jmp x-- dec_y
+dec_y:
+    jmp y-- unit
+added:
+    jmp !osre nibble
+    mov y, isr
+    push
+    mov isr, !x
+    push
+    mov isr, y
+    push
+    mov isr, !x
+    push
+
+; TX 2. One tick = 62.5 us. All three possible marks take 8 ticks.
+.program emit_ppm
+    set pindirs, 1
+row:
+    pull
+    set y, 31
+body:
+    set pins, 1 [6]
+    out x, 1
+    set pins, 0 [27]
+    jmp !x short_body
+    nop [31]
+short_body:
+    jmp y-- more_body
+    pull
+    set y, 3
+tail:
+    set pins, 1 [6]
+    out x, 1
+    set pins, 0 [29]
+    jmp !x short_tail
+    nop [31]
+short_tail:
+    jmp y-- tail
+    set pins, 1 [5]
+    mov x, status        ; TX level < 1 iff this was the last copy
+    jmp !x separator
+    set pins, 0 [28]
+    set x, 23
+idle_loop:
+    jmp x-- idle_loop [31]
+    irq 0
+park:
+    jmp park
+separator:
+    set pins, 0 [27]
+    set x, 2
+sep_loop:
+    jmp x-- sep_loop [31]
+    jmp row
+more_body:
+    jmp body [1]
+
+; RX 0. From the falling edge, look for the following high in
+; successively longer windows. Tokens 0/2 are bits, 1/3 are row
+; delimiter / burst reset. A detected high is also the next mark.
+.program gaps
+listen:
+    wait 1 gpio 0
+fall:
+    wait 0 gpio 0
+    set x, 31 [31]
+early:
+    jmp pin short_gap
+    jmp x-- early
+    set x, 31 [1]
+middle:
+    jmp pin long_gap
+    jmp x-- middle [1]
+    set x, 31
+late:
+    jmp pin split
+    jmp x-- late [2]
+    set x, 3
+    mov isr, x
+    push
+    jmp listen
+short_gap:
+    set x, 0
+    jmp deliver
+long_gap:
+    set x, 2
+    jmp deliver
+split:
+    set x, 1
+deliver:
+    mov isr, x
+    push
+    jmp fall
+
+; RX 1. Send a pair for every row, even on length errors.
+; First word = 32 payload bits, second = reset:1 | invalid:1 | checksum:4.
+.program collect
+begin_row:
+    mov isr, null
+    set y, 31
+payload:
+    pull
+    out x, 1
+    jmp x-- truncated
+    in osr, 1
+    jmp y-- payload
+    push
+    set y, 3
+checkbits:
+    pull
+    out x, 1
+    jmp x-- malformed
+    in osr, 1
+    jmp y-- checkbits
+    pull
+    out x, 1
+    jmp !x excess
+    in null, 1
+tag:
+    in osr, 1
+    in null, 26
+    push
+    jmp begin_row
+truncated:
+    mov isr, null
+    push
+malformed:
+    set x, 1
+    mov isr, null
+    in x, 1
+    jmp tag
+excess:
+    pull
+    out x, 1
+    jmp !x excess
+    jmp malformed
+
+; RX 2. Only forward a checked body. Propagate burst boundaries
+; independently of validity as an impossible (all-zero) payload.
+.program verify_sum
+    pull
+    mov isr, osr
+    mov x, !null
+nibble:
+    out y, 4
+unit:
+    jmp !y added
+    jmp x-- dec_y
+dec_y:
+    jmp y-- unit
+added:
+    jmp !osre nibble
+    mov osr, !x
+    out x, 4
+    pull
+    out y, 4
+    jmp x!=y bad_sum
+    out x, 1
+    jmp x-- rejected
+    mov y, osr           ; reset bit
+    mov osr, isr
+    out null, 9
+    out x, 3
+    jmp x-- finish       ; bits 9..11 must all be clear
+    out null, 19
+    out x, 1
+    jmp !x finish        ; bit 31 must be set, also excluding all-zero
+    push
+finish:
+    jmp !y 0
+    mov isr, null
+    push
+    jmp 0
+bad_sum:
+    out null, 1
+rejected:
+    mov y, osr
+    jmp finish
+
+; RX 3, page 0. Require two equal rows with valid fixed bits.
+; Equal bodies that both passed verify_sum also have equal checksum bits.
+.program match_rows
+fresh:
+    set y, 0
+    mov isr, null
+candidate:
+    pull
+    mov x, osr
+    jmp !x fresh
+    jmp x!=y previous
+matched:
+    mov isr, null
+    set pins, 1          ; swap to extraction, OSR still has the payload
+previous:
+    mov x, isr           ; also tolerate one intervening valid row
+    mov isr, y
+    mov y, osr
+    jmp x!=y candidate
+    jmp matched
+
+; RX 3, page 1. IN left, OUT right. One word per logical field.
+.program fields
+    out y, 4
+    in osr, 1
+    out null, 1
+    in osr, 1
+    out null, 1
+    push                 ; channel
+    in osr, 2
+    in y, 4
+    push                 ; ID
+    out null, 2
+    out x, 1
+    mov x, !x
+    in x, 1
+    push                 ; battery OK
+    out null, 3
+    out y, 9
+    out x, 3
+    jmp !x positive
+    mov isr, !null
+positive:
+    in y, 9
+    push                 ; signed tenths
+    out x, 7
+    set y, 27
+unbias:
+    jmp x-- subtracted
+subtracted:
+    jmp y-- unbias
+    mov isr, x
+    push                 ; percent
+suppress:
+    pull
+    mov x, osr
+    jmp x-- suppress
+    set pins, 0

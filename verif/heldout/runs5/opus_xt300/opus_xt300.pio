@@ -1,0 +1,225 @@
+; TX SM0. Host gives three integers, one per FIFO write.
+; Link two left-aligned 24-bit words to the PWM machine.
+.program compose
+.define bias 3             ; compensate three inclusive loops
+    mov isr, !null
+    set x, 21
+    in x, 6                 ; b0 = ff, upper six bits of b1 = 010101
+    pull
+    in osr, 2               ; channel
+    pull
+    in osr, 8               ; moisture
+    pull
+    in osr, 8               ; temperature code
+    mov osr, isr
+    push                    ; b0 b1 b2 (low byte ignored by SM1)
+    in osr, 8
+    mov x, !null
+    in x, 8                 ; b3 b4
+    set y, bias
+    out x, 8
+sum_t:
+    jmp y-- more_t
+more_t:
+    jmp x-- sum_t
+    out x, 8
+sum_m:
+    jmp y-- more_m
+more_m:
+    jmp x-- sum_m
+    out x, 8
+sum_c:
+    jmp y-- more_c
+more_c:
+    jmp x-- sum_c
+    mov y, !y               ; b1+b2+b3-1, accounts for b4 = ff
+    in y, 8
+    in null, 8
+    push
+park:
+    jmp park
+
+; TX SM1. 4 us ticks. Autopull at 24. The second word arrives
+; well before the 24th bit, so an empty OSR means end of row.
+.program pwm
+    set pindirs, 1
+emit:
+    out x, 1
+    set pins, 1 [31]
+    set y, 3 [5]
+mark:
+    jmp y-- mark [23]
+    jmp !x extend
+    jmp space
+extend:
+    set y, 2 [1]
+longer:
+    jmp y-- longer [31]
+space:
+    set pins, 0 [31]
+    set y, 2
+gap:
+    jmp y-- gap [29]
+    jmp !osre emit
+    set x, 19 [13]
+outer:
+    set y, 18 [8]
+inner:
+    jmp y-- inner [31]
+    jmp x-- outer
+    irq 0
+quiet:
+    jmp quiet
+
+; RX SM0. Y counts remaining bits. Only a timeout at exactly zero
+; can release a row. The first 32 bits live in OSR through the tail.
+.program sample_pwm
+restart:
+    set y, 24
+    mov isr, y
+    in null, 1
+    mov y, isr
+timer:
+    set x, 13
+listen:
+    wait 1 gpio 0
+    set x, 0                ; timeout hereafter means a long mark
+    wait 0 gpio 0
+    mov x, !null
+    in x, 1
+    jmp counted [4]
+public boundary:
+    jmp !x longmark
+    jmp x-- test_gap
+test_gap:
+    jmp !x finish
+    jmp listen [5]          ; 9 clocks between 183-clock waits
+longmark:
+    in null, 1
+fall:
+    jmp pin fall
+    jmp counted [6]         ; match short path from falling edge
+counted:
+    jmp y-- compare
+compare:
+    set x, 16
+    jmp x!=y no_save
+    mov osr, isr            ; old bits shift out on tail alignment
+    jmp timer
+no_save:
+    jmp timer [1]
+finish:
+    jmp !y complete
+    jmp restart
+complete:
+    in null, 16
+    mov x, isr
+    mov isr, osr
+    push
+    mov isr, x
+    push
+
+; RX SM1. Preserve bytes 0..3 in ISR while folding 1..4.
+.program verify_sum
+row:
+    pull
+    mov isr, osr
+    mov x, isr
+    jmp !x discard_tail
+    out null, 8
+    set y, 3
+    out x, 8
+add_a:
+    jmp y-- test_a
+test_a:
+    jmp x-- add_a
+    out x, 8
+add_b:
+    jmp y-- test_b
+test_b:
+    jmp x-- add_b
+    out x, 8
+add_c:
+    jmp y-- test_c
+test_c:
+    jmp x-- add_c
+    pull
+    out x, 8
+add_d:
+    jmp y-- test_d
+test_d:
+    jmp x-- add_d
+    out x, 8
+    mov osr, !y             ; sum, since Y = 3 - (sum + 4)
+    out null, 24
+    out y, 8
+    jmp !y accept
+    jmp x!=y row
+accept:
+    push
+    jmp row
+discard_tail:
+    pull
+
+; RX SM2. Compare by consuming the field and the limit together.
+.program bounds
+row:
+    pull
+    set y, 25
+    mov isr, y
+    in y, 2                 ; 25 * 4 + 1
+    mov y, isr
+    mov isr, osr
+    out null, 16
+    out x, 8
+water:
+    jmp !x temperature
+    jmp y-- water_more
+    jmp row
+water_more:
+    jmp x-- water
+temperature:
+    mov osr, isr
+    set y, 17
+    mov isr, y
+    set y, 4
+    in y, 3                 ; 17 * 8 + 4
+    mov y, isr
+    mov isr, osr
+    out null, 24
+    out x, 8
+heat:
+    jmp !x accept
+    jmp y-- heat_more
+    jmp row
+heat_more:
+    jmp x-- heat
+accept:
+    push
+
+; RX SM3. Conditional start check. Deliver one FIFO word per field.
+.program extract
+row:
+    pull
+    mov isr, osr
+    mov osr, !osr
+    out x, 8
+    jmp !x fields
+    mov osr, isr
+    out null, 8
+    out x, 6
+    set y, 21
+    jmp x!=y fields
+    jmp row
+fields:
+    mov osr, isr            ; source of channel
+    out null, 14
+    out x, 2
+    mov osr, isr
+    out null, 16
+    mov isr, x
+    push
+    out isr, 8
+    push
+    out isr, 8
+    push

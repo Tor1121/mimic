@@ -1,0 +1,201 @@
+; SM0 TX. FIFO input is just the logical id, which fits in Y.
+.program compose
+    pull
+    mov y, osr
+    mov isr, !null
+    in null, 1
+    mov x, !null
+    in x, 2          ; ... 11111101, button high = 1
+    in null, 15      ; channel, data, button low
+    in y, 8
+    mov osr, isr     ; saved FD 80 00 Y
+    mov y, !y
+    jmp y-- checked  ; (~Y - 1) mod 256
+checked:
+    set x, 10
+    mov isr, x
+    in x, 4
+    in null, 1
+    mov x, !null
+    in x, 15         ; AA 7F FF
+    in y, 8
+    mov y, isr
+    set x, 7
+copies:
+    mov isr, osr
+    push
+    mov isr, y
+    push
+    jmp x-- copies
+park:
+    jmp park
+
+; SM1 TX. Left autopull at 32. Nine clocks to each half.
+.program modulate
+    set pindirs, 1
+    set y, 31
+    mov isr, y
+    in y, 4
+    mov y, isr       ; 511
+    pull             ; autopull barrier
+symbol:
+    out x, 1
+    mov pins, x [8]
+    mov pins, !x [6]
+    jmp y-- symbol
+    nop              ; balances the OUT on the next iteration
+    set pins, 0
+quiet:
+    jmp quiet
+
+; SM0 RX. Push a sliding history at every recovered half-cell.
+; Each WAIT times out on its 40th stalled tick. X holds the timeout PC.
+; The first WAIT after an edge tests clocks 14..53. A second token
+; therefore represents at least 54 clocks at the same level.
+.program windows
+public gap:
+    irq clear 4      ; release the first-valid latch
+    push             ; history ends in 00 at reset (or clear at startup)
+    push             ; break a partial pair in either phase
+    set x, rest
+rest:
+    wait 1 gpio 0
+.wrap_target
+mark:
+    in pins, 1
+    mov y, isr
+    push
+    mov isr, y
+    set x, extra_mark [8]
+fall:
+    wait 0 gpio 0
+space:
+    in null, 1
+    mov y, isr
+    push
+    mov isr, y
+    set x, extra_space [8]
+rise:
+    wait 1 gpio 0
+.wrap
+public timeout:
+    mov pc, x
+extra_mark:
+    in y, 1          ; repeat the last high from the saved history
+    mov y, isr
+    push
+    mov isr, y
+    jmp fall
+extra_space:
+    in null, 1       ; clock 55 after falling edge
+    mov y, isr
+    push
+    mov isr, y
+    set x, late
+    jmp rise         ; second WAIT covers 61..100
+late:
+    push             ; a third low breaks Manchester, clear the history
+    set x, gap [15]
+    jmp rise         ; last WAIT covers 120..159, reset at 160 clocks low
+
+; SM1 RX. OUT PC dispatch uses the low pair in chronological order.
+; IRQ5 is high while an ABY word needs a partner.
+.program manchester
+    jmp bad_pair     ; 00
+    jmp bit_clear    ; 01
+    jmp bit_set      ; 10
+bad_pair:            ; 11
+    jmp pin cancel
+    jmp hunt
+cancel:
+    mov isr, null
+    push             ; invalid AA, terminates the candidate downstream
+public hunt:
+    irq clear 5
+    set x, 10
+    mov isr, x
+    in x, 4
+    in x, 4
+    set x, 6
+    in x, 4
+    mov y, isr       ; physical AAA6 = encoded FD
+scan:
+    pull
+    out x, 16
+    jmp x!=y scan
+    mov isr, null
+    set y, 1
+    set x, 23        ; A B Y
+.wrap_target
+pair_loop:
+    pull
+    pull
+    out pc, 2
+bit_set:
+    in y, 1
+    jmp counted
+bit_clear:
+    in null, 1
+counted:
+    jmp x-- pair_loop
+    push
+    jmp pin hunt
+    irq 5
+    set x, 31        ; AA ~A ~B check
+.wrap
+
+; SM2 RX. Compare all 32 redundant bits together, once per candidate.
+.program verify
+.wrap_target
+candidate:
+    pull
+    mov osr, !osr
+    out y, 8
+    jmp y-- checksum
+checksum:
+    set x, 10
+    mov isr, x
+    in x, 4
+    in osr, 16
+    in y, 8
+    mov x, isr
+    pull
+    mov y, osr
+    jmp x!=y candidate
+    jmp pin candidate  ; IRQ4, already reported this burst
+    irq 4
+    push               ; verified redundant word
+.wrap
+
+; SM3 RX. Inverting the accepted word gives 55 A B (Y+1 mod 256).
+; Shift OUT right, IN left. One full FIFO word for each numeric field.
+.program fields
+.wrap_target
+    pull
+    mov y, !osr
+    mov osr, y
+    out x, 8
+    jmp x-- recovered
+recovered:
+    out null, 9
+    in osr, 6
+    push             ; channel
+    mov osr, y
+    out null, 9
+    in osr, 8
+    push             ; data
+    out null, 8
+    in osr, 6
+    mov osr, y
+    out null, 9
+    in osr, 8
+    in x, 8
+    push             ; id, all 22 bits
+    mov osr, y
+    out null, 23
+    in osr, 1
+    mov osr, y
+    out null, 8
+    in osr, 1
+    push             ; button
+.wrap

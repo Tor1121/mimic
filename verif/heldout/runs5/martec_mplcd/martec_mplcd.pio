@@ -1,0 +1,223 @@
+; All shifts left. No autopull or autopush. Each direction starts at PC 0.
+; TX SM0 takes logical ID, dimmer wire code and speed as separate words.
+.program build_fields
+    set x, 8
+    in x, 4
+    pull
+    mov x, !osr
+    mov osr, ::x
+    out x, 4
+    in x, 4
+    pull
+    in osr, 7
+    pull
+    in osr, 2
+    in null, 1
+    in null, 14           ; 18 bits, left aligned for SM1
+    push
+    set x, 7              ; fixed deadline beyond worst-case addition
+settle:
+    jmp x-- settle [31]
+    irq set 0
+park:
+    jmp park
+
+; TX SM1. Negated accumulator starts at ~0. Pull threshold 17.
+.program append_sum
+    pull
+    mov isr, osr
+    out null, 1
+    mov y, !null          ; TX fault site
+nibble:
+    out x, 4
+count:
+    jmp x-- subtract
+    jmp !osre nibble
+    mov x, !y
+    mov osr, isr
+    out isr, 18
+    in x, 4               ; append low four bits, row now right aligned
+    mov osr, isr
+    out null, 31
+    out x, 1
+    wait 1 irq 0
+    jmp !x deliver
+    set x, 5 [3]          ; two short terminal marks save 2 * 89 ticks
+compensate:
+    jmp x-- compensate [28]
+deliver:
+    push
+park:
+    jmp park
+subtract:
+    jmp y-- count         ; falls through only on underflow
+    jmp count
+
+; TX SM2. One tick = 4 us. ISR holds the whole row across both sends.
+.program emit_pwm
+    set pindirs, 1
+    pull
+    mov isr, osr
+    set y, 1
+row:
+    mov osr, isr
+    out null, 10
+bitloop:
+    out x, 1
+    jmp !x long_mark
+    set pins, 1 [7]
+    set x, 1
+short_high:
+    jmp x-- short_high [31]
+    set pins, 0
+    jmp !osre long_space
+    jmp endrow
+long_mark:
+    set pins, 1
+    set x, 4
+long_high:
+    jmp x-- long_high [31]
+    set pins, 0
+    jmp !osre short_space
+    nop
+endrow:
+    jmp y-- repeat_row
+idle:
+    jmp idle
+repeat_row:
+    set x, 22 [4]         ; 4 + 5 + 23*32 + 1 + 4 = 750
+separator:
+    jmp x-- separator [31]
+    jmp row
+long_space:
+    set x, 4 [1]
+hold_long:
+    jmp x-- hold_long [30]
+    jmp bitloop
+short_space:
+    set x, 1 [3]
+hold_short:
+    jmp x-- hold_short [31]
+    jmp bitloop
+
+; RX SM0. Watchdog = 81 clocks. Y names the wait: 1 timing
+; the mark, 2 early in the low, 0 checking for a gap or stuck high.
+.program sample_pwm
+restart:
+    mov isr, null
+    set x, 21
+.wrap_target
+low_part:
+    set y, 2              ; fall +4
+    wait 1 gpio 0         ; fall +5..85
+    set y, 1 [12]
+falling:
+    wait 0 gpio 0         ; rise +14..94, short if it falls by +94
+    jmp shift_bit
+shift_bit:
+    in y, 1               ; fall +2
+    jmp x-- low_part      ; wrap to same PC on underflow, count excess too
+.wrap
+public boundary:
+    jmp !y check_length   ; second low timeout, or stuck high
+    jmp y-- classify
+classify:
+    jmp !y long_mark      ; first mark timeout, Y now zero
+    set y, 0              ; fall +89
+    wait 1 gpio 0         ; fall +90..170
+    set y, 1 [11]
+    jmp falling
+long_mark:
+    wait 0 gpio 0
+    jmp shift_bit
+check_length:
+    mov y, !x
+    jmp !y complete
+    jmp restart
+complete:
+    in null, 10
+    push
+    jmp restart
+
+; RX SM1. Check fixed bits and nonzero coverage independently of sum.
+; IRQ4 marks the first successful row of this burst. Pull threshold 17.
+.program validate
+restart:
+    pull
+    mov isr, osr
+    out x, 4
+    set y, 8
+    jmp x!=y restart
+    mov osr, isr
+    out null, 1
+    out x, 16
+    jmp !x restart
+    out x, 1
+    jmp !x sum_start
+    jmp restart
+sum_start:
+    mov osr, isr
+    out null, 1
+    mov y, !null
+nibble:
+    out x, 4
+count:
+    jmp x-- subtract
+    jmp !osre nibble
+    out null, 1
+    out x, 4
+    mov osr, !y
+    out null, 28
+    out y, 4
+    jmp x!=y restart
+    jmp pin restart       ; pin 20 = IRQ4
+    push
+    jmp restart
+subtract:
+    jmp y-- count
+    jmp count
+
+; RX SM2. Convert dimmer and extract each field into its own FIFO word.
+.program unpack_fields
+restart:
+    set y, 21
+    mov isr, y
+    in null, 1
+    mov y, isr            ; 42
+    pull
+    mov isr, osr
+    out null, 8
+    out x, 7
+    jmp !x dark
+convert:
+    jmp x-- subtract
+    jmp !y restart
+    jmp report
+subtract:
+    jmp y-- convert
+    jmp restart
+dark:
+    set y, 0
+report:
+    irq set 4
+    mov osr, isr
+    out null, 4
+    out x, 4
+    out null, 7
+    out isr, 2            ; speed
+    push
+    mov x, ::x
+    mov osr, !x           ; RX fault site
+    out isr, 4            ; logical ID
+    push
+    mov isr, y            ; logical dimmer
+    push
+
+; RX SM3. A long idle permits another report, even for the same command.
+.program burst_reset
+public reset_burst:
+    irq clear 4
+.wrap_target
+    wait 1 gpio 0
+    wait 0 gpio 0
+.wrap
