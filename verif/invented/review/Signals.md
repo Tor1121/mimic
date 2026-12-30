@@ -6,82 +6,82 @@ Each numbered section cites lines of `../programs/NN/candidate.py`. Rule numbers
 
 * RXm is the processor reading machine m's FIFO. TXm is the reverse. Pn is output pad n. I=RXm means the interrupt is a nonempty notification, I=TXm means space. No additional processor interrupt or pad inputs unless listed. Internal IRQ flags, links, store accesses and watchdogs stay on chip unless explicitly exported. Setup loads instructions, tables, configuration and constants before power. The lists below cover traffic after setup.
 * SPI status S (also returned on reads) bits m and 4+m for m=0…3 mean RXm nonempty and TXm not full. Poll uses only the stated bits. Blocking puts read FSTAT (bits m,8+m,16+m,24+m = RX full, RX empty, TX full, TX empty, remaining bits reserved) for 16+m. Level reads get FLEVEL, bits 8m+3:8m TX occupancy and 8m+7:8m+4 RX occupancy. These are queue conditions, with no individual wire meaning. See sw/mimic/spi.py:90–137, host.py:580–598 and docs/registers.md:55–66. Simulation steps while waiting advance the chip. I checked for host decisions based on their count.
-* Bit 0 is least significant. Within a field the low bit is the low bit of the indicated number unless reversed. ~ complements within that width. Leading zero extension and transmit fill have no wire meaning. k denotes the sheet's run class and a mask denotes sunk wires in **sheet order** unless specified. v denotes a group in transmission order. B is a coded byte including any packing, whitening or check. x and y are unpacked request and answer. Each sheet's GROUP CODE and PACKING AND CHECK define the mapping. A time or mask in the explanation of B describes its origin, not an additional input.
+* Bit 0 is least significant. For 10–26 the heading gives wire order from mask bit 0 up, request → answer. Within a field the low bit is the low bit of the indicated number unless reversed. ~ complements within that width. Leading zero extension and transmit fill have no wire meaning. k denotes the sheet's run class and a mask denotes sunk wires in **sheet order** unless specified. v denotes a group in transmission order. B is a coded byte including any packing, whitening or check. x and y are unpacked request and answer. Each sheet's GROUP CODE and PACKING AND CHECK define the mapping. A time or mask in the explanation of B describes its origin, not an additional input.
 * For 01–09, 11 and 12 the declaration and last two lines are cited in the summary. In all eleven the entire post-setup function is `pass`. No import, callback, thread or setup side effect runs a processor task later. The loop at chip.py:143–144 advances the simulator itself. Even intermediate measurements such as the runs in 04 and leader flags in 11 go only to chip machines. No received or transmitted host words after setup.
 
-## 10 · KEEPS
+## 10 · KEEPS · AB → BA
 
 * 90–128,164–175,233–248. S3 selects RX3 zero, a fall after idle, clearing the buffer. S2 selects RX2. Bit 8 marks data, 7:0 = B, four high-first pairs with high bit from B versus A exit, low bit from B versus A entry around the overlap. Zero means damage. At seal the marker is 1 shifted by twice the unfinished group count with any such pairs below it. Only 1 is whole. Other nonzero short words reject as a unit. No unfinished data is assembled. The first byte is the check.
 * 130–162,211–252. Checks size and weighted sum, combines mirrored bytes and index, sends TX2 zero or group count then four pair-reversed bytes per little-endian word, check first, padded through the next word (blocking puts). The chip determines closure and clocks the lanes. Lines 54–67 allow using this end sign and computing a reply.
 
-## 13 · KEEPS
+## 13 · KEEPS · ABC → ABC
 
 * 66–108,150–185,275–297,305–329. I=RX1. In each high-first nibble, bits 3:2 = entry mask minus one, bits 1:0 = 3 minus the all-low run's extra units, so swap pairs and invert the latter to recover v. High byte zero. FFFF/FFFE report termination with whole/unfinished byte respectively (X is the half selector). P12 independently qualifies a legal seal and preceding runs. Host collects after closure and acts once on both conditions.
 * 189–225,301–345. Checks count and leading check, XORs through the three-byte state. TX2 zero or payload length then check and y nibble-swapped, four per little-endian word, blocking for overflow. Chip times the groups. Lines 61–67 allow both signs, fixed conversion and state.
 
-## 14 · KEEPS
+## 14 · KEEPS · AB → BA
 
 * 56–107,195–209,213–226. I=RX1. FFFF starts/reset. 7:0 = ~B, MSB first, from the exit mask checked against the preceding lane and short/change or long/same overlap. At a partial seal, shifting in seven bits of Y (expected mask 1 or 2) can also flush a fragment above them. Python treats any high byte as reset, otherwise buffers the low byte inverted. Such a flush clears ISR and suppresses the success IRQ at 94–95. P12 is the separate qualified completion signal after the short-run veto.
 * 108–135,169–181,223–226. Reverse payload, verify trailing check, count by high bit in two state bytes. TX2 zero or 1 then four big-endian bytes (last input, counters in reverse order, check). No host completion of partial bits or measurement. Lines 55,61–65.
 
-## 15 · KEEPS
+## 15 · KEEPS · A → B
 
 * 67–101,201–245,261–275,279–312. I=RX1. 0 starts/reset, 1 ends cleanly, bit 8 marks a byte. Bits 7:6,5:4,3:2,1:0 are inverted pairs from first low and high of each nibble, low nibble first (k−1 for each before inversion). Chip checks third run and gap. Host reverses pair order, inverts and splits even/odd payload around the check.
 * 103–140,162–171,285–324. Check and six-item recent list, TX2 nothing or 7:0 coded reply byte with bit 8 more, S6 for room. Chip waits for turn and generates the redundant run. Lines 57,61–67.
 
-## 16 · KEEPS
+## 16 · KEEPS · ABCD → DCBA
 
 * 75–165,297–299,313–329. I=RX2. Bits 7:0 = ~B, four high-first pairs 3−v from the complementary masks' unique lane, gap consistency checked on chip. FF above first, zero above subsequent bytes. 0300 means good end. At 156–159 a partial byte can also flush as retained pairs shifted left six OR 3 (ones above for first). It cannot cause a normal end there. Host resets on high byte, inverts data, never reconstructs a fragment.
 * 169–207,259–271,329–340. Checks trailing sum and popcounts, computes differences and smoothed state. TX2 zero or FFFF then ~B in 15:8 and more at 7, S6 for room. Lines 61–67,71–73. Uses the provided desk interrupt. The physical pin routing issue in REVIEW.md is separate.
 
-## 17 · KEEPS
+## 17 · KEEPS · AB → AC
 
 * 63–121,270–287,319–333. I=RX1. FFFF starts, 00FF ends well. Otherwise 15:8 = ~B, 7:0 zero. Pairs low first. The chip steps its previous pair around the four values for each extra unit between A and B and checks echo parity. No host differential decoding.
 * 123–161,292–343. Invert, reverse payload, verify trailing check, XOR indexed state. TX2 0 or 1 then inverted nibbles low first with bit 4 more. S6 gates refill. Chip makes differential spacing. Lines 55,61–67.
 
-## 18 · KEEPS
+## 18 · KEEPS · ABC → BCA
 
-* 30–72,122–140,196–215,223–235. I=RX1. Chip removes three lane bits per symbol internally. Bit 8 marks data, 7:0 = ~B from the rotating single-wire interval (one unit gives 1, two give 0), LSB first. 6 reports seal (internal 3 shifted once), 0 damage. Either closes buffer.
+* 30–72,122–140,196–215,223–235. I=RX1. Chip removes three lane bits per symbol internally. Bit 8 marks data, 7:0 = ~B from the rotating single-wire interval (one unit gives 1, two give 0), LSB first. 6 reports seal (the low tag bit is removed before the host transfer), 0 damage. Either closes buffer.
 * 142–178,219–240. Invert and verify leading check, track extremes. TX2 zero or 1 and four little-endian bytes, check then two extrema and adjusted range. Chip controls rotating lanes. Lines 55,61–67.
 
-## 19 · UNCLEAR, forced BREAKS
+## 19 · UNCLEAR, forced BREAKS · A → A
 
 * 63–106,240–258,278–290. I=RX1. 0 resets, 1 ends well. Bit 8 tags four high-first pairs in 7:0. Each is low-run k−1, i.e. v XOR the **previous recovered coded byte's** bottom pair (zero initially). Line 287 XORs that pair replicated four times. The same input word can therefore stand for four different B values in the same position.
 * 108–138,262–307. Check middle byte, track equal-byte streak and XOR it into payload. TX2 FF for silence or coded length minus one then reapply the pair mask. FLEVEL TX2 for space. Chip chooses runs.
 * For keeping (61–65), the wire alphabet is fully classified and grouped. A single fixed XOR recurrence on bytes needs neither clocks nor gaps. Against (55,63), the sheet puts this operation in GROUP CODE. Which bits to invert depends on actual prior data. I take “in a fixed way” to require a predetermined inversion for each position. This differs from an index-only mask. No claim that the host measured time.
 
-## 20 · KEEPS
+## 20 · KEEPS · ABC → CBA
 
 * 69–149,255–273,292–305. I=RX2. 00FF resets, FFFF reports good end. Otherwise 15:8 = ~B with zero below. For each low-first nibble the chip combines first lane + three times second lane + nine for a long tail. The processor just inverts.
 * 151–220,278–319. Unweave even/check/odd, check, update and rotate five counters. TX3 zero or FF. Store at 512 receives coded bytes with bit 8 on last, then pointer reset. Chip table chooses lanes and gaps. Lines 55,61–67.
 
-## 21 · BREAKS
+## 21 · BREAKS · AB → BA
 
 * 76–116,120–142,290–309,317–345,362–367. I=RX1. FFFF starts. For each high-first nibble first run gives l=v%4, second gives l XOR h and the on-chip constant recovers h. 9:8=l, 7:6=h, 4:3 and 2:1 likewise for second nibble. 5 and 0 copy B directly (normally high in the third run, line 103), skipped by byte(). P13 rising reports seal with whole bytes, P14 vetoes overlong activity. Neither pulse width is used.
 * 148–225,323–361. Check middle byte, swap indexed state. TX3 bits 15:11 = 3 times x[0]%4 for sheet T, 10:4 = group count minus one. TX2 coded bytes with bit 15 last, S6 for space. Chip computes runs and waits out delay.
 * **Lines 69–70** prohibit receipt. The test for A alone at 110–112 precedes the independent pin sample. Release B at 34000 ns, assert A at 34300, then leave B released or sink it at 34342. This respects the 250 ns minimum per pin. In [the probe](probes.txt) the actual read at 363 changes from 032B to 032A hex, with identical byte data. B at that point has no data meaning. Treating it as constant padding misses a real level, even though byte() ignores it and the input is damaged.
 
-## 22 · KEEPS
+## 22 · KEEPS · ABC → ACB
 
 * 47–118,164–188,203–216,220–244. I=RX2, 7:0 four high-first pairs, within each the first mask's B selection is v bit 0 and second's is v bit 1, hence swap neighbors. P13:P12 = 0 idle/error, 1 collecting (clear on transition), 2 valid closure (process), 3 unused. Table handles redundant gap.
 * 120–153,225–257. Check leading byte, shift three-byte state for median. TX3 zero or 1 and swapped check then swapped y. S7 for space. Chip produces the gap from the pair. Lines 55,61–67.
 
-## 23 · KEEPS
+## 23 · KEEPS · A → A
 
 * 64–104,144–163,230–249,256–282. I=RX1. Low byte 1 starts, 11 ends with verified seal, 0 carries B in 15:8. Each low-first pair comes from k−1 of first low and high, chip checks complements. P12 toggles on a low longer than data. Host saves its phase at START, uses a change to speculate on closure. It neither measures the interval nor commits on that sign.
-* 106–142,166–170,202–217,271–292. Reverse payload, check tail, calculate running sum/carry. TX2 delay 0 or 84 ticks by length parity, then each pair in bits 3g+2:3g+1 with zero at 3g, low pair first, then 1 to close. FLEVEL TX2 for room. No queued data means silence. Only END commits. Next START discards stale work by reading TX2's shift configuration and toggling/restoring join (host.py:387–393, no wire information). Chip independently gates answer. Lines 54,61–67.
+* 106–142,166–170,202–217,271–292. Reverse payload, check tail, calculate running sum/carry. TX2 delay 0 or 84 ticks by length parity, then each pair in bits 3g+2:3g+1 with zero at 3g, low pair first, then 1 to close. FLEVEL TX2 for room. No queued data means silence. Only END commits. Next START discards stale work by reading TX2's shift configuration and toggling/restoring join (host.py:387–393, no wire information). This is SM2_SHIFTCTRL with bits 31:30 = 01 for joined TX, 29:25 = 12 for pull threshold, 24:20 = 0 for push threshold 32, 19:18 = 11 for right shifts and all other bits zero. Chip independently gates answer. Lines 54,61–67.
 
-## 24 · KEEPS
+## 24 · KEEPS · ABCD → BCDA
 
 * 23–140,352–372,401–415. I=RX1, 7:0 B. Each low-first nibble has index of sole sunk line in 1:0 and sole released line in 3:2. Chip checks the intervening all-low length. P13:P12 = 00 collecting/rearm, 01 damaged/discard, 11 ended well/process once (10 would also read as good).
 * 173–215,376–426. Unweave even/check/odd, verify, conditionally replace indexed state then XOR. TX2 zero or 1 and coded bytes. FLEVEL TX2 for room. Chip computes the equality-dependent dwell. Lines 55,61–67.
 
-## 25 · KEEPS
+## 25 · KEEPS · AB → CB
 
 * 22–88,161–202,213–227,258–271. I=RX1. FFFF starts, else 15:8 = ~B, 7:0 zero, pairs low first from 4−k of single-lane cut. P12 gates acceptance once. Chip checks previous parity lane and current parity gap.
 * 90–127,231–282. Invert, verify middle check, run stack operation. TX2 zero or bit 0 go and 7:1 extra delay selector (3 if last high bit, otherwise 0), then packed bytes. S6 for room. Chip times delay and all runs. Lines 61–67.
 
-## 26 · KEEPS
+## 26 · KEEPS · AB → BA
 
 * 65–100,266–282,287–325. I=RX1. 0 starts, 3 ends properly (marker plus B seal), bit 8 marks data. High nibble first. Each nibble's bit 3 selects first lane (v0), bits 2:1 are 4−k (~v3:2), bit 0 selects second lane (v1). Fixed map only. Chip checks complementary widths.
 * 102–159,291–334. Verify leading check, saturate indexed sums, XOR then halve state. TX2 zero or group count minus one then coded bytes permuted as above with uninverted high pair. S6 for room. Lines 55,61–67.
@@ -105,7 +105,7 @@ All use 1/2/4/8 for A/B/C/D. Each retained record W represents a coded byte. d=0
 ## 43 · BREAKS
 
 * 156–252,351–368,450–480. I=RX3. Reads up to three (discard empty trailing zeros). Low 11 control, 7/19 start request/receipt, FFFFFFFF dead, 15555557/3FFFFFFF hex close 5/9 (14 repeated pairs then 11). Others low 10 append, 01 replace, 00 extend. Above, two bits per unit, earliest most significant, 01 mask 5 zero, 10 mask 10 one, 11 mask 9 continuation. Damage fills with ones ending 10 before subsequent shifts. Empty or overwide pieces rejected or marked bad. Only append for receipt.
-* 377–413,429–486. Python measures piece size in pairs, compares adjoining runs, joins pieces, matches expanded run code to BYTE then unmasks by previous byte and index. **Line 55** fails at 388–395 and 408–411. The host forms the byte from variable pieces. It then verifies trailing check and updates history or commits receipt.
+* 377–413,429–486. Python measures piece size in pairs, compares adjoining runs, joins pieces, matches expanded run code to BYTE then unmasks by XOR with 85×((j+2d+p//16)%4). **Line 55** fails at 388–395 and 408–411. The host forms the byte from variable pieces. It then verifies trailing check and updates history or commits receipt.
 * 255–308,416–426,481–491. TX3 zero or leader 2 and one word per reply byte (3:0 one mask, 7:4 zero mask, 23:8 pairs earliest low, 27:24 final close 10 else zero, 31:28 reversed continuation mask). S7 for space. Chip times output.
 
 ## 44 · KEEPS
@@ -123,14 +123,14 @@ All use 1/2/4/8 for A/B/C/D. Each retained record W represents a coded byte. d=0
 ## 46 · BREAKS
 
 * 41–65,101–180,254–329,439–468. I=RX3, single then pairs, empty zero ignored. 16/17 request/receipt start (sent before gap check). P12 qualified end. For three runs (a,k),(b,l),(c,m), nibbles from 31:28 down are **a,b,6−k,c,6−l,F,6−m,kind**. a,b,c are the four individual sunk bits, F the delimiter mask. Width code 6 marks invalid short timing. Longer counts pass through the low nibble or delimiter classifier. Wrong run count fills upper 28 with ones. Kind D/E/F means append/replace last/replace penultimate, others invalidate. No receipt edits.
-* 386–414,447–469. **Lines 55,69–70.** Even on valid input Python receives the actual masks and width classes, tests the whole six-field code against NUMBER at 453 to discover the byte, edits, removes 57×r, checks leading check. No fixed bit map. Updates multiply/carry state or commits receipt.
+* 386–414,447–469. **Lines 55,69–70.** Even on valid input Python receives the actual masks and width classes, tests the whole six-field code against NUMBER at 453 to discover the byte, edits, removes 57×((p+3j+d)%4), checks leading check. No fixed bit map. Updates multiply/carry state or commits receipt.
 * 68–96,417–425,470–485. TX0 nothing or three bytes (low nibble shifted mask, high k−1), bit 24 more. S4 for space. Chip times them.
 
 ## 47 · UNCLEAR, forced BREAKS
 
 * 85–159,250–290,303–328,414–459. I=IRQ0 strobes P15:12 on rises, three nibbles (sign, high, low). Data signs 0–3 carry the two-bit XOR correction. Low eight accumulator bits hold prefix codes 0,10,110,111 in order, then nothing, 0 or 10 for tail mask 12,13,14. Sign is respectively 0, k−2 or (k−3) XOR 2. Control signs have the same two trailing nibbles of accumulator residue, ignored. 10/11 start request/receipt, 12/13 close them, 14 invalid record, 7/8/9 erase zero/one/two then append. Only 7 for receipt.
 * 316,333–345. For keeping (61–65), the chip supplies an aligned octet and a decided correction with a fixed XOR operation. Against (55,63), Python uses the sign to supply actual tail bits, then XORs a mask depending on p's high pair, j and d to get B. I count this as completing byte decoding. Python unweaves odd/check/even, updates indexed state or commits receipt.
-* 161–197,354–379,421–459. TX3 go (128 with 15 at shift 9), then each record has one command byte (2:0 run count minus one, 7:3 parity branch), followed by run bytes (low rotated mask, high k−1), little-endian words padded per record, final branch. Interrupt activity helps manage refill. Chip performs transitions.
+* 161–197,354–379,421–459. TX3 go (128 with 15 at shift 9), then each record has one command byte (2:0 run count minus one, 7:3 parity branch), followed by run bytes (low rotated mask, high k−1), little-endian words padded per record, final branch. During send each interrupt change means a record started. Python deducts the consumed words to manage refill. Chip performs transitions.
 
 ## 48 · BREAKS
 
@@ -141,10 +141,9 @@ All use 1/2/4/8 for A/B/C/D. Each retained record W represents a coded byte. d=0
 ## 49 · BREAKS
 
 * 54–93,230–266,385–403,442–452,506–593. P15 strobes P14:12 on both edges. Rise digit 1/0/7 means residual 0/1/2 (k pairs 1–2/3–4/5–6), 4 width error. Fall 3/4 means masks 1–6/7–12, 1/2 invalid group. Pairs (1,6)/(2,6) start request/receipt, (7,7)/(7,6) close. Equal pairs 2/0/6 for 7/8/9 append, replace or [P,Q]→[W,P]. 5 bad delimiter, unmatched fall 7 invalid. Three more transfers rising, falling, rising give complemented u−1 in reversed triples, low triple first, ninth bit discarded. Reset fall ignored.
-* **Lines 69–70.** In 54–86,122–155,230–246,389–403 the chip forwards bits of its width counter even on illegal lengths. For an in-window run q=(4−k) mod 16. A normal digit uses q>>1 (including non-digits for excessive k). For a delimiter the rise sends (q & 3) shifted left one, with 5 on the explicit error path. The fall independently marks a bad class with 7. In [the probe](probes.txt), at the fifth strobe pair, 3000, 3300 and 3600 ns yield (4,7), (2,7) and (0,7). All three are invalid, with no distinct protocol meanings. Lines 584–592 read those duration bits even though 549–569 discard the record.
+* **Lines 69–70.** In 54–86,122–155,230–246,389–403 the chip forwards bits of its width counter even on illegal lengths. For an in-window run q=(4−k) mod 16. A normal digit uses the high three bits of q (including non-digits for excessive k). For a delimiter the rise sends (q & 3) shifted left one, with 5 on the explicit error path. The fall independently marks a bad class with 7. In [the probe](probes.txt), at the fifth strobe pair, 3000, 3300 and 3600 ns yield (4,7), (2,7) and (0,7). All three are invalid, with no distinct protocol meanings. Lines 584–592 read those duration bits even though 549–569 discard the record.
 * 457–460,475–485,529–530. The Fibonacci sum gives a complete transformed byte. Python checks the entire per-run sequence including number and alternation against DIGITS[value] and subtracts 57×((j+d+popcount(p))%4). Even granting a checksum reading of the term comparison and a byte-arithmetic reading of the subtraction, receipt of the duration bits decides the case. Leading check, reversed payload, indexed state or receipt commit.
 * 268–305,495–503,601–613. I=TX2 space. TX2 zero for silence or leader, bytes, close, zero. Bits 15:10 = 48 OR rotation, 9:0 linked-list address. Chip times output.
-
 
 ## 50 · BREAKS
 
@@ -158,7 +157,6 @@ All use 1/2/4/8 for A/B/C/D. Each retained record W represents a coded byte. d=0
 * 239–251,263–276,302–308. **Lines 55,69–70.** Python uses MATCH on the run list to recover four heights, resolves the special split mask, subtracts r+i per pair and forms B at 272. Middle check, indexed state or receipt commit.
 * 157–188,279–292,393–411. TX2 zero or words of up to four bytes high first (7:4 rotated mask, 3:1 k−1, 0 more), zero terminates. I switched to TX2 for refill then back. Chip supplies timing.
 
-
 ## 52 · UNCLEAR, forced BREAKS
 
 * 35–142,158–175,181–190,336–391,522–524,549–560. I=RX3. Nibble SPI reads low half only. Bits 10:9 = 2/1/0 append, replace last or [P,Q]→[W,P], 3 end. 8:0 table result from chip CRC of mask and unit code. 0 unrecognized, 1…256 u, 257/258 request/receipt close, 259 empty. First record transfer is pipeline residue, ignored. Host edits and checks framing and rejects repaired receipts.
@@ -169,7 +167,6 @@ All use 1/2/4/8 for A/B/C/D. Each retained record W represents a coded byte. d=0
 
 * 30–75,80–116,144–209,278–311,382–410,430–451. P15:12 15/12 start request/receipt, 1/2 respective good close, 0 abort. I=RX3. Bits 3:0 = 2/1/0 drop zero/one/two then append (even on receipts). 5:4 = 11 for complete word, missing pull zero means damage. 15:14,13:12,11:10,9:8 are inverted B pairs low pair first from successive mask XORs, 7:6 inverted r. Table checks class and width. Python reverses pair order and inverts. It checks r against p,j,d separately, with no change to the recovered B. Lines 55,61–65 as for 44.
 * 87–110,413–424,452–469. Reversed payload, tail check, indexed state or receipt commit. TX2 nothing or record count minus one then four run bytes low first with k−1 above rotated mask. I switched to TX2 space then back when necessary. Chip times answer.
-
 
 ## 54 · BREAKS
 
