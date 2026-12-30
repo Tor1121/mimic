@@ -23,7 +23,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-BASE = None     # FILL BEFORE PACKING: the frozen commit, 40 hex digits
+BASE = "f4e61edb44ec9807b6034c5ddb88caeef49ee88e"  # the frozen commit that every writer got
 ROUND = None    # FILL WITH THE HASHES OF THE DELIVERIES: a future round of drand quicknet
 CHAIN = "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971"
 
