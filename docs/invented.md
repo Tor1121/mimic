@@ -1,8 +1,21 @@
 # Forty invented protocols
 
-**Status: all 40 programs are in, and nothing has been tested yet.** Their hashes
-are in [deliveries.tsv](../verif/invented/deliveries.tsv). The requests come from round **35279212** of drand,
-which is drawn on December 30, 2026 at 14:30 UTC, after this was published.
+**All 40 programs gave only right answers: 200 of 200 runs, 8,000 requests, on the
+chip's model and its Verilog.** In 11 of them the chip did everything alone.
+
+**This is not the final score yet.** In the other 29 a small processor calculates.
+[Our rules](#what-the-chip-does-and-what-a-processor-may-do) say that a program also fails
+if its processor does work that belongs to the chip. A session that took no part in
+the round will judge that for each program.
+
+| Level | Only right answers | Of these, the chip alone |
+| --- | --- | --- |
+| Easy | 10 of 10 | 9 |
+| Medium | 16 of 16 | 2 |
+| Hard | 14 of 14 | 0 |
+| **All** | **40 of 40** | **11** |
+
+[results.tsv](../verif/invented/results.tsv) has all runs, [runs](../verif/invented/runs) the programs as they were delivered.
 
 The packages were handed out on December 29. The writers are 40 fresh sessions
 of Claude Opus 5.6 at its high setting. All of them hold the chip as it was at commit
@@ -62,11 +75,19 @@ times at their shortest and one at their longest. Damaged requests must get
 silence. The chip's model and its Verilog run side by side and must agree on
 every clock. One wrong or late answer in 200 requests is a fail.
 
-Every writer delivers once. We publish the hashes of all 40 deliveries first,
-together with the number of a future round of the public random source
-[drand](https://drand.love/). Its number then gives the requests.
+Every writer delivers once. We published [the hashes of all 40 deliveries](../verif/invented/deliveries.tsv)
+on December 30, 2026 at 13:46 UTC, together with the number of a future round of the
+public random source [drand](https://drand.love/): 35279212. It was drawn at 14:30 UTC, and
+[its number](../verif/invented/drand.json) gave the requests. We checked its signature.
 [invented.py](../verif/invented/invented.py) does each of these steps, and
 [its test](../verif/invented/test_invented.py) rehearses them.
+
+**One thing did not go as planned.** A time limit of our own workspace stopped number
+54 before it had a result. We ran it again from the start with the same requests.
+
+**Does the test catch a wrong program?** We gave it five: one with a single wrong bit in the
+check, one that also answers damaged requests, one that forgets the receipt, a program for another
+sheet, and the right one. The four wrong ones failed, and the right one passed.
 
 ## The sealed files
 
@@ -77,7 +98,7 @@ together with the number of a future round of the public random source
 | sheets-hard2.zip, sheets 41 to 54 | `9849c1cb0b6c8da90214828dcf17e88ace0e9b2d7ce0c3bbe459b3adfcd9798c` |
 | hidden-hard2.zip, their tests | `e5504fd64ef26b768e88edd95cbc95bc47c658f6eabc2c0f52d8e4bf74cbcedd` |
 
-All four are published with the result.
+All four are [in the repository](../verif/invented/sealed) now.
 
 ## What we changed before the start
 
