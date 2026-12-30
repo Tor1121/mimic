@@ -1,0 +1,710 @@
+; SM0 builds (byte << 1) entries. The inserted low bit is the row prefix.
+; X often holds a complemented accumulator: decrement adds one.
+.program tx_fields
+    set y, 3
+    in y, 2
+    in null, 5
+    mov y, isr
+    jmp y-- preload
+preload:
+    mov isr, y              ; 95, sync loop initial value
+    push
+    pull
+    mov isr, !osr           ; invert ID
+    in null, 1
+    push
+    pull
+    mov x, !osr
+    set y, 12
+    in y, 4
+    in null, 4
+    mov y, isr              ; 192
+bias:
+    jmp x-- dec_bias
+dec_bias:
+    jmp y-- bias            ; 193 decrements
+    jmp x-- more
+more:
+    jmp x-- whole
+whole:
+    mov isr, !x
+    in null, 1
+    push
+    pull
+    mov isr, !osr           ; rain
+    in null, 1
+    push
+    set pins, 1
+
+.program tx_temperature
+    pull
+    out y, 8
+    jmp test_digit
+digit:
+    jmp x-- test_digit
+test_digit:
+    jmp y-- digit
+    set y, 30
+    mov isr, y
+    in null, 3
+    mov y, isr
+add_bias:
+    jmp x-- step_bias
+step_bias:
+    jmp y-- add_bias        ; 241
+    set y, 4
+extra:
+    jmp x-- step_extra
+step_extra:
+    jmp y-- extra           ; 5 more = 245 + 1
+    mov isr, !x             ; low byte is the temperature check
+    in null, 1
+    push
+    pull
+    mov isr, osr            ; identical direction bytes
+    in null, 1
+    push
+    mov isr, osr
+    in null, 1
+    push
+    set pins, 2
+
+.program tx_wind
+    pull
+    out x, 8
+    out y, 8
+    mov x, !x
+    mov isr, x
+    in null, 1
+    push
+    mov isr, !y
+    in null, 1
+    push
+    jmp check_high
+add_high:
+    jmp x-- check_high
+check_high:
+    jmp y-- add_high
+    pull
+    out y, 8
+    mov isr, !y
+    in null, 1
+    push
+    jmp check_coeff
+add_coeff:
+    jmp x-- check_coeff
+check_coeff:
+    jmp y-- add_coeff
+    mov isr, x              ; ~(low + high + coefficient), low eight bits
+    in null, 1
+    push
+    set pins, 3
+
+.program tx_tail
+    pull
+    mov x, !osr
+    set y, 30
+    mov isr, y
+    in null, 3
+    mov y, isr
+bias:
+    jmp x-- step_bias
+step_bias:
+    jmp y-- bias
+    set y, 3
+extra:
+    jmp x-- step_extra
+step_extra:
+    jmp y-- extra           ; 241 + 4
+    mov isr, !x
+    in null, 1
+    push
+    mov isr, !null          ; unused FF
+    in null, 1
+    push
+    pull
+    mov x, !osr
+    set y, 6
+rain:
+    jmp x-- step_rain
+step_rain:
+    jmp y-- rain
+    mov isr, x              ; ~(rate + 7)
+    in null, 1
+    push
+park:
+    jmp park
+
+; SM1, 2 us/tick. Pull threshold 9, manual pull.
+.program tx_pwm
+    pull
+    mov y, osr
+    jmp sync_mark
+balance:
+    nop [1]
+sync_mark:
+    set pins, 1 [13]
+    set x, 21
+sync_hi:
+    jmp x-- sync_hi [31]
+    set pins, 0 [15]
+    set x, 14
+sync_lo:
+    jmp x-- sync_lo [31]
+    jmp y-- balance
+    set y, 12
+.wrap_target
+    pull
+data_bit:
+    set pins, 1
+    out x, 1
+    jmp !x long_mark [21]
+    set x, 12 [2]
+short_hi:
+    jmp x-- short_hi [23]
+    jmp space
+long_mark:
+    set x, 31 [1]
+long_hi:
+    jmp x-- long_hi [31]
+space:
+    set pins, 0 [17]
+    set x, 14
+space_lo:
+    jmp x-- space_lo [31]
+    jmp !osre data_bit
+    jmp y-- separator
+    irq 0
+done:
+    jmp done
+separator:
+    set x, 26 [9]
+gap_a:
+    jmp x-- gap_a [31]
+    set x, 26 [9]
+gap_b:
+    jmp x-- gap_b [31]
+.wrap
+
+; SM2 signals completion after the last low has actually elapsed.
+.program tx_finish
+    wait 1 irq 0
+    set y, 23 [14]
+outer:
+    set x, 30 [26]
+inner:
+    jmp x-- inner [31]
+    jmp y-- outer
+    irq 1
+park:
+    jmp park
+
+; RX SM0. Classify high by two timed loops, then look for row and
+; burst boundaries during the low. Emit 0/1, sync=2, gap=3, reset=4.
+.program rx_marks
+    set x, 24
+    mov isr, x
+    in null, 1
+    mov osr, isr            ; 48, retained across every pulse
+.wrap_target
+    wait 1 gpio 0
+rise:
+    set x, 25
+early:
+    jmp pin more
+    set y, 1
+    jmp emit
+more:
+    jmp x-- early
+    set x, 16
+middle:
+    jmp pin later
+    set y, 2
+    jmp emit
+later:
+    jmp x-- middle
+    wait 0 gpio 0
+    set y, 0
+    nop
+emit:
+    mov isr, y
+    push
+    mov x, osr
+low_a:
+    jmp pin rise
+    jmp x-- low_a [1]      ; last test at 150 ticks from observed fall
+    set y, 3
+    mov isr, y
+    push
+    mov x, osr [3]
+low_b:
+    jmp pin rise
+    jmp x-- low_b [3]      ; last test at 400 ticks from observed fall
+    set y, 4
+    mov isr, y
+    push
+
+; RX SM1. Shift right into a cleared ISR, so after nine pulses the
+; prefix is at bit 23 and bits 24..31 are the byte, in natural order.
+.program rx_rows
+    jmp add_zero
+    jmp add_one
+    jmp sync_seen
+    jmp gap_seen
+    jmp end_seen
+sync_seen:
+    set x, 1
+    jmp control
+end_seen:
+    set y, 9
+    jmp x!=y broken
+    set x, 2
+    jmp control
+gap_seen:
+    jmp !x complete
+    ; The final sync has its own long low, with no data bits yet.
+    set y, 9
+    jmp x!=y broken
+    jmp fresh
+add_zero:
+    in null, 1
+    jmp count_bit
+add_one:
+    in y, 1
+count_bit:
+    jmp x-- read_symbol
+broken:
+    set x, 0
+control:
+    mov isr, x
+    jmp send_row
+complete:
+    mov osr, !isr
+    out null, 20
+    mov isr, osr
+    out x, 4
+    jmp x!=y broken         ; prefix complemented to 1, tag = 15
+send_row:
+    push
+public fresh:
+    set y, 15
+    set x, 9
+read_symbol:
+    pull
+    out pc, 3
+
+; RX SM2. X=31 out of frame, 13..0 remaining in frame. Only a
+; reset following exactly thirteen rows commits. SM3 grants one word
+; at a time so that its store responses never race this FIFO link.
+.program rx_block
+    jmp discard
+    jmp synced
+    jmp ended
+synced:
+    set y, 13
+    jmp x!=y restart_rows
+    jmp read_row
+restart_rows:
+    set x, 13
+    jmp send_abort
+ended:
+    jmp !x accept
+discard:
+    set x, 31
+send_abort:
+    mov isr, null
+    jmp publish
+accept:
+    set x, 31
+    mov isr, !null
+    jmp publish
+data_row:                   ; address 15
+    set y, 31
+    jmp x!=y active
+    jmp read_row
+active:
+    jmp x-- forward
+    jmp discard
+forward:
+    set y, 1
+    in osr, 8
+    in y, 1
+publish:
+    wait 1 irq 0
+    push
+    jmp read_row
+public idle:
+    set x, 31
+read_row:
+    pull
+    out pc, 4
+
+; RX SM3. Page number in each comment. All page jumps preserve X/Y.
+; Scratch i=13..1 holds eight-bit complements of b[13-i].
+; PUSH with bit 26 set writes a word, otherwise PULL gets a lookup.
+.program rx_collect         ; 0
+restart:
+    set x, 13
+grant:
+    irq 0
+    pull
+    out y, 1
+    jmp !y restart          ; abort
+    jmp !x validate         ; only commit can follow row 13 with tag 1
+    mov isr, !null
+    in x, 10
+    in osr, 16
+    push
+    jmp x-- grant
+validate:
+    set pins, 1
+
+.program rx_pair_a          ; 1
+    set x, 13
+    mov isr, x
+    push
+    pull
+    out x, 8
+    jmp !x candidate
+    set pins, 3
+candidate:
+    set x, 12
+    mov isr, x
+    push
+    pull
+    out y, 8                ; compare every listed byte with byte 1
+    set x, 11
+    mov isr, x
+    push
+    pull
+    out x, 8
+    jmp x!=y normal
+    set x, 9
+    mov isr, x
+    push
+    pull
+    out x, 8
+    jmp x!=y normal
+    set x, 8
+    mov isr, x
+    push
+    pull
+    out x, 8
+    jmp x!=y normal
+    set pins, 2
+normal:
+    set pins, 3
+
+.program rx_pair_b          ; 2
+    set x, 7
+    mov isr, x
+    push
+    pull
+    out x, 8
+    jmp x!=y normal
+    set x, 6
+    mov isr, x
+    push
+    pull
+    out x, 8
+    jmp x!=y normal
+    set x, 5
+    mov isr, x
+    push
+    pull
+    out x, 8
+    jmp x!=y normal
+    set x, 3
+    mov isr, x
+    push
+    pull
+    out x, 8
+    jmp x!=y normal
+    set y, 1
+    set pins, 9
+normal:
+    set pins, 3
+
+; If b3=1+((b1+b10) mod 256), inv3=(inv1+inv10) mod 256.
+; Exclude inv3=255 (a reduced sum of 255 would require b3=256).
+.program rx_temp            ; 3
+    set x, 12
+    mov isr, x
+    push
+    pull
+    out x, 8
+    mov x, !x
+    set y, 3
+    mov isr, y
+    push
+    pull
+    out y, 8
+    jmp test_add
+add:
+    jmp x-- test_add
+test_add:
+    jmp y-- add
+    mov osr, x
+    out y, 8
+    jmp !y fail
+    mov osr, !x
+    out x, 8
+    set y, 10
+    mov isr, y
+    push
+    pull
+    out y, 8
+    jmp x!=y fail
+    set pins, 4
+fail:
+    set pins, 0
+
+.program rx_rain            ; 4
+    set x, 1
+    mov isr, x
+    push
+    pull
+    out x, 8
+    set y, 6
+remove:
+    jmp x-- step
+step:
+    jmp y-- remove
+    set y, 11
+    mov isr, y
+    push
+    pull
+    out y, 8
+    jmp x!=y fail           ; includes underflow and out-of-range rain
+    set pins, 5
+fail:
+    set pins, 0
+
+.program rx_direction       ; 5
+    set x, 9
+    mov isr, x
+    push
+    pull
+    out x, 8
+    jmp !x missing
+    set y, 8
+    mov isr, y
+    push
+    pull
+    out y, 8
+    jmp !y missing
+    jmp x!=y fail
+    mov osr, !x
+    out y, 4
+    set x, 1
+    mov isr, x
+    in y, 4                 ; degrees at 16 + low nibble
+    push
+    pull
+    out y, 16
+    jmp save
+missing:
+    mov y, !null
+save:
+    set x, 14
+    mov isr, !null
+    in x, 10
+    in y, 16
+    push
+    set pins, 6
+fail:
+    set pins, 0
+
+.program rx_count           ; 6
+    set x, 7
+    mov isr, x
+    push
+    pull
+    out x, 8
+    set y, 6
+    mov isr, y
+    push
+    pull
+    out y, 8
+    mov isr, !null
+    in null, 6
+    mov osr, !null
+    in osr, 4               ; address 0000001111
+    in y, 8
+    in x, 8
+    push                    ; combined speed count at 15
+    mov x, !x
+    jmp test_high
+add_high:
+    jmp x-- test_high
+test_high:
+    jmp y-- add_high
+    set pins, 7
+
+.program rx_checksum        ; 7
+    set y, 5
+    mov isr, y
+    push
+    pull
+    out y, 8
+    jmp test_coeff
+add_coeff:
+    jmp x-- test_coeff
+test_coeff:
+    jmp y-- add_coeff
+    mov osr, !x
+    out x, 8
+    set y, 4
+    mov isr, y
+    push
+    pull
+    out y, 8
+    jmp x!=y fail
+    set pins, 8
+fail:
+    set pins, 0
+
+; Rewrite a zero coefficient as an explicit missing-value flag.
+.program rx_optional        ; 8
+    set x, 5
+    mov isr, x
+    push
+    pull
+    out y, 8
+    jmp !y absent
+    jmp ready
+absent:
+    mov isr, !null
+    in x, 10
+    mov y, !null
+    in y, 16
+    push
+ready:
+    set y, 0
+    set pins, 9
+
+; A descending log. Address 0 holds the next free address. Reserve
+; space for a full record before appending, publish only at the end.
+.program rx_header          ; 9
+    mov isr, null
+    push
+    pull
+    out x, 16
+    out null, 6
+    out isr, 10
+    mov osr, isr
+    mov isr, y
+    mov y, osr
+    jmp !y full
+    mov y, isr
+    mov isr, !null
+    in x, 10
+    in y, 16                ; pairing
+    push
+    jmp x-- select_id
+select_id:
+    jmp !y weather
+    set y, 12
+    jmp get_id
+weather:
+    set y, 13
+get_id:
+    mov isr, y
+    push
+    pull
+    mov osr, osr            ; logical ID
+    mov isr, !null
+    in x, 10
+    in null, 8
+    in osr, 8
+    push
+    jmp x-- dispatch
+dispatch:
+    set pins, 10
+full:
+    set pins, 0
+
+.program rx_values          ; 10
+    mov osr, y
+    out y, 1
+    jmp !y pair_done         ; scratch 12 even for pairing, 13 odd otherwise
+    set y, 12
+    mov isr, y
+    push
+    pull
+    mov osr, !osr
+    mov isr, !null
+    in x, 10
+    in null, 8
+    in osr, 8                ; biased whole degrees
+    push
+    jmp x-- digit
+digit:
+    set y, 3
+    mov isr, y
+    push
+    pull
+    mov osr, !osr
+    mov isr, !null
+    in x, 10
+    in null, 8
+    in osr, 8                ; biased tenths digit
+    push
+    jmp x-- more
+more:
+    set pins, 11
+pair_done:
+    set pins, 13
+
+.program rx_weather         ; 11
+    set y, 11
+    mov isr, y
+    push
+    pull
+    mov isr, !null
+    in x, 10
+    in osr, 16               ; rain
+    push
+    jmp x-- bearing
+bearing:
+    set y, 14
+    mov isr, y
+    push
+    pull
+    mov isr, !null
+    in x, 10
+    in osr, 16               ; degrees or FFFF
+    push
+    jmp x-- more
+more:
+    set pins, 12
+
+.program rx_wind            ; 12
+    set y, 15
+    mov isr, y
+    push
+    pull
+    mov isr, !null
+    in x, 10
+    in osr, 16               ; combined speed count
+    push
+    jmp x-- coeff
+coeff:
+    set y, 5
+    mov isr, y
+    push
+    pull
+    mov isr, !null
+    in x, 10
+    in osr, 16               ; coefficient or FFFF
+    push
+    jmp x-- finish
+finish:
+    set pins, 13
+
+.program rx_commit          ; 13
+    mov isr, !null
+    in null, 10
+    in x, 16
+    push
+    set pins, 0
