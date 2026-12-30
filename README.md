@@ -78,7 +78,14 @@ recordings of each device, 93 in all. This is simulation, without a radio.
 | Send | 31 of 31 | **26 of 31** |
 | Receive real recordings | 31 of 31 | **15 of 31** |
 
-The later tries were not blind: we had measured the same recordings to correct
+**Then another AI tool invented 40 new protocols, and all 40 work on this
+chip.** Fresh AI sessions wrote the programs without the tests, and a public random number chose
+the 8,000 requests. In 11 of them the chip does everything alone, checksum included. In the others a small
+processor calculates. We had set a strict rule for what it may do, and an independent
+review found that 26 of the 40 programs keep it, 10 do not and 4 can be read either way.
+[All 40 and the rules](docs/invented.md).
+
+The later tries in round 5 were not blind: we had measured the same recordings to correct
 our descriptions. None of the misses came from a limit of the chip. We had
 described seven signals wrongly or not completely, six programs gave a reading
 in another form than the decoder, and our converter refused three recordings.
