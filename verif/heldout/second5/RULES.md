@@ -3,6 +3,7 @@
 These tries are **not blind**. We know the first results, and the facts below
 come from the decoder and from measuring the recordings. They change no score:
 [send 27 of 31, receive 16 of 31](../../../docs/held-out-5.md#results) stay.
+(Later the independent review took `regency_fan` off both: 26 and 15.)
 
 The chip and the library stay the frozen ones of round five. The writer gets
 its first delivery back and the facts below, but not the recordings.
