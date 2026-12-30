@@ -1,10 +1,14 @@
 # Forty invented protocols
 
-**Status: the 40 packages were handed out on December 29, 2026. There is no
-result yet.** The writers are 40 fresh sessions of Claude Opus 5.6 at its high
-setting. All of them hold the chip as it was at commit
+**Status: all 40 programs are in, and nothing has been tested yet.** Their hashes
+are in [deliveries.tsv](../verif/invented/deliveries.tsv). The requests come from round **35279212** of drand,
+which is drawn on December 30, 2026 at 14:30 UTC, after this was published.
+
+The packages were handed out on December 29. The writers are 40 fresh sessions
+of Claude Opus 5.6 at its high setting. All of them hold the chip as it was at commit
 [`f4e61ed`](https://github.com/Tor1121/mimic/tree/f4e61edb44ec9807b6034c5ddb88caeef49ee88e),
-and [packages.sha256](../verif/invented/packages.sha256) lists their hashes. This
+and [packages.sha256](../verif/invented/packages.sha256) lists their hashes. Sessions that the
+account's limit on running sessions had stopped were told only to continue. This
 page fixes the rules first, so that the result can be checked against them.
 
 Our earlier blind rounds used protocols that exist. An AI writer may have seen
