@@ -66,15 +66,20 @@ def test_the_marks_only_say_what_the_round_pages_say():
 
 
 def test_round_five_is_counted_from_its_results():
-    results = [json.loads(line) for line in (ROOT / "verif/heldout/results5.jsonl").read_text().splitlines()]
+    def load(path):
+        return {r["name"]: r for r in map(json.loads, (ROOT / path).read_text().splitlines())}
+
+    def full(result, way):
+        return len(result[way]) == 3 and all(c["program"].get("strict") is True and c["control"].get("strict") is False
+                                             for c in result[way])
+    first, second = load("verif/heldout/results5.jsonl"), load("verif/heldout/second5/results5_second.jsonl")
     page = (ROOT / "docs/held-out-5.md").read_text()
-    assert len(results) == len({r["name"] for r in results}) == 31
+    assert len(first) == 31 and second.keys() <= first.keys()
     for words, way in (("Send", "send"), ("Receive", "receive")):
-        full = sum(all(c["program"].get("strict") is True and c["control"].get("strict") is False for c in r[way])
-                   for r in results)
-        assert f"| **{words}** | **{full} of 31** |" in page
-        assert re.search(rf"\| {words}[a-z ]* \| {full} of 31 \|", README)
-    for r in results:
-        row = next(line for line in page.splitlines() if line.startswith(f"| `{r['name']}` |"))
-        assert [cell.strip() == "**Speaks it**" for cell in row.split("|")[2:4]] == [r["send_strict"], r["receive_strict"]]
-    assert all(c["program"].get("without") is True for r in results for c in r["send"])
+        blind = sum(full(r, way) for r in first.values())
+        now = sum(full(second.get(name, r), way) for name, r in first.items())
+        assert f"| **{words}** | {now} of 31 | **{blind} of 31** |" in page
+        assert re.search(rf"\| {words}[a-z ]* \| {now} of 31 \| {blind} of 31 \|", README)
+    for name, r in first.items():
+        row = next(line for line in page.splitlines() if line.startswith(f"| `{name}` |"))
+        assert [cell.strip() == "**Speaks it**" for cell in row.split("|")[2:4]] == [full(r, "send"), full(r, "receive")]

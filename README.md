@@ -67,18 +67,21 @@ remote controls did not need one instruction changed.
 | Round 4B, other wires | 4 of 4 | **3 of 4** |
 | First three rounds | 32 of 39 | **30 of 39**, and 7 in part. One was void and one unfinished |
 
-**Round 5 took all 31 devices left on its list,** weather sensors and remote
-controls that send pulses on one wire. Each program had one try. It had to
-send messages that the decoder reads, and read real recordings that its
-writer never saw:
+**In round 5 the chip handles all 31 devices, and the hardware never
+changed.** They are weather sensors and remote controls, every one on the list
+of the public decoder rtl_433 that met our rules, with pulses on one wire. The
+decoder reads every signal that the chip sends. The chip reads three real recordings of each device, 93 in all. This is
+simulation, without a radio.
 
-| Round 5 | On the blind try |
-| --- | --- |
-| Send | **27 of 31** |
-| Receive real recordings | **16 of 31** |
+| Round 5 | Works now | On the blind try |
+| --- | --- | --- |
+| Send | 31 of 31 | **27 of 31** |
+| Receive real recordings | 31 of 31 | **16 of 31** |
 
-The decoder read the signals of all 31. Four count as misses because they
-reported a field too many. [Every miss and its reason](docs/held-out-5.md#results).
+The misses came from our side: we had described seven signals wrongly or not
+completely, five programs named or rounded a value in another way than the
+decoder, and our converter refused three recordings. With that corrected, all of
+them work on the same chip. [Every miss and its reason](docs/held-out-5.md#results).
 
 **Only the blind try counts as a score.** On a later try the writer knew
 the first result. The two later successes of the first three rounds ran on
