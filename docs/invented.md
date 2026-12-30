@@ -15,7 +15,7 @@ the round will judge that for each program.
 | Hard | 14 of 14 | 0 |
 | **All** | **40 of 40** | **11** |
 
-[results.tsv](../verif/invented/results.tsv) has all runs, [programs](../verif/invented/programs) the programs as they were delivered.
+[results.tsv](../verif/invented/results.tsv) has all runs, [programs](../verif/invented/programs) the programs, and [delivered](../verif/invented/delivered) the original zips.
 
 The packages were handed out on December 29. The writers are 40 fresh sessions
 of Claude Opus 5.6 at its high setting. All of them hold the chip as it was at commit
