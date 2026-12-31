@@ -1,6 +1,8 @@
-"""Check the current chip's counts separately from the dated campaigns."""
-from pathlib import Path
+"""Check the final chip's counts, and those of the dated campaign before it."""
 import re
+import sys
+from collections import Counter
+from pathlib import Path
 
 import pytest
 
@@ -52,8 +54,57 @@ def campaign():
     }
 
 
-@pytest.mark.parametrize("path", ["README.md", "STATUS.md", "docs/verification.md"])
+FINAL = ROOT / "verif/mutation/final"
+# What the pages say about the final chip. Every time, not only once.
+SAID = {
+    "all": r"\b(?:all|of|Of|of the) (\d,\d{3})(?: small faults| that|, the checks| faults)",
+    "caught": r"(?:caught|catch) (\d,\d{3})\b|(\d,\d{3}) caught",
+    "harmless": r"\b(\d+) (?:are )?proven (?:to change nothing|harmless)",
+    "unbuilt": r"\b(\d+) do not build",
+}
+
+
+def final_campaign():
+    """Count the verdicts, and compare the list with the faults that the tool makes in this source."""
+    rows = [line.split("\t") for line in (FINAL / "results.tsv").read_text().splitlines()[1:]]
+    sys.path[:0] = [str(FINAL), str(FINAL.parent)]
+    try:
+        import batches
+        planted = [edit for batch in batches.batches() for edit in batch]
+    finally:
+        del sys.path[:2]
+    assert sorted(row[0] for row in rows) == sorted(planted) and len(set(planted)) == len(planted)
+    verdicts = Counter(row[1] for row in rows)
+    counts = {"all": len(rows), "harmless": verdicts.pop("harmless, proven"),
+              "caught": verdicts.pop("caught") + verdicts.pop("caught by a check outside the tool"),
+              "unbuilt": verdicts.pop("does not build")}
+    assert not verdicts, "a fault without a verdict"
+    proofs = dict(line.split("\t") for line in (FINAL / "proofs.tsv").read_text().splitlines())
+    assert set(proofs) == {row[0] for row in rows if row[1] == "harmless, proven" and row[2].startswith("settle.py")}
+    return counts
+
+
+@pytest.mark.parametrize("path", ["README.md", "docs/verification.md", "verif/mutation/final/README.md"])
+def test_final_figures(path):
+    page = " ".join((ROOT / path).read_text().replace("\n> ", " ").replace("**", "").split())
+    counts = final_campaign()
+    if path.startswith("verif"):
+        table = {"all": r"\| All \| ([\d,]+) \|", "caught": r"\| Caught: a check fails \| ([\d,]+) \|",
+                 "harmless": r"\| Not noticed, and proven to change nothing \| (\d+) \|",
+                 "unbuilt": r"\| Does not build, so there is no chip to test \| (\d+) \|"}
+        assert {k: number(page, v) for k, v in table.items()} == counts
+        return
+    if path == "docs/verification.md":      # the dated campaign follows under its own heading
+        page = page.split("An earlier version, where faults did get through.")[0]
+    for name, pattern in SAID.items():
+        found = {int("".join(m.groups(default="")).replace(",", "")) for m in re.finditer(pattern, page)}
+        assert found == {counts[name]}, (name, found)
+
+
+@pytest.mark.parametrize("path", ["STATUS.md", "docs/verification.md"])
 def test_fault_figures(path):
     page = (ROOT / path).read_text().replace("\n> ", " ").replace("**", "")
+    if path == "docs/verification.md":
+        page = page.split("An earlier version, where faults did get through.")[1]
     for pattern, expected in campaign().items():
         assert number(page, pattern) == expected, pattern
