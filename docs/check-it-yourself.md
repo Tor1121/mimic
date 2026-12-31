@@ -345,8 +345,8 @@ node web/check.mjs "$work/site"
 | A real RP2040 agrees with the model where the datasheet is silent | It needs a Pico | `verif/silicon/pio_corner_cases.py` runs on one under MicroPython; what ours printed is in [verification.md](verification.md), layer 3. The 14,414 later cases are in [these folders](../verif/silicon/changed/README.md) |
 | The chip's Verilog works on a real FPGA board; a Windows computer found it as a USB device, and got its Ethernet packets and answers to `ping` | It needs the board | The scripts are in `sw/board/`; what the board and the computer printed is kept in `flow/fpga/de10_standard/witness/` and checked against the scripts by `sw/tests/test_witness.py` (part of `software`) |
 | Public draws chose the first 16 protocols. Round three took all 23 still eligible | The round is run once, by rules fixed beforehand | [First round](held-out.md), [second](held-out-2.md) and [third](held-out-3.md) give rules and results |
-| All 31 real devices of the last blind round work, after a second try | The programs were written once, by rules fixed beforehand | [Round 5](held-out-5.md) has every program, recording and result, and how to replay them |
-| All 40 invented protocols work | The same | [invented.md](invented.md) has the sheets, the programs, the opened tests and the command for one program |
+| All 31 real devices of the last blind round work, after a second try | The programs were written once, by rules fixed beforehand | [Round 5](held-out-5.md) has the rules, the choice of recordings and every result |
+| All 40 invented protocols work | The same | [invented.md](invented.md) has the sheets, the programs, the opened tests and every result |
 | The manufactured chip works | It has not been manufactured | Nothing. Every result here is a simulation, a proof, or the FPGA |
 
 ## If a check fails on your machine
