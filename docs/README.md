@@ -12,6 +12,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | A controller and a spare EEPROM | [no-host.md](no-host.md) | Watch Mimic take over I²C, then answer fixed ARP and ping requests with SPI idle |
 | 10 minutes and the wish to try | [your-turn.md](your-turn.md) | Three small challenges in the browser, then a protocol of your own |
 | 15 minutes | [tour.md](tour.md) | Evidence for the main claims and what remains untested |
+| The list of all protocols | [everything.md](everything.md) | 212 protocols and devices, what each is, who checked it and where the proof is |
 | An hour, or one question about a claim | [in-depth.md](in-depth.md) | The long version of the front page: every claim with its proof, the build in numbers, who checked what |
 | 20 minutes and one digital logic course | [start-here.md](start-here.md) | What the chip is for and how it works, from the beginning |
 | A Tiny Tapeout demo board and the chip | [first-day.md](first-day.md) | What to connect, run and measure, starting with the identity register |

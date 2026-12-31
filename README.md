@@ -19,14 +19,15 @@ on Tiny Tapeout: IHP 130 nm, 8×4 tiles, 48 MHz.
 
 | | |
 | --- | --- |
+| **212 protocols and devices** | In simulation, on one chip: 64 wire protocols, 39 chips and devices that use them, 69 from the blind rounds and 40 that were invented to test it. [The whole list](docs/everything.md) |
 | **56 Pico programs run unchanged** | All 34 official examples for the Raspberry Pi Pico's PIO, and 22 programs by other people. [What was compared](docs/tour.md#do-existing-pio-programs-run-unchanged) |
 | **40 of 40 invented protocols work** | Another AI tool invented them to test the chip. Fresh AI sessions wrote the programs without the tests, and a public random number chose 8,000 requests. Every answer was right. [All 40](docs/invented.md) |
-| **31 of 31 real devices work** | Weather sensors, remote controls and others from a public list. The chip sends their signals and reads recordings of the real ones. [The round](docs/held-out-5.md) |
+| **31 of 31 in the last blind round** | Weather sensors, remote controls and others from a public list. The chip sends their signals and reads recordings of the real ones. [The round](docs/held-out-5.md) |
 | **A full-speed USB keyboard** | On an FPGA board it typed on a Windows laptop, at 12 Mbit/s. [The bench record](flow/fpga/de10_standard/README.md#december-21-2026) |
 | **300 of 300 pings answered** | Over a real Ethernet cable, with the same laptop, at 48 MHz. [The same record](flow/fpga/de10_standard/README.md#december-21-2026) |
 | **14,414 of 14,414 cases match a real Pico** | With one setting on, the chip's model keeps the timing of a Pico, clock for clock. [The setting](docs/registers.md#pio_compat) |
 
-**What to know about these:** the 40 and the 31 are simulation, on hardware that did not change. In 11 of the 40 the chip does everything alone, and
+**What to know about these:** the 212 are simulation, and many work on one end of the wire only. The hardware did not change for the 40 and the 31. In 11 of the 40 the chip does everything alone, and
 in the others a small processor calculates. Some of the 31 needed a second try: blind, 26 worked for sending and 15 for
 reading. USB and Ethernet ran on earlier versions of this design, and the controller prepared the ping replies. Some of the 22 Pico
 programs were compared instruction by instruction, not as a protocol.
@@ -89,7 +90,7 @@ This table summarizes the [announcement and FAQ](https://blog.janestreet.com/pro
 | Topic | Our answer |
 | --- | --- |
 | New protocols after fabrication | Programs load over SPI. One machine can [get another program](sw/tests/test_reprogram.py) while the other three go on |
-| Protocols shown | All 40 invented ones and all 31 devices of the last blind round. Chosen by us, unlike the held-out rounds: **64 wire families**, **24** read by sigrok, and **39** [device protocols](docs/protocols.md#device-trials-on-december-18), all read by sigrok. [The list](docs/protocols.md) |
+| Protocols shown | [212, each with its proof](docs/everything.md). All 40 invented ones and all 31 devices of the last blind round are in it. Chosen by us, unlike the held-out rounds: **64 wire families**, **24** read by sigrok, and **39** [device protocols](docs/protocols.md#device-trials-on-december-18), all read by sigrok. [The list](docs/protocols.md) |
 | Architecture and its reasons | [Architecture](docs/architecture.md), [instructions](docs/isa.md), [registers](docs/registers.md) |
 | Assembler and example programs | Raspberry Pi's, or [ours](sw/mimic/asm.py), which gives the same words. [Examples](sw/examples) |
 | Verification | [Nine layers](docs/verification.md), from the assembler to the routed chip |
