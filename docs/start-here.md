@@ -15,6 +15,13 @@ The picture shows simulated pins. A decoder reads these levels back as data.
 
 ## How do we know the signals are right?
 
+**212 protocols and devices work in simulation:** [the whole list](everything.md). Other people's tools read the wires wherever
+they can. Another AI tool invented 40 protocols to test the chip, and all 40 work. You need none of this to
+read on.
+
+<details>
+<summary>Who chose the protocols, and who checked them</summary>
+
 1. **An outside decoder reads the wires.** Sigrok reads **24** of the
    **64 wire families** [tested at the pins](protocols.md#read-by-a-decoder-nobody-here-wrote)
    and all **39** [device protocols](protocols.md#device-trials-on-december-18).
@@ -50,6 +57,8 @@ The [build flow](#8-from-verilog-to-a-chip) checks the layout and timing.
 
 Two smaller blind rounds were on December 22, [infrared](held-out-4.md)
 and [other wire protocols](held-out-4b.md). All eight protocols work now. On the blind try it was 1 of 4 and 3 of 4.
+
+</details>
 
 ## Follow one byte through the chip
 

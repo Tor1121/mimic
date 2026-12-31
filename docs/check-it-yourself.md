@@ -3,9 +3,8 @@
 *New here? [start-here.md](start-here.md) explains what the chip is, and
 the [glossary](glossary.md) defines the terms.*
 
-> **In short.** Start with the demos and document checks. The local
-> runner groups checks by tool requirements. Decoder tests, the routed
-> comparison and web examples have separate instructions below.
+> **In short.** One command checks the most important claims in a few minutes. The full set takes hours. A check whose tools
+> are missing is reported as left out, never as passed.
 
 ## Three ways, by how much time you have
 
@@ -43,6 +42,9 @@ pico      pass          4s  Raspberry Pi's own programs run unmodified, and asse
 with nothing but Python and pytest the table therefore ends
 `2 passed, 0 failed, 1 left out`.)
 
+<details>
+<summary>Where the longer time estimates come from</summary>
+
 **The longer estimates are historical.** This page was followed as it stood, by
 a session that had not seen the repository before, on an empty Debian 13
 machine with four shared CPU cores, and what happened was written down:
@@ -60,6 +62,8 @@ the correction all 38 tests pass on gates built on that machine in the
 [December 14 rerun](../flow/reports/gates-after-host-fix-2026-12-14.md).
 The [current 68 pin tests](verification.md) passed on RTL and on the
 [routed build](#routed-circuit).
+
+</details>
 
 ## Step by step
 

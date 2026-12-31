@@ -1,5 +1,23 @@
 # Mimic on a DE10-Standard FPGA board
 
+**On this board the chip was a USB keyboard at 12 Mbit/s for a Windows laptop, and it answered 300 of 300 pings over an
+Ethernet cable.** The board runs the chip's own Verilog, unchanged, before any silicon exists.
+
+| Date, 2026 | What ran on real wires | Result |
+| --- | --- | --- |
+| [December 21](#december-21-2026) | USB keyboard at full speed, 48 MHz | Typed on a Windows laptop |
+| [December 21](#december-21-2026) | Ping at 48 MHz, a trial version with the receiver of today's chip | 300 of 300 answered |
+| [December 21](#december-21-2026) | Ping at 40 MHz, through the store | 299 of 300 answered |
+| [December 13](#december-13-2026) | Ethernet to an ordinary network adapter | The adapter took the chip's packets, and 299 of 300 pings were answered |
+| [December 8](#on-the-board) | A USB device at low speed | The laptop found it, read the board's switches and set its lights |
+| [December 8](#on-the-board) to [13](#december-13-2026) | UART and I2C with a Raspberry Pi Pico's own controllers, SPI, DMX512 and DALI against itself, the store | All ran |
+
+These were earlier versions of the chip. Next are [three tests](../../../docs/bench-48mhz.md) with the chip as we submit it.
+The rest of this page is the guide to repeat all of it.
+
+<details>
+<summary>How it was built, tried and recorded, step by step</summary>
+
 This directory builds the chip's Verilog, unchanged, for a Terasic
 DE10-Standard, so that it can be tried against real hardware (a computer's
 USB port, to begin with) before any silicon exists.
@@ -37,6 +55,8 @@ carried 299 of 300 pings, and a trial version with the receiver of today's chip 
   board.
 - *Not yet:* a logic analyser or an oscilloscope on any of it. What is
   recorded is what programs printed.
+
+</details>
 
 *New here? [docs/start-here.md](../../../docs/start-here.md) explains what
 the chip is. This page assumes you have read it.*
@@ -983,9 +1003,8 @@ Three things the session found that no simulation had:
   followed by a 1 a rising edge, so a spike that happens to be there at
   one look counts. Jumper wires are a harsh case, and tidier wiring cured
   it here, but a board's traces can do the same. A filter that asks for
-  two looks alike would make the chip indifferent to it. That is a change
-  to the chip and has not been made; [STATUS.md](../../../STATUS.md)
-  lists it.
+  two looks alike makes the chip indifferent to it. The chip has
+  [such a filter](../../../docs/registers.md) now.
 - **The scripts did not survive being run one after another.**
   `talk_demo` after `la_demo` waited for ever, because `la_demo` left two
   FIFOs linked; and where it should then have said "nothing arrived", it

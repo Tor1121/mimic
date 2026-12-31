@@ -1,14 +1,12 @@
 # A fifteen-minute tour
 
-**Mimic acknowledges a CAN message after one delimiter bit following the checksum.**
-At 1 Mbit/s that leaves **one microsecond**. The programmable I/O
-(PIO) machines use a dedicated checksum unit. Mimic checks it as the bits
-arrive and answers without asking its host.
+**The claims that matter most, each with its evidence.** Open a folded part for the details behind it.
 
 ![Simulated CAN bus. The bottom trace shows Mimic pulling the line low in the acknowledgement slot.](img/wave_can.svg)
 
-In the [CAN demo](demo.md#3-can-one-bit-time-to-make-up-its-mind),
-the short dip on the bottom line is Mimic saying “message received”.
+This is a car's data bus. At 1 Mbit/s a node has **one microsecond** to say "message received", and only if the checksum was right.
+The short dip on the bottom line is Mimic doing that. It checks the checksum as the bits arrive and answers without asking
+its host. [See it run](demo.md#3-can-one-bit-time-to-make-up-its-mind).
 
 ## 1. Who picked the protocols and who judged them?
 
@@ -24,16 +22,6 @@ the short dip on the bottom line is Mimic saying “message received”.
    [39 separate trials](held-out-3.md#the-three-rounds-side-by-side)
    yielded 30 full and 7 partial results. One document would not open
    and one described the wrong format.
-   The same AI model that wrote the chip's code wrote rounds one and two in fresh
-   sessions, one per protocol. Each had the frozen checkout (docs, tests
-   and examples), a brief and one public specification. It could run the
-   pinned decoder but was told not to read its source. No working history
-   or sibling sessions were supplied. Round two could read round one's
-   archived runs. A different tool in round three could read both rounds.
-   Public draws picked 16. Of the 24 left, MDIO had since been tried here,
-   leaving 23 eligible.
-   See [first draw](../sw/tests/test_heldout.py), [second draw](../sw/tests/test_heldout_2.py)
-   and [round three checks](../sw/tests/test_heldout_3_results.py).
 4. **Checks against the specification.** For the remaining wire families,
    a checker written from the specification or reference driver reads
    the pin signals. In the [latest wire trials](protocols.md#wire-trials-on-december-19)
@@ -44,14 +32,25 @@ The [verification record](verification.md) compares instruction bits with
 The Linux kernel exchanges packets with the model. The build flow checks
 the layout and timing.
 
-- [Debugger](debugger.md) — Stop before a machine puts a word in a queue, then step once to see it arrive.
-- [Program limits](program-limits.md) — Programs and host drivers lifted **25 of 101** limits without changing the hardware. Another **29** needed hardware. This chip has three of them.
-- [VGA picture](../flow/fpga/de10_standard/vga/README.md#what-the-pins-draw) — Compare the bars and lettering drawn from the store in simulation.
-- [Ethernet](../flow/reports/ping-second-reply-2026-12-17.md) — One frame can arrive during a ping reply. The host must then read it and rearm.
+<details>
+<summary>How the blind rounds were run</summary>
+
+The same AI model that wrote the chip's code wrote rounds one and two in fresh
+sessions, one per protocol. Each had the frozen checkout (docs, tests
+and examples), a brief and one public specification. It could run the
+pinned decoder but was told not to read its source. No working history
+or sibling sessions were supplied. Round two could read round one's
+archived runs. A different tool in round three could read both rounds.
+Public draws picked 16. Of the 24 left, MDIO had since been tried here,
+leaving 23 eligible.
+See [first draw](../sw/tests/test_heldout.py), [second draw](../sw/tests/test_heldout_2.py)
+and [round three checks](../sw/tests/test_heldout_3_results.py).
 
 Two smaller blind rounds were drawn on December 22 and are counted apart from
 the 39. All eight protocols work now. On the blind try it was **1 of 4** [infrared remotes](held-out-4.md) and
 **3 of 4** [other wire protocols](held-out-4b.md).
+
+</details>
 
 ## 2. Five minutes at a keyboard
 
@@ -100,6 +99,17 @@ under two interpreters. A manufactured chip remains untested.
 [Section 7 of the architecture guide](architecture.md#7-extensions-for-usb-ethernet-and-can)
 explains why each circuit is there and how much space it takes.
 
+| Protocol | The chip, on time | The host, when it can |
+| --- | --- | --- |
+| CAN | Extra bits, checksum, acknowledgement, giving way to another node | The messages |
+| USB | Extra bits, checksum, the answer inside 6.5 bit times | The contents of the answers |
+| Ethernet | Receiving a whole frame and its checksum, sending one | Writing the ping reply |
+| Modbus and HDLC | The checksum | The messages |
+| Stage lights to LED strip | Everything | Nothing |
+
+<details>
+<summary>Each of these with its tests and limits</summary>
+
 **CAN.** Three machines form a node with 11-bit identifiers. They add
 and remove extra bits to keep the clocks in step, check the CRC-15
 checksum as the frame arrives, acknowledge it on time and yield the bus
@@ -118,7 +128,7 @@ phases and three clock rates.
   USB tables for the width of the first and the last bit and for jitter,
   and with the driver checking only every 4 ms. The two wires change
   together in that test. What happens when they do not is in
-  [STATUS](../STATUS.md).
+  [the status details](status-in-detail.md#what-the-chip-does-not-do).
 - A [panel test](../sw/tests/test_usb_panel.py) reads switches and sets
   lights through the device. A laptop did all of this over real wires
   on the FPGA board on December 8. One request also ran on the Verilog
@@ -153,6 +163,8 @@ idle. See the [signal tests](../sw/tests/test_dmx.py) and whole-chip test
 The chip stretches the clock while the host looks up each read.
 [Replay](../sw/tests/test_i2c_clone.py) is read-only by default.
 A writable register image is optional.
+
+</details>
 
 ### Do existing PIO programs run unchanged?
 
@@ -203,6 +215,13 @@ The design passed precheck and the whole-chip tests on the resulting netlist.
 
 The first design did not fit. [Section 6 of the architecture guide](architecture.md#6-size-speed-and-the-physical-build)
 records each experimental build on the way to one that did.
+
+### More to look at
+
+- [Debugger](debugger.md) — Stop before a machine puts a word in a queue, then step once to see it arrive.
+- [Program limits](program-limits.md) — Programs and host drivers lifted **25 of 101** limits without changing the hardware. Another **29** needed hardware. This chip has three of them.
+- [VGA picture](../flow/fpga/de10_standard/vga/README.md#what-the-pins-draw) — Compare the bars and lettering drawn from the store in simulation.
+- [Ethernet](../flow/reports/ping-second-reply-2026-12-17.md) — One frame can arrive during a ping reply. The host must then read it and rearm.
 
 ## 4. How the chip handles work a processor would do
 
