@@ -14,8 +14,9 @@ Windows laptop found the USB device and talked to it. Steps 4 and 5 on
 December 13: the chip sent Ethernet packets to a real network adapter
 over a real cable. The host composed ping replies and the earlier linked
 queues carried 299 of 300. On December 21, at 48 MHz, the chip was a
-full-speed USB keyboard on a Windows laptop, and at 40 MHz the store path
-carried 299 of 300 pings ("December 21, 2026", below).**
+full-speed USB keyboard on a Windows laptop, at 40 MHz the store path
+carried 299 of 300 pings, and a trial version with the receiver of today's chip carried 300 of 300 at
+48 MHz ("December 21, 2026", below). Next: [three tests](../../../docs/bench-48mhz.md) with the chip as we submit it.**
 
 - *Compiled:* Quartus Prime 19.1 Lite built the project at the first
   attempt on December 7 ("Built", near the end). On December 8 the slide

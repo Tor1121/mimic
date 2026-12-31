@@ -17,6 +17,7 @@ December 27. The longer entries are in the git history.
 | [December 14 to 17](#december-14-to-17-the-third-blind-round-and-48-mhz) | The third blind round and 48 MHz |
 | [December 21 to 23](#december-21-to-23-the-usb-keyboard) | The USB keyboard, and recordings from real devices |
 | [December 24 to 27](#december-24-to-27-the-chip-with-two-crc-units) | Two CRC units, a larger memory, a Pico's timing and the checks on them |
+| [December 28 to 30](#december-28-to-30-the-final-chip-and-the-largest-tests) | The final chip, 31 real devices, 40 invented protocols and every planted fault |
 
 ## December 1 to 3: the first design
 
@@ -247,6 +248,23 @@ challenges for newcomers.
 - The challenge page showed an instruction that the assembler refuses.
 - These pages gave the AI tools too much of the credit for the design. On
   December 27 the owner's decisions were put first.
+
+## December 28 to 30: the final chip and the largest tests
+
+**The owner** froze the hardware after the last three repairs. He had blind round 5
+take all 31 devices that met the rules, not a sample of eight. He asked for more
+invented protocols, and for every planted fault to be run again on the final chip. He ran 70 timing
+cases on his Pico for [the comparison with DMA](pico-dma.md).
+
+**Codex** wrote the programs of [round 5](held-out-5.md) in separate sessions. Others
+[invented 40 protocols](invented.md) and wrote a program for each, and two more reviewed the two rounds.
+
+**Claude** organised the rounds, scored them, made the second tries of round 5, ran the
+[2,327 planted faults](../verif/mutation/final/README.md) and settled the ones that no check noticed.
+
+**What went wrong**
+- In round 5 our own descriptions of seven signals were wrong or not complete, and our converter
+  refused three recordings.
 - In blind round 5 the AI counted a device whose reading it had split into two
   fields, which the rules do not allow. The independent review found it, and
   both scores went down by one.

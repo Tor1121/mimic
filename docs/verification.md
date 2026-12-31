@@ -1466,8 +1466,10 @@ The first hardware trials caught errors missed in simulation.
 | What | What it showed | What it found |
 | --- | --- | --- |
 | Six questions and then 300 random programs on a real RP2040 (a Raspberry Pi Pico, nothing wired) | The model does what the silicon does, for those programs | One rule of the model was wrong, and the emulator shared the mistake (layer 3) |
+| 14,414 test programs and cases on a real Pico, in seven sets | With [one setting](registers.md#pio_compat) on, the model prints what the Pico printed in every one, clock for clock. Among them are programs that drive pins, use IRQ flags and run EXEC | Differences in timing, which became that setting |
 | The chip's Verilog on an FPGA board (a DE10-Standard), driven by a Pico over SPI: the self-test, the logic analyser, and SPI, DMX512 and DALI with the chip at both ends | The SPI port, the registers, four machines and the pads work as a circuit at 24 MHz | The original SPI input took a one-sample spike for an edge. The [filter](registers.md) now defaults on; the board scripts failed when run one after another (fixed) |
 | The USB device on that board, with a Windows laptop | A real computer enumerates the device, loads its own driver for it, and a program on it reads five switches and sets five lights | The device took its new address too late for a real computer (fixed in the program and the driver; a test now has the driver at a Pico's pace) |
+| [The same board on December 21](../flow/fpga/de10_standard/README.md#december-21-2026) | At 48 MHz an earlier version was a full-speed USB keyboard on that laptop. A trial version with today's receiver answered 300 of 300 pings | One ping of 300 was lost by the version at 40 MHz, for a reason we do not know |
 
 The [December 13 records](../flow/fpga/de10_standard/witness/README.md)
 include external UART and I2C peers, four-line SPI, store and pin-match
@@ -1483,17 +1485,10 @@ through one hub is one case. The page for the board
 
 ## Not done yet
 
-- More questions put to a real RP2040. The first six were asked on
-  December 7 (see "A real RP2040" under layer 3) and one answer was not
-  what the model did. Whatever else rests on the emulator alone could be
-  asked the same way.
+- The chip as we submit it on the FPGA board. [Three tests](bench-48mhz.md) are prepared.
 - A proof for the pad merge (which machine wins when two write one pad in
   the same clock). It has none: lockstep compares the pads on every clock,
   and every fault the tool can plant there was caught by it.
-- The 300 random programs for a real Pico (`verif/silicon/pico_random.py`)
-  use no pin that is driven, no `OUT` or `MOV` to PC or EXEC and no IRQ:
-  those parts of a program still rest on the emulator and on the official
-  examples.
 - Metastability and pad delays on the SPI pins: the proof and the tests work
   on sampled values.
 - The lockstep test covers the core at the register bus, not through SPI;

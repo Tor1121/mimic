@@ -24,7 +24,7 @@ For the frozen chip, see [the memory waiver](docs/memory-waiver.md),
 | Is the circuit the model? | [Verification](docs/verification.md) separates random core comparison, eligible protocol replay, ten formal proofs and routed equivalence for every input and state at the cut boundary. Both storage modes use 20 seeds of 5,000 cycles in CI. The replay of this source compared 137,842,743 clocks, with 80 models left out because a test had altered them. All 68 pin tests passed on RTL and the routed netlist |
 | Would the tests notice a fault? | **Every planted fault that matters is noticed.** Of the 2,327 small faults that our tool can make in the final chip, the checks catch 2,232, 80 are proven to change nothing and 15 do not build. [Every one](verif/mutation/final/README.md). In [earlier versions](docs/verification.md#8-faults-planted-in-the-verilog-verifmutation) eleven faults that mattered had got through, and each has a check now |
 | Witnesses nobody here wrote | Sigrok reads all device rows, from the first [19 distinct device protocols](docs/protocols.md#device-roles-and-replies) through the latest [device trials](docs/protocols.md#device-trials-on-december-18), and the wire families in the [decoder table](docs/protocols.md#read-by-a-decoder-nobody-here-wrote). The Linux kernel pings the modelled chip over Ethernet |
-| Real hardware | The chip has not been manufactured. An FPGA version runs on a DE10-Standard board (December 8, 11, 13 and 21). Driven by a Raspberry Pi Pico over SPI, it passes its self-test, records its own pin as a logic analyser, and plays both ends of DMX512 and DALI (and of SPI, where one of our example programs turned out to be wrong at some timings). As a USB device it was found by a Windows laptop, and a program on the laptop then read the board's switches and set its lights through it. It talks UART and I2C with the Pico's own UART and I2C controller, the store's four parts run on it, and it takes FIFO data on four lines. On December 13, the FPGA version did all of that again, with the four changes of December 12 tried from the Pico as well, and Ethernet met a real cable: an ordinary network adapter took the chip's frames, and the host composed ping replies. The earlier linked queues carried 299 of 300. On December 21 it ran at 48 MHz as a [full-speed USB keyboard](flow/fpga/de10_standard/README.md#december-21-2026) on a Windows laptop, and at 40 MHz the store path carried 299 of 300 pings. On a real RP2040, 300 random programs came out as the model says |
+| Real hardware | The chip has not been manufactured. An FPGA version runs on a DE10-Standard board (December 8, 11, 13 and 21). Driven by a Raspberry Pi Pico over SPI, it passes its self-test, records its own pin as a logic analyser, and plays both ends of DMX512 and DALI (and of SPI, where one of our example programs turned out to be wrong at some timings). As a USB device it was found by a Windows laptop, and a program on the laptop then read the board's switches and set its lights through it. It talks UART and I2C with the Pico's own UART and I2C controller, the store's four parts run on it, and it takes FIFO data on four lines. On December 13, the FPGA version did all of that again, with the four changes of December 12 tried from the Pico as well, and Ethernet met a real cable: an ordinary network adapter took the chip's frames, and the host composed ping replies. The earlier linked queues carried 299 of 300. On December 21 it ran at 48 MHz as a [full-speed USB keyboard](flow/fpga/de10_standard/README.md#december-21-2026) on a Windows laptop, and at 40 MHz the store path carried 299 of 300 pings. A trial version with the receiver of today's chip carried 300 of 300 at 48 MHz. On a real RP2040, 300 random programs came out as the model says |
 
 <details>
 <summary>Protocol counts through the second batch</summary>
@@ -238,10 +238,10 @@ What has not been checked:
   over one two-metre cable; nothing on the board has been looked at with
   a logic analyser or an oscilloscope.
 - "Runs PIO programs unchanged" rests on the official assembler, an
-  emulator, official programs behaving correctly, six questions to a
-  real RP2040 and 300 random programs run on one. The one question that
-  differed was a case the emulator had wrong as well; the random programs
-  do not drive pins or use IRQ flags, so those rest on the other three.
+  emulator, official programs behaving correctly, and a real Pico: six questions, 300
+  random programs, and 14,414 programs and cases that also drive pins and use IRQ flags. One of the six
+  questions showed a mistake that the emulator had made as well. For the exact timing of a Pico a program has to
+  switch on [one setting](docs/registers.md#pio_compat).
 - The whole-chip tests on the Verilog run with flip-flop storage; the latch
   build is covered by the lockstep comparison with the cell's model and by
   the gate-level tests.
@@ -263,7 +263,7 @@ What has not been checked:
   `src/config.json`. To read the figures of a finished `gds` run:
   `gh workflow run explore.yaml --ref exp/report -f run_id=<run> -f
   cases='[{"name":"none"}]'`.
-- **A complete build** takes about three and a half hours, and every push
+- **A complete build** takes about six hours, and every push
   starts one: cancel those not needed. After a change that touches only
   tests, `gl_retest.yaml` repeats the whole-chip tests on the netlist of
   an earlier build.

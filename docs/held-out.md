@@ -1,5 +1,9 @@
 # A held-out round: protocols nobody here chose
 
+**Result: 4 of 8 work in full and 3 in part. One does not count, because we had named a
+document that could not be opened.** [Details](#results). *This line was added later. What follows is the
+registration as it stood before the draw.*
+
 *New here? [start-here.md](start-here.md) explains what a program for this
 chip is.*
 

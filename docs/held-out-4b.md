@@ -1,5 +1,9 @@
 # Held-out round 4B · five more wire protocols
 
+**Result: all four work now. On the blind try it was 3 of 4, because we had left out a table that the
+fourth needs.** [Details](#second-attempts-not-blind). *This line was added later. What follows is the
+registration as it stood before the draw.*
+
 **Registration only.** Draw four of five from DSView. The candidates
 span a programming port, a processor service bus, a serial peripheral
 bus, RF front-end control and pulse-coded radio control. Each has a
