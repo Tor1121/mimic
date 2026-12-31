@@ -1,10 +1,13 @@
 # Status
 
-Last updated: 2026-12-30.
+**The hardware is final, and its complete build passed at 48 MHz on December 29.** In simulation this chip speaks
+[212 protocols and devices](docs/everything.md), all [40 invented ones](docs/invented.md) included. No planted fault
+that matters [goes unnoticed](verif/mutation/final/README.md). No chip has been made yet, and
+the board has not run this exact version.
 
-Where the project stands today, what is next, and what is known to be
-missing. [The log](docs/verification-log.md) records selected checks. The reasons for the
-design are in [docs/architecture.md](docs/architecture.md).
+This page says where each part stands, what is next and what is missing.
+Last updated: 2026-12-31. [The log](docs/verification-log.md) has selected checks, and
+[the architecture page](docs/architecture.md) the reasons for the design.
 
 ## Where it stands
 

@@ -1,5 +1,9 @@
 # Verification
 
+**We planted every small fault that our tool can make in the final chip, 2,327 of them, and none that matters goes unnoticed.**
+The routed circuit is proven equal to the Verilog for every input and every state. The model matches a real
+Pico in 14,414 of 14,414 programs and cases, with [one setting](registers.md) on.
+
 *New here? [start-here.md](start-here.md) explains the ideas first, and the [glossary](glossary.md) defines the terms.*
 
 > **In short.** A chip cannot be patched after it is made, so the question
