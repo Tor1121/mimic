@@ -1,5 +1,8 @@
 # The held-out round, a second time
 
+**Result: 7 of 8 work in full and one in part.** [Details](#results). *This line was added later. What
+follows is the registration as it stood before the draw.*
+
 **In one sentence:** the test of December 10, in which eight protocols
 nobody here chose were given to sessions that had never seen the chip, is
 run once more on the chip as it is now, with eight new protocols drawn by

@@ -52,7 +52,7 @@ page is [../README.md](../README.md); where the project stands today is in
 
 | Page | What it is |
 | --- | --- |
-| [final-chip.md](final-chip.md) | Reproduce the build evidence and update every build reference |
+| [final-chip.md](final-chip.md) | How the evidence for a build is gathered, and how these pages are moved to a new build |
 | [check-it-yourself.md](check-it-yourself.md) | Local checks, separate commands for decoder, routed and web tests, and the automatic jobs |
 | [codex-experiment.md](codex-experiment.md) | Design trials on the window branch, with timing, area, wire length and checks for each change |
 | [verification.md](verification.md) | Each layer of checking, what it shows and what it does not |
@@ -67,8 +67,8 @@ page is [../README.md](../README.md); where the project stands today is in
 | [held-out.md](held-out.md) | A test fixed in advance: eight protocols drawn by a public random number, the chip frozen, the programs written blind. Run on December 10: four speak it, three in part, one row void |
 | [held-out-2.md](held-out-2.md) | The same test a second time, on the chip with its memory, with eight other protocols. Run on December 11: seven speak it, one in part; and what the chip would have needed this time |
 | [held-out-3.md](held-out-3.md) | Of 24 left, MDIO had already been tried. A different AI tool took the 23 eligible protocols with access to both earlier rounds. Run on December 14: nineteen speak it, three in part, one not done |
-| [held-out-4.md](held-out-4.md) | Four infrared codes, strict decoder results and a separate experiment on input formatting |
-| [held-out-4b.md](held-out-4b.md) | Four wire protocols, DSView readings, Verilog replay and a missing CRC table |
+| [held-out-4.md](held-out-4.md) | Four infrared codes. All four work now. On the blind try one did, because we had handed the recordings over in the wrong form |
+| [held-out-4b.md](held-out-4b.md) | Four other wire protocols. All four work now. On the blind try three did, and for the fourth we had left out a table |
 | [held-out-5.md](held-out-5.md) | Round five. All 31 qualifying devices with pulses on one wire. All 31 work now. Blind: send 26 of 31, receive 15 of 31, with every miss |
 | [invented.md](invented.md) | Forty protocols that were invented for the test. All 40 work, on a chip that was final before the first program was written. By a strict rule about the processor beside it 26 count, and in 11 the chip did everything alone |
 | [verification-log.md](verification-log.md) | Selected dated runs and their results |

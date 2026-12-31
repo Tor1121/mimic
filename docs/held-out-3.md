@@ -1,5 +1,8 @@
 # The third held-out round · 23 eligible protocols
 
+**Result: 19 of 23 work in full and 3 in part. One was not done.** Two more [worked on a later
+try](#second-attempts-with-knowledge-of-the-first-results), on a later version of the chip.
+
 **Round three tested all 23 eligible protocols with a different AI tool.**
 The same AI model that built the chip wrote rounds one and two in fresh
 sessions, one per protocol. Each had the frozen checkout (docs, tests

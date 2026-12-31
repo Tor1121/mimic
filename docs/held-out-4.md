@@ -1,5 +1,9 @@
 # Held-out round four · infrared codes with several bits per symbol
 
+**Result: all four work now. On the blind try it was 1 of 4, because we had handed the recordings to the
+decoder in the wrong form.** [Details](#second-attempts-not-blind). *This line was added later. What follows is the
+registration as it stood before the draw.*
+
 See also [round 4B](held-out-4b.md), a separate draw from DSView covering several types of signal.
 
 **Registration only.** Four fresh chats will each get one infrared code

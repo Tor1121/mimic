@@ -15,11 +15,13 @@ into an FPGA board at 48 MHz, earlier versions of the design typed on a
 Windows laptop as a full-speed USB keyboard, and answered 300 of 300 pings
 over an Ethernet cable with replies the controller had prepared.
 
-**And it learns protocols we did not pick.** AI writers got this
-repository and a protocol's specification, but no help. In the first three
-blind rounds 30 of 39 protocols worked in full. Two small later rounds gave
-1 of 4 and 3 of 4.
-[Every result, misses included](#the-blind-trials), is below.
+**And it learns protocols that we did not pick one by one. All 40 invented
+protocols and all 31 real devices work, and the hardware never changed.** Another AI
+tool invented the 40 to test the chip, and each got one try. In 11 of them the chip does everything
+alone, and in the others a small processor calculates. The 31 are weather sensors, remote controls
+and similar devices. The chip sends their signals and reads recordings of the
+real ones. Some of them needed a second try, so their blind scores were lower. All of this
+is in simulation. [Every result, misses included](#the-blind-trials), is below.
 
 **Nothing has been manufactured yet.** These results come from simulation
 and an FPGA board. The [table](#what-it-does-and-where-the-proof-is) says
@@ -43,12 +45,14 @@ see [six demonstrations](docs/demo.md) in five minutes, or take the
 | **It can keep a real Pico's timing, clock for clock.** With one setting on, the model prints what a Pico W printed in all 14,414 test programs and cases we ran on one. The Verilog agrees with the model. The setting is off after reset | [The setting](docs/registers.md#pio_compat) and [the last 3,000 readings](verif/silicon/changed/README.md) |
 | **It answers without waiting for its controller.** A low-speed USB device must begin its answer within 6.5 bit times. The chip checks the packet by itself and begins after 2.9 to 4.2, while its controller looks only every 40 bit times | [The wires, in simulation](docs/demo.md#2-usb-an-answer-that-cannot-wait-for-the-host) |
 | **It runs full-speed USB, 12 Mbit/s, on real wires.** On an FPGA board at 48 MHz it was a USB keyboard that typed on a Windows laptop | [The bench record](flow/fpga/de10_standard/README.md#december-21-2026) |
-| **It answers over a real Ethernet cable.** On the same board at 40 MHz it sent that laptop 299 of 300 ping replies, each prepared by the controller | [The same record](flow/fpga/de10_standard/README.md#december-21-2026) |
+| **It answers over a real Ethernet cable.** A trial version with the receiver of this chip answered 300 of 300 pings of that laptop at 48 MHz. An earlier version answered 299 of 300 at 40 MHz. The controller prepared each reply | [The same record](flow/fpga/de10_standard/README.md#december-21-2026) |
 | **Ethernet and full-speed USB fit one clock, 48 MHz.** One chip can speak both without changing its clock. This version has received Ethernet at 48 MHz in simulation only. On the board, a trial version of the same receiver answered 300 of 300 pings | [Tests at 48 MHz](sw/tests/test_mrx48.py) and [the trial](flow/fpga/de10_standard/README.md#december-21-2026) |
+| **It speaks 40 protocols that were invented to test it.** 8,000 requests from a public random number, every answer right. In 11 of them the chip does everything alone, and in the others a small processor calculates | [All 40, the rules and the independent review](docs/invented.md) |
+| **It speaks all 31 devices of the last blind round.** Sending and reading real recordings, after a second try. On the blind first try 26 worked for sending and 15 for reading | [The round](docs/held-out-5.md) |
 | **It reads recordings made from real devices.** We played a public collection into the simulated chip. It read 372 of 556 hardware files in full, and every miss is listed | [The replay](docs/receiver-fixes.md) |
 | **Four programs run at once,** or four machines share one protocol | [Four protocols together](sw/tests/test_together.py) |
 | **It fits and it is fast enough.** The layout passes Tiny Tapeout's complete flow at 48 MHz in the worst case | [The build](https://github.com/Tor1121/mimic/actions/runs/52417529541) |
-| **Its tests notice a broken chip.** We broke it on purpose, found ten faults that got through, and closed the gaps | [Every planted fault](verif/mutation/unnoticed/results.md) |
+| **Its tests notice a broken chip.** We planted all 2,327 small faults that our tool can make in the final chip, one at a time. The checks caught 2,232, 80 are proven to change nothing, and 15 do not build. On an earlier version ten had got through, and new tests closed those gaps | [Every planted fault](verif/mutation/final/README.md) |
 
 **Not shown:** the chip has not been manufactured. The board is one FPGA,
 one laptop and one short cable, and its runs used versions of the design
@@ -56,16 +60,12 @@ before the current one. [STATUS.md](STATUS.md) lists the known gaps.
 
 ## The blind trials
 
-**In rounds 4 and 4B, every miss was our mistake, not the chip's.** We
-had given the writer or the decoder incomplete instructions. With those
-corrected, all of them work on the same chip. The programs of the three
-remote controls did not need one instruction changed.
-
-| Round | Works now | On the blind try |
-| --- | --- | --- |
-| Round 4, infrared remotes only | 4 of 4 | **1 of 4** |
-| Round 4B, other wires | 4 of 4 | **3 of 4** |
-| First three rounds | 32 of 39 | **30 of 39**, and 7 in part. One was void and one unfinished |
+**Another AI tool invented 40 new protocols, and all 40 work on this
+chip.** Fresh AI sessions wrote the programs without the tests, and a public random number chose
+the 8,000 requests. In 11 of them the chip does everything alone, checksum included. In the others a small
+processor calculates. We had set a strict rule for what it may do, and an independent
+review found that 26 of the 40 programs keep it, 10 do not and 4 can be read either way.
+[All 40 and the rules](docs/invented.md).
 
 **In round 5 the chip handles all 31 devices, and the hardware never
 changed.** They are weather sensors and remote controls, every one on the list
@@ -78,13 +78,6 @@ recordings of each device, 93 in all. This is simulation, without a radio.
 | Send | 31 of 31 | **26 of 31** |
 | Receive real recordings | 31 of 31 | **15 of 31** |
 
-**Then another AI tool invented 40 new protocols, and all 40 work on this
-chip.** Fresh AI sessions wrote the programs without the tests, and a public random number chose
-the 8,000 requests. In 11 of them the chip does everything alone, checksum included. In the others a small
-processor calculates. We had set a strict rule for what it may do, and an independent
-review found that 26 of the 40 programs keep it, 10 do not and 4 can be read either way.
-[All 40 and the rules](docs/invented.md).
-
 The later tries in round 5 were not blind: we had measured the same recordings to correct
 our descriptions. None of the misses came from a limit of the chip. We had
 described seven signals wrongly or not completely, six programs gave a reading
@@ -92,6 +85,17 @@ in another form than the decoder, and our converter refused three recordings.
 A fresh AI session that had not taken part
 [repeated the whole round](docs/held-out-5.md#the-independent-review) and got
 the same results. [Every miss and its reason](docs/held-out-5.md#results).
+
+**In rounds 4 and 4B, every miss was our mistake, not the chip's.** We
+had given the writer or the decoder incomplete instructions. With those
+corrected, all of them work on the same chip. The programs of the three
+remote controls did not need one instruction changed.
+
+| Round | Works now | On the blind try |
+| --- | --- | --- |
+| Round 4, infrared remotes only | 4 of 4 | **1 of 4** |
+| Round 4B, other wires | 4 of 4 | **3 of 4** |
+| First three rounds | 32 of 39 | **30 of 39**, and 7 in part. One was void and one unfinished |
 
 **Only the blind try counts as a score.** On a later try the writer knew
 the first result. The two later successes of the first three rounds ran on
@@ -226,12 +230,12 @@ on manufactured silicon remains untested.
 ## What the competition asks, and where the answer is
 
 This table summarizes the [announcement and FAQ](https://blog.janestreet.com/protocol-emulator-asic-competition/).
-The [check before submission](flow/reports/submission-check-2026-12-25.md) has the evidence for each line and what is left to do.
+We checked the whole entry against the rules [on December 25](flow/reports/submission-check-2026-12-25.md), on the build of that day. We will do it again before we enter.
 
 | Topic | Our answer | Where to look |
 | --- | --- | --- |
 | Can a new program add a protocol after fabrication? | Yes. Programs load over SPI, and one machine can be [given another program](sw/tests/test_reprogram.py) while the other three go on | [docs/tutorial.md](docs/tutorial.md) |
-| Which protocols are demonstrated? | **64 wire families**, **24** read by sigrok, and **39** [device protocols](docs/protocols.md#device-trials-on-december-18), all read by sigrok | [docs/protocols.md](docs/protocols.md) |
+| Which protocols are demonstrated? | All 40 [invented for the test](docs/invented.md) and all 31 real devices of the [last blind round](docs/held-out-5.md), in simulation. Chosen by us: **64 wire families**, **24** read by sigrok, and **39** [device protocols](docs/protocols.md#device-trials-on-december-18), all read by sigrok | [docs/protocols.md](docs/protocols.md) |
 | What does the architecture make possible? | Existing PIO programs as they are, machines that feed each other, and answers inside USB's and CAN's time limits with the controller on a slow link | [docs/tour.md](docs/tour.md), section 4 |
 | How was it designed? | Every decision with its reason and cost, the design that did not fit included | [docs/architecture.md](docs/architecture.md) |
 | How was it verified? | From the assembler to the routed chip | [docs/verification.md](docs/verification.md) |
@@ -287,7 +291,7 @@ and what the check-only copy changes.
 1. **Outside decoders.** Sigrok reads **24** of the **64 wire families**
    [tested at the pins](docs/protocols.md#read-by-a-decoder-nobody-here-wrote)
    and all **39** [device protocols](docs/protocols.md#device-trials-on-december-18) carried on existing buses.
-2. **Blind trials.** [39 separate trials](docs/held-out-3.md#the-three-rounds-side-by-side)
+2. **Blind trials, rounds 1 to 3.** [39 separate trials](docs/held-out-3.md#the-three-rounds-side-by-side)
    yielded 30 full and 7 partial results. One trial was void and one unfinished.
    The same AI model that wrote the chip's code wrote rounds one and two in fresh
    sessions, one per protocol. Each had the frozen checkout (docs, tests
@@ -298,7 +302,10 @@ and what the check-only copy changes.
    Public draws picked 16. Of the 24 left, MDIO had since been tried here,
    leaving 23 eligible.
    [The judge’s table](verif/heldout/judge3/results.tsv) records the last 23.
-3. **Checks against the specification.** For the remaining wire families,
+   [Rounds 4 to 5](#the-blind-trials) used other decoders and that second tool, and are counted apart.
+3. **Invented protocols.** [The original test of each](docs/invented.md) judged the answers. The tests stayed
+   sealed until all 40 programs were in.
+4. **Checks against the specification.** For the remaining wire families,
    a checker written from the specification or reference driver reads the
    pin signals. We chose the devices and the [latest wire trials](docs/protocols.md#wire-trials-on-december-19)
    here, unlike the held-out rounds.
@@ -367,11 +374,11 @@ the outside witnesses:
 | --- | --- | --- |
 | Raspberry Pi's assembler | [Compare instruction words and metadata](sw/tests/test_asm_vs_pioasm.py) | Identical for local examples, the 34 official programs and, in a [separate pass](docs/check-it-yourself.md#pico-programs), the extra 22 |
 | An emulator of the real RP2040 (rp2040js) | [100,000 random programs](docs/verification-log.md#instruction-comparisons-on-december-20) | No unexplained difference in 11.8 million [compared instructions](verif/oracle/differential.py). Known differences stopped about 42% early |
-| A real RP2040 | Six questions the datasheet leaves open, asked of a Pico; then 300 small random programs | five answers agreed; the sixth showed model and emulator both wrong, and the chip was changed to match the silicon. [All 300](verif/silicon/pico_random.py) agreed in the [recorded run](docs/verification-log.md). [The stall regression](sw/tests/test_silicon.py) checks the model |
-| A real FPGA board | The chip's Verilog on a DE10-Standard, driven by a Pico over SPI | the self-test passes; the chip records its own pin; it plays both ends of SPI, DMX512 and DALI; a Windows laptop finds its USB device; the host composed ping replies and the board sent 299 of 300 over a cable using the earlier linked queues. An early SPI spike counted as a clock. The filter now defaults on. [Saved board evidence](sw/tests/test_witness.py) |
+| A real RP2040 | Six questions the datasheet leaves open, asked of a Pico; then 300 small random programs; then 14,414 programs and cases, compared clock by clock | five answers agreed; the sixth showed model and emulator both wrong, and the chip was changed to match the silicon. [All 300](verif/silicon/pico_random.py) agreed in the [recorded run](docs/verification-log.md). With one setting on, all 14,414 agreed as well ([the last sets](verif/silicon/changed/README.md)). [The stall regression](sw/tests/test_silicon.py) checks the model |
+| A real FPGA board | The chip's Verilog on a DE10-Standard, driven by a Pico over SPI | the self-test passes; the chip records its own pin; it plays both ends of SPI, DMX512 and DALI; a Windows laptop finds its USB device; the host composed ping replies and the board sent 299 of 300 over a cable. A trial version with the receiver of this chip sent 300 of 300 at 48 MHz. An early SPI spike counted as a clock. The filter now defaults on. [Saved board evidence](sw/tests/test_witness.py) |
 | sigrok's protocol decoders | All device rows, from the first [19 distinct device protocols](docs/protocols.md#device-roles-and-replies) through the latest [device trials](docs/protocols.md#device-trials-on-december-18), and the wire families in the [decoder table](docs/protocols.md#read-by-a-decoder-nobody-here-wrote) | the [decoder table](docs/protocols.md#read-by-a-decoder-nobody-here-wrote) identifies the fields checked, including 22 of 24 samples for one audio stream |
 | The Linux kernel | Ethernet address resolution and ping | The register-bus check requires every reply. The SPI check also accepts loss of the first ping alone |
-| A tool that plants faults in the Verilog | Would the checks notice a broken chip? | **10 planted faults changed documented behaviour and went unnoticed until we added pin tests.** Time limits hid 9 of them. The old tool counted a timeout as a catch. The last fault passed every old check. Of 1,900 hardware faults, 14 do not build. Standing checks now catch 1,814. The other 72 cannot change behaviour. Machine-checked proofs cover 72 verdicts and 0 rely on reading the code. [Results](verif/mutation/unnoticed/results.md) |
+| A tool that plants faults in the Verilog | Would the checks notice a broken chip? | **In the final chip every planted fault that matters is noticed.** Of 2,327, the checks catch 2,232, 80 are proven to change nothing and 15 do not build. [Results](verif/mutation/final/README.md). In [an earlier version](verif/mutation/unnoticed/results.md) 10 faults went unnoticed until we added pin tests |
 | A solver (SymbiYosys) | Ten parts of the chip, for every sequence of inputs their rules allow, however long: the FIFOs, the write sequencer, the SPI port, the stall watchdog, the reset synchroniser, the store's engine, the configuration latches, the CRC unit, the Manchester receiver and a machine's control (program counter, jumps, delays, waits, the corners of its FIFOs) | [Proof job](https://github.com/Tor1121/mimic/actions/runs/52457857280/job/162279344562) |
 | Tiny Tapeout's own flow | Layout rules, circuit against layout, timing, precheck | [All seven checking jobs passed](https://github.com/Tor1121/mimic/actions/runs/52417529541) |
 
@@ -385,6 +392,9 @@ and what they do not show.
 
 | Design and trials | Result |
 | --- | --- |
+| [40 invented protocols](docs/invented.md) | All 40 give right answers, 11 of them with the chip alone |
+| [Blind round 5](docs/held-out-5.md), 31 real devices | All 31 work now, sending and receiving. On the blind try 26 sending and 15 receiving |
+| [Blind rounds 4](docs/held-out-4.md) and [4B](docs/held-out-4b.md) | All 8 work now. On the blind try 1 of 4 and 3 of 4 |
 | [First blind round](docs/held-out.md) | Four full, three partial, one void |
 | [Second round, with memory](docs/held-out-2.md) | Seven full, one partial |
 | [Third round, with a different AI writer](docs/held-out-3.md) | Nineteen full, three partial, one unfinished |
@@ -450,7 +460,7 @@ nearest thing is an FPGA version, which runs on its board: driven by a
 Raspberry Pi Pico it passes its self-test, records its own pin, and plays
 both ends of SPI, DMX512 and DALI, and a Windows laptop found its USB
 device and read the board's switches through it. On a real Ethernet
-cable it transmitted packets and host-composed `ping` replies ([flow/fpga/](flow/fpga/de10_standard/README.md)).
+cable it transmitted packets and host-composed `ping` replies, and at 48 MHz it was a USB keyboard ([flow/fpga/](flow/fpga/de10_standard/README.md)).
 [STATUS.md](STATUS.md) lists the known gaps.
 
 </details>
@@ -498,9 +508,11 @@ verif/netlist/   a structural check of the gate-level circuit
 verif/equiv/     the routed netlist proved to be the circuit of the Verilog
 verif/mutation/  faults planted in the Verilog, to test the checks
 verif/linux/     the Linux kernel pings the model of the chip
+verif/heldout/   the blind rounds: rules, programs, results
+verif/invented/  the 40 invented protocols: sheets, programs, tests, review
 test/         whole-chip tests through the pins
 flow/         synthesis scripts, physical-design experiments, and an FPGA build (flow/fpga/)
-docs/         everything listed under "Reading order"
+docs/         the pages listed in docs/README.md
 ```
 
 </details>

@@ -2362,8 +2362,9 @@ RP2040", has the measurement.
   a missing ACK or use [a second endpoint](../sw/tests/test_usb_reports.py)
   for reports. They cannot do both together. The control driver does
   not handle a data stage from the computer to the device.
-- **USB on a board.** Only the low-speed version has met a real
-  computer, a Windows laptop through a hub on the FPGA board. Other
+- **USB on a board.** Both speeds have met one Windows laptop through a hub
+  on the FPGA board, low speed on December 8 and [full speed](../flow/fpga/de10_standard/README.md#december-21-2026)
+  on December 21. Those runs used earlier versions of the chip. Other
   computers, other hubs and a direct port remain untested. There are
   no measurements of the signals on the wires.
 - **CAN.** The [error tests](../sw/tests/test_can_errors.py) cover
@@ -2372,8 +2373,9 @@ RP2040", has the measurement.
   including FCS and sends up to 100 bytes before FCS. Linked FIFOs alone
   hold 100 in and 104 out, or 144 out for send-only use, before FCS.
   The store also supports separate full-frame [transmission](../sw/tests/test_store.py)
-  and [reception](../sw/tests/test_ethernet_store_rx.py). The FPGA cable
-  trial used the FIFO ping path. The manufactured chip's pads remain untested.
+  and [reception](../sw/tests/test_ethernet_store_rx.py). On the FPGA board both ping
+  paths, linked FIFOs and store, answered 299 of 300 pings over a cable at 40 MHz. A trial version with the
+  receiver that is now in the chip answered 300 of 300 at 48 MHz. The manufactured chip's pads remain untested.
 
 ### Considered and postponed
 
@@ -2385,5 +2387,6 @@ RP2040", has the measurement.
   in a program that has none to spare. Postponed until a protocol needs
   one.
 - Not planned: a timer with edge capture (a program can time edges by
-  counting), and two rarely used PIO options (`OUT_STICKY`,
-  `INLINE_OUT_EN`) that no program in any of our example sets uses.
+  counting). Two rarely used PIO options that stood here (`OUT_STICKY`,
+  `INLINE_OUT_EN`) are in the chip since December 25 and work after the host sets a bit of
+  [PIO_COMPAT](registers.md#pio_compat).

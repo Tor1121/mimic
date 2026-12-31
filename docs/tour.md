@@ -15,7 +15,11 @@ the short dip on the bottom line is Mimic saying “message received”.
 1. **Outside decoders.** Sigrok reads **24** of the **64 wire families**
    [tested at the pins](protocols.md#read-by-a-decoder-nobody-here-wrote)
    and all **39** [device protocols](protocols.md#device-trials-on-december-18) on those buses.
-2. **Blind trials.** [39 separate trials](held-out-3.md#the-three-rounds-side-by-side)
+2. **Protocols invented to test the chip.** Another AI tool made up 40, and
+   [all 40 work](invented.md) in simulation. In 11 of them the chip does everything alone.
+3. **Blind trials.** In the last round [all 31 real devices](held-out-5.md) work, after a second
+   try: on the blind first try 26 did for sending and 15 for reading recordings. Before that,
+   [39 separate trials](held-out-3.md#the-three-rounds-side-by-side)
    yielded 30 full and 7 partial results. One document would not open
    and one described the wrong format.
    The same AI model that wrote the chip's code wrote rounds one and two in fresh
@@ -28,7 +32,7 @@ the short dip on the bottom line is Mimic saying “message received”.
    leaving 23 eligible.
    See [first draw](../sw/tests/test_heldout.py), [second draw](../sw/tests/test_heldout_2.py)
    and [round three checks](../sw/tests/test_heldout_3_results.py).
-3. **Checks against the specification.** For the remaining wire families,
+4. **Checks against the specification.** For the remaining wire families,
    a checker written from the specification or reference driver reads
    the pin signals. In the [latest wire trials](protocols.md#wire-trials-on-december-19)
    it also had to reject a damaged signal. We chose those trials and the devices.
@@ -43,9 +47,9 @@ the layout and timing.
 - [VGA picture](../flow/fpga/de10_standard/vga/README.md#what-the-pins-draw) — Compare the bars and lettering drawn from the store in simulation.
 - [Ethernet](../flow/reports/ping-second-reply-2026-12-17.md) — One frame can arrive during a ping reply. The host must then read it and rearm.
 
-Two more blind rounds were drawn on December 22 and are counted apart from
-the 39: [infrared remotes](held-out-4.md), **1 of 4** in full, and
-[other wire protocols](held-out-4b.md), **3 of 4** in full.
+Two smaller blind rounds were drawn on December 22 and are counted apart from
+the 39. All eight protocols work now. On the blind try it was **1 of 4** [infrared remotes](held-out-4.md) and
+**3 of 4** [other wire protocols](held-out-4b.md).
 
 ## 2. Five minutes at a keyboard
 
@@ -156,6 +160,7 @@ A writable register image is optional.
 | 22 other existing programs, including an SWD debug probe and a full-speed USB transceiver | [Protocol tests for selected programs](../sw/tests/test_third_party.py), [emulator comparison](../verif/oracle/differential.py) for all 22 and [separate encoding check](check-it-yourself.md#pico-programs) |
 | The model and an RP2040 emulator ran 100,000 random programs (11.8 million instructions) with no unexplained difference in compared steps. About 42% stopped early at a known difference | [Recorded run](verification-log.md#instruction-comparisons-on-december-20) and [comparison](../verif/oracle/differential.py) |
 | A real RP2040 answered six questions the datasheet leaves open. Five answers agreed with the model. The sixth exposed the same mistake in the model and emulator. Mimic changed to match the silicon. | [Model regression](../sw/tests/test_silicon.py), [hardware probes](../verif/silicon/pio_corner_cases.py) and [recorded runs](verification-log.md) |
+| With one setting on, the model prints what a real Pico W printed in all 14,414 test programs and cases, clock for clock | [The setting](registers.md#pio_compat) and [the last sets](../verif/silicon/changed/README.md) |
 
 [The catalogue](protocols.md) separates protocol tests from instruction comparisons.
 
@@ -163,6 +168,8 @@ A writable register image is optional.
 
 | Evidence | Where |
 | --- | --- |
+| 40 protocols invented to test the chip. All 40 work in simulation, 11 of them with the chip alone | [invented.md](invented.md) |
+| 31 weather sensors, remote controls and similar devices. All 31 work in simulation, after a second try | [held-out-5.md](held-out-5.md) |
 | DMX512, built from its timing diagram to a frame on the pins of the gate-level circuit, including the mistake the decoder caught | [tutorial.md](tutorial.md) |
 | The JTAG master, PS/2 receiver and DMX512 receiver followed the same process | `sw/examples/*.pio`, `sw/tests/test_own_protocols.py`, `test_dmx.py` |
 | Thirteen more programs in two days ran on the same chip. They covered MIDI, Modbus RTU both ways, LIN both ways, DALI both ways, Wiegand, PS/2 keyboard, HDLC and RC5 infrared | The [catalogue at that point](https://github.com/Tor1121/mimic/blob/650ed6e70779bdbab600604009ad50684e4d4d73/docs/protocols.md) lists 30 families with protocol checks and identifies which signals sigrok also read |
@@ -172,9 +179,9 @@ A writable register image is optional.
 | Layer | What it compares | Result |
 | --- | --- | --- |
 | Lockstep | [Architectural state of the RTL core against the model](../verif/lockstep/test_lockstep.py) on every clock under random programs and host traffic, once with flip-flops and once with the library’s real latch cell | No mismatch. The tests require specific coverage |
-| Whole chip | 66 pin tests over SPI | All 68 passed on RTL and the routed netlist. The [older local gate run](../flow/reports/gates-after-host-fix-2026-12-14.md) covered 38, with one simulator crash after a standalone pass |
+| Whole chip | 68 pin tests over SPI | All 68 passed on RTL and the routed netlist. The [older local gate run](../flow/reports/gates-after-host-fix-2026-12-14.md) covered 38, with one simulator crash after a standalone pass |
 | Formal | The FIFO pair, write sequencer, SPI block, stall watchdog, reset synchroniser, store engine, configuration latches, CRC unit, Manchester receiver and a machine's control | [Proofs for ten blocks](https://github.com/Tor1121/mimic/actions/runs/52457857280/job/162279344562) cover all inputs their rules allow |
-| Planted faults | A tool changes one small thing in the Verilog at a time and runs the checks on each version | New pin tests catch changes the old checks missed. [See the counts and examples](../verif/mutation/unnoticed/results.md) |
+| Planted faults | A tool changes one small thing in the Verilog at a time and runs the checks on each version | In the final chip none of 2,327 that matters goes unnoticed. [All of them](../verif/mutation/final/README.md). In an earlier version ten had, and [new pin tests](../verif/mutation/unnoticed/results.md) closed those gaps |
 | Outside decoders | The device checks grew from [19 distinct device protocols](protocols.md#device-roles-and-replies) to **34** device protocols by December 17, before the [latest trials](protocols.md#device-trials-on-december-18) | sigrok read each back as sent |
 
 The [verification guide](verification.md) explains the checks. The
@@ -239,12 +246,13 @@ proofs and planted faults check the work.
 - **Silicon.** The chip has not been manufactured.
 - **Hardware coverage.** Most results come from simulation. A real
   RP2040 settled one rule and then matched the model on all 300 random
-  programs. On an [FPGA board](../flow/fpga/de10_standard/README.md),
+  programs. With one setting on it matched in 14,414 more programs and cases, clock for clock. On an [FPGA board](../flow/fpga/de10_standard/README.md),
   Mimic passed its self-test, recorded its own pin and played both ends of
   SPI, DMX512 and DALI. One laptop through one hub found the USB device,
   read the board's switches and set its lights. Over one short cable to
   one adapter, the earlier linked queues carried host-composed replies
-  to 299 of 300 pings, and so did the store path on December 21.
+  to 299 of 300 pings, and so did the store path on December 21. That evening a trial version with the receiver
+  that is now in the chip answered 300 of 300 at 48 MHz.
   The [simultaneous receive test](../flow/reports/ping-second-reply-2026-12-17.md)
   used the model and Verilog.
 - **Full-speed USB signals.** At 48 MHz the FPGA version was a

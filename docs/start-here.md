@@ -20,7 +20,11 @@ The picture shows simulated pins. A decoder reads these levels back as data.
    and all **39** [device protocols](protocols.md#device-trials-on-december-18).
    For example, the bus rules tell you how to send a byte. The display’s
    rules tell you which byte lights a particular segment.
-2. **A separate experiment tested 39 protocols.** In the [blind trials](held-out-3.md#the-three-rounds-side-by-side),
+2. **Another AI tool invented 40 protocols to test the chip.** [All 40 work](invented.md)
+   in simulation. In 11 of them the chip does everything alone, and in the others a small processor calculates.
+3. **Blind trials tested protocols that we did not pick one by one.** In the last round
+   [all 31 real devices](held-out-5.md) work, after a second try. On the blind first try 26 did for sending and 15 for
+   reading recordings. Before that came 39 protocols. In the [blind trials](held-out-3.md#the-three-rounds-side-by-side),
    the same AI model that wrote the chip's code wrote the first 16 in fresh
    sessions with the frozen repository, a brief and one public
    specification. They could run the decoder without reading its source.
@@ -28,7 +32,7 @@ The picture shows simulated pins. A decoder reads these levels back as data.
    the draws, MDIO had already been tried here. A different tool with
    access to both rounds took the 23 eligible protocols. Decoders read 30 in full and 7 in part. One trial was void
    and one unfinished.
-3. **A checker applies the specification.** For the remaining wire families,
+4. **A checker applies the specification.** For the remaining wire families,
    we wrote checkers from specifications or reference drivers. In the
    [latest trials](protocols.md#wire-trials-on-december-19) each checker
    had to accept the signal and reject a damaged copy.
@@ -44,8 +48,8 @@ The [build flow](#8-from-verilog-to-a-chip) checks the layout and timing.
 - [VGA picture](../flow/fpga/de10_standard/vga/README.md#what-the-pins-draw) — See what the simulated pins draw from the store, the chip’s memory.
 - [Ethernet](../flow/reports/ping-second-reply-2026-12-17.md) — Catch one more frame during a ping reply, then read it and restart reception.
 
-The two held-out rounds registered for December 22, [infrared](held-out-4.md)
-and [other wire protocols](held-out-4b.md), have no results yet.
+Two smaller blind rounds were on December 22, [infrared](held-out-4.md)
+and [other wire protocols](held-out-4b.md). All eight protocols work now. On the blind try it was 1 of 4 and 3 of 4.
 
 ## Follow one byte through the chip
 
@@ -344,10 +348,10 @@ before. The claim at each layer is written as a question.
 | Model vs. the real PIO | Does the model behave like PIO? | The model and an independent RP2040 emulator run random programs and the official examples side by side. A real RP2040 settled questions the datasheet leaves open. One answer changed Mimic |
 | Other people's decoders | Did we read the protocols right? | The waveforms go to sigrok's decoders, which nobody here wrote, and for Ethernet to the Linux kernel |
 | **Lockstep** | Does the Verilog do what the model does? | The Verilog and the model run the same random programs, and *[architectural state is compared after every tested clock](../verif/lockstep/test_lockstep.py)*. CI runs 20 seeds of 5,000 cycles per storage mode. Local defaults are 20 seeds of 4,000 cycles, plus directed tests |
-| Whole chip | Does it work through its actual pins? | Fifty-eight tests that only touch the pins, the way a real host would: load a UART over SPI, send a byte, watch it come out |
-| **Gate level** | Does it still work after the tools turn the Verilog into gates? | All 68 passed on the routed netlist. The earlier local gate rerun covered 38 |
+| Whole chip | Does it work through its actual pins? | 68 tests that only touch the pins, the way a real host would: load a UART over SPI, send a byte, watch it come out |
+| **Gate level** | Does it still work after the tools turn the Verilog into gates? | All of them passed on the routed netlist. The earlier local gate rerun covered 38 |
 | **Formal proof** | Which rules hold for all allowed inputs? | [Proofs for ten blocks](https://github.com/Tor1121/mimic/actions/runs/52457857280/job/162279344562) cover stated properties for inputs allowed by their assumptions |
-| **Planted faults** | Would the tests notice a broken chip? | A tool changes one small thing at a time. A time limit used to count as a catch, even when no test saw a wrong answer. [See what the pin tests found](../verif/mutation/unnoticed/results.md) |
+| **Planted faults** | Would the tests notice a broken chip? | A tool changes one small thing at a time. In the final chip none of 2,327 planted faults that matters goes unnoticed. [All of them](../verif/mutation/final/README.md) |
 
 Some terms from that table:
 

@@ -45,6 +45,9 @@ did the work.
 | Dec 12 | A second AI tool checks the work of the first |
 | Dec 17 | The 48 MHz design goes into the chip. He had given the second tool a branch to find it |
 | Dec 24 | The version with two CRC units is laid out again, when the AI advised waiting. One layout met every target |
+| Dec 28 | The hardware is frozen after the last three repairs. From then on only tests and programs. He asks for more invented protocols, 40 in the end |
+| Dec 29 | Blind round 5 takes all 31 devices that meet the rules, not a sample of eight |
+| Dec 30 | Every planted fault is run again on the final chip |
 
 **On hardware, the owner** put six questions to a real RP2040 on a
 Raspberry Pi Pico. One answer differed from the AI's model and from the
@@ -76,9 +79,9 @@ establish authorship or document each approval.
 | --- | --- |
 | Raspberry Pi's assembler | [Instruction words and metadata](../sw/tests/test_asm_vs_pioasm.py) for the example sets, with [a separate pass](check-it-yourself.md#pico-programs) for 22 programs |
 | An emulator of the RP2040, and a real RP2040 | [Compared steps](../verif/oracle/differential.py) and [hardware corner cases](../verif/silicon/pio_corner_cases.py) |
-| sigrok's decoders, the Linux kernel | [24 wire families and 39 device protocols](protocols.md), plus [network exchanges](../verif/linux/tap_ping.py) |
+| The decoders of sigrok, rtl_433 and two others, the Linux kernel | [24 wire families and 39 device protocols](protocols.md), the [blind rounds](held-out-5.md), and [network exchanges](../verif/linux/tap_ping.py) |
 | Formal checks and clock-by-clock comparisons | Proofs cover stated properties. Random runs compare core and model on the tested clocks |
-| A tool that plants faults | [Which planted changes were caught](../verif/mutation/unnoticed/results.md) |
+| A tool that plants faults | [Which planted changes were caught](../verif/mutation/final/README.md) |
 | Tiny Tapeout's flow | [Layout, timing, routed tests and precheck](https://github.com/Tor1121/mimic/actions/runs/52417529541) |
 
 ## What the AI got wrong, and what caught it

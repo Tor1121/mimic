@@ -42,6 +42,10 @@ The full-speed USB tests cover digital logic. An FPGA version worked as a
 [keyboard on a real computer](../flow/fpga/de10_standard/README.md#december-21-2026).
 Neither establishes electrical performance of the pads.
 
+To test the claim that new protocols need only a program, another tool invented
+[40 protocols](invented.md). All 40 work in simulation. In 11 of them the chip does
+everything alone, and in the others a small processor beside it calculates.
+
 ## How to test
 
 1. For this example, clock the design at 48 MHz and release reset.
