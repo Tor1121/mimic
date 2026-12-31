@@ -220,6 +220,9 @@ if __name__ == "__main__":
     def download(filename, path):
         if not path or path.startswith("/"):
             path = f"runs/{number}" + path
-        return subprocess.check_output(["gh", "api", f"repos/{repo}/actions/" + path])
+        # Since late 2026 gh refuses a job log with colour codes unless told otherwise.
+        # The log goes into a file and never to a terminal.
+        colours = ["--allow-escape-sequences"] if path.endswith("/logs") else []
+        return subprocess.check_output(["gh", "api", *colours, f"repos/{repo}/actions/" + path])
 
     collect(number, repo, Path(sys.argv[2]), download)

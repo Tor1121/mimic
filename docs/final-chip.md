@@ -2,11 +2,12 @@
 
 **The chip is chosen: [build 52417529541](https://github.com/Tor1121/mimic/actions/runs/52417529541) of December 29.**
 Its figures are in [STATUS](../STATUS.md) and in [the timing table](timing-margins.md), and the pages here name
-it. This page is for whoever has to repeat that for another build. **The long measurement described
-below (pin tests with real wire delays, and power) has been made for the build of December 17, not
-for this one.**
+it. **With the delays of its own wires it passes 67 of 68 pin tests at each of the three corners.** The one that fails
+asks reset to act within 1 ns, which no real wire can. All outputs are off after 9.465 ns at the latest, less
+than half a clock. [The report](../flow/reports/final-chip-52417529541.md) of December 30 also has the power, 6.5 to 7.9 mW.
 
-The [trial page](../flow/reports/final-chip-50136308829.md) records the time each pad released. All three corners passed the one-period limit and failed the original 1 ns assertion. Keep both results with the build.
+The rest of this page is for whoever has to repeat that for another build. Keep both results of the reset test with
+the build. The first such measurement, on [the build of December 17](../flow/reports/final-chip-50136308829.md), is kept too.
 
 ## Change the record in this order
 
@@ -33,7 +34,7 @@ The first rows use the submission's final metrics, precheck XML and that run's o
 
    To finish a local run that already exercised reset, keep its entire directory. For the same verified input and corner, copy `raw.sdf`, `sta.log` and `reset.log` into a new directory. From there run the same `sim.sh` command with `DEADLINE` unset and `COMPLETED_CASES` set to the line count of the first `started.txt`. This repeats reset and runs the remaining cases. In `verif/final/audit.py`, `timed(new_dir, corner, previous=old_dir)` takes directory paths as `Path` objects. It checks identical netlist and delay inputs, checks both annotation logs and requires complete coverage. A repeated case counts once and a failure in either run stands.
 
-   **Check peer timing separately.** Repeat the [USB and CAN comparison](../flow/reports/slow-inputs-50136308829.md) with the new slow netlist and its own SPEF. Keep the original results in the 58-case count. Check the assumed input delay in the new configuration before using the phased variants. When regenerating the path reports, check that the script found the intended capture instances by their Q nets. Timing from one routed layout cannot establish capture order on another.
+   **Check peer timing separately.** Repeat the [USB and CAN comparison](../flow/reports/slow-inputs-50136308829.md) with the new slow netlist and its own SPEF. Keep the original results in the count of cases. Check the assumed input delay in the new configuration before using the phased variants. When regenerating the path reports, check that the script found the intended capture instances by their Q nets. Timing from one routed layout cannot establish capture order on another.
 
    **Reset has two verdicts.** The [original 1 ns assertion](../test/test.py#L251-L278) was written for simulation without wire delays. It samples between clock edges to check that reset disables the pads without having to wait for another rising clock. It remains in the pin results with its original timing. The [monitor](../verif/final/release.py) records the same stimulus at the pins. After the test drives all eight bidirectional pads, it timestamps falling `rst_n` and every change of `uio_oe` and `uo_out` for 100 ns. It lets the observation finish even if the assertion fails, then propagates the failure.
 

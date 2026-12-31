@@ -27,6 +27,7 @@ page_pins.fair_through_spi
 page_pins.priority_through_spi
 test_store_chip.a_write_of_stream_rx_drops_a_word_in_transit
 test.fifo_link_relay
+host_reads.the_word_that_follows_an_empty_read
 store_banks.both_halves
 test.i2c_target
 test_experiment.i2c_stretch
@@ -52,6 +53,7 @@ test_experiment.usb_retry_over_spi
 test_store_chip.i2c_memory_over_spi
 test_experiment.usb_completion_over_spi
 mrx_track_pins.follow_the_sender
+host_reads.a_linked_machine_reads_too
 test.spi_writes_at_a_quarter_of_the_clock
 test_experiment.usb_report_over_spi
 test.spi_writes_at_a_sixth_of_the_clock

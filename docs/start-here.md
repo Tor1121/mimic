@@ -290,7 +290,7 @@ One more addition has no line in this table, because it replaces nothing
 a processor would do: the **Manchester receiver**. Ethernet at 10 Mbit
 sends each bit as an edge in the middle of the bit's time, rising for a 1
 and falling for a 0 (the **Manchester code**). At 40 MHz a bit lasts four of the
-chip's clocks, so a program has four instructions for it: too few to find
+chip's clocks and at 48 MHz fewer than five, so a program has four instructions for it: too few to find
 that edge and to follow a sender whose clock drifts. A small fixed circuit
 does that part, and a program takes the bits from it one at a time with an
 ordinary `in` instruction. The chip receives and checks each frame. For ping the host reads

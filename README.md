@@ -240,7 +240,7 @@ We checked the whole entry against the rules [on December 25](flow/reports/submi
 | How was it designed? | Every decision with its reason and cost, the design that did not fit included | [docs/architecture.md](docs/architecture.md) |
 | How was it verified? | From the assembler to the routed chip | [docs/verification.md](docs/verification.md) |
 | A passing GDS and precheck | Passed on December 29, with one [memory check replaced](docs/memory-waiver.md) | [STATUS.md](STATUS.md) |
-| Gate-level simulation (strongly recommended) | [All 68 whole-chip pin tests pass](https://github.com/Tor1121/mimic/actions/runs/52417529541/job/162480851501) on the routed circuit | [docs/verification.md](docs/verification.md), layer 5 |
+| Gate-level simulation (strongly recommended) | [All 68 whole-chip pin tests pass](https://github.com/Tor1121/mimic/actions/runs/52417529541/job/162480851501) on the routed circuit. With its real wire delays, 67 of 68 pass at each corner, and the other has a 1 ns limit made for simulation without delays ([report](flow/reports/final-chip-52417529541.md)) | [docs/verification.md](docs/verification.md), layer 5 |
 | Architecture and instruction set documentation | Three pages | [Architecture](docs/architecture.md), [instructions](docs/isa.md), [registers](docs/registers.md) |
 | Assembler and example programs | Our own, checked against the official one, which also works | `sw/mimic/asm.py`, `sw/examples/` |
 | Concurrent protocols and both roles (optional advantages) | Four independent machines. Both roles for nine buses, Ethernet both ways, USB as a device | [docs/protocols.md](docs/protocols.md), last table |

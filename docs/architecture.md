@@ -719,7 +719,8 @@ four data lines and memory look-up. The December 13 build added a host
 write that waits for the sequencer, the pin comparator, the SPI spike
 filter and writes to the store at an address chosen by a program. The build
 before this one, of December 17, had half the store and one CRC unit
-([its report](../flow/reports/final-chip-50136308829.md)).
+([its report](../flow/reports/final-chip-50136308829.md)). The current build has been
+[measured in the same way](../flow/reports/final-chip-52417529541.md).
 
 | | December 11 (run 48813873266) | December 13 (run 49151044998) | Current design (December 29) |
 | --- | --- | --- | --- |
@@ -2225,7 +2226,21 @@ checks the CRC-32 as they pass, and the FIFO chain holds a frame of up to
 machine beside it, because link pulses must go on while the chip listens:
 a port that hears none takes the cable for dead.
 
-**What it cost.** About 3,500 um^2 of cells, 0.6% of the chip, and two
+**At 48 MHz.** This chip runs at 48 MHz, for full-speed USB. There a bit
+is 9.6 samples long, so the middles of the bits no longer fall on the same
+sample. The host picks one of two further ways to count in
+[MRX_CLOCK](registers.md):
+
+| Mode | How it follows the sender | 100 simulated frames of 128 bytes |
+| --- | --- | --- |
+| Fixed window | Counts afresh from each middle edge and takes an edge 7 to 12 samples later as the next one | All 100 right with edges up to 6 ns off. It misses some at 8 ns |
+| Tracking | Keeps the phase in 48ths of a bit and moves its window by only one 48th for an edge that is off | All 100 right with edges up to 12.5 ns off |
+
+The [comparison](../sw/tests/test_mrx_track.py) uses the same edges for both. On a real cable a trial version
+with this receiver answered [300 of 300 pings](../flow/fpga/de10_standard/README.md#december-21-2026)
+at 48 MHz.
+
+**What the first version cost, at 40 MHz.** About 3,500 um^2 of cells, 0.6% of the chip, and two
 things that cost more than area. It needs a 40 MHz clock, where the chip
 was guaranteed only to 36 MHz; one setting of the flow that is off by
 default (timing-driven placement) closed that gap, after fourteen others

@@ -30,6 +30,7 @@ OURS = {                                                # "Written for this proj
     "ST7920 (four-bit parallel LCD)": "ST7920",
     "DMX512": "DMX512", "DMX512 (stage lighting)": "DMX512",
     "USB, low speed": "USB, low speed", "10 Mbit Ethernet": "Ethernet",
+    "USB, our device at full speed": "USB, low speed",  # the same programs, so not counted again
     "CAN, 11-bit identifiers": "CAN", "Classical CAN, 11 and 29 bits together": "CAN",
     "Classical CAN, error signalling": "CAN",
     "DMX512 to WS2812 bridge": NOT_A_PROTOCOL,          # two protocols joined, both counted in their own rows
