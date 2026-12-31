@@ -37,6 +37,9 @@ remote controls did not need one instruction changed.
 | Round 4B, other wires | 4 of 4 | **3 of 4** |
 | First three rounds | 32 of 39 | **30 of 39**, and 7 in part. One was void and one unfinished |
 
+**On December 31 we ran all these programs again on the final chip,** and every protocol that worked in full
+still does. [What was run](../verif/heldout/final/README.md).
+
 **Only the blind try counts as a score.** On a later try the writer knew
 the first result. The two later successes of the first three rounds ran on
 a later version of the chip.
