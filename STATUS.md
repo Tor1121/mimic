@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-25.
+Last updated: 2026-12-30.
 
 Where the project stands today, what is next, and what is known to be
 missing. [The log](docs/verification-log.md) records selected checks. The reasons for the
@@ -19,10 +19,10 @@ For the frozen chip, see [the memory waiver](docs/memory-waiver.md),
 | Clock | The 48 MHz build (20.833333 ns period) passes all three corners. The smallest setup margin is 0.979368 ns at 1.08 V and 125 °C. The smallest hold margin is 225.199 ps at 1.32 V and −40 °C. [The reports](docs/timing-margins.md) include 0.25 ns of clock uncertainty. We chose 48 MHz because our [full-speed USB implementation](sw/tests/test_usb_full_speed.py) uses four clock cycles per bit at 12 Mbit/s. The competition sets no clock target. |
 | Size | 669,470 µm² of cells occupy 55.41% of the core (54.64% of the die). Memory takes another 140,183 µm² (11.60% of the core). [area report](https://github.com/Tor1121/mimic/actions/runs/52523781171/job/162499549469). 3.246716 m of wire |
 | Violations | Setup / hold 0 / 0, slew / capacitance / fanout 0 / 0 / 0, routing / antenna / LVS 0 / 0 / 0 |
-| Protocols | **64 wire families**, **24** read by sigrok, and **39** [device protocols](docs/protocols.md#device-trials-on-december-18), all read by sigrok. We chose these devices and the [latest wire trials](docs/protocols.md#wire-trials-on-december-19) here, unlike the held-out rounds. 34 programs of the official pico-examples and 22 by other people run unchanged. |
+| Protocols | **All 40 [invented](docs/invented.md) protocols and all 31 real devices of the [last blind round](docs/held-out-5.md) work** in simulation. Before those came **64 wire families**, **24** read by sigrok, and **39** [device protocols](docs/protocols.md#device-trials-on-december-18), all read by sigrok. We chose these devices and the [latest wire trials](docs/protocols.md#wire-trials-on-december-19) here, unlike the held-out rounds. 34 programs of the official pico-examples and 22 by other people run unchanged. |
 | Is the model a PIO? | Checked against the official assembler, [an emulator](verif/oracle/differential.py) on the compared steps of 100,000 random programs (about 42% stopped early at known differences), and six questions put to a real RP2040, one of which changed a rule on December 8, and 300 random programs run on one, all as the model says. When an IN instruction waits for room in the receive queue, it reads the pin when space opens. Release 1.4.4 of rp2040js fixed this on the emulator too. With [bits 4 and 6 of PIO_COMPAT](docs/registers.md#pio_compat) set, the model also keeps a Pico W's timing in all 14,414 cases run on one. With them off, the chip is [the one of December 25](docs/off-is-main.md) on every clock, by proof |
-| Is the circuit the model? | [Verification](docs/verification.md) separates random core comparison, eligible protocol replay, ten formal proofs and routed equivalence for every input and state at the cut boundary. Both storage modes use 20 seeds of 5,000 cycles in CI. The replay of this source compared 137,842,743 clocks, with 80 models left out because a test had altered them. The 66 pin tests passed on RTL and the routed netlist |
-| Would the tests notice a fault? | **10 planted faults changed documented behaviour and went unnoticed until we added pin tests.** Time limits hid 9 of them. The old tool counted a timeout as a catch. The last fault passed every old check. Of 1,900 hardware faults, 14 do not build. Standing checks now catch 1,814. The other 72 cannot change behaviour. Machine-checked proofs cover 72 verdicts and 0 rely on reading the code. [Results](verif/mutation/unnoticed/results.md). Those counts are for the chip before December 25. In the chip of December 25 we planted a sample of 240: 225 were caught, 13 were not and 2 were not counted. [One of the 13 mattered](verif/mutation/e2double/README.md) and has a check now. The lines changed since then took 48 more, and every one is caught ([30](verif/formal/off/faults.txt) and [18](verif/formal/program/refill/results.txt)) |
+| Is the circuit the model? | [Verification](docs/verification.md) separates random core comparison, eligible protocol replay, ten formal proofs and routed equivalence for every input and state at the cut boundary. Both storage modes use 20 seeds of 5,000 cycles in CI. The replay of this source compared 137,842,743 clocks, with 80 models left out because a test had altered them. All 68 pin tests passed on RTL and the routed netlist |
+| Would the tests notice a fault? | **Every planted fault that matters is noticed.** Of the 2,327 small faults that our tool can make in the final chip, the checks catch 2,232, 80 are proven to change nothing and 15 do not build. [Every one](verif/mutation/final/README.md). In [earlier versions](docs/verification.md#8-faults-planted-in-the-verilog-verifmutation) eleven faults that mattered had got through, and each has a check now |
 | Witnesses nobody here wrote | Sigrok reads all device rows, from the first [19 distinct device protocols](docs/protocols.md#device-roles-and-replies) through the latest [device trials](docs/protocols.md#device-trials-on-december-18), and the wire families in the [decoder table](docs/protocols.md#read-by-a-decoder-nobody-here-wrote). The Linux kernel pings the modelled chip over Ethernet |
 | Real hardware | The chip has not been manufactured. An FPGA version runs on a DE10-Standard board (December 8, 11, 13 and 21). Driven by a Raspberry Pi Pico over SPI, it passes its self-test, records its own pin as a logic analyser, and plays both ends of DMX512 and DALI (and of SPI, where one of our example programs turned out to be wrong at some timings). As a USB device it was found by a Windows laptop, and a program on the laptop then read the board's switches and set its lights through it. It talks UART and I2C with the Pico's own UART and I2C controller, the store's four parts run on it, and it takes FIFO data on four lines. On December 13, the FPGA version did all of that again, with the four changes of December 12 tried from the Pico as well, and Ethernet met a real cable: an ordinary network adapter took the chip's frames, and the host composed ping replies. The earlier linked queues carried 299 of 300. On December 21 it ran at 48 MHz as a [full-speed USB keyboard](flow/fpga/de10_standard/README.md#december-21-2026) on a Windows laptop, and at 40 MHz the store path carried 299 of 300 pings. On a real RP2040, 300 random programs came out as the model says |
 
@@ -40,109 +40,24 @@ the count to **19 distinct device protocols**. By December 17 we had
 
 ## What is next
 
-1. **The held-out round: done** (December 10). A public random number
-   picked eight protocols from sigrok's list of decoders, and each got a
-   program in one try. The same AI model that wrote the chip's code wrote
-   rounds one and two in fresh sessions, one per protocol. Each got the
-   frozen checkout with docs, examples and tests, a brief and one public
-   specification. It could run the pinned decoder but was told not to
-   read its source. No working history or sibling sessions were supplied. Four speak the protocol (a humidity sensor's bus, multi-channel
-   audio, an 8048's memory bus, a 125 kHz identity card), three speak part
-   of it (a debug port, infrared remotes, the PC's LPC bus at 20 of its 33
-   MHz), and one row does not count because the organising session named
-   a specification that could not be opened. None was shown not to fit.
-   What the sessions missed in the chip is listed there, and is the next
-   list of work. [docs/held-out.md](docs/held-out.md), "Results".
-   **A second round was run on December 11** on the design of that day,
-   with eight other protocols drawn from the 32 the first round left
-   (a Siemens memory chip, radio tags, the Dreamcast's controller bus,
-   GPIB, FlexRay, the German time signal, the Z80's bus, Atmel's
-   programming interface). Seven speak the protocol and one speaks part
-   of it (the Z80's bus has more lines than the chip has pads). Seven of
-   the eight sessions used the store. The brief named it. The sessions could read
-   the first round's runs, so the two results are not to be compared as
-   if nothing else had changed. What they missed this time: a program
-   cannot write the store at an address (three sessions), and a machine
-   can wait for one pin only (three):
-   [docs/held-out-2.md](docs/held-out-2.md), "Results".
-   A program can now write to the store. A word a
-   program pushes with bit 26 set is written to the store at the address
-   it names, two clocks later, and `sw/examples/store_ram.pio` is a
-   memory of 16 words that whoever is at the pins reads and writes with
-   the host silent ([docs/registers.md](docs/registers.md), "The store",
-   writing at an address). The complete build includes the two new flip-flops.
-   The model and Verilog agree on every clock tested.
-   At 48 MHz the first item, a faster way in for data than SPI at 6 Mbit/s,
-   has a first answer that changes nothing in the chip: a transaction that
-   only writes may run at a sixth of the chip's clock, 8 Mbit/s, and at
-   a quarter, 12 Mbit/s, with the port's spike filter switched off, which
-   is proven and tested but not yet measured on a board
-   ([docs/registers.md](docs/registers.md), "SPI framing"). The chip also moves
-   FIFO data on four lines at 24 Mbit/s at the ordinary SPI clock. Even at a 40 MHz chip
-   clock, the audio stream that the
-   round's session could feed at a third of its rate runs unbroken at the
-   full rate, 8 channels of 32 bits at 48,000 frames a second, with that
-   session's program unchanged and sigrok's decoder reading every sample
-   (`sw/tests/test_heldout_followup.py`, on the reference model). A host
-   for the four lines exists: a PIO program for a Raspberry Pi Pico
-   (`sw/board/pio_port.py`), run pin to pin against the chip's Verilog
-   with the reference model playing the Pico. On the FPGA board it moved
-   200 random words on one line and 200 on four with none wrong
-   (December 11; [flow/fpga/de10_standard/README.md](flow/fpga/de10_standard/README.md),
-   "On the board"). How fast it can go there has not been measured.
-   Another item on that list, "no memory a program can look into", is
-   answered as well: a program pushes an address and pulls the store's
-   word there, four clocks later ([docs/registers.md](docs/registers.md),
-   "The store", looking up). The session that showed the chip cannot be an
-   8048's program memory is answered by it: with a program of 12
-   instructions the chip is that memory, 2,048 bytes of it, on the
-   reference model, by that session's own test (an 8049, which is faster,
-   only while the host leaves the bus alone). The Verilog agrees with the
-   model clock for clock and passes through the pins on the routed
-   netlist. In the layout it cost next to nothing: the cells are 633,017
-   um² against 632,955 without it.
-2. **The FPGA board, the rest.** The build is loaded, and the self-test,
-   the logic-analyser demonstration and the script in which the chip
-   plays both ends of SPI, DMX512 and DALI pass on it. So does the USB
-   device: a Windows laptop found it, and a program on the laptop read
-   the board's switches and set its LEDs through it (the first try showed
-   a fault in the driver, since fixed). On December 11 the chip talked
-   UART and I2C with the Pico's own UART and I2C controller, the store
-   ran its four parts, and FIFO data went over four lines, all correct;
-   the same session found the SPI example of that script wrong at some
-   timings, since corrected (below, "Known gaps and risks"). On December 13
-   all of it ran again on the chip with the four changes of December 12,
-   the corrected SPI example right both times; a script tried the four
-   changes themselves; and Ethernet went onto a real cable: packets to a
-   network adapter on a laptop and 299 of 300 host-composed ping replies
-   over the earlier linked queues. Next:
-   a logic analyser on the wires. [flow/fpga/de10_standard/README.md](flow/fpga/de10_standard/README.md)
-   has the steps. Whatever this finds comes before everything else.
-3. **The current design meets 48 MHz.** Each clock period lasts
-   20.833333 ns. The [design changes](docs/codex-experiment.md) let the
-   chip share logic for writing the queues and reading the X and Y
-   registers. It now lines up outgoing bits while routing them to the
-   pins. The build measures the wires and adds buffers or uses stronger
-   gates where needed. This speed supports digital full-speed USB tests.
-   Those tests cannot tell us whether the pads meet USB electrical limits.
+The hardware is final since December 29, and no change to it is planned. Entries are due on
+January 18.
 
-   **The December 10 attempt failed.** Eight trial builds on December 8
-   took at least 21.3 ns. On December 10 we tried fetching each
-   instruction one clock early. All three versions matched the model
-   clock for clock. The extra registers and reads added 8 to 15% more
-   cells and more wiring. The three versions missed the deadline by 4
-   to 7 ns, compared with 1.6 ns before the change. We dropped that idea
-   and kept the chip at 40 MHz [at the time](docs/verification-log.md).
-4. **Freeze** of the hardware in early January, then the final build and
-   the write-up.
-   **Round three covered 23 eligible protocols on December 14.**
-   The first two draws left 24. MDIO had since been tried here.
-   A different tool took one task per protocol and could read both
-   earlier rounds. Nineteen speak the protocol
-   and three speak part of it. One was not done, because the organising
-   session named a document that describes another format than the
-   decoder reads. None was shown not to fit.
-   [docs/held-out-3.md](docs/held-out-3.md), "Results".
+1. **[Three tests on the FPGA board](docs/bench-48mhz.md) with the chip as we submit it:** 300 pings at 48 MHz, a USB
+   keyboard, and both at once.
+2. **[Eleven of the invented protocols](docs/invented.md) on real wires,** the ones in which the chip works alone.
+3. **[Newcomers write a program](docs/your-turn.md).** People who have never seen Mimic try the three challenges.
+4. **The write-up and a video,** then the entry.
+
+## What is done
+
+| When | What | Result |
+| --- | --- | --- |
+| December 30 | [40 invented protocols](docs/invented.md) | All 40 give right answers. The chip alone does 11. By a strict rule about the processor beside it 26 count, 10 do not and 4 can be read either way |
+| December 30 | [Every planted fault](verif/mutation/final/README.md) on the final chip | None of 2,327 that matters goes unnoticed |
+| December 29 to 30 | [Blind round 5](docs/held-out-5.md), 31 real devices | All 31 work after a second try. On the blind try 26 for sending and 15 for reading |
+| December 29 | [The final build](docs/verification-log.md) | Every check passed at 48 MHz |
+| December 10 to 22 | [Blind rounds 1](docs/held-out.md), [2](docs/held-out-2.md), [3](docs/held-out-3.md), [4](docs/held-out-4.md) and [4B](docs/held-out-4b.md) | 30 of 39, then 1 of 4 and 3 of 4 on the blind try. What failed led to new functions in the chip |
 
 ## Known gaps and risks
 
