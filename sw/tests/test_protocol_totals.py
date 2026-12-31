@@ -29,7 +29,7 @@ def test_combined_protocol_counts():
     assert ADDITIONS.keys().isdisjoint(ours | others | emulator_only)
     project = ours | ADDITIONS.keys()
     total = len(project | others)
-    for path, occurrences in (("README.md", 2), ("STATUS.md", 1),
+    for path, occurrences in (("docs/in-depth.md", 2), ("STATUS.md", 1),
                               ("docs/check-it-yourself.md", 1), ("docs/protocols.md", 1)):
         page = (ROOT / path).read_text()
         assert re.findall(r"\*\*(\d+) protocol families\b", page) == [str(total)] * occurrences, path

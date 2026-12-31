@@ -18,7 +18,7 @@ Pico's datasheet describes them.
 
 ## A worked example: the UART transmitter, register by register
 
-The front page starts a UART transmitter on machine 0 with four calls of
+[The example in Python](in-depth.md#try-it) starts a UART transmitter on machine 0 with four calls of
 the host library. These are the register writes behind them, in order.
 Machine 0's registers start at address 0x20. For its divider, put
 52 in bits 31–16 and 21 in bits 15–8. The low eight bits are zero.

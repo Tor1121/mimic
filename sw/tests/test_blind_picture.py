@@ -1,4 +1,4 @@
-"""The front page's picture and figures of the blind trials against the
+"""The picture and the figures of docs/blind-trials.md against the
 result tables they come from. Rounds 4 and 4B were registered with scores
 of their own, so the page may not add them to the first three."""
 from collections import Counter
@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("make_blind", ROOT / "docs/img/make_blind.py")
 picture = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(picture)
-README = " ".join((ROOT / "README.md").read_text().replace("**", "").split())
+README = " ".join((ROOT / "docs/blind-trials.md").read_text().replace("**", "").split())
 
 
 def counts(*titles):

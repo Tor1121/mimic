@@ -12,6 +12,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | A controller and a spare EEPROM | [no-host.md](no-host.md) | Watch Mimic take over I²C, then answer fixed ARP and ping requests with SPI idle |
 | 10 minutes and the wish to try | [your-turn.md](your-turn.md) | Three small challenges in the browser, then a protocol of your own |
 | 15 minutes | [tour.md](tour.md) | Evidence for the main claims and what remains untested |
+| An hour, or one question about a claim | [in-depth.md](in-depth.md) | The long version of the front page: every claim with its proof, the build in numbers, who checked what |
 | 20 minutes and one digital logic course | [start-here.md](start-here.md) | What the chip is for and how it works, from the beginning |
 | A Tiny Tapeout demo board and the chip | [first-day.md](first-day.md) | What to connect, run and measure, starting with the identity register |
 
@@ -71,6 +72,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | [held-out-4.md](held-out-4.md) | Four infrared codes. All four work now. On the blind try one did, because we had handed the recordings over in the wrong form |
 | [held-out-4b.md](held-out-4b.md) | Four other wire protocols. All four work now. On the blind try three did, and for the fourth we had left out a table |
 | [held-out-5.md](held-out-5.md) | Round five. All 31 qualifying devices with pulses on one wire. All 31 work now. Blind: send 26 of 31, receive 15 of 31, with every miss |
+| [blind-trials.md](blind-trials.md) | All blind trials on one page: what worked on the blind try, what works now, and why the others missed |
 | [invented.md](invented.md) | Forty protocols that were invented for the test. All 40 work, on a chip that was final before the first program was written. By a strict rule about the processor beside it 26 count, and in 11 the chip did everything alone |
 | [verification-log.md](verification-log.md) | Selected dated runs and their results |
 | [ai-usage.md](ai-usage.md) | What the owner decided, what the AI tools did, and why the result does not rest on the AI's word |

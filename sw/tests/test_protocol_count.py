@@ -3,7 +3,7 @@
 docs/protocols.md has three tables of protocols. This file says which rows
 belong to which family (two rows for the two roles of one protocol are one
 family; a sensor and its sister are one), counts them, and holds the counts
-in the page's own summary, in the README and in STATUS.md to that.
+in the page's own summary, in docs/in-depth.md and in STATUS.md to that.
 
 A row whose name is not listed here fails the count: somebody has added a
 protocol to the page and has to say what family it is, and then the three
@@ -99,7 +99,7 @@ def test_the_front_pages_give_the_same_number():
     ours, theirs, _ = counted()
     n = len(ours | theirs)
     phrase = r"(\d+) protocol families tested against the protocol itself"
-    readme = re.findall(phrase, (ROOT / "README.md").read_text())
+    readme = re.findall(phrase, (ROOT / "docs/in-depth.md").read_text())
     status = re.findall(phrase, (ROOT / "STATUS.md").read_text())
     assert readme == [str(n)] * 2 and status == [str(n)]
     guide = (ROOT / "docs/check-it-yourself.md").read_text()
