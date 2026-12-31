@@ -1,5 +1,7 @@
 # One afternoon with the parts
 
+**For one evening, take the [five parts](parts-evening.md) first.** This page is the long version.
+
 **Nothing has been connected or measured yet.** Allow four hours. Save
 the complete output even on FAIL. Put the terminal in each shot and save
 the [logic analyser captures](parts-tests.md) alongside it.
