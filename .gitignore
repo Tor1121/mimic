@@ -39,3 +39,6 @@ verif/replay/heldout3.tsv
 
 # written by sw/pc/parts_setup.py from a pico-examples checkout
 sw/board/pico_examples.py
+
+# recordings of the invented protocols on the board, before they are chosen to be kept
+bench-invented

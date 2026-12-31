@@ -175,7 +175,8 @@ third example.
 
 ## What this round cannot show
 
-- The wires are simulated. No real device speaks these protocols.
+- The wires are simulated. No real device speaks these protocols. A [test on the
+  FPGA board](../verif/invented/board/README.md) is prepared for the 11 programs that need no processor.
 - An AI invented them, so they show what an AI finds difficult.
 - The numbers from the inventor's side, such as 1 of 40, are its own report. We
   repeated its checks only on the practice pair.
