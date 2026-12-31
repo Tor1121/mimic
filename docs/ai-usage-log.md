@@ -250,6 +250,8 @@ challenges for newcomers.
 - In blind round 5 the AI counted a device whose reading it had split into two
   fields, which the rules do not allow. The independent review found it, and
   both scores went down by one.
+- The test of the [invented protocols](invented.md) did not notice that two
+  programs never switch the interrupt pin on. The independent review found it.
 
 ## Ideas that came from other entries
 

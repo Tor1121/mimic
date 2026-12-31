@@ -1,0 +1,35 @@
+04	3435158954	lower	pass
+04	3435158954	upper	pass
+04	3435158954	flip	request 1, answer mismatch
+04	3435158954	late	request 1, turn time
+04	3435158954	early	request 1, turn time
+04	3435158954	answers damage	request 12, expected silence
+04	3435158954	silent	request 1, missing answer
+04	3435158954	overlap	pass
+18	984494644	lower	pass
+18	984494644	upper	pass
+18	984494644	flip	request 1, answer mismatch
+18	984494644	late	request 1, turn time
+18	984494644	early	request 1, turn time
+18	984494644	answers damage	request 11, expected silence
+18	984494644	reset	request 2, answer mismatch
+18	984494644	silent	request 1, missing answer
+18	984494644	overlap	pass
+21	3536881715	lower	pass
+21	3536881715	upper	pass
+21	3536881715	flip	request 1, answer mismatch
+21	3536881715	late	request 1, turn time
+21	3536881715	early	request 1, turn time
+21	3536881715	answers damage	request 5, expected silence
+21	3536881715	reset	request 3, answer mismatch
+21	3536881715	silent	request 1, missing answer
+21	3536881715	overlap	pass
+53	405211371	lower	pass
+53	405211371	upper	pass
+53	405211371	flip	request 1, answer mismatch
+53	405211371	late	request 1, turn time
+53	405211371	early	request 1, turn time
+53	405211371	answers damage	request 11, expected silence
+53	405211371	reset	request 2, answer mismatch
+53	405211371	silent	request 1, missing answer
+53	405211371	overlap	pass

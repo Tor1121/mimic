@@ -24,7 +24,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 BASE = "f4e61edb44ec9807b6034c5ddb88caeef49ee88e"  # the frozen commit that every writer got
-ROUND = None    # FILL WITH THE HASHES OF THE DELIVERIES: a future round of drand quicknet
+ROUND = 35279212  # of drand quicknet, December 30, 2026, 14:30 UTC, published with the hashes of the deliveries
 CHAIN = "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971"
 
 SEALED = {      # what each archive must be, fixed before any program was written

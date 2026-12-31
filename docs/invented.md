@@ -1,15 +1,32 @@
 # Forty invented protocols
 
-**Status: the 40 packages were handed out on December 29, 2026. There is no
-result yet.** The writers are 40 fresh sessions of Claude Opus 5.6 at its high
-setting. All of them hold the chip as it was at commit
+**All 40 work. One chip, final before the first program was written, speaks 40 protocols that
+were invented to test it:** 200 of 200 runs, 8,000 requests, every answer right, on the chip's model and its
+Verilog. In 11 of them the chip did everything alone.
+
+In the other 29 a small processor beside the chip calculates.
+[Our rules](#what-the-chip-does-and-what-a-processor-may-do) also say what that processor may
+not do, and that a program which breaks this fails even with right answers. A fresh AI session
+judged all 40. **By that strict rule 26 programs count, 10 do not, and 4 can be read either way.**
+
+| Level | Right answers | Also keep the strict rule | Can be read either way | The chip alone |
+| --- | --- | --- | --- | --- |
+| Easy | 10 of 10 | 10 | 0 | 9 |
+| Medium | 16 of 16 | 14 | 1 | 2 |
+| Hard | 14 of 14 | 2 | 3 | 0 |
+| **All** | **40 of 40** | **26** | **4** | **11** |
+
+[results.tsv](../verif/invented/results.tsv) has all runs, [programs](../verif/invented/programs) the programs, and [delivered](../verif/invented/delivered) the original zips.
+
+The packages were handed out on December 29. The writers are 40 fresh sessions
+of Claude Opus 5.6 at its high setting. All of them hold the chip as it was at commit
 [`f4e61ed`](https://github.com/Tor1121/mimic/tree/f4e61edb44ec9807b6034c5ddb88caeef49ee88e),
-and [packages.sha256](../verif/invented/packages.sha256) lists their hashes. This
+and [packages.sha256](../verif/invented/packages.sha256) lists their hashes. Sessions that the
+account's limit on running sessions had stopped were told only to continue. This
 page fixes the rules first, so that the result can be checked against them.
 
 Our earlier blind rounds used protocols that exist. An AI writer may have seen
-those before. So for this round another AI tool **invented 40 protocols that
-nobody has ever used**. Each has its own way to show a bit and its own check. The
+those before. So for this round another AI tool **invented 40 new protocols**. Each has its own way to show a bit and its own check. The
 chip has to be the device: it receives a request, recognises a damaged one,
 and answers in time.
 
@@ -27,6 +44,35 @@ public random number then chooses them.
 
 All 40 are run and all 40 results are published. The three levels get a score
 each, next to the total.
+
+## The independent review
+
+The judge was a fresh session of the AI tool that had invented the protocols. The session itself had not
+taken part. It wrote down how it would judge before it opened a program, and it read all 40.
+[Its report](../verif/invented/review/REVIEW.md) has the reason for each. It also ran 12 programs again, chosen by
+a rule fixed in advance: **all 60 runs gave our results.**
+
+**Where the ten break the rule.** Most hard sheets hide a byte in a pattern of several wires and
+times. In 42, 43, 45, 46, 50 and 51 the chip measures and names the parts, and the processor
+puts the byte together or recognises the end of a message. In 48 and 54 it also judges a length. In 21 and 49 the
+chip sends it something about a level or a time that it does not need.
+
+**The four in between** are 19, 41, 47 and 52. The chip makes a whole byte, and the
+processor then changes it in a way that depends on the byte before. The rule allows a "fixed"
+change. If forced to decide, the reviewer would count all four as breaking it.
+
+**What this says about the chip:** it handles all the wires and times of a hard protocol, but
+its machines have too little room to also put complicated bytes together.
+
+**What the review found in our test.** We then [checked both points](../verif/invented/extra.py)
+with the first scored run of every program, on the model ([results](../verif/invented/extra.tsv)).
+
+- **The interrupt pin.** Programs 16 and 49 wait for the chip's interrupt but never switch its
+  pin on. Our test read the signal inside the chip and did not notice. With the
+  real pin 38 of the 40 pass as delivered, and these two fail. Each needs one more bit in its setup. With that bit
+  both pass all 5 runs. We leave their score as it is, because the test we gave the writers showed no fault.
+- **Both ends at once.** If a program pulls a wire low while the other end does too, our test sees
+  nothing. It does not happen in any of the 40 runs.
 
 ## What the chip does and what a processor may do
 
@@ -58,11 +104,19 @@ times at their shortest and one at their longest. Damaged requests must get
 silence. The chip's model and its Verilog run side by side and must agree on
 every clock. One wrong or late answer in 200 requests is a fail.
 
-Every writer delivers once. We publish the hashes of all 40 deliveries first,
-together with the number of a future round of the public random source
-[drand](https://drand.love/). Its number then gives the requests.
-[invented.py](../verif/invented/invented.py) does each of these steps, and
+Every writer delivers once. We published [the hashes of all 40 deliveries](../verif/invented/deliveries.tsv)
+on December 30, 2026 at 13:46 UTC, together with the number of a future round of the
+public random source [drand](https://drand.love/): 35279212. It was drawn at 14:30 UTC, and
+[its number](../verif/invented/drand.json) gave the requests. We checked its signature, and so did the reviewer.
+[invented.py](../verif/invented/invented.py) does the other steps, and
 [its test](../verif/invented/test_invented.py) rehearses them.
+
+**One thing did not go as planned.** A time limit of our own workspace stopped number
+54 before it had a result. We ran it again from the start with the same requests.
+
+**Does the test catch a wrong program?** We gave it five: one with a single wrong bit in the
+check, one that also answers damaged requests, one that forgets the receipt, a program for another
+sheet, and the right one. The four wrong ones failed, and the right one passed.
 
 ## The sealed files
 
@@ -73,7 +127,7 @@ together with the number of a future round of the public random source
 | sheets-hard2.zip, sheets 41 to 54 | `9849c1cb0b6c8da90214828dcf17e88ace0e9b2d7ce0c3bbe459b3adfcd9798c` |
 | hidden-hard2.zip, their tests | `e5504fd64ef26b768e88edd95cbc95bc47c658f6eabc2c0f52d8e4bf74cbcedd` |
 
-All four are published with the result.
+All four are [in the repository](../verif/invented/sealed) now.
 
 ## What we changed before the start
 
@@ -93,11 +147,11 @@ outside the limit, and such a device passes all 40.
 | hidden-v2.zip | `28b6cf8e188e86c0268e957552887d2b9eddcfa48c4dc7f7b165a096b80dec4b` |
 
 **The 14 hard sheets were replaced.** The first ones, 27 to 40, wanted an
-answer to begin at most 2.0 to 2.3 µs after the request. Reading one byte over
-our SPI port takes 2.5 µs, so the processor cannot help in that time, and we
+answer to begin at most 2.0 to 2.6 µs after the request. Reading one byte over
+our SPI port takes 2.5 µs, so the processor can hardly help in that time, and we
 expect the chip to fail nearly all of them. **That is a limit of the
-chip, and it is not part of the score.** We asked for 14 new hard sheets that
-differ in one condition: the answer may begin 12 µs or later after the
+chip, and it is not part of the score.** We asked for 14 new hard sheets
+with more time: the answer may begin 12 µs or later after the
 request. The inventor was told to make nothing else easier. Whether they are as
 hard as the first 14, nobody has measured.
 
