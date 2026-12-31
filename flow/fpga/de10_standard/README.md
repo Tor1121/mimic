@@ -1069,8 +1069,8 @@ What the session showed:
   chip of `main` fail about one program read in three, the build that asks for two looks
   alike failed none, and `main` failed again when it came back. That is
   one board and one evening, and the filter build is the chip of
-  December 10, before the store; it is evidence for making the change, which has not been made
-  ([STATUS.md](../../../STATUS.md)).
+  December 10, before the store; it was the reason to put the filter
+  into the chip, where [it is now](../../../docs/registers.md).
 - **An example program was wrong, and its test could not see it.** The
   SPI target of `talk_demo` is late with a bit when the controller starts
   a byte at certain moments. The test on the model started every byte at

@@ -39,7 +39,6 @@ page is [../README.md](../README.md); where the project stands today is in
 | [pico-programs.md](pico-programs.md) | All 56 Pico programs with both timing settings, including the extra I²C clock |
 | [program-limits.md](program-limits.md) | 25 program and driver changes, timing measurements, the [latest ten](program-limits.md#third-batch-in-priority-order) and the remaining limits |
 | [external-parts.md](external-parts.md) | What to wire between the demo board and each bus |
-| [bench-session.md](bench-session.md) | Wire and run the 48 MHz DE10-Standard experiments from a Pico W |
 | [bench-48mhz.md](bench-48mhz.md) | The three board tests that come first in January: 300 pings, the USB keyboard, and both at once |
 | [parts-evening.md](parts-evening.md) | The third evening in January: a sensor, a display, a remote, CAN and RS-485, with recordings that sigrok judges |
 | [january-evening.md](january-evening.md) | Twelve saved logic captures and an optional network keyboard |
@@ -57,7 +56,6 @@ page is [../README.md](../README.md); where the project stands today is in
 | --- | --- |
 | [final-chip.md](final-chip.md) | How the evidence for a build is gathered, and how these pages are moved to a new build |
 | [check-it-yourself.md](check-it-yourself.md) | Local checks, separate commands for decoder, routed and web tests, and the automatic jobs |
-| [codex-experiment.md](codex-experiment.md) | Design trials on the window branch, with timing, area, wire length and checks for each change |
 | [verification.md](verification.md) | Each layer of checking, what it shows and what it does not |
 | [real-recordings.md](real-recordings.md) | First replay, measured pulse widths and failures |
 | [receiver-fixes.md](receiver-fixes.md) | Causes, receiver changes and results on the other half of the files |
@@ -91,6 +89,8 @@ pages above say what is true now.
 | [can-notes.md](can-notes.md) | The CAN node on three machines, and the trial builds for its one hardware setting |
 | [store-study.md](store-study.md) | The shared memory in the chip, from the first proposal to the build and its checks |
 | [eth-rx-notes.md](eth-rx-notes.md) | Receiving 10 Mbit Ethernet, the trial builds, how the early build reached 40 MHz and why reception uses that clock |
+| [bench-session.md](bench-session.md) | The plan for the board session of December 21, as it was before that evening |
+| [codex-experiment.md](codex-experiment.md) | Design trials on the window branch, with timing, area, wire length and checks for each change |
 
 The FPGA version of the chip and the steps for its board are in
 [../flow/fpga/de10_standard/README.md](../flow/fpga/de10_standard/README.md).
