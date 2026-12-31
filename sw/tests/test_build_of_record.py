@@ -49,7 +49,7 @@ def test_the_build_reads_the_foundrys_outline_and_only_three_checks_a_copy():
     steps = config["meta"]["substituting_steps"]
     ours = sorted(v for v in steps.values() if v.startswith("Mimic."))
     assert ours == ["Mimic.Magic.SpiceExtraction", "Mimic.OpenROAD.IRDropReport", "Mimic.SRAMCheckPowerGrid"]
-    status = " ".join(read("STATUS.md").split())
+    status = " ".join(read("docs/status-in-detail.md").split())
     assert "with the foundry's outline file of the memory block as it comes" in status
     assert "For those three checks only" in status and "docs/two-step-check.md" in read("STATUS.md")
     assert "The foundry's outline throughout the build" in status

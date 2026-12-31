@@ -84,7 +84,7 @@ def test_published_totals():
         assert decoder == f"`{CASES[name][1]}`"
         assert inputs[decoder.strip("`")] == ("onewire_network" if bus == "1-Wire" else bus.lower())
 
-    for path in ("README.md", "docs/in-depth.md", "STATUS.md", "docs/protocols.md", "docs/tour.md",
+    for path in ("README.md", "docs/in-depth.md", "docs/status-in-detail.md", "docs/protocols.md", "docs/tour.md",
                  "docs/check-it-yourself.md", "docs/verification.md"):
         text = (ROOT / path).read_text()
         for pattern, names in ((r"\*\*(\d+) wire families\*\*", wire),

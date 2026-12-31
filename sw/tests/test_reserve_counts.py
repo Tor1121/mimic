@@ -32,7 +32,7 @@ def test_current_protocol_totals():
 
     _, rejected = rows(EXCLUDED, WIRES)
     assert devices.isdisjoint(r[0] for r in rejected)
-    for name in ("README.md", "docs/in-depth.md", "STATUS.md", "docs/protocols.md", "docs/tour.md",
+    for name in ("README.md", "docs/in-depth.md", "docs/status-in-detail.md", "docs/protocols.md", "docs/tour.md",
                  "docs/check-it-yourself.md", "docs/verification.md"):
         page = (ROOT / name).read_text()
         for pattern, names in ((r"\*\*(\d+) wire families\*\*", wire),

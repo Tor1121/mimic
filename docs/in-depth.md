@@ -66,7 +66,7 @@ git clone https://github.com/Tor1121/mimic && cd mimic/sw
 Run from `sw/`.
 
 ```sh
-python3 examples/demos.py        # six demonstrations, about fifteen seconds
+python3 examples/demos.py        # six demonstrations, under half a minute
 ```
 
 [docs/demo.md](demo.md) shows each with its output and a picture of

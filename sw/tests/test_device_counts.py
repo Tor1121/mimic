@@ -17,7 +17,7 @@ def test_two_protocol_counts():
         assert bus in wire and operation and reading and EXPECTED[device]
         assert decoder == "`" + DECODERS[device].split(":")[0] + "`"
 
-    for name, copies in (("docs/in-depth.md", 2), ("STATUS.md", 1), ("docs/check-it-yourself.md", 1),
+    for name, copies in (("docs/in-depth.md", 2), ("docs/status-in-detail.md", 1), ("docs/check-it-yourself.md", 1),
                          ("docs/protocols.md", 1), ("docs/tour.md", 0), ("docs/verification.md", 0)):
         page = (ROOT / name).read_text()
         assert re.findall(r"Wire protocols span \*\*(\d+) protocol families", page) == [str(len(wire))] * copies

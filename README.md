@@ -112,7 +112,7 @@ You need Python 3.9 or later.
 
 ```sh
 git clone https://github.com/Tor1121/mimic && cd mimic/sw
-python3 examples/demos.py        # six demonstrations, about fifteen seconds
+python3 examples/demos.py        # six demonstrations, under half a minute
 cd .. && python3 check.py quick  # our quick checks, 1 to 3 minutes
 ```
 

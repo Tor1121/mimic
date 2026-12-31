@@ -2,7 +2,7 @@
 
 Every page in this folder, by what you want to know. The project's front
 page is [../README.md](../README.md); where the project stands today is in
-[../STATUS.md](../STATUS.md).
+[../STATUS.md](../STATUS.md), with every figure and gap in [status-in-detail.md](status-in-detail.md).
 
 ## Start with one of these
 
