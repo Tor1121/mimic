@@ -888,6 +888,11 @@ one frame during transmission. The [new path](../../reports/ping-second-reply-20
 has been checked in the model and Verilog replay. The cable results
 below used the earlier FIFO path (`store=False`).
 
+**At 48 MHz,** the clock of the USB keyboard, use the image `de10_mimic_48` and
+[`eth_ping48.py`](../../../sw/board/eth_ping48.py) instead. The wires are the same.
+[Three tests at 48 MHz](../../../docs/bench-48mhz.md) has the commands. A test runs it on
+the chip's model and beside its Verilog. It has not run on the board with this chip yet.
+
 What can go wrong, most likely first:
 
 - **Nothing is answered, but step 4 worked.** The receive circuit. Look at

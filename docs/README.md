@@ -38,6 +38,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | [program-limits.md](program-limits.md) | 25 program and driver changes, timing measurements, the [latest ten](program-limits.md#third-batch-in-priority-order) and the remaining limits |
 | [external-parts.md](external-parts.md) | What to wire between the demo board and each bus |
 | [bench-session.md](bench-session.md) | Wire and run the 48 MHz DE10-Standard experiments from a Pico W |
+| [bench-48mhz.md](bench-48mhz.md) | The three board tests that come first in January: 300 pings, the USB keyboard, and both at once |
 | [january-evening.md](january-evening.md) | Twelve saved logic captures and an optional network keyboard |
 | [parts-tests.md](parts-tests.md) | Wire an ordinary sensor, display or bus, run one command, read PASS or FAIL. Simulated so far |
 | [parts-checklist.md](parts-checklist.md) | Afternoon wiring order, commands and photographs |
@@ -68,7 +69,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | [held-out-3.md](held-out-3.md) | Of 24 left, MDIO had already been tried. A different AI tool took the 23 eligible protocols with access to both earlier rounds. Run on December 14: nineteen speak it, three in part, one not done |
 | [held-out-4.md](held-out-4.md) | Four infrared codes, strict decoder results and a separate experiment on input formatting |
 | [held-out-4b.md](held-out-4b.md) | Four wire protocols, DSView readings, Verilog replay and a missing CRC table |
-| [held-out-5.md](held-out-5.md) | Round five. All 31 qualifying devices with pulses on one wire. All 31 work now. Blind: send 27 of 31, receive 16 of 31, with every miss |
+| [held-out-5.md](held-out-5.md) | Round five. All 31 qualifying devices with pulses on one wire. All 31 work now. Blind: send 26 of 31, receive 15 of 31, with every miss |
 | [invented.md](invented.md) | Forty protocols that were invented for the test: the plan, fixed before any program was written. No result yet |
 | [verification-log.md](verification-log.md) | Selected dated runs and their results |
 | [ai-usage.md](ai-usage.md) | What the owner decided, what the AI tools did, and why the result does not rest on the AI's word |

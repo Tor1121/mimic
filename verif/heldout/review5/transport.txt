@@ -1,0 +1,4 @@
+acurite_th 967bb0501520 40000 Hz, zero-clock runs {'high': 7}
+gt_wt_02 3d8ab986f019 32000 Hz, zero-clock runs {'high': 2}
+esun_en2053 9e6b1a9a0fc0 100000 Hz, zero-clock runs {'high': 1}
+{'verified pairs': 93, 'identical levels': 90, 'refused': 3}

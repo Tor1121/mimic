@@ -1,6 +1,8 @@
 # Publishes the website without a new layout: the front page, the playground
 # and the layout of a build that already passed. A run of gds on main does the
-# same at its end, but that takes about seven hours.
+# same at its end, but that takes about seven hours. So an older build can end
+# after a newer page was published and put its old page back. This workflow
+# therefore also runs after each gds run on main and publishes main's newest page.
 name: website
 
 on:
@@ -9,6 +11,12 @@ on:
       build:
         description: The gds run whose layout is shown (the build of record)
         default: "52417529541"
+  workflow_run:
+    workflows: [gds]
+    types: [completed]
+    branches: [main]
+
+concurrency: website
 
 jobs:
   website:
@@ -24,13 +32,13 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           name: tt_submission
-          run-id: ${{ inputs.build }}
+          run-id: ${{ inputs.build || '52417529541' }}
           github-token: ${{ github.token }}
           path: layout
       - uses: actions/download-artifact@v7
         with:
           name: gds_render
-          run-id: ${{ inputs.build }}
+          run-id: ${{ inputs.build || '52417529541' }}
           github-token: ${{ github.token }}
           path: site
       - uses: actions/setup-node@v6

@@ -1,0 +1,2 @@
+first acurite_th missing rtl_433, exit 1 FileNotFoundError, no result
+second acurite_th missing rtl_433, exit 1 FileNotFoundError, no result

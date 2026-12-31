@@ -247,6 +247,9 @@ challenges for newcomers.
 - The challenge page showed an instruction that the assembler refuses.
 - These pages gave the AI tools too much of the credit for the design. On
   December 27 the owner's decisions were put first.
+- In blind round 5 the AI counted a device whose reading it had split into two
+  fields, which the rules do not allow. The independent review found it, and
+  both scores went down by one.
 
 ## Ideas that came from other entries
 

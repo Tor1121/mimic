@@ -69,8 +69,10 @@ def test_round_five_is_counted_from_its_results():
     def load(path):
         return {r["name"]: r for r in map(json.loads, (ROOT / path).read_text().splitlines())}
 
-    def full(result, way):
-        return len(result[way]) == 3 and all(c["program"].get("strict") is True and c["control"].get("strict") is False
+    split = json.loads((ROOT / "verif/heldout/map5.json").read_text())["split"]
+
+    def full(result, way):  # a rename is allowed, a split field is not
+        return (result["name"] not in split or result is second.get(result["name"])) and len(result[way]) == 3 and all(c["program"].get("strict") is True and c["control"].get("strict") is False
                                              for c in result[way])
     first, second = load("verif/heldout/results5.jsonl"), load("verif/heldout/second5/results5_second.jsonl")
     page = (ROOT / "docs/held-out-5.md").read_text()
