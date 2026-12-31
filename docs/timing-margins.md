@@ -19,6 +19,9 @@ Positive slack means time to spare.
 These are the chip corner labels. The [configuration](../src/config.json)
 pairs the fast corner with the SRAM library marked −55 °C.
 
+**The pin tests also ran with these delays.** At each corner 67 of 68 pass. The other one asks reset to act within
+1 ns, and with real wires it takes up to 9.465 ns. [The report](../flow/reports/final-chip-52417529541.md) has every case.
+
 ## Where to check
 
 [Build 52417529541](https://github.com/Tor1121/mimic/actions/runs/52417529541)

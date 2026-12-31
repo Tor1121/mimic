@@ -719,7 +719,8 @@ four data lines and memory look-up. The December 13 build added a host
 write that waits for the sequencer, the pin comparator, the SPI spike
 filter and writes to the store at an address chosen by a program. The build
 before this one, of December 17, had half the store and one CRC unit
-([its report](../flow/reports/final-chip-50136308829.md)).
+([its report](../flow/reports/final-chip-50136308829.md)). The current build has been
+[measured in the same way](../flow/reports/final-chip-52417529541.md).
 
 | | December 11 (run 48813873266) | December 13 (run 49151044998) | Current design (December 29) |
 | --- | --- | --- | --- |
