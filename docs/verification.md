@@ -40,7 +40,7 @@ Three words used throughout:
 | 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 68 tests (27 + 15 `test_store_chip.py` + 4 `filter_frames.py` + 12 `test_experiment.py` + 10 for this month's additions) passed on RTL and the routed netlist. The December 14 local gate rerun covered 38 |
 | 6. Formal properties | Do the stated properties hold for all inputs allowed by each proof? | Yes: a solver, not a test | [Proof job for ten blocks](https://github.com/Tor1121/mimic/actions/runs/52457857280/job/162279344562) including the FIFO pair, the write sequencer, the SPI block, the stall watchdog, the reset synchroniser, the store's engine, the configuration latches, the CRC unit, the Manchester receiver and a machine's control |
 | 7. Latch enables in the netlist | Can a latch enable glitch, or its data move, after synthesis and place-and-route have had their way? | Yes: a script that reads the gate-level netlist, not the RTL | 3,161 latches pass on the netlist of the current build; three planted faults caught; runs on the final netlist in the `gds` workflow |
-| 8. Faults planted in the Verilog | Would the checks notice a fault? | A tool picks each small change to the circuit | New pin tests catch wrong page selections and missing stuffing bits that the earlier checks missed. [Results](../verif/mutation/unnoticed/results.md) |
+| 8. Faults planted in the Verilog | Would the checks notice a fault? | A tool picks each small change to the circuit | In the final chip the checks notice every planted fault that matters: 2,232 caught, 80 proven harmless, 15 do not build. [Results](../verif/mutation/final/README.md) |
 | 9. The routed netlist against the Verilog | Does the routed netlist compute the same next state and outputs as the RTL? | Yes: ABC's equivalence checker, on the library's own description of each cell | Equivalent for every input and every state: 21,059 outputs over 6,079 inputs; all 3,161 latches and all 2,819 registers accounted for; a netlist with one gate changed fails |
 
 ### 1. Assembler (`make sw`)
@@ -1000,6 +1000,12 @@ with the cell model says the chip then behaves like the model.
 
 ### 8. Faults planted in the Verilog (`verif/mutation`)
 
+> **In the chip we submit, no planted fault that matters goes unnoticed.** We planted all
+> 2,327 that the tool can make, one at a time. The checks caught 2,232, 80 are proven
+> to change nothing, and 15 do not build. [All of them](../verif/mutation/final/README.md).
+
+**An earlier version, where faults did get through.**
+
 > **10 planted faults changed documented behaviour and went unnoticed until
 > we added pin tests.** Time limits hid 9 of them. The old tool counted a
 > timeout as a catch. The last fault passed every old check. Of 1,900
@@ -1013,7 +1019,7 @@ wrong value read through the pins. In one test a program selects page 9
 with four pins, then updates just three of them. The fourth bit should
 stay set. One planted fault cleared it and selected page 1 instead.
 
-The [results for this design](../verif/mutation/unnoticed/results.md)
+The [results for that design](../verif/mutation/unnoticed/results.md)
 show how the counts fit together. Some faults changed the result only when SPI signals broke
 the timing or startup rules. The pin tests detect those too. They also caught an
 inverted output whose earlier test never finished.

@@ -78,7 +78,7 @@ establish authorship or document each approval.
 | An emulator of the RP2040, and a real RP2040 | [Compared steps](../verif/oracle/differential.py) and [hardware corner cases](../verif/silicon/pio_corner_cases.py) |
 | sigrok's decoders, the Linux kernel | [24 wire families and 39 device protocols](protocols.md), plus [network exchanges](../verif/linux/tap_ping.py) |
 | Formal checks and clock-by-clock comparisons | Proofs cover stated properties. Random runs compare core and model on the tested clocks |
-| A tool that plants faults | [Which planted changes were caught](../verif/mutation/unnoticed/results.md) |
+| A tool that plants faults | [Which planted changes were caught](../verif/mutation/final/README.md) |
 | Tiny Tapeout's flow | [Layout, timing, routed tests and precheck](https://github.com/Tor1121/mimic/actions/runs/52417529541) |
 
 ## What the AI got wrong, and what caught it
