@@ -1,5 +1,9 @@
 # A memory macro for Mimic: the store
 
+**The store is in the chip: 4 KB of memory. With it, one machine sends a full Ethernet frame of 1,514 bytes and
+the host writes nothing after the start.** Without it that takes four machines and 343 host writes
+([the comparison](what-each-addition-buys.md)).
+
 **What this page is.** It began on December 9 as a plan and grew into the
 record of what was built from it: the store's model, its Verilog, its
 proofs and tests, and complete builds of the chip with the macro in it.

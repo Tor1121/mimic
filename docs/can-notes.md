@@ -1,5 +1,9 @@
 # CAN: a node on three state machines
 
+**Three of the four machines are a whole CAN node: they send, receive, confirm good frames and step back when
+another node wins the bus.** This works in simulation. No CAN bus has been connected yet, and
+[one of the five real parts](parts-evening.md) is a CAN adapter.
+
 It needs one setting of the line coder, `CODER_CTRL.LEVELS`, which went
 into the chip on December 6, 2026, after the trial builds at the end of
 this page. Everything else is programs.

@@ -354,7 +354,7 @@ const USES = {
   "Serial port": [["m0"], "One machine and four instructions are enough. The other three machines are free for something else.", "docs/protocols.md"],
   "USB keyboard": [["spi", "m0", "m1", "m2", "m3", "coder", "crc", "pins"], "All four machines share the work. The checksum units judge each packet, so the answer starts on time. The controller prepares the data.", "docs/usb-notes.md"],
   "Ethernet": [["spi", "m0", "m1", "m2", "m3", "store", "coder", "crc", "mrx", "pins"], "Machine 0 takes the arriving frame into the memory while a checksum unit checks it. Machines 1 and 2 are the queue, and machine 3 sends the reply.", "docs/eth-rx-notes.md"],
-  "CAN, a car's bus": [["m0", "m1", "m2", "m3", "coder", "crc", "pins"], "One machine sends, one watches whether another node wins the bus, one receives and one confirms. The line coder takes out the extra bits, and the checksum units judge each frame.", "docs/can-notes.md"],
+  "CAN, a car's bus": [["spi", "m0", "m1", "m2", "coder", "crc", "pins"], "One machine sends, one watches whether another node wins the bus, and one receives and confirms. The line coder takes out the extra bits, and the checksum units judge each frame. Long identifiers need the fourth machine too.", "docs/can-notes.md"],
 };
 USES["Serial port"][0].push("spi", "pins");
 function chip() {

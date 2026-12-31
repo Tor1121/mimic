@@ -1,5 +1,8 @@
 # When the host stops
 
+**The controller stops, and the chip goes on answering by itself:** as an I²C memory
+and as an Ethernet device, with 0 SPI transactions after the start. This is simulation.
+
 Each experiment starts from reset. The host loads programs over SPI.
 Its last write enables the machines. **Keep the 40 MHz clock running.**
 Mimic then serves the controller or answers frames, with no SPI polling,

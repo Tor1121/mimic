@@ -1,5 +1,8 @@
 # Working notes: a low-speed USB device on Mimic
 
+**The result: on an FPGA board a Windows laptop used the chip as a USB device, and at full speed, 12 Mbit/s, as a
+keyboard** ([the board page](../flow/fpga/de10_standard/README.md)).
+
 > **Read this first.** This page is a lab notebook, not an explanation:
 > notes kept while the USB device was being worked out, most recent first
 > after the summary, with the versions that failed left in. For the
