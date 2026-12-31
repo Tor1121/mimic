@@ -43,7 +43,7 @@ def test_tutorial_build_targets_from_the_software_directory():
     makefile = (ROOT / "sw" / ".." / "Makefile").read_text()
     for target in targets:
         assert re.search(rf"^{target}:", makefile, re.M)
-        assert re.search(rf"^make {target}\s", read("README.md"), re.M)
+        assert re.search(rf"^make {target}\s", read("docs/in-depth.md"), re.M)
 
 
 def test_recorder_example_produces_a_waveform(tmp_path, monkeypatch):
@@ -74,7 +74,7 @@ def test_blind_round_summaries_distinguish_fresh_sessions_from_archive_access():
                 if line and not line.startswith("#")]
     judged = [line.split("\t")[0] for line in read("verif/heldout/judge3/results.tsv").splitlines()[1:]]
     assert excluded == ["mdio"] and excluded[0] not in judged
-    for path in ("README.md", "docs/tour.md", "docs/held-out-3.md"):
+    for path in ("docs/in-depth.md", "docs/tour.md", "docs/held-out-3.md"):
         page = " ".join(read(path).split())
         # The results page is a record and keeps its first wording.
         writer = "built the chip" if "held-out" in path else "wrote the chip's code"
@@ -105,7 +105,7 @@ def test_random_run_summary_counts_stopped_cases_separately():
     guide = read("docs/verification.md")
     for n in (cases, compared, ends["limit"], known, stalled):
         assert f"{n:,}" in guide
-    for path in ("README.md", "docs/tour.md"):
+    for path in ("docs/in-depth.md", "docs/tour.md"):
         page = read(path)
         assert f"{cases:,} random programs" in page
         assert f"{known / cases:.0%}" in page and "#instruction-comparisons-on-december-20" in page

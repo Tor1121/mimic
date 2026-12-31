@@ -15,7 +15,7 @@ def read(path):
 
 
 def test_register_table_is_the_front_page_uart_transaction_log(monkeypatch, tmp_path):
-    example = read("README.md").split("## Try it", 1)[1].split("```python\n", 1)[1].split("```", 1)[0]
+    example = read("docs/in-depth.md").split("## Try it", 1)[1].split("```python\n", 1)[1].split("```", 1)[0]
     writes = []
     write = StoreBus.write
 
@@ -71,7 +71,7 @@ def test_layout_marker_scope_matches_the_build_and_waiver():
     assert "macro_supply.py drc" in script.splitlines()[-1]
     waiver = read("docs/memory-waiver.md")
     count = re.search(r"All ([\d,]+) boxes", waiver).group(1)
-    for name in ("README.md", "docs/tour.md", "docs/start-here.md",
+    for name in ("docs/in-depth.md", "docs/tour.md", "docs/start-here.md",
                  "docs/architecture.md", "docs/check-it-yourself.md"):
         page = " ".join(read(name).split())
         assert "automatic stop is disabled globally" in page, name

@@ -9,7 +9,7 @@ import shutil
 import sys
 
 HERE = Path(__file__).resolve().parent
-FILES = ("index.html", "data.json", "figtree.woff2", "figtree-OFL.txt")
+FILES = ("index.html", "data.json", "protocols.json", "figtree.woff2", "figtree-OFL.txt")
 LAYOUT = "https://tor1121.github.io/mimic/tinytapeout.oas"
 VIEWER = f"https://gds-viewer.tinytapeout.com/?pdk=ihp-sg13cmos5l&model={LAYOUT}"
 

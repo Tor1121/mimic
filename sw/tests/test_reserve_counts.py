@@ -32,14 +32,13 @@ def test_current_protocol_totals():
 
     _, rejected = rows(EXCLUDED, WIRES)
     assert devices.isdisjoint(r[0] for r in rejected)
-    for name in ("README.md", "STATUS.md", "docs/protocols.md", "docs/tour.md",
+    for name in ("README.md", "docs/in-depth.md", "STATUS.md", "docs/protocols.md", "docs/tour.md",
                  "docs/check-it-yourself.md", "docs/verification.md"):
         page = (ROOT / name).read_text()
-        copies = 2 if name == "README.md" else 1
         for pattern, names in ((r"\*\*(\d+) wire families\*\*", wire),
                                (r"(?:Sigrok reads |wire families\*\*, )(?:\*\*)?(\d+)", decoded),
                                (r"\*\*(\d+)\*\* \[device protocols\]\(", devices)):
-            assert re.findall(pattern, page) == [str(len(names))] * copies, name
+            assert re.findall(pattern, page) == [str(len(names))], name
 
 
 def test_reserve_dispositions():

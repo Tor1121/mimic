@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 442" role="img" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif">
+<title>One chip speaks UART, SPI, DMX512 and PS/2 at the same moment</title>
+<rect width="1200" height="442" rx="20" fill="#0b0d12"/>
+<text x="40" y="52" font-size="28" font-weight="800" fill="#ffffff">One chip, four protocols, the same moment</text>
+<text x="1160" y="420" font-size="15" text-anchor="end" fill="#a9b0ba">152 µs, simulated at 48 MHz</text>
+<text x="40" y="104" font-size="21" font-weight="700" fill="#f1f3f6">Serial port</text>
+<text x="40" y="125" font-size="15" fill="#ff6b63">UART</text>
+<path d="M236 92H619.0V118H667.6V92H716.2V118H764.8V92H813.4V118H910.6V92H959.3V118H1007.9V92H1160" fill="none" stroke="#ff6b63" stroke-width="3" stroke-linejoin="round"/>
+<text x="40" y="183" font-size="21" font-weight="700" fill="#f1f3f6">SPI device</text>
+<text x="40" y="204" font-size="15" fill="#6ea0ff">clock and data</text>
+<path d="M236 178H605.1V152H629.4V178H653.7V152H678.0V178H702.3V152H726.6V178H750.9V152H775.2V178H799.5V152H823.8V178H848.1V152H872.4V178H896.7V152H921.0V178H945.3V152H969.6V178H1160" fill="none" stroke="#6ea0ff" stroke-width="3" stroke-linejoin="round"/>
+<path d="M236 216H629.4V190H726.6V216H775.2V190H823.8V216H921.0V190H1160" fill="none" stroke="#6ea0ff" stroke-width="3" stroke-linejoin="round"/>
+<text x="40" y="262" font-size="21" font-weight="700" fill="#f1f3f6">Stage lights</text>
+<text x="40" y="283" font-size="15" fill="#ffc233">DMX512</text>
+<path d="M236 276H295.7V250H368.7V276H587.4V250H636.0V276H684.6V250H733.2V276H757.5V250H781.8V276H806.1V250H830.4V276H854.7V250H1160" fill="none" stroke="#ffc233" stroke-width="3" stroke-linejoin="round"/>
+<text x="40" y="341" font-size="21" font-weight="700" fill="#f1f3f6">Keyboard</text>
+<text x="40" y="362" font-size="15" fill="#2fd48a">PS/2, clock and data</text>
+<path d="M236 310H663.3V336H900.6V310H1138.0V336H1160" fill="none" stroke="#2fd48a" stroke-width="3" stroke-linejoin="round"/>
+<path d="M236 348H505.1V374H1160" fill="none" stroke="#2fd48a" stroke-width="3" stroke-linejoin="round"/>
+</svg>

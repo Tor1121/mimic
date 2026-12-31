@@ -1,0 +1,1515 @@
+{
+"groups": [
+[
+"wire",
+"Wire protocols",
+"Chosen by us. Each has a test that checks the protocol at the pins."
+],
+[
+"part",
+"Chips and devices",
+"Chosen by us. They use a wire of the first list, and sigrok, a public decoder, reads each one."
+],
+[
+"earlier",
+"Earlier blind rounds",
+"From the lists of public decoders, by our rules and by lot. Only those that work in full are here."
+],
+[
+"fifth",
+"The last blind round",
+"Real devices. The chip sends their signals and reads three recordings of each."
+],
+[
+"invented",
+"Invented for this chip",
+"Another AI tool made them up. The programs were written without the tests."
+]
+],
+"items": [
+{
+"group": "wire",
+"name": "1-Wire",
+"what": "One wire for data and power, for sensors and keys. As the controller and as a device.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "64 kbit/s codirectional",
+"what": "A telephone network link with three voltage levels.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "ADB",
+"what": "The keyboard and mouse bus of older Apple computers, both ends.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "APA102",
+"what": "LED strips with a clock wire.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "Asynchronous parallel FIFO",
+"what": "Fills a four-bit queue chip and waits when it is full.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "BiSS C",
+"what": "Position encoders in motors. The chip is the encoder.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "CAN",
+"what": "The bus in cars: both kinds of identifier, arbitration and error signals.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "CC25xx debug",
+"what": "The debug port of a Texas Instruments radio chip.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "DALI",
+"what": "Building lighting, as the controller and as a lamp.",
+"how": "sigrok, a public decoder, reads it. It ran on an FPGA board, against the chip's own other end.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "DHT sensors",
+"what": "Humidity sensors DHT11 and DHT22, on both ends of the wire.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "Differential Manchester",
+"what": "A line code in which every bit has an edge.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "DMX512",
+"what": "Stage lights, sending and receiving.",
+"how": "sigrok, a public decoder, reads it. It ran on an FPGA board, against the chip's own other end.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "DShot",
+"what": "Tells the motors of a drone how fast to turn.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "EasyScale",
+"what": "Sets the brightness of an LED driver over one wire.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "EasySet",
+"what": "Sets the currents of an LED driver over one wire.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "EM4100",
+"what": "An identity card, 125 kHz.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "Ethernet",
+"what": "10 Mbit/s, sending and receiving, checksum made by the chip.",
+"how": "Our own test checks it at the pins. On an FPGA board it answered a Windows laptop over a cable.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "GamePad Cobra",
+"what": "A game controller that changes one of two wires for each bit.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "Genesis pad",
+"what": "A Sega game controller.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "Gravis GrIP",
+"what": "A PC game controller.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "HD44780",
+"what": "The common text display with two lines.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "HDB3",
+"what": "A telephone network code at 2,048 kbit/s.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "HDLC",
+"what": "Frames on the serial ports of routers.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "HDQ",
+"what": "Reads the battery gauge of a device over one wire.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "HUB75",
+"what": "Large LED panels.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "HX711",
+"what": "A scale's load cell converter.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "I2C",
+"what": "The two-wire bus of most sensors, as controller and as target.",
+"how": "sigrok, a public decoder, reads it. On an FPGA board it met a real Pico.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "I2S",
+"what": "Digital audio between chips.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "I3C SDR",
+"what": "The successor of I2C, as the controller.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "IEEE 1284 compatibility",
+"what": "The parallel port of old printers.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "InterAct digital",
+"what": "A game controller with three data wires.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "ISO 7816 T=0",
+"what": "Chip cards, as the card and as the terminal.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "JTAG",
+"what": "The test port of chips, on both ends.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "LIN",
+"what": "The small bus in cars, as master and as node.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "Manchester",
+"what": "The line code of Ethernet and many radios.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "MDIO",
+"what": "Settings of network chips.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "MIDI",
+"what": "Music keyboards and synthesizers.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "Modbus",
+"what": "Industrial controllers, on both ends, checksum on the chip.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "Multiplexed parallel ADC",
+"what": "Reads a parallel analogue converter with eight inputs.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "N64 Joybus",
+"what": "The Nintendo 64 controller, both ends.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "NEC",
+"what": "The most common infrared remote control.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "NMRA DCC",
+"what": "Digital model railways.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "Parallel load shift chain",
+"what": "Reads many switches through shift registers.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "PDM microphone",
+"what": "The tiny microphones of phones.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "PS/2",
+"what": "Older keyboards and mice, on both ends.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "PWM",
+"what": "Brightness and speed by pulse width.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "Quadrature",
+"what": "Turning knobs and motor encoders.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "RC5",
+"what": "Philips remote controls, sending and receiving.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "S.BUS",
+"what": "The link in a model aircraft's receiver.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "S/PDIF",
+"what": "Digital audio between hi-fi devices.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "SENT",
+"what": "Sensors in cars.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "Servo PPM sum",
+"what": "Eight servo positions on one wire.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "SPI",
+"what": "The most common fast bus, as controller and as target.",
+"how": "sigrok, a public decoder, reads it. It ran on an FPGA board, against the chip's own other end.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "ST7789",
+"what": "Small colour displays.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "ST7920",
+"what": "A graphics display with four data wires.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "SWD",
+"what": "The debug port of ARM processors.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "TI-8x link",
+"what": "The link cable of Texas Instruments calculators.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "TLC5940",
+"what": "A driver for 16 LEDs.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "UART",
+"what": "The serial port.",
+"how": "sigrok, a public decoder, reads it. On an FPGA board it met a real Pico.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "Ultrasonic trigger and echo",
+"what": "Measures distance with an HC-SR04.",
+"how": "Our own test checks it at the pins.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "USB, full speed",
+"what": "12 Mbit/s, the speed of most USB devices.",
+"how": "Our own test checks it at the pins. On an FPGA board it was a keyboard for a Windows laptop.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "USB, low speed",
+"what": "1.5 Mbit/s, for keyboards and mice.",
+"how": "sigrok, a public decoder, reads it. On an FPGA board a Windows laptop used it.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "Wiegand",
+"what": "Door card readers, on both ends.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md"
+},
+{
+"group": "wire",
+"name": "WS2812",
+"what": "LED strips with one wire.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md"
+},
+{
+"group": "part",
+"name": "AD5626",
+"what": "12-bit digital-to-analogue converter.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "ADE7758",
+"what": "Energy meter chip.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "ADF4351",
+"what": "Radio synthesizer.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "ADNS-5020",
+"what": "The sensor of an optical mouse.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "ADXL345",
+"what": "Acceleration sensor.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "Amulet ASCII",
+"what": "Touch display.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "ATSHA204A",
+"what": "Authentication chip.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "AVR ISP",
+"what": "Programs AVR microcontrollers.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "CC1101",
+"what": "Radio below 1 GHz.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "CFP",
+"what": "Optical module for 100 Gbit/s networks.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "DS1307",
+"what": "Clock and calendar.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "DS2408",
+"what": "Eight switches on one wire.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "DS2433",
+"what": "Memory on one wire.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "DS28EA00",
+"what": "Temperature sensor on one wire.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "EDID",
+"what": "How a monitor says what it can show.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "EJTAG",
+"what": "Debugging of MIPS processors.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "ENC28J60",
+"what": "Ethernet controller.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "LM75A",
+"what": "Temperature sensor.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "LTC2607",
+"what": "Two digital-to-analogue converters.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "M24C02",
+"what": "Small memory.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "MAX7219",
+"what": "Display driver for eight digits.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "MCP23017",
+"what": "Sixteen more pins.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "MRF24J40",
+"what": "Radio for ZigBee networks.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "MXC6225XU",
+"what": "Tilt sensor.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "NES pad",
+"what": "The controller of the Nintendo Entertainment System.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "nRF24L01+",
+"what": "2.4 GHz radio.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "nRF905",
+"what": "Radio below 1 GHz.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "Nunchuk",
+"what": "The Wii's second controller.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "PAN1321",
+"what": "Bluetooth module.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "PCA9571",
+"what": "Eight more outputs.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "PCF8563",
+"what": "Clock and calendar.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "RFM12",
+"what": "Radio module.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "ST25R3916",
+"what": "Reader for contactless cards.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "STM32 JTAG-DP",
+"what": "Debugging of STM32 processors.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "TCA6408A",
+"what": "Eight more pins.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "W25Q80DV",
+"what": "Flash memory.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "WS2801",
+"what": "LED strips with a clock wire.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "X2444",
+"what": "Memory that keeps its content without power.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "part",
+"name": "XFP",
+"what": "Optical module for 10 Gbit/s networks.",
+"how": "sigrok, a public decoder, reads it.",
+"link": "docs/protocols.md#device-trials-on-december-18"
+},
+{
+"group": "earlier",
+"name": "TDM audio",
+"what": "Up to eight channels of audio on one wire.",
+"how": "sigrok, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out.md#results"
+},
+{
+"group": "earlier",
+"name": "Intel 8048 bus",
+"what": "The program memory bus of an Intel 8048.",
+"how": "sigrok, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out.md#results"
+},
+{
+"group": "earlier",
+"name": "Siemens memory",
+"what": "Memory in old television sets.",
+"how": "sigrok, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out-2.md#results"
+},
+{
+"group": "earlier",
+"name": "T55xx radio tag",
+"what": "A 125 kHz tag, from the reader's side.",
+"how": "sigrok, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out-2.md#results"
+},
+{
+"group": "earlier",
+"name": "Sega Dreamcast",
+"what": "The controllers of the Sega Dreamcast.",
+"how": "sigrok, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out-2.md#results"
+},
+{
+"group": "earlier",
+"name": "GPIB",
+"what": "The bus of laboratory instruments.",
+"how": "sigrok, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out-2.md#results"
+},
+{
+"group": "earlier",
+"name": "FlexRay",
+"what": "The fast bus of some cars, sending frames.",
+"how": "sigrok, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out-2.md#results"
+},
+{
+"group": "earlier",
+"name": "DCF77 time",
+"what": "The German time signal.",
+"how": "sigrok, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out-2.md#results"
+},
+{
+"group": "earlier",
+"name": "AVR PDI",
+"what": "Programs newer AVR microcontrollers.",
+"how": "sigrok, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out-2.md#results"
+},
+{
+"group": "earlier",
+"name": "AC’97 audio",
+"what": "The audio link inside PCs, both ends.",
+"how": "sigrok, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out-3.md#results"
+},
+{
+"group": "earlier",
+"name": "Caliper",
+"what": "The data output of cheap digital calipers.",
+"how": "sigrok, a public decoder, reads it. It worked on a later try, not on the blind one.",
+"link": "docs/held-out-3.md#results"
+},
+{
+"group": "earlier",
+"name": "HDMI CEC",
+"what": "Remote control between television and player, on the HDMI cable.",
+"how": "sigrok, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out-3.md#results"
+},
+{
+"group": "earlier",
+"name": "DSI lighting",
+"what": "Dims lamps, an ancestor of DALI.",
+"how": "sigrok, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out-3.md#results"
+},
+{
+"group": "earlier",
+"name": "EM4305 radio tag",
+"what": "Writes a 125 kHz tag.",
+"how": "sigrok, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out-3.md#results"
+},
+{
+"group": "earlier",
+"name": "Philips RC6",
+"what": "Philips remote controls, second generation.",
+"how": "sigrok, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out-3.md#results"
+},
+{
+"group": "earlier",
+"name": "Sony SIRC",
+"what": "Sony remote controls.",
+"how": "sigrok, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out-3.md#results"
+},
+{
+"group": "earlier",
+"name": "Microwire",
+"what": "A three-wire bus, older than SPI.",
+"how": "sigrok, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out-3.md#results"
+},
+{
+"group": "earlier",
+"name": "Miller code",
+"what": "A line code from 1963.",
+"how": "sigrok, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out-3.md#results"
+},
+{
+"group": "earlier",
+"name": "Morse",
+"what": "Morse code from a list of words.",
+"how": "sigrok, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out-3.md#results"
+},
+{
+"group": "earlier",
+"name": "PJON",
+"what": "A network on one wire, both ends.",
+"how": "sigrok, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out-3.md#results"
+},
+{
+"group": "earlier",
+"name": "Qi charging",
+"what": "What a phone tells its wireless charger.",
+"how": "sigrok, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out-3.md#results"
+},
+{
+"group": "earlier",
+"name": "PT2262 remote",
+"what": "Remote controls of garage doors and sockets.",
+"how": "sigrok, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out-3.md#results"
+},
+{
+"group": "earlier",
+"name": "J1850 VPW",
+"what": "A bus of older American cars.",
+"how": "sigrok, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out-3.md#results"
+},
+{
+"group": "earlier",
+"name": "TI SDQ",
+"what": "Texas Instruments' battery memories, both ends.",
+"how": "sigrok, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out-3.md#results"
+},
+{
+"group": "earlier",
+"name": "7-segment",
+"what": "Shows digits.",
+"how": "sigrok, a public decoder, reads it. It worked on a later try, not on the blind one.",
+"link": "docs/held-out-3.md#results"
+},
+{
+"group": "earlier",
+"name": "Chip card",
+"what": "Older chip cards, from the reader's side.",
+"how": "sigrok, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out-3.md#results"
+},
+{
+"group": "earlier",
+"name": "Stepper motor",
+"what": "Step, direction and step size for a motor driver.",
+"how": "sigrok, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out-3.md#results"
+},
+{
+"group": "earlier",
+"name": "STM8 SWIM",
+"what": "The debug wire of STM8 microcontrollers.",
+"how": "sigrok, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out-3.md#results"
+},
+{
+"group": "earlier",
+"name": "TLC5620 DAC",
+"what": "Four digital-to-analogue converters.",
+"how": "sigrok, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out-3.md#results"
+},
+{
+"group": "earlier",
+"name": "USB-C power",
+"what": "How USB-C devices agree on power.",
+"how": "sigrok, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out-3.md#results"
+},
+{
+"group": "earlier",
+"name": "Epson remote",
+"what": "Epson's remote controls.",
+"how": "IrpTransmogrifier, a public decoder, reads it. It worked on a later try, not on the blind one.",
+"link": "docs/held-out-4.md#results"
+},
+{
+"group": "earlier",
+"name": "Xiaomi remote",
+"what": "Xiaomi's remote controls.",
+"how": "IrpTransmogrifier, a public decoder, reads it. It worked on a later try, not on the blind one.",
+"link": "docs/held-out-4.md#results"
+},
+{
+"group": "earlier",
+"name": "XMP remote",
+"what": "Remote controls of some cable boxes.",
+"how": "IrpTransmogrifier, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out-4.md#results"
+},
+{
+"group": "earlier",
+"name": "Humax remote",
+"what": "Humax's remote controls.",
+"how": "IrpTransmogrifier, a public decoder, reads it. It worked on a later try, not on the blind one.",
+"link": "docs/held-out-4.md#results"
+},
+{
+"group": "earlier",
+"name": "Commodore IEC",
+"what": "The disk drives of the Commodore 64.",
+"how": "DSView, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out-4b.md#results"
+},
+{
+"group": "earlier",
+"name": "MIPI RFFE",
+"what": "Controls the radio parts of a phone.",
+"how": "DSView, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out-4b.md#results"
+},
+{
+"group": "earlier",
+"name": "FSI",
+"what": "Service bus of IBM POWER processors.",
+"how": "DSView, a public decoder, reads it. It worked on the blind try.",
+"link": "docs/held-out-4b.md#results"
+},
+{
+"group": "earlier",
+"name": "PXX1 radio",
+"what": "The link of FrSky model aircraft radios.",
+"how": "DSView, a public decoder, reads it. It worked on a later try, not on the blind one.",
+"link": "docs/held-out-4b.md#results"
+},
+{
+"group": "fifth",
+"name": "Acurite",
+"what": "Temperature and humidity.",
+"how": "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
+"link": "docs/held-out-5.md#results"
+},
+{
+"group": "fifth",
+"name": "Alecto V1",
+"what": "Weather station.",
+"how": "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
+"link": "docs/held-out-5.md#results"
+},
+{
+"group": "fifth",
+"name": "Ambient Weather",
+"what": "Temperature and humidity.",
+"how": "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
+"link": "docs/held-out-5.md#results"
+},
+{
+"group": "fifth",
+"name": "Bresser",
+"what": "Temperature and humidity, three channels.",
+"how": "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
+"link": "docs/held-out-5.md#results"
+},
+{
+"group": "fifth",
+"name": "Companion WTR001",
+"what": "Temperature.",
+"how": "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
+"link": "docs/held-out-5.md#results"
+},
+{
+"group": "fifth",
+"name": "Cotech 36-7959",
+"what": "Wind, rain and temperature.",
+"how": "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
+"link": "docs/held-out-5.md#results"
+},
+{
+"group": "fifth",
+"name": "Esperanza EWS",
+"what": "Temperature and humidity.",
+"how": "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
+"link": "docs/held-out-5.md#results"
+},
+{
+"group": "fifth",
+"name": "Esun EN2053",
+"what": "Two temperature probes.",
+"how": "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
+"link": "docs/held-out-5.md#results"
+},
+{
+"group": "fifth",
+"name": "Fine Offset WH2",
+"what": "Temperature and humidity.",
+"how": "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
+"link": "docs/held-out-5.md#results"
+},
+{
+"group": "fifth",
+"name": "Funkbus",
+"what": "Remote control for a house.",
+"how": "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
+"link": "docs/held-out-5.md#results"
+},
+{
+"group": "fifth",
+"name": "GT-WT-02",
+"what": "Temperature and humidity.",
+"how": "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
+"link": "docs/held-out-5.md#results"
+},
+{
+"group": "fifth",
+"name": "LaCrosse TX",
+"what": "Temperature and humidity.",
+"how": "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
+"link": "docs/held-out-5.md#results"
+},
+{
+"group": "fifth",
+"name": "Martec MPLCD",
+"what": "Remote control of a ceiling fan.",
+"how": "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
+"link": "docs/held-out-5.md#results"
+},
+{
+"group": "fifth",
+"name": "Maverick ET-73x",
+"what": "Thermometer for a grill.",
+"how": "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
+"link": "docs/held-out-5.md#results"
+},
+{
+"group": "fifth",
+"name": "Missil ML0757",
+"what": "Weather station.",
+"how": "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
+"link": "docs/held-out-5.md#results"
+},
+{
+"group": "fifth",
+"name": "Opus XT300",
+"what": "Moisture of the soil.",
+"how": "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
+"link": "docs/held-out-5.md#results"
+},
+{
+"group": "fifth",
+"name": "Philips AJ3650",
+"what": "Outdoor temperature for a clock radio.",
+"how": "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
+"link": "docs/held-out-5.md#results"
+},
+{
+"group": "fifth",
+"name": "PowerSmart",
+"what": "Remote control of blinds.",
+"how": "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
+"link": "docs/held-out-5.md#results"
+},
+{
+"group": "fifth",
+"name": "Prologue",
+"what": "Temperature and humidity.",
+"how": "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
+"link": "docs/held-out-5.md#results"
+},
+{
+"group": "fifth",
+"name": "Regency",
+"what": "Remote control of a ceiling fan.",
+"how": "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
+"link": "docs/held-out-5.md#results"
+},
+{
+"group": "fifth",
+"name": "Rubicson",
+"what": "Temperature.",
+"how": "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
+"link": "docs/held-out-5.md#results"
+},
+{
+"group": "fifth",
+"name": "WL-TH6R",
+"what": "Temperature and humidity.",
+"how": "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
+"link": "docs/held-out-5.md#results"
+},
+{
+"group": "fifth",
+"name": "Springfield",
+"what": "Temperature and moisture of the soil.",
+"how": "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
+"link": "docs/held-out-5.md#results"
+},
+{
+"group": "fifth",
+"name": "TFA Twin Plus",
+"what": "Temperature and humidity.",
+"how": "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
+"link": "docs/held-out-5.md#results"
+},
+{
+"group": "fifth",
+"name": "Thermor",
+"what": "Weather station.",
+"how": "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
+"link": "docs/held-out-5.md#results"
+},
+{
+"group": "fifth",
+"name": "TR-502MSV",
+"what": "Remote control of sockets.",
+"how": "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
+"link": "docs/held-out-5.md#results"
+},
+{
+"group": "fifth",
+"name": "TS-FT002",
+"what": "Level of a tank.",
+"how": "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
+"link": "docs/held-out-5.md#results"
+},
+{
+"group": "fifth",
+"name": "Vion C6500",
+"what": "Wind.",
+"how": "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
+"link": "docs/held-out-5.md#results"
+},
+{
+"group": "fifth",
+"name": "Hyundai WS",
+"what": "Temperature.",
+"how": "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
+"link": "docs/held-out-5.md#results"
+},
+{
+"group": "fifth",
+"name": "WT0124",
+"what": "Thermometer for a pool.",
+"how": "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
+"link": "docs/held-out-5.md#results"
+},
+{
+"group": "fifth",
+"name": "WT450",
+"what": "Temperature and humidity.",
+"how": "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
+"link": "docs/held-out-5.md#results"
+},
+{
+"group": "invented",
+"name": "Copperleaf",
+"what": "Each low pulse carries one bit in its width. Every high interval resets the clock.",
+"how": "Level: easy. 200 of 200 answers right. The chip does everything alone.",
+"link": "verif/invented/programs/01"
+},
+{
+"group": "invented",
+"name": "Sandglass",
+"what": "A short low opens each bit. Measure the following high up to the next fall.",
+"how": "Level: easy. 200 of 200 answers right. The chip does everything alone.",
+"link": "verif/invented/programs/02"
+},
+{
+"group": "invented",
+"name": "Lime Kite",
+"what": "One falling wire identifies the bit. Roles swap on return.",
+"how": "Level: easy. 200 of 200 answers right. The chip does everything alone.",
+"link": "verif/invented/programs/03"
+},
+{
+"group": "invented",
+"name": "Dewpath",
+"what": "The low and high halves of a pulse cycle carry different bits of a pair.",
+"how": "Level: easy. 200 of 200 answers right. The chip does everything alone.",
+"link": "verif/invented/programs/04"
+},
+{
+"group": "invented",
+"name": "Puffin",
+"what": "A single pulse selects one of three lanes or all three for a longer run.",
+"how": "Level: easy. 200 of 200 answers right. The chip does everything alone.",
+"link": "verif/invented/programs/06"
+},
+{
+"group": "invented",
+"name": "Kestrel",
+"what": "A leads. At the fall of B, release A for zero or keep it low for one.",
+"how": "Level: easy. 200 of 200 answers right. The chip does everything alone.",
+"link": "verif/invented/programs/05"
+},
+{
+"group": "invented",
+"name": "Ochre Bell",
+"what": "The lane gives the high bit of the pair and pulse width gives the low bit.",
+"how": "Level: easy. 200 of 200 answers right. The chip does everything alone.",
+"link": "verif/invented/programs/08"
+},
+{
+"group": "invented",
+"name": "Starling",
+"what": "Read each double knock by locating the inner fall between two outer falls at a fixed nominal separation.",
+"how": "Level: easy. 200 of 200 answers right. The chip does everything alone.",
+"link": "verif/invented/programs/07"
+},
+{
+"group": "invented",
+"name": "Mosslight",
+"what": "A change selects B on request or doubles the low units on answer.",
+"how": "Level: easy. 200 of 200 answers right. The chip does everything alone.",
+"link": "verif/invented/programs/09"
+},
+{
+"group": "invented",
+"name": "Driftwood",
+"what": "Read the entry and exit lanes on either side of a two-wire overlap.",
+"how": "Level: easy. 200 of 200 answers right. A small processor calculates.",
+"link": "verif/invented/programs/10"
+},
+{
+"group": "invented",
+"name": "Foxglove",
+"what": "Lengthen exactly one phase of a four-phase crossing. The common wire changes roles after the seal.",
+"how": "Level: medium. 200 of 200 answers right. The chip does everything alone.",
+"link": "verif/invented/programs/12"
+},
+{
+"group": "invented",
+"name": "Harbor Mint",
+"what": "The first low and its gap total five nominal units. The next low proves the change from the preceding pair.",
+"how": "Level: medium. 200 of 200 answers right. The chip does everything alone.",
+"link": "verif/invented/programs/11"
+},
+{
+"group": "invented",
+"name": "Snowcap",
+"what": "Select an entry shape. Finish by filling all three lanes for the upper digit. The exit gap alternates by half-byte.",
+"how": "Level: medium. 200 of 200 answers right. A small processor calculates.",
+"link": "verif/invented/programs/13"
+},
+{
+"group": "invented",
+"name": "Brass Orchard",
+"what": "Visit the preceding lane, bridge both lanes longer on repeats, and leave by the current lane.",
+"how": "Level: medium. 200 of 200 answers right. A small processor calculates.",
+"link": "verif/invented/programs/14"
+},
+{
+"group": "invented",
+"name": "Nighthawk",
+"what": "One wire stays high while three sink. Invert the set, then mark repeated symbols with a longer idle.",
+"how": "Level: medium. 200 of 200 answers right. A small processor calculates.",
+"link": "verif/invented/programs/16"
+},
+{
+"group": "invented",
+"name": "Amber Stair",
+"what": "Two base-four digits share a pulse cycle. A third digit checks their sum before a long rest.",
+"how": "Level: medium. 200 of 200 answers right. A small processor calculates.",
+"link": "verif/invented/programs/15"
+},
+{
+"group": "invented",
+"name": "Brookstone",
+"what": "Cycle the lead wire within each byte. The bit sets how soon the other two wires join it.",
+"how": "Level: medium. 200 of 200 answers right. A small processor calculates.",
+"link": "verif/invented/programs/18"
+},
+{
+"group": "invented",
+"name": "Wicker",
+"what": "A common timing lane precedes a direction-specific echo. Their separation transmits a modular step.",
+"how": "Level: medium. 200 of 200 answers right. A small processor calculates.",
+"link": "verif/invented/programs/17"
+},
+{
+"group": "invented",
+"name": "Rain Barrel",
+"what": "Read two ternary lane choices and a binary tail interval. Reject combinations outside one nibble.",
+"how": "Level: medium. 200 of 200 answers right. A small processor calculates.",
+"link": "verif/invented/programs/20"
+},
+{
+"group": "invented",
+"name": "Quince",
+"what": "Each byte scrambles the next with its bottom pair. Only the final symbol of each byte gets the long gap.",
+"how": "Level: medium. 200 of 200 answers right. A small processor calculates.",
+"link": "verif/invented/programs/19"
+},
+{
+"group": "invented",
+"name": "Painted Fin",
+"what": "Two outside rails trade places. Sample the center rail in each phase and check their disagreement in the rest interval.",
+"how": "Level: medium. 200 of 200 answers right. A small processor calculates.",
+"link": "verif/invented/programs/22"
+},
+{
+"group": "invented",
+"name": "Silver Loom",
+"what": "One lane interrupts the other. Split the outer dwell to carry one digit and mix it into the central dwell.",
+"how": "Level: medium. 200 of 200 answers right. A small processor calculates.",
+"link": "verif/invented/programs/21"
+},
+{
+"group": "invented",
+"name": "Rust Finch",
+"what": "One low announces a source. One high names a destination after an all-low intersection. Equal ends extend the crossing.",
+"how": "Level: medium. 200 of 200 answers right. A small processor calculates.",
+"link": "verif/invented/programs/24"
+},
+{
+"group": "invented",
+"name": "Chalk Garden",
+"what": "Read a four-interval loop. Each level must total three nominal units across its two appearances.",
+"how": "Level: medium. 200 of 200 answers right. A small processor calculates.",
+"link": "verif/invented/programs/23"
+},
+{
+"group": "invented",
+"name": "Porcelain",
+"what": "A gap cut into one of two overlapping pulses carries the value. The preceding group selects the unbroken wire.",
+"how": "Level: medium. 200 of 200 answers right. A small processor calculates.",
+"link": "verif/invented/programs/25"
+},
+{
+"group": "invented",
+"name": "Juniper",
+"what": "Two separated lane choices carry the bottom bits. Apportion five low units between them for the upper pair.",
+"how": "Level: medium. 200 of 200 answers right. A small processor calculates.",
+"link": "verif/invented/programs/26"
+},
+{
+"group": "invented",
+"name": "Willow Fen",
+"what": "Rank a five-part division of fourteen units in lexicographic order.",
+"how": "Level: hard. 200 of 200 answers right. A small processor calculates.",
+"link": "verif/invented/programs/41"
+},
+{
+"group": "invented",
+"name": "Saffron Gull",
+"what": "Send the order of six pin sets by repeatedly removing one from a list.",
+"how": "Level: hard. 200 of 200 answers right. A small processor calculates.",
+"link": "verif/invented/programs/42"
+},
+{
+"group": "invented",
+"name": "Marble Estuary",
+"what": "Encode maximal runs of equal bits. A third pin set extends long runs.",
+"how": "Level: hard. 200 of 200 answers right. A small processor calculates.",
+"link": "verif/invented/programs/43"
+},
+{
+"group": "invented",
+"name": "Dusky Aster",
+"what": "Walk around a ring of masks. Each pair chooses a signed step.",
+"how": "Level: hard. 200 of 200 answers right. A small processor calculates.",
+"link": "verif/invented/programs/44"
+},
+{
+"group": "invented",
+"name": "Elm Lantern",
+"what": "Read four two-bit columns across the two nibbles. A trailing run binds them.",
+"how": "Level: hard. 200 of 200 answers right. A small processor calculates.",
+"link": "verif/invented/programs/45"
+},
+{
+"group": "invented",
+"name": "Bramble Ferry",
+"what": "Recover a number from simultaneous congruences modulo 3, 5, 7 and 11.",
+"how": "Level: hard. 200 of 200 answers right. A small processor calculates.",
+"link": "verif/invented/programs/46"
+},
+{
+"group": "invented",
+"name": "Hazel Spire",
+"what": "Transmit the positions of the minority bit, choosing zeros on equal counts.",
+"how": "Level: hard. 200 of 200 answers right. A small processor calculates.",
+"link": "verif/invented/programs/48"
+},
+{
+"group": "invented",
+"name": "Osprey",
+"what": "Parse a variable-length binary prefix code, then send the residual bits.",
+"how": "Level: hard. 200 of 200 answers right. A small processor calculates.",
+"link": "verif/invented/programs/47"
+},
+{
+"group": "invented",
+"name": "Orchid Sound",
+"what": "Send four signed correlations of the base-four digits.",
+"how": "Level: hard. 200 of 200 answers right. A small processor calculates.",
+"link": "verif/invented/programs/50"
+},
+{
+"group": "invented",
+"name": "Birch Delta",
+"what": "Greedily subtract Fibonacci numbers. Send the skips between chosen terms.",
+"how": "Level: hard. 200 of 200 answers right. A small processor calculates.",
+"link": "verif/invented/programs/49"
+},
+{
+"group": "invented",
+"name": "Slate Minnow",
+"what": "Group equal heights. Each mask names every column at the next height.",
+"how": "Level: hard. 200 of 200 answers right. A small processor calculates.",
+"link": "verif/invented/programs/51"
+},
+{
+"group": "invented",
+"name": "Clover Bay",
+"what": "Use successive Euclidean quotients. Extra runs count complete blocks of 36.",
+"how": "Level: hard. 200 of 200 answers right. A small processor calculates.",
+"link": "verif/invented/programs/52"
+},
+{
+"group": "invented",
+"name": "Tawny Owl",
+"what": "Two interlaced histories choose the flipped wires. Send the resulting masks.",
+"how": "Level: hard. 200 of 200 answers right. A small processor calculates.",
+"link": "verif/invented/programs/53"
+},
+{
+"group": "invented",
+"name": "Pine Comet",
+"what": "Use the least circular rotation. Record its rank and where it first occurs.",
+"how": "Level: hard. 200 of 200 answers right. A small processor calculates.",
+"link": "verif/invented/programs/54"
+}
+]
+}

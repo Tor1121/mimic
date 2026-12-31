@@ -1,6 +1,6 @@
 # January evening on the DE10-Standard
 
-**First do the [three tests at 48 MHz](bench-48mhz.md).** They matter more than this list.
+**First do the [three tests at 48 MHz](bench-48mhz.md), then the [eleven invented protocols](../verif/invented/board/README.md), then [five real parts](parts-evening.md).** All three matter more than this list.
 
 **135 minutes at the bench.** Add 60 minutes for the optional keyboard.
 Allow separate preparation time. These tests have run in simulation only.

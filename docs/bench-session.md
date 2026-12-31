@@ -1,6 +1,6 @@
 # DE10-Standard bench run · Monday, December 21, 2026
 
-**This is the plan as written before the session.** Four runs were made that evening (3, 8, 16 and 18, with timing for the 48 and 40 MHz images) and all four passed. [The results](../flow/fpga/de10_standard/README.md#december-21-2026) are on the board page. The rest is still open.
+**This is the plan as written before the session.** Four runs were made that evening (3, 8, 16 and 18, with timing for the 48 and 40 MHz images) and all four passed. [The results](../flow/fpga/de10_standard/README.md#december-21-2026) are on the board page. The rest is still open. For the next evenings use [the three tests at 48 MHz](bench-48mhz.md) instead. The numbers here are of that day. The chip has 68 pin tests now, not 58.
 
 ## One-day order
 

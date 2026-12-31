@@ -41,7 +41,8 @@ def test_every_link_into_the_repository_exists():
 
 
 def test_the_figures_are_the_front_page_s():
-    readme = " ".join((ROOT / "README.md").read_text().replace("**", "").split())
+    pages = "".join((ROOT / p).read_text() for p in ("README.md", "docs/blind-trials.md", "docs/in-depth.md"))
+    readme = " ".join(pages.replace("**", "").split())
     for figure in ("14,414", "56", "300 of 300", "372 of 556"):
         assert figure in PAGE and figure in readme
     for name, now, first in (("Round 5, sending", 31, 26), ("Round 5, reading real recordings", 31, 15),

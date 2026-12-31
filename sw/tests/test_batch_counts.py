@@ -84,13 +84,15 @@ def test_published_totals():
         assert decoder == f"`{CASES[name][1]}`"
         assert inputs[decoder.strip("`")] == ("onewire_network" if bus == "1-Wire" else bus.lower())
 
-    for path in ("README.md", "STATUS.md", "docs/protocols.md", "docs/tour.md",
+    for path in ("README.md", "docs/in-depth.md", "STATUS.md", "docs/protocols.md", "docs/tour.md",
                  "docs/check-it-yourself.md", "docs/verification.md"):
         text = (ROOT / path).read_text()
-        copies = 2 if path == "README.md" else 1
         for pattern, names in ((r"\*\*(\d+) wire families\*\*", wire),
                                (r"\*\*(\d+)\*\* device protocols", devices),
                                (r"(?:Sigrok reads |wire families\*\*, )(?:\*\*)?(\d+)(?:\*\*)?", decoded)):
+            copies = 1
+            if names is devices:                    # the total of December 17: twice on the long page, not on the front page
+                copies = {"README.md": 0, "docs/in-depth.md": 2}.get(path, 1)
             assert re.findall(pattern, text) == [str(len(names))] * copies, path
 
 

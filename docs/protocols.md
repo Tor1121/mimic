@@ -1,8 +1,8 @@
 # Protocols: what runs on the chip, and how far each was tested
 
-**The strongest test is on two other pages: all 40 [protocols invented to test the chip](invented.md) and all
-31 real devices of [the last blind round](held-out-5.md) work in simulation.** This page is
-about the protocols that we chose.
+**The chip speaks 212 protocols and devices in simulation. [The whole list](everything.md) has each one with its proof.**
+All 40 [protocols invented to test the chip](invented.md) and all 31 real devices of
+[the last blind round](held-out-5.md) are among them. This page is about the 103 that we chose.
 
 We have pin checks for **64 wire families**. Sigrok reads **24** of them.
 On those buses, sigrok also reads **39** [device protocols](#device-trials-on-december-18).

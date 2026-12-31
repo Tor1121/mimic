@@ -2,8 +2,8 @@
 
 **At the end, the chip as we submit it has answered 300 pings, been a USB
 keyboard, and done both at once.** About two hours. Do these first. The eleven
-[invented protocols](invented.md) come on a second evening, and the
-[long January list](january-evening.md) after that.
+[invented protocols](invented.md) come on a second evening, [five real parts](parts-evening.md)
+on a third, and the [long January list](january-evening.md) after that.
 
 | Test | What it shows | So far |
 | --- | --- | --- |

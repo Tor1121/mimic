@@ -1,4 +1,4 @@
-"""The example in README.md is run as it is printed."""
+"""The example in docs/in-depth.md is run as it is printed."""
 import pathlib
 import re
 
@@ -8,12 +8,12 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
 def test_readme_example(tmp_path, monkeypatch):
-    text = (ROOT / "README.md").read_text()
+    text = (ROOT / "docs/in-depth.md").read_text()
     code = re.search(r"## Try it.*?```python\n(.*?)```", text, re.S).group(1)
-    monkeypatch.chdir(ROOT / "sw")                       # where the README says to be
+    monkeypatch.chdir(ROOT / "sw")                       # where the page says to be
     code = code.replace('"uart.vcd"', repr(str(tmp_path / "uart.vcd")))
     scope = {}
-    exec(compile(code, "README.md", "exec"), scope)
+    exec(compile(code, "in-depth.md", "exec"), scope)
     sim = scope["sim"]
     assert isinstance(sim, Sim)
     div = 48e6 / (8 * 115200)

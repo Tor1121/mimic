@@ -374,7 +374,7 @@ and [the analyser](logic-analyser.md#what-it-cannot-do).
 
 See [the instruction differences](isa.md#differences-from-the-rp2040),
 [registers](registers.md), [the architecture](architecture.md) and
-[the design costs](../README.md#what-it-costs-and-what-is-not-shown).
+[the design costs](in-depth.md#what-it-costs-and-what-is-not-shown).
 
 | Stated limit | Verdict | What it would take |
 | --- | --- | --- |

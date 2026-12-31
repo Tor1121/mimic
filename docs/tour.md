@@ -12,6 +12,8 @@ the short dip on the bottom line is Mimic saying “message received”.
 
 ## 1. Who picked the protocols and who judged them?
 
+**212 protocols and devices work in simulation**, each counted once: [the whole list](everything.md).
+
 1. **Outside decoders.** Sigrok reads **24** of the **64 wire families**
    [tested at the pins](protocols.md#read-by-a-decoder-nobody-here-wrote)
    and all **39** [device protocols](protocols.md#device-trials-on-december-18) on those buses.
