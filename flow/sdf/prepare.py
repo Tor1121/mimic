@@ -29,7 +29,7 @@ Path("dut.v").write_text(net)
 # separately for rise and fall, keeping OpenSTA's triplet format.
 memory = re.compile(r'^    \(IOPATH A_CLK A_DOUT\[(\d+)\] \(([\d.:]+)\) \(([\d.:]+)\)\)$', re.M)
 bits = memory.findall(sdf)
-assert sorted(int(b) for b, _, _ in bits) == list(range(16))
+assert sorted(int(b) for b, _, _ in bits) == list(range(32))
 bound = {"slow": max, "typ": max, "fast": min}[corner]
 
 
