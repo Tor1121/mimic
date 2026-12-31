@@ -84,7 +84,7 @@ def final_campaign():
     return counts
 
 
-@pytest.mark.parametrize("path", ["README.md", "docs/verification.md", "verif/mutation/final/README.md"])
+@pytest.mark.parametrize("path", ["README.md", "STATUS.md", "docs/verification.md", "verif/mutation/final/README.md"])
 def test_final_figures(path):
     page = " ".join((ROOT / path).read_text().replace("\n> ", " ").replace("**", "").split())
     counts = final_campaign()
@@ -101,10 +101,8 @@ def test_final_figures(path):
         assert found == {counts[name]}, (name, found)
 
 
-@pytest.mark.parametrize("path", ["STATUS.md", "docs/verification.md"])
-def test_fault_figures(path):
-    page = (ROOT / path).read_text().replace("\n> ", " ").replace("**", "")
-    if path == "docs/verification.md":
-        page = page.split("An earlier version, where faults did get through.")[1]
+def test_fault_figures():
+    page = (ROOT / "docs/verification.md").read_text().replace("\n> ", " ").replace("**", "")
+    page = page.split("An earlier version, where faults did get through.")[1]
     for pattern, expected in campaign().items():
         assert number(page, pattern) == expected, pattern
