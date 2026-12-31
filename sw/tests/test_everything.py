@@ -45,6 +45,9 @@ def test_the_front_pages_give_these_numbers():
     assert f"**{len(ITEMS)} protocols and devices**" in readme
     assert (f"{count['wire']} wire protocols, {count['part']} chips and devices that use them, "
             f"{count['earlier'] + count['fifth']} from the blind rounds and {count['invented']} that were invented") in readme
+    chosen = (ROOT / "docs/protocols.md").read_text()
+    assert f"speaks {len(ITEMS)} protocols and devices" in chosen and f"the {count['wire'] + count['part']} that we chose" in chosen
+    assert f"**{len(ITEMS)} protocols and devices work" in (ROOT / "docs/tour.md").read_text()
     site = (ROOT / "web/front/index.html").read_text()
     assert f"{len(ITEMS)} protocols and devices" in site
     assert len(json.loads((ROOT / "web/front/protocols.json").read_text())["items"]) == len(ITEMS)
