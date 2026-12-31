@@ -20,7 +20,11 @@ The picture shows simulated pins. A decoder reads these levels back as data.
    and all **39** [device protocols](protocols.md#device-trials-on-december-18).
    For example, the bus rules tell you how to send a byte. The display’s
    rules tell you which byte lights a particular segment.
-2. **A separate experiment tested 39 protocols.** In the [blind trials](held-out-3.md#the-three-rounds-side-by-side),
+2. **Another AI tool invented 40 protocols to test the chip.** [All 40 work](invented.md)
+   in simulation. In 11 of them the chip does everything alone, and in the others a small processor calculates.
+3. **Blind trials tested protocols that we did not pick one by one.** In the last round
+   [all 31 real devices](held-out-5.md) work, after a second try. On the blind first try 26 did for sending and 15 for
+   reading recordings. Before that came 39 protocols. In the [blind trials](held-out-3.md#the-three-rounds-side-by-side),
    the same AI model that wrote the chip's code wrote the first 16 in fresh
    sessions with the frozen repository, a brief and one public
    specification. They could run the decoder without reading its source.
@@ -28,7 +32,7 @@ The picture shows simulated pins. A decoder reads these levels back as data.
    the draws, MDIO had already been tried here. A different tool with
    access to both rounds took the 23 eligible protocols. Decoders read 30 in full and 7 in part. One trial was void
    and one unfinished.
-3. **A checker applies the specification.** For the remaining wire families,
+4. **A checker applies the specification.** For the remaining wire families,
    we wrote checkers from specifications or reference drivers. In the
    [latest trials](protocols.md#wire-trials-on-december-19) each checker
    had to accept the signal and reject a damaged copy.

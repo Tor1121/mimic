@@ -15,11 +15,13 @@ into an FPGA board at 48 MHz, earlier versions of the design typed on a
 Windows laptop as a full-speed USB keyboard, and answered 300 of 300 pings
 over an Ethernet cable with replies the controller had prepared.
 
-**And it learns protocols we did not pick.** AI writers got this
-repository and a protocol's specification, but no help. In the first three
-blind rounds 30 of 39 protocols worked in full. Two small later rounds gave
-1 of 4 and 3 of 4.
-[Every result, misses included](#the-blind-trials), is below.
+**And it learns protocols that we did not pick one by one. All 40 invented
+protocols and all 31 real devices work, and the hardware never changed.** Another AI
+tool invented the 40 to test the chip, and each got one try. In 11 of them the chip does everything
+alone, and in the others a small processor calculates. The 31 are weather sensors, remote controls
+and similar devices. The chip sends their signals and reads recordings of the
+real ones. Some of them needed a second try, so their blind scores were lower. All of this
+is in simulation. [Every result, misses included](#the-blind-trials), is below.
 
 **Nothing has been manufactured yet.** These results come from simulation
 and an FPGA board. The [table](#what-it-does-and-where-the-proof-is) says
@@ -45,6 +47,8 @@ see [six demonstrations](docs/demo.md) in five minutes, or take the
 | **It runs full-speed USB, 12 Mbit/s, on real wires.** On an FPGA board at 48 MHz it was a USB keyboard that typed on a Windows laptop | [The bench record](flow/fpga/de10_standard/README.md#december-21-2026) |
 | **It answers over a real Ethernet cable.** On the same board at 40 MHz it sent that laptop 299 of 300 ping replies, each prepared by the controller | [The same record](flow/fpga/de10_standard/README.md#december-21-2026) |
 | **Ethernet and full-speed USB fit one clock, 48 MHz.** One chip can speak both without changing its clock. This version has received Ethernet at 48 MHz in simulation only. On the board, a trial version of the same receiver answered 300 of 300 pings | [Tests at 48 MHz](sw/tests/test_mrx48.py) and [the trial](flow/fpga/de10_standard/README.md#december-21-2026) |
+| **It speaks 40 protocols that were invented to test it.** 8,000 requests from a public random number, every answer right. In 11 of them the chip does everything alone, and in the others a small processor calculates | [All 40, the rules and the independent review](docs/invented.md) |
+| **It speaks all 31 devices of the last blind round.** Sending and reading real recordings, after a second try. On the blind first try 26 worked for sending and 15 for reading | [The round](docs/held-out-5.md) |
 | **It reads recordings made from real devices.** We played a public collection into the simulated chip. It read 372 of 556 hardware files in full, and every miss is listed | [The replay](docs/receiver-fixes.md) |
 | **Four programs run at once,** or four machines share one protocol | [Four protocols together](sw/tests/test_together.py) |
 | **It fits and it is fast enough.** The layout passes Tiny Tapeout's complete flow at 48 MHz in the worst case | [The build](https://github.com/Tor1121/mimic/actions/runs/52417529541) |
@@ -56,16 +60,12 @@ before the current one. [STATUS.md](STATUS.md) lists the known gaps.
 
 ## The blind trials
 
-**In rounds 4 and 4B, every miss was our mistake, not the chip's.** We
-had given the writer or the decoder incomplete instructions. With those
-corrected, all of them work on the same chip. The programs of the three
-remote controls did not need one instruction changed.
-
-| Round | Works now | On the blind try |
-| --- | --- | --- |
-| Round 4, infrared remotes only | 4 of 4 | **1 of 4** |
-| Round 4B, other wires | 4 of 4 | **3 of 4** |
-| First three rounds | 32 of 39 | **30 of 39**, and 7 in part. One was void and one unfinished |
+**Another AI tool invented 40 new protocols, and all 40 work on this
+chip.** Fresh AI sessions wrote the programs without the tests, and a public random number chose
+the 8,000 requests. In 11 of them the chip does everything alone, checksum included. In the others a small
+processor calculates. We had set a strict rule for what it may do, and an independent
+review found that 26 of the 40 programs keep it, 10 do not and 4 can be read either way.
+[All 40 and the rules](docs/invented.md).
 
 **In round 5 the chip handles all 31 devices, and the hardware never
 changed.** They are weather sensors and remote controls, every one on the list
@@ -78,13 +78,6 @@ recordings of each device, 93 in all. This is simulation, without a radio.
 | Send | 31 of 31 | **26 of 31** |
 | Receive real recordings | 31 of 31 | **15 of 31** |
 
-**Then another AI tool invented 40 new protocols, and all 40 work on this
-chip.** Fresh AI sessions wrote the programs without the tests, and a public random number chose
-the 8,000 requests. In 11 of them the chip does everything alone, checksum included. In the others a small
-processor calculates. We had set a strict rule for what it may do, and an independent
-review found that 26 of the 40 programs keep it, 10 do not and 4 can be read either way.
-[All 40 and the rules](docs/invented.md).
-
 The later tries in round 5 were not blind: we had measured the same recordings to correct
 our descriptions. None of the misses came from a limit of the chip. We had
 described seven signals wrongly or not completely, six programs gave a reading
@@ -92,6 +85,17 @@ in another form than the decoder, and our converter refused three recordings.
 A fresh AI session that had not taken part
 [repeated the whole round](docs/held-out-5.md#the-independent-review) and got
 the same results. [Every miss and its reason](docs/held-out-5.md#results).
+
+**In rounds 4 and 4B, every miss was our mistake, not the chip's.** We
+had given the writer or the decoder incomplete instructions. With those
+corrected, all of them work on the same chip. The programs of the three
+remote controls did not need one instruction changed.
+
+| Round | Works now | On the blind try |
+| --- | --- | --- |
+| Round 4, infrared remotes only | 4 of 4 | **1 of 4** |
+| Round 4B, other wires | 4 of 4 | **3 of 4** |
+| First three rounds | 32 of 39 | **30 of 39**, and 7 in part. One was void and one unfinished |
 
 **Only the blind try counts as a score.** On a later try the writer knew
 the first result. The two later successes of the first three rounds ran on

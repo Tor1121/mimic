@@ -15,7 +15,11 @@ the short dip on the bottom line is Mimic saying “message received”.
 1. **Outside decoders.** Sigrok reads **24** of the **64 wire families**
    [tested at the pins](protocols.md#read-by-a-decoder-nobody-here-wrote)
    and all **39** [device protocols](protocols.md#device-trials-on-december-18) on those buses.
-2. **Blind trials.** [39 separate trials](held-out-3.md#the-three-rounds-side-by-side)
+2. **Protocols invented to test the chip.** Another AI tool made up 40, and
+   [all 40 work](invented.md) in simulation. In 11 of them the chip does everything alone.
+3. **Blind trials.** In the last round [all 31 real devices](held-out-5.md) work, after a second
+   try: on the blind first try 26 did for sending and 15 for reading recordings. Before that,
+   [39 separate trials](held-out-3.md#the-three-rounds-side-by-side)
    yielded 30 full and 7 partial results. One document would not open
    and one described the wrong format.
    The same AI model that wrote the chip's code wrote rounds one and two in fresh
@@ -28,7 +32,7 @@ the short dip on the bottom line is Mimic saying “message received”.
    leaving 23 eligible.
    See [first draw](../sw/tests/test_heldout.py), [second draw](../sw/tests/test_heldout_2.py)
    and [round three checks](../sw/tests/test_heldout_3_results.py).
-3. **Checks against the specification.** For the remaining wire families,
+4. **Checks against the specification.** For the remaining wire families,
    a checker written from the specification or reference driver reads
    the pin signals. In the [latest wire trials](protocols.md#wire-trials-on-december-19)
    it also had to reject a damaged signal. We chose those trials and the devices.
