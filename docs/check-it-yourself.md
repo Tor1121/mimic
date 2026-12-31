@@ -341,10 +341,12 @@ node web/check.mjs "$work/site"
 
 | Claim | Why not | What there is instead |
 | --- | --- | --- |
-| Would the tests notice a wrong chip? [Compare the planted faults with the results](../verif/mutation/final/README.md) | Hours on twelve machines | The `mutation` workflow, started by hand (`gh workflow run mutation.yaml -f n=2000` plants every one there is); its recorded runs and every survivor read one by one are in [verification.md](verification.md), layer 8. One fault can be tried here, for example a constant in the FIFO changed from 0 to 1: `python3 verif/mutation/mutate.py one mimic_fifo.v:61:53` |
-| A real RP2040 agrees with the model where the datasheet is silent | It needs a Pico | `verif/silicon/pio_corner_cases.py` runs on one under MicroPython; what ours printed is in [verification.md](verification.md), layer 3 |
+| Would the tests notice a wrong chip? [Compare the planted faults with the results](../verif/mutation/final/README.md) | Hours on twelve machines | The `mutation` workflow, started by hand (`gh workflow run mutation.yaml -f n=2400` plants every one there is). [The page of the final chip](../verif/mutation/final/README.md) has the runs, every verdict and the proofs. One fault can be tried here, for example a constant in the FIFO changed from 0 to 1: `python3 verif/mutation/mutate.py one mimic_fifo.v:61:53` |
+| A real RP2040 agrees with the model where the datasheet is silent | It needs a Pico | `verif/silicon/pio_corner_cases.py` runs on one under MicroPython; what ours printed is in [verification.md](verification.md), layer 3. The 14,414 later cases are in [these folders](../verif/silicon/changed/README.md) |
 | The chip's Verilog works on a real FPGA board; a Windows computer found it as a USB device, and got its Ethernet packets and answers to `ping` | It needs the board | The scripts are in `sw/board/`; what the board and the computer printed is kept in `flow/fpga/de10_standard/witness/` and checked against the scripts by `sw/tests/test_witness.py` (part of `software`) |
 | Public draws chose the first 16 protocols. Round three took all 23 still eligible | The round is run once, by rules fixed beforehand | [First round](held-out.md), [second](held-out-2.md) and [third](held-out-3.md) give rules and results |
+| All 31 real devices of the last blind round work, after a second try | The programs were written once, by rules fixed beforehand | [Round 5](held-out-5.md) has every program, recording and result, and how to replay them |
+| All 40 invented protocols work | The same | [invented.md](invented.md) has the sheets, the programs, the opened tests and the command for one program |
 | The manufactured chip works | It has not been manufactured | Nothing. Every result here is a simulation, a proof, or the FPGA |
 
 ## If a check fails on your machine

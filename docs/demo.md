@@ -179,7 +179,7 @@ own answer:
 
 | Difficulty | What the chip does |
 | --- | --- |
-| A bit lasts 100 nanoseconds, four clocks at 40 MHz. A program cannot find the middle of a bit that short | A small fixed receiver (about 120 lines of Verilog) finds the bits by sampling on both edges of the clock; a 17-instruction program takes them from there |
+| A bit lasts 100 nanoseconds, four clocks at 40 MHz. A program cannot find the middle of a bit that short | A small fixed receiver (about 120 lines of Verilog) finds the bits by sampling on both edges of the clock; a 17-instruction program takes them from there. At 48 MHz a bit is 4.8 clocks long, and the same receiver has [settings for that](architecture.md) |
 | The reply must leave in one burst. One ordinary transmit queue holds 16 bytes (four 32-bit words) | The queues of the machines are linked into one long queue |
 | Every frame ends in a checksum (CRC-32) over all of it | The same CRC unit that serves USB and CAN makes it on the way out and checks it on the way in |
 
@@ -283,9 +283,9 @@ and [saved board observations](../sw/tests/test_witness.py).
 | Demonstration | On the Verilog, and on the circuit after place and route | Read by a decoder nobody here wrote | On hardware |
 | --- | --- | --- | --- |
 | UART | yes (`uart_transmit`, `uart_loopback_two_machines`) | sigrok, for Raspberry Pi's own UART program | yes, on the FPGA board: one machine to another through the loopback |
-| USB device | yes, one control transfer (`usb_control_read`); an enumeration on the Verilog too, in the simulation of the FPGA version, after which a modelled computer reads the board's switches and sets its LEDs | sigrok, the whole enumeration | yes, on the FPGA board: a Windows laptop found the device, and a program on it read the switches and set the LEDs |
+| USB device | yes, one control transfer (`usb_control_read`); an enumeration on the Verilog too, in the simulation of the FPGA version, after which a modelled computer reads the board's switches and sets its LEDs | sigrok, the whole enumeration | yes, on the FPGA board: a Windows laptop found the device, and a program on it read the switches and set the LEDs. At full speed an earlier version of the chip was a USB keyboard on that laptop |
 | CAN node | yes (`can_node`) | sigrok, both directions | not yet |
-| Ethernet | yes, both ways (`ethernet_frame`, `ethernet_both_ways`) | the Linux kernel | yes, on the FPGA board, over a real cable to a laptop's network adapter: packets sent and read on the laptop, and its `ping` answered 299 times of 300, once on December 13 through linked queues and once on December 21 through the store. Receiving during a reply is shown in simulation only |
+| Ethernet | yes, both ways (`ethernet_frame`, `ethernet_both_ways`) | the Linux kernel | yes, on the FPGA board, over a real cable to a laptop's network adapter: packets sent and read on the laptop, and its `ping` answered 299 times of 300, once on December 13 through linked queues and once on December 21 through the store. That evening a trial version with the receiver of this chip answered 300 of 300 at 48 MHz. Receiving during a reply is shown in simulation only |
 | DMX512 to LED strip | yes (`dmx_to_led_strip`) | sigrok, for each of the two signals in tests of their own | DMX512 sent and received on the FPGA board; the bridge to the LED strip not yet |
 | Capture and clone | no dedicated pin test. See the [replay checks](verification.md) for the separate core comparison | sigrok, the transfer from the device and the same one from the chip | not yet |
 
