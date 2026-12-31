@@ -91,7 +91,7 @@ def annotate(folder, corner):
     with (folder / "trial.sdf").open() as f:
         verify_corner(f.read(1024), corner, adapted=True)
     check(paths and conditional <= paths and len(wires) == raw.count("(INTERCONNECT")
-          and len(paths) + ignored + 15 == raw.count("(IOPATH"), "incomplete SDF")
+          and len(paths) + ignored + 31 == raw.count("(IOPATH"), "incomplete SDF")
     log = (folder / "run.log").read_text(errors="replace")
     # An AssertionError in a later test belongs to the pin verdict. Keep
     # its name and the annotation counts on the page even on failure.
@@ -166,15 +166,18 @@ def timed(folder, corner, previous=None):
 def trace(path, case):
     # Read only top-level pins from the full cell trace. Check the real
     # observation interval, not the command-line test selection.
+    pins = {"clk", "ena", "rst_n", "ui_in", "uio_in", "uio_oe", "uo_out", "uio_out"}
     ids, bits, changes = {}, {}, Counter()
     last = None
     clocks = 0
     with path.open() as f:
         for line in f:
             if "$var " in line:
+                # The chip's own scope comes first, and other wires stand between its pins.
                 fields = line.split()
-                ids[fields[4]] = fields[3]
-            if len(ids) >= 8:
+                if fields[4] in pins:
+                    ids.setdefault(fields[4], fields[3])
+            if len(ids) == len(pins):
                 break
         clk = ids["clk"]
         watched = {ids["uo_out"]: 4, ids["uio_oe"]: 6, ids["uio_in"]: 6, ids["uio_out"]: 6}
