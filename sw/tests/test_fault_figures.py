@@ -1,5 +1,6 @@
 """Check the final chip's counts, and those of the dated campaign before it."""
 import re
+import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
@@ -64,16 +65,29 @@ SAID = {
 }
 
 
-def final_campaign():
-    """Count the verdicts, and compare the list with the faults that the tool makes in this source."""
-    rows = [line.split("\t") for line in (FINAL / "results.tsv").read_text().splitlines()[1:]]
+def verdict_rows():
+    return [line.split("\t") for line in (FINAL / "results.tsv").read_text().splitlines()[1:]]
+
+
+def test_every_fault_has_a_verdict():
+    """The list is the one the tool makes in this source. It needs the repository's history,
+    which the automatic run of all software tests has and the shallow one does not."""
     sys.path[:0] = [str(FINAL), str(FINAL.parent)]
     try:
         import batches
+        for commit in (batches.FROZEN, batches.BEFORE):
+            if subprocess.run(["git", "cat-file", "-e", commit + "^{commit}"], cwd=ROOT, capture_output=True).returncode:
+                pytest.skip("commit %s is not in this checkout" % commit[:8])
         planted = [edit for batch in batches.batches() for edit in batch]
     finally:
         del sys.path[:2]
-    assert sorted(row[0] for row in rows) == sorted(planted) and len(set(planted)) == len(planted)
+    assert sorted(row[0] for row in verdict_rows()) == sorted(planted) and len(set(planted)) == len(planted)
+
+
+def final_campaign():
+    """Count the verdicts and the proofs."""
+    rows = verdict_rows()
+    assert len({row[0] for row in rows}) == len(rows)
     verdicts = Counter(row[1] for row in rows)
     counts = {"all": len(rows), "harmless": verdicts.pop("harmless, proven"),
               "caught": verdicts.pop("caught") + verdicts.pop("caught by a check outside the tool"),
