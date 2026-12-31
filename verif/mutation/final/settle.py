@@ -16,6 +16,8 @@ reset    The fault changes only what a register holds after reset. With any valu
 held     The same for the held output of a machine, which does not matter as long as
          held_valid is 0. (newlines/prove.py)
 memory   A test input of the memory. The memory gets the same signals. (unnoticed/prove.py)
+gone     The whole circuit is the same with and without the fault, cell for cell: the fault
+         is in a signal that only the build with flip-flops uses.
 latch    A setting kept in a latch or in a flip-flop shows the same word on every clock. The
          chip has latches. (verif/formal/cfg.sby)
 
@@ -26,15 +28,16 @@ The commands of the earlier campaigns also ask each question about a fault that 
 and expect the opposite answer. Here that is done once for each kind of question."""
 import importlib
 import os
-from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-import mutate  # noqa: E402
-from window.prove import compare, prove  # noqa: E402
+import mutate
+from window.prove import compare, prove
 
 
 def load(folder, name, *others):
@@ -61,6 +64,7 @@ RESET = {                                   # place: (register, bits)
     "mimic_sm.v:684:27": (SM + "held_valid", 4),
     "mimic_mrx.v:161:25": (r"u_core\.u_mrx\.phase_hi", 3),
 }
+GONE = {"mimic_core.v:414:35"}              # .setup of mimic_cfg, which a latch does not use
 HELD = {"mimic_sm.v:685:26", "mimic_sm.v:686:25", "mimic_sm.v:687:25"}
 WINDOW = {"mimic_spi.v", "mimic_seq.v"}     # these have no "step", or start-up matters
 MACRO = "`ifdef MIMIC_SRAM_MACRO"
@@ -108,6 +112,28 @@ def same(edit):
         return False
 
 
+def circuit(edit=None):
+    """The chip's logic with latches, flat, without what nothing reads."""
+    with tempfile.TemporaryDirectory() as tmp:
+        for file in mutate.SRC.iterdir():
+            if file.is_file():
+                (Path(tmp) / file.name).write_bytes(file.read_bytes())
+        if edit:
+            (Path(tmp) / edit.split(":")[0]).write_text(variant(edit))
+        files = " ".join(sorted(f.name for f in Path(tmp).glob("mimic_*.v") if f.name != "mimic_spi.v"))
+        subprocess.run([os.environ.get("MUTATE_YOSYS", "yosys"), "-q", "-p",
+                        ("read_verilog -I. " + files + "; hierarchy -top mimic_core; proc; flatten; "
+                         "opt_clean -purge; write_verilog -noattr -noexpr out.v")], cwd=tmp, check=True)
+        names = {}                          # the tool numbers its own names, so number them again
+        return re.sub(r"\\?\$[^\s;,()]+|_\d+_", lambda m: names.setdefault(m[0], f"n{len(names)}"),
+                      (Path(tmp) / "out.v").read_text())
+
+
+def gone(edit):
+    whole = circuit()
+    return circuit(edit) == whole and circuit("mimic_core.v:415:32 & -> |") != whole
+
+
 def held():
     with tempfile.TemporaryDirectory() as tmp:
         ports, names, _ = after_reset.open_up(Path(tmp))
@@ -131,6 +157,10 @@ def settle(edit):
             if not after_reset.unseen(Path(tmp), *after_reset.open_up(Path(tmp)), pattern, bits):
                 raise SystemExit("something sees the reset value: " + edit)
         return "reset"
+    if place in GONE:
+        if not gone(edit):
+            raise SystemExit("the circuit is another one: " + edit)
+        return "gone"
     if place in HELD:
         if not held():
             raise SystemExit("a held output that is not valid gets out")

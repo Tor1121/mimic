@@ -65,3 +65,14 @@ mimic_mrx.v:70:60 6'd23 -> 6'd22	step
 mimic_spi.v:150:39 2'd0 -> 2'd1	window
 mimic_core.v:146:34 1'b0 -> 1'b1	reset
 mimic_core.v:621:36 16'd0 -> 16'd1	reset
+mimic_store.v:190:46 - -> +	step
+mimic_store.v:208:58 1'b0 -> 1'b1	memory
+mimic_store.v:85:90 3'd4 -> 3'd5	window
+mimic_core.v:559:21 32'd0 -> 32'd1	step
+mimic_fifo.v:57:42 + -> -	step
+mimic_mrx.v:84:56 4'd12 -> 4'd13	step
+mimic_store.v:245:14 5'd0 -> 5'd1	step
+mimic_sm.v:607:35 30'd0 -> 30'd1	step
+mimic_sm.v:640:27 3'd0 -> 3'd1	step
+mimic_crc.v:170:44 - -> +	step
+mimic_core.v:414:35 & -> |	gone

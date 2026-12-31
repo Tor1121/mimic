@@ -8,12 +8,12 @@ question of e2double/after_reset.py, and so is the control that must fail.
     python3 verif/mutation/final/prove.py
 
 Needs Yosys 0.65 (oss-cad-suite 2026-06-01), named by MUTATE_YOSYS."""
-from pathlib import Path
 import sys
 import tempfile
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "e2double"))
-from after_reset import CONTROL, SM, open_up, unseen  # noqa: E402
+from after_reset import CONTROL, SM, open_up, unseen
 
 REGISTERS = {
     "div_late, all machines": (SM + "div_late", 4),     # mimic_sm.v:816:82
