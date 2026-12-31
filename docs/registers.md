@@ -530,7 +530,7 @@ words to the store are 128 clocks apart at the fastest.)
 
 From the instruction that names a page to the first instruction of that
 page is [100 clocks without contention](../sw/tests/test_store.py#L64-L78),
-2.5 us at 40 MHz, with the machine's divider at 1. With a slower divider the
+2.1 us at 48 MHz, with the machine's divider at 1. With a slower divider the
 first instruction waits for the machine's next tick. X, Y, both shift registers, the FIFOs and every setting
 of the machine stay as they are, so one page can hand values to the next.
 One exception: the `jmp 0` of step 3 is an instruction like any other. With
@@ -800,13 +800,13 @@ registers (`HOSTW`). MISO returns `{TX not full [3:0], RX not empty [3:0]}`
 during the command byte.
 
 **How fast.** The chip samples SCK, chip select and MOSI with its own
-clock, so the limits are in chip clocks. At 40 MHz a clock is 25 ns.
+clock, so the limits are in chip clocks. At 48 MHz a clock is 20.8 ns.
 
-| Transaction | SCK at most | Each half of SCK | At 40 MHz |
-| --- | --- | --- | --- |
-| Any (reads, or writes whose status byte is wanted) | an eighth of the chip clock | at least four clocks | 5 MHz |
-| One that only writes | a sixth of the chip clock | at least three clocks | 6.7 MHz |
-| One that only writes, with the spike filter switched off (`SYSCFG.HOSTFILT_OFF`) | a quarter of the chip clock | at least two clocks | 10 MHz |
+| Transaction | SCK at most | Each half of SCK | At 48 MHz | At 40 MHz |
+| --- | --- | --- | --- | --- |
+| Any (reads, or writes whose status byte is wanted) | an eighth of the chip clock | at least four clocks | 6 MHz | 5 MHz |
+| One that only writes | a sixth of the chip clock | at least three clocks | 8 MHz | 6.7 MHz |
+| One that only writes, with the spike filter switched off (`SYSCFG.HOSTFILT_OFF`) | a quarter of the chip clock | at least two clocks | 12 MHz | 10 MHz |
 
 In all three, SCK is low while chip select moves, chip select keeps the same
 distance from an SCK edge as SCK's halves, and MOSI changes only while SCK
@@ -917,9 +917,9 @@ during every other transaction, between transactions. During a write on four lin
 machines read the host's data on pins 11 to 13. A design that needs those
 pins for a protocol leaves the bit clear, and nothing changes for it.
 
-How fast: the limits above, per SPI clock. At 40 MHz that is 20 Mbit/s
-read or written at an eighth of the clock, 26.7 Mbit/s written at a
-sixth, and 40 Mbit/s written at a quarter with the spike filter off. It is not the bidirectional "quad SPI" of flash memories: the
+How fast: the limits above, per SPI clock. At 48 MHz that is 24 Mbit/s
+read or written at an eighth of the clock, 32 Mbit/s written at a
+sixth, and 48 Mbit/s written at a quarter with the spike filter off. It is not the bidirectional "quad SPI" of flash memories: the
 four lines in and the four lines out are separate pins. A Pico drives it
 from PIO; an SPI controller's quad mode does not without glue.
 

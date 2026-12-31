@@ -34,14 +34,14 @@ Three words used throughout:
 | Layer | Question it answers | Independent of our own code? | Status |
 | --- | --- | --- | --- |
 | 1. Assembler vs `pioasm` | Do we encode instructions correctly? | Yes: the official Raspberry Pi assembler is the oracle | Identical instruction words and metadata in the official example tree and `sw/examples/*.pio`. [Separate comparison for the extra 22](check-it-yourself.md#pico-programs) |
-| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | 1,543 software tests in all (Dec 10), the protocols written for this project among them; all 34 official programs |
-| 3. Model vs rp2040js, and a real RP2040 | Is the model PIO? | Yes: an emulator written by other people, and the silicon itself for six open questions | No unexplained difference over 11.8 million compared instructions in 100,000 random programs or in the 34 official examples. About 42% of random runs stopped at a known difference |
+| 2. Reference model tests | Does the model run real programs correctly, including the official ones unmodified, and does it do what `isa.md` says in the corners? | Partly: programs are Raspberry Pi's, waveforms are decoded by separate decoders | All 34 official programs, the protocols written for this project, and [all 40 invented protocols](invented.md) work on the model |
+| 3. Model vs rp2040js, and a real RP2040 | Is the model PIO? | Yes: an emulator written by other people, and the silicon itself: six open questions, 300 random programs, then 14,414 programs and cases compared clock by clock | No unexplained difference over 11.8 million compared instructions in 100,000 random programs or in the 34 official examples. About 42% of random runs stopped at a known difference. With [one setting](registers.md#pio_compat) on, the model matches a real Pico in all 14,414 cases |
 | 4. Lockstep, RTL vs model | Do core states agree on each tested clock? [Job](https://github.com/Tor1121/mimic/actions/runs/52457857280/job/162279344482) | Random comparison at the register bus | Both storage modes use 20 seeds of 5,000 cycles in CI and 20 seeds of 4,000 cycles locally by default. The optional long run uses 40 seeds of 5,000 cycles. Protocol replay compares external signals separately |
 | 5. Whole chip through the pins | Does the SPI interface and top level work, in RTL and gates? | Same tests on a gate-level netlist with foundry cell models | 68 tests (27 + 15 `test_store_chip.py` + 4 `filter_frames.py` + 12 `test_experiment.py` + 10 for this month's additions) passed on RTL and the routed netlist. The December 14 local gate rerun covered 38 |
 | 6. Formal properties | Do the stated properties hold for all inputs allowed by each proof? | Yes: a solver, not a test | [Proof job for ten blocks](https://github.com/Tor1121/mimic/actions/runs/52457857280/job/162279344562) including the FIFO pair, the write sequencer, the SPI block, the stall watchdog, the reset synchroniser, the store's engine, the configuration latches, the CRC unit, the Manchester receiver and a machine's control |
 | 7. Latch enables in the netlist | Can a latch enable glitch, or its data move, after synthesis and place-and-route have had their way? | Yes: a script that reads the gate-level netlist, not the RTL | 3,161 latches pass on the netlist of the current build; three planted faults caught; runs on the final netlist in the `gds` workflow |
 | 8. Faults planted in the Verilog | Would the checks notice a fault? | A tool picks each small change to the circuit | In the final chip the checks notice every planted fault that matters: 2,232 caught, 80 proven harmless, 15 do not build. [Results](../verif/mutation/final/README.md) |
-| 9. The routed netlist against the Verilog | Does the routed netlist compute the same next state and outputs as the RTL? | Yes: ABC's equivalence checker, on the library's own description of each cell | Equivalent for every input and every state: 21,059 outputs over 6,079 inputs; all 3,161 latches and all 2,819 registers accounted for; a netlist with one gate changed fails |
+| 9. The routed netlist against the Verilog | Does the routed netlist compute the same next state and outputs as the RTL? | Yes: ABC's equivalence checker, on the library's own description of each cell | Equivalent for every input and every state: 21,083 outputs over 6,085 inputs; all 3,161 latches and all 2,825 flip-flops accounted for; a netlist with one gate changed fails |
 
 ### 1. Assembler (`make sw`)
 
@@ -339,6 +339,14 @@ is the first fault in the design found by hardware instead of by
 simulation, and the comparison with the emulator could not have found
 it.
 
+**Clock by clock, in late December.** The scripts above look at where
+a program comes to rest. A Pico W then also ran 14,414 programs
+and cases that drive pins, use IRQ flags and run EXEC, and the timing was
+compared too. It showed differences. Those became one
+setting, [PIO_COMPAT](registers.md#pio_compat). With it on, the model prints
+what the Pico printed in every case. With it off, the chip keeps its own
+timing.
+
 ### 4. Lockstep (`make lockstep`)
 
 > **In short.** The Verilog and the model are given the same random
@@ -405,11 +413,15 @@ world: the level on every pad it drives, which pads it drives, and the
 answer to every read by the host. It does not look at the registers
 inside; lockstep does.
 
-These are historical measurements. Test selection and model exclusions
+**On the submitted chip: 142,044,822 clocks across 8,579 simulated chips, and no difference.**
+That is the replay of December 30 ([report](../flow/reports/final-chip-52417529541.md)). It leaves out 81
+models that a test had altered on purpose.
+
+The numbers from here on are older. Test selection and model exclusions
 change between revisions. The [release candidate](codex-experiment.md)
 compared 90,588,066 clocks across 5,323 chips with 43 exclusions.
 The December 13 window branch recorded 68,983,016 clocks with 11
-exclusions. Neither figure is a measurement of this checkout.
+exclusions.
 
 **The three saved records show zero circuit mismatches.** Their test
 populations differ.
@@ -464,7 +476,10 @@ ties those two together).
 > use nothing but the chip's pins, the way a board will: programs go in
 > over SPI and the protocol comes out of the pads. All 68 passed on
 > RTL and the routed netlist from the complete build of this source on
-> December 29 (`gds` run 52417529541, commit `f891c23`).
+> December 29 (`gds` run 52417529541, commit `f891c23`). With the real
+> wire delays, 67 of 68 pass at each corner. The other one,
+> `reset_held_releases_the_pads`, allows 1 ns
+> ([report](../flow/reports/final-chip-52417529541.md)).
 
 `make gl` synthesizes local gates. The [December 14 rerun](../flow/reports/gates-after-host-fix-2026-12-14.md)
 recorded 38 passes. One simulator crashed on exit after an isolated pass.

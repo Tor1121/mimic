@@ -60,3 +60,16 @@ def test_the_build_reads_the_foundrys_outline_and_only_three_checks_a_copy():
     study = read("docs/store-study.md")
     for figure in ("0.505757", "5.849217", "6.520692", "0.089787", "638,712", "3,083,934", "115,231"):
         assert figure in row and figure in study, figure
+
+
+def test_the_equivalence_figures_are_the_builds_own():
+    """The verification page gives these twice. The report has them from the job's log."""
+    report = read("flow/reports/final-chip-52417529541.md")
+    inputs, outputs, flops = re.search(r"(\d+) inputs, (\d+) outputs, (\d+) flip-flops cut", report).groups()
+    latches = re.search(r"(\d+) latches, \d+ enables", report)[1]
+    page = " ".join(read("docs/verification.md").split())
+    figure = {k: f"{int(v):,}" for k, v in (("i", inputs), ("o", outputs), ("f", flops), ("l", latches))}
+    assert f"{figure['o']} outputs over {figure['i']} inputs" in page
+    assert f"all {figure['l']} latches and all {figure['f']} flip-flops" in page
+    assert f"covers {figure['i']} inputs and {figure['o']} outputs" in page
+    assert f"accounts for {figure['f']} flip-flops" in page

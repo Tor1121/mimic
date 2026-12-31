@@ -151,7 +151,7 @@ Where each part lives in the source:
 > tick per unsuccessful attempt during a stall. A wait for an input
 > that never arrives can last forever. This section covers what
 > the four machines share (pins and eight flag bits, and who wins when two
-> machines touch the same one), and four things we built that PIO does not
+> machines touch the same one), and five things we built that PIO does not
 > have:
 >
 > - **FIFO links.** One machine's output queue can feed the next machine's
@@ -166,6 +166,8 @@ Where each part lives in the source:
 >   controller that makes writing them safe.
 > - **A watchdog.** If a program has been waiting on a pin for too long, it
 >   jumps to a recovery point instead of hanging forever.
+> - **The store.** A shared memory of 4 KB, for data that does not fit in
+>   the queues and programs that do not fit in 32 instructions.
 
 ### What a machine has
 
@@ -283,8 +285,9 @@ got. The bridge forwards byte by byte and stores nothing. A strip takes any
 pause longer than 50 microseconds as "that was all". A desk sends its bytes
 44 microseconds apart, which is fine, but the DMX512 standard also allows a
 desk to pause between bytes, and a desk that did would make the strip
-restart in mid-frame. Holding a whole frame back until it is complete would
-need a few hundred bytes of memory, which this chip does not have.
+restart in mid-frame. Holding a whole frame back until it is complete needs
+a few hundred bytes of memory. The [store](#the-store), added later, has them,
+but this example does not use it.
 
 **The host is not locked out.** It can still write to a linked TX FIFO (to
 send a header before the stream, for example). On that clock the host goes
@@ -365,7 +368,7 @@ much and wire up easily.
 
 **The observation.** About half of the chip's storage never changes while a
 program runs: the program memories (2,048 bits) and the configuration
-registers (about 500 bits). The host writes them once, before anything
+registers (about 1,100 bits in today's chip). The host writes them once, before anything
 starts.
 
 **Why that matters.** The usual storage element is a flip-flop, which takes
@@ -383,7 +386,7 @@ that costs:
 
 A *latch* is a simpler element: it passes its input through while an enable
 signal is high and holds the value when the enable goes low. It needs no
-feedback path. For 2,500 bits the saving is large, and the reduction in
+feedback path. For 3,161 bits the saving is large, and the reduction in
 wiring matters even more than the area.
 
 **The risk, and how it is handled.** Latches have a bad reputation because
@@ -451,6 +454,46 @@ the CRC unit to say "the checksum was right". For a damaged packet that
 never happens, and the watchdog takes the program back to its "wait for the
 next packet" instruction.
 
+### The store
+
+**The need.** A program has 32 instructions and a queue has 4 words. A full
+Ethernet frame is 1,518 bytes. On a Pico, the processor's memory and DMA fill
+that gap.
+
+**What we built.** One memory block of the process's own library, 2,048 words of 16
+bits, shared by the four machines. It can do three things for a machine, and
+no instruction was added for any of them:
+
+| Use | What happens | Example |
+| --- | --- | --- |
+| **Streams** | The chip feeds a machine's TX queue from the store, or empties its RX queue into it | A frame of 1,514 bytes goes out with one machine and no host write after the start. Without the store it takes four machines and 343 writes |
+| **Pages** | A machine names a page by writing pins 27 to 31, and the chip loads those 32 instructions and starts them. That takes 100 clocks, about 2 µs | A program longer than 32 instructions |
+| **Look-up** | A machine pushes an address and gets the word back four clocks after its `push`. It can also write a word at an address | The chip as the program memory of an old Intel 8048 processor |
+
+The numbers come from [what each addition buys](what-each-addition-buys.md) and
+[test_store.py](../sw/tests/test_store.py). [The register page](registers.md#the-store)
+has every rule, and [store-study.md](store-study.md) tells how it was built.
+
+**When the memory is busy.** It does one thing in a clock. The host goes first, then
+page words, then data from a machine, then data to one.
+
+**Cost.** The block is 140,183 µm², 11.6% of the core. The same number of bits in
+latches would need about six times that area, almost three quarters of the core.
+
+### Added at the end of December
+
+These came with one large change around December 25. Each one is off after
+reset, so older programs run as before.
+
+| Addition | What it is for |
+| --- | --- |
+| [Second CRC unit](registers.md#two-crc-units) | Two protocols check their packets at the same time, for example CAN and Modbus |
+| [Second half of the store](registers.md#two-halves) | 4 KB instead of 2 KB |
+| [Second pad comparison](registers.md#a-combination-of-pads), pin 30 | Wait for two different pad patterns |
+| [Pico timing](registers.md#pio_compat) | The chip keeps a real Pico's timing, clock for clock |
+| [48 MHz Ethernet receiver](registers.md#line-coder) | Ethernet and full-speed USB on one clock |
+| [Fair page order](registers.md#the-store) | Machines that ask for pages at once take turns |
+
 ## 4. Pins
 
 > **In short.** A program sees 32 numbered "pins". Numbers 0 to 15 are the
@@ -506,7 +549,7 @@ inside the chip. Two examples:
   that were right in turn but never together. The register `PIN_MATCH`
   names the pads that count and a level for each; one comparator, shared
   by the four machines, compares them on every clock and pin 26 carries
-  the result a clock later. Both held-out rounds met protocols that
+  the result a clock later. The first two held-out rounds met protocols that
   needed this (a parallel bus with a handshake, a clocked memory with a
   chip select). It is one flip-flop late on purpose: taken straight, the
   comparison would lie in the chip's slowest path, from a pad through a
@@ -701,8 +744,8 @@ configuration code written for a Pico carries over almost line for line.
 >   from the same sources by the previous version of the tools. Getting
 >   from 36 to 40 MHz took one setting that the flow leaves off ("Where
 >   the design stands", below).
-> - **How decisions were made.** By building. A full build takes about four
->   hours, so we ran many builds side by side with one setting changed in
+> - **How decisions were made.** By building. A full build took about four
+>   hours then (about seven with today's checks), so we ran many builds side by side with one setting changed in
 >   each, and the tables here are their results. Where a table has fourteen
 >   rows, that is fourteen builds.
 >
@@ -2205,8 +2248,8 @@ instructions, and "look at the pin and jump" is already two. There is no
 room for finding the edge in the middle of each bit, telling it from the
 edges that fall between bits, and following a sender whose clock drifts.
 
-**What was added: the Manchester receiver** (`src/mimic_mrx.v`, about 120
-lines, about twenty flip-flops). It does only the part that is too fast:
+**What was added: the Manchester receiver** (`src/mimic_mrx.v`; the
+first version had about 120 lines and twenty flip-flops). It does only the part that is too fast:
 
 - It samples the receive pad on *both* edges of the clock, so eight times
   a bit at 40 MHz. One flip-flop in the whole chip is clocked on the
@@ -2396,7 +2439,7 @@ RP2040", has the measurement.
 
 - **Pin lookup tables.** Two or four small tables, each computing any
   function of four pins and presenting the result as a pin (numbers 28 and
-  up). Useful for differential decoding and trigger patterns. USB turned
+  up, which were free then). Useful for differential decoding and trigger patterns. USB turned
   out not to need them, and we checked whether one would have closed the
   stale-packet problem above: it would have cost three more instructions
   in a program that has none to spare. Postponed until a protocol needs
