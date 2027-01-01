@@ -1,0 +1,213 @@
+group	rank	name	sample	source	scope or result	count
+wire	1	1-Wire	yes	protocols.md:506	Master (549), DS2401 presence and READ ROM as device	1
+wire	2	64 kbit/s codirectional		protocols.md:75	Encode 5D A2 hex in four units per bit with a polarity violation at each octet end	1
+wire	3	ADB		protocols.md:437	controller and device. requests register 0 from address 2 and returns two bytes on the same wire	1
+wire	4	APA102		protocols.md:548	frames decoded from clock and data	1
+wire	5	Asynchronous parallel FIFO		protocols.md:71	Load 9, 4, D hex into an SN74ALS232B, waiting for space twice	1
+wire	6	BiSS C		protocols.md:192	Encoder at 1 MHz, ACK, start, 18-bit position 29631 hex, status, inverted CRC6 and timeout	1
+wire	7	CAN		protocols.md:517	Classical, separate programs for mixed IDs and partial error handling, no FD (518–519)	1
+wire	8	CC25xx debug		protocols.md:70	Issue GET_CHIP_ID in debug mode, release DD and read a ready peer's synthetic A524 hex	1
+wire	9	DALI		protocols.md:496	Lamp and controller, timed frames and queries (497), host commissioning	1
+wire	10	DHT sensors		protocols.md:499	DHT22 sensor, DHT11 host (507)	1
+wire	11	Differential Manchester	yes	protocols.md:552	transmitter into receiver	1
+wire	12	DMX512		protocols.md:510	TX and RX, also bridge to LED strip (511–512)	1
+wire	13	DShot		protocols.md:186	DShot300 transmitter, throttle 1046 with telemetry request, pulse widths and nibble checksum	1
+wire	14	EasyScale		protocols.md:66	TPS61165 already in digital mode, send address 72 hex and brightness 21 with no ACK request	1
+wire	15	EasySet		protocols.md:67	TLC5973, measure bit time from two edges, send command 3AA hex and grayscale 29, 1050, 4093, then latch gap	1
+wire	16	EM4100		protocols.md:500	Repeating tag bits, no radio	1
+wire	17	Ethernet		protocols.md:515	10 Mbit/s, limited buffering, host builds general ping replies	1
+wire	18	GamePad Cobra		protocols.md:78	Toggle one of two wires per bit, 36 transitions for Up, Right, Start and A	1
+wire	19	Genesis pad		protocols.md:77	Answer a three-button poll with Right, A and C pressed on two select banks	1
+wire	20	Gravis GrIP		protocols.md:79	GamePad Pro, 24 falling edges with framing, Up, Right, Start and A	1
+wire	21	HD44780	yes	protocols.md:439	display controller and status reply. starts a display, writes bytes four bits at a time and reads status. A second program can return status	1
+wire	22	HDB3		protocols.md:74	Encode 8610 hex at 2048 kbit/s with both 000V and B00V substitutions	1
+wire	23	HDLC		protocols.md:492	send and receive	1
+wire	24	HDQ		protocols.md:68	Break, recovery and open-drain write of 65 hex to bq27000 register 02, LSB first	1
+wire	25	HUB75		protocols.md:554	row select, enable pulse widths, pixel data in three bit planes	1
+wire	26	HX711		protocols.md:508	Host, 24-bit read and channel/gain selection	1
+wire	27	I2C		protocols.md:486	Single controller 100/400 kHz, target, listener and stand-in (487–488)	1
+wire	28	I2S		protocols.md:573	yes: `audio_i2s`, its samples read back by sigrok's I2S decoder	1
+wire	29	I3C SDR		protocols.md:191	Pure bus controller, broadcast 7E write header, release for ACK, drive RSTDAA with odd parity, STOP	1
+wire	30	IEEE 1284 compatibility		protocols.md:73	Send M and line feed with BUSY and fault delays, 1 µs setup, strobe and hold	1
+wire	31	InterAct digital	yes	protocols.md:80	HammerHead/FX, three lanes on 32 rising edges after trigger, ID 6202 hex, four axes and buttons	1
+wire	32	ISO 7816 T=0		protocols.md:436	card and terminal. exchanges bytes on one wire for reset and a four-byte GET CHALLENGE reply. No speed negotiation or parity retries	1
+wire	33	JTAG		protocols.md:502	Controller and small TAP with IDCODE, user register and BYPASS (503)	1
+wire	34	LIN		protocols.md:494	Header, listen and node reply (495)	1
+wire	35	Manchester		protocols.md:551	transmitter into receiver	1
+wire	36	MDIO		protocols.md:498	Station, clauses 22 and 45, no PHY or read increment	1
+wire	37	MIDI		protocols.md:489	send and receive	1
+wire	38	Modbus		protocols.md:490	RTU TX, RX and device functions 3, 6, 16 and 22 (493)	1
+wire	39	Multiplexed parallel ADC		protocols.md:72	Latch ADC0808 channel 5, start conversion, wait for EOC and read 9B hex with OE asserted	1
+wire	40	N64 Joybus		protocols.md:438	console and controller. polls the controller and sends a preloaded 32-bit reply	1
+wire	41	NEC	yes	protocols.md:550	the three together through a model of an IR receiver module: frames come back intact	1
+wire	42	NMRA DCC		protocols.md:187	Logic output before the track bridge, preamble, address 55, forward step 6 of 28, XOR and end bit	1
+wire	43	Parallel load shift chain		protocols.md:190	Drive load, inhibit and clock for an SN74HC165, read 9D before successive shifts	1
+wire	44	PDM microphone		protocols.md:189	Drive 2 MHz clock, receive 32 bits from a running MP34DT06J model on the high phase	1
+wire	45	PS/2		protocols.md:504	Computer RX and keyboard TX (505)	1
+wire	46	PWM		protocols.md:556	duty cycle measured	1
+wire	47	Quadrature		protocols.md:553	the count follows a modelled encoder in both directions	1
+wire	48	RC5		protocols.md:491	send and receive	1
+wire	49	S.BUS		protocols.md:433	send and receive. sends or samples inverted serial characters for a 25-byte frame. The host sets the frame rate	1
+wire	50	S/PDIF		protocols.md:574	yes: frames built from the standard, read back by sigrok's S/PDIF decoder	1
+wire	51	SENT	yes	protocols.md:435	send and receive. generates and measures pulses for a header, one data byte and a checksum	1
+wire	52	Servo PPM sum		protocols.md:434	send and receive. marks eight channel intervals on one wire and measures the time between falling edges	1
+wire	53	SPI		protocols.md:484	Controller modes 0–3 (545), mode 0 target (485)	1
+wire	54	ST7789		protocols.md:555	bytes recovered from the pins	1
+wire	55	ST7920		protocols.md:509	write-only controller	1
+wire	56	SWD		protocols.md:571	yes: `probe`, driven as the probe's firmware drives it, against a model of a debug target: line reset, ID code, registers written and read back	1
+wire	57	TI-8x link		protocols.md:76	Send 59 hex LSB first, wait for the other conductor to go low and release on every bit	1
+wire	58	TLC5940		protocols.md:188	Send 16 grayscale values, latch while blanked, count 4096 grayscale clocks	1
+wire	59	UART		protocols.md:482	TX/RX, start, eight bits and stop	1
+wire	60	Ultrasonic trigger and echo		protocols.md:69	Trigger an HC-SR04 peer and measure a 580 µs echo for 10 cm	1
+wire	61	USB, full speed	yes	protocols.md:514	Same USB device program at another rate, keyboard option, misses some timings	0
+wire	62	USB, low speed		protocols.md:513	Control endpoint zero only, computer simulated	1
+wire	63	Wiegand		protocols.md:501	Reader and controller, explicit length	1
+wire	64	WS2812		protocols.md:547	colours decoded by pulse width	1
+device	1	AD5626	yes	protocols.md:224	SPI, Controller. Shift 12-bit code B75 and pulse LDAC	1
+device	2	ADE7758		protocols.md:214	SPI, Device. Write SAGLVL at 1E and read back 65	1
+device	3	ADF4351		protocols.md:223	SPI, Controller. Update register zero on an initialized synthesizer, INT 237 and FRAC 21	1
+device	4	ADNS-5020		protocols.md:215	SPI, Device. Write Mouse_Control at 0D and read 01 on the same SDIO line after turnaround	1
+device	5	ADXL345		protocols.md:285	SPI, Both. DATA_FORMAT, full resolution and ±16 g	1
+device	6	Amulet ASCII		protocols.md:118	UART, Device. Write string Z43 to 9F, acknowledge and fetch 9F. The display returns Z43, changed to Z42	1
+device	7	ATSHA204A		protocols.md:220	I2C, Device. Awake device, DevRev response 00 02 00 08 with CRC16 bytes 63 A8	1
+device	8	AVR ISP		protocols.md:283	SPI, Device. Program memory word 12 on page zero, low 6D then high A3	1
+device	9	CC1101		protocols.md:286	SPI, Both. PKTLEN 2B	1
+device	10	CFP		protocols.md:119	MDIO, Device. Clause 45, port 0, device 1. Write 2032 to A010 and read it back. The ID at 8000 changes from CFP to CXP (TBD)	1
+device	11	DS1307	yes	protocols.md:275	I2C, Both. From 00, Thursday 17 December 2026 at 21:58:37	1
+device	12	DS2408		protocols.md:212	1-Wire, Device. Write conditional search mask and polarity at 008B, read 43 21 back as PIO registers	1
+device	13	DS2433		protocols.md:213	1-Wire, Device. Write eight scratchpad bytes at 0118, read address, ending offset 1F and all eight bytes	1
+device	14	DS28EA00		protocols.md:211	1-Wire, Device. Write alarms 34 F6 and configuration 7F, read scratchpad with CRC8 EF	1
+device	15	EDID		protocols.md:279	I2C, Device. Base block 1.4, product 1234, 1600 × 1200 at 162 MHz, valid checksum	1
+device	16	EJTAG		protocols.md:222	JTAG, Device. Set PROBEN in CONTROL, read it back while clearing it, then verify cleared	1
+device	17	ENC28J60		protocols.md:289	SPI, Both. EWRPTL 7B after selecting bank zero	1
+device	18	LM75A		protocols.md:280	I2C, Both. 23.5 °C in the first batch	1
+device	19	LTC2607		protocols.md:225	I2C, Controller. Write and update DAC B with code 9999	1
+device	20	M24C02		protocols.md:274	I2C, Both. Sequential random read at AD, bytes 65 00 C3 through the end of the page	1
+device	21	MAX7219	yes	protocols.md:291	SPI, Controller. Display three digits	1
+device	22	MCP23017		protocols.md:278	I2C, Both. OLATA 35, OLATB A6	1
+device	23	MRF24J40		protocols.md:284	SPI, Device. Short registers PANIDL 6B and PANIDH 92	1
+device	24	MXC6225XU		protocols.md:115	I2C, Device. Select register 00, read X = 37 and Y = 54. Y changes to 55	1
+device	25	NES pad		protocols.md:218	SPI, Device. Latch and eight active-low buttons, A, Start and Right pressed	1
+device	26	nRF24L01+		protocols.md:287	SPI, Both. RF_CH 47, or 2471 MHz	1
+device	27	nRF905		protocols.md:288	SPI, Both. TX_PW 17 bytes decimal	1
+device	28	Nunchuk		protocols.md:219	I2C, Device. Poll an initialized device, read six bytes, stick 85/179, acceleration 541/401/458, Z pressed	1
+device	29	PAN1321		protocols.md:117	UART, Device. Accept AT+JAAC=1. The module's OK becomes an unknown OJ reply	1
+device	30	PCA9571		protocols.md:281	I2C, Controller. Set outputs to A6	1
+device	31	PCF8563	yes	protocols.md:276	I2C, Device. From 02, 17.12.26 at 21:58:37	1
+device	32	RFM12		protocols.md:217	SPI, Device. Two FIFO reads return successive bytes 43 and 9E	1
+device	33	ST25R3916		protocols.md:290	SPI, Both. MSKRXTIM 65	1
+device	34	STM32 JTAG-DP		protocols.md:221	JTAG, Device. Boundary TAP in BYPASS, debug port IDCODE 3BA00477	1
+device	35	TCA6408A		protocols.md:277	I2C, Both. Output latch 59	1
+device	36	W25Q80DV		protocols.md:282	SPI, Both. Read 63 00 C5 at 0000AD after write enable and page program	1
+device	37	WS2801		protocols.md:292	SPI, Controller. Send two RGB words	1
+device	38	X2444		protocols.md:216	SPI, Device. Active-high select, WREN, RAM write and read at word 5, wire bytes 65 93	1
+device	39	XFP		protocols.md:116	I2C, Device. Write 02 at 01, read from 00. XFP identifier then signal conditioner control 02, changed to 03	1
+early	1	7-segment	yes	held-out-3.md:309	seven_segment retry. Closed 9 passes, tutorial open 9 gives q	0
+early	2	AC’97 audio		held-out-3.md:292	ac97 blind. Two instances for codec and controller	1
+early	3	AVR PDI		held-out-2.md:247	avr_pdi blind. Programmer, replies from model	1
+early	4	Caliper		held-out-3.md:293	caliper retry. Converted positions only, original scale still wrong	0
+early	5	Chip card		held-out-3.md:310	sle44xx blind. SLE 4432/4442 reader	1
+early	6	Commodore IEC		held-out-4b.md:229	iec blind. LISTEN, SECOND, three bytes with EOI	1
+early	7	DCF77 time		held-out-2.md:245	dcf77 blind. One minute, logic level only	1
+early	8	DSI lighting		held-out-3.md:296	dsi blind. One brightness byte TX	1
+early	9	EM4305 radio tag		held-out-3.md:297	em4305 blind. Reader command modulation, no RF	1
+early	10	Epson remote		held-out-4.md:241	epson retry. IR TX, regrouped press and release	1
+early	11	FlexRay	yes	held-out-2.md:244	flexray blind. Frame TX, one channel, host header CRC, no bus scheduling	1
+early	12	FSI		held-out-4b.md:231	fsi blind. Established link, absolute byte write	1
+early	13	GPIB		held-out-2.md:243	ieee488 blind. Controller and talker, including polls	1
+early	14	HDMI CEC		held-out-3.md:294	cec blind. Initiator and acknowledging follower	1
+early	15	Humax remote		held-out-4.md:244	humax_4phase retry. IR TX, regrouped toggle frames	1
+early	16	Intel 8048 bus		held-out.md:202	mcs48 blind. Processor-side program-memory fetch	1
+early	17	J1850 VPW		held-out-3.md:307	sae_j1850_vpw blind. TX with short and long headers	1
+early	18	Microwire		held-out-3.md:301	microwire blind. Controller only	1
+early	19	Miller code		held-out-3.md:302	miller blind. TX, decoder lacks first edge	1
+early	20	MIPI RFFE		held-out-4b.md:230	mipi_rffe blind. One slave and register	1
+early	21	Morse	yes	held-out-3.md:303	morse blind. Keyed text TX	1
+early	22	Philips RC6		held-out-3.md:298	ir_rc6 blind. Carrier and envelope TX	1
+early	23	PJON		held-out-3.md:304	pjdl blind. Fast PJDL mode, both ends	1
+early	24	PT2262 remote		held-out-3.md:306	rc_encode blind. Encoder symbols TX	1
+early	25	PXX1 radio		held-out-4b.md:232	pxx1 retry. Normal eight-channel TX, closing flag warning for ID 62	1
+early	26	Qi charging		held-out-3.md:305	qi blind. Switched load packets only, no power	1
+early	27	Sega Dreamcast		held-out-2.md:242	maple_bus blind. Maple packets both ways and reset	1
+early	28	Siemens memory		held-out-2.md:240	sda2506 blind. Memory controller read, erase and write	1
+early	29	Sony SIRC		held-out-3.md:299	ir_sirc blind. 12/15/20-bit TX with hold	1
+early	30	Stepper motor		held-out-3.md:311	stepper_motor blind. Logic steps, direction and mode	1
+early	31	STM8 SWIM	yes	held-out-3.md:312	swim blind. Tool side, entry, memory and reset	1
+early	32	T55xx radio tag		held-out-2.md:241	t55xx blind. Fixed length reader downlink only	1
+early	33	TDM audio		held-out.md:201	tdm_audio blind. Clock, TX and RX, 1–8 channels	1
+early	34	TI SDQ		held-out-3.md:308	sdq blind. Host and memory, no EPROM pulse	1
+early	35	TLC5620 DAC		held-out-3.md:313	tlc5620 blind. DAC command words	1
+early	36	USB-C power		held-out-3.md:314	usb_power_delivery blind. Capabilities and GoodCRC, no power switching	1
+early	37	Xiaomi remote		held-out-4.md:242	xiaomi retry. IR TX, regrouped frames	1
+early	38	XMP remote		held-out-4.md:243	xmp blind. IR TX, toggle and check digits	1
+last	1	Acurite	yes	held-out-5.md:498	acurite_th retry, short pulse removed	1
+last	2	Alecto V1		held-out-5.md:499	alectov1 retry	1
+last	3	Ambient Weather		held-out-5.md:500	ambient_weather blind	1
+last	4	Bresser		held-out-5.md:501	bresser_3ch retry	1
+last	5	Companion WTR001		held-out-5.md:502	companion_wtr001 blind	1
+last	6	Cotech 36-7959		held-out-5.md:503	cotech_36_7959 retry	1
+last	7	Esperanza EWS		held-out-5.md:504	esperanza_ews blind	1
+last	8	Esun EN2053		held-out-5.md:505	esun_en2053 retry, short pulse removed	1
+last	9	Fine Offset WH2		held-out-5.md:506	fineoffset_WH2 blind	1
+last	10	Funkbus		held-out-5.md:507	funkbus_remote retry	1
+last	11	GT-WT-02	yes	held-out-5.md:508	gt_wt_02 retry, short pulse removed	1
+last	12	Hyundai WS		held-out-5.md:526	wssensor blind	1
+last	13	LaCrosse TX		held-out-5.md:509	lacrossetx retry	1
+last	14	Martec MPLCD		held-out-5.md:510	martec_mplcd retry	1
+last	15	Maverick ET-73x		held-out-5.md:511	maverick_et73x blind	1
+last	16	Missil ML0757		held-out-5.md:512	missil_ml0757 blind	1
+last	17	Opus XT300		held-out-5.md:513	opus_xt300 blind	1
+last	18	Philips AJ3650		held-out-5.md:514	philips_aj3650 blind	1
+last	19	PowerSmart		held-out-5.md:515	power_smart retry	1
+last	20	Prologue		held-out-5.md:516	prologue blind	1
+last	21	Regency	yes	held-out-5.md:517	regency_fan retry	1
+last	22	Rubicson		held-out-5.md:518	rubicson blind	1
+last	23	Springfield		held-out-5.md:520	springfield blind	1
+last	24	TFA Twin Plus		held-out-5.md:521	tfa_twin_plus_303049 blind	1
+last	25	Thermor		held-out-5.md:522	thermor retry	1
+last	26	TR-502MSV		held-out-5.md:523	tr_502msv retry	1
+last	27	TS-FT002		held-out-5.md:524	ts_ft002 blind	1
+last	28	Vion C6500		held-out-5.md:525	vion_c6500 retry	1
+last	29	WL-TH6R		held-out-5.md:519	shenzhen_wale_wl_th6r blind	1
+last	30	WT0124		held-out-5.md:527	wt1024 retry	1
+last	31	WT450	yes	held-out-5.md:528	wt450 retry	1
+invented	1	Amber Stair	yes	results.tsv #15	with host KEEPS	1
+invented	2	Birch Delta		results.tsv #49	with host BREAKS IRQ setup fails — Pad transfers include width counter bits even for illegal delimiters (69–70).	0
+invented	3	Bramble Ferry		results.tsv #46	with host BREAKS — Host matches masks and widths to find a byte (55,69–70).	0
+invented	4	Brass Orchard		results.tsv #14	with host KEEPS	1
+invented	5	Brookstone		results.tsv #18	with host KEEPS	1
+invented	6	Chalk Garden		results.tsv #23	with host KEEPS	1
+invented	7	Clover Bay		results.tsv #52	with host UNCLEAR — Decoded name needs data-dependent modular subtraction (55,63).	0
+invented	8	Copperleaf		results.tsv #01	alone KEEPS	1
+invented	9	Dewpath		results.tsv #04	alone KEEPS	1
+invented	10	Driftwood		results.tsv #10	with host KEEPS	1
+invented	11	Dusky Aster	yes	results.tsv #44	with host KEEPS	1
+invented	12	Elm Lantern		results.tsv #45	with host BREAKS — Reversible pin masks identify leaders and closes in Python (54,69–70).	0
+invented	13	Foxglove		results.tsv #12	alone KEEPS	1
+invented	14	Harbor Mint		results.tsv #11	alone KEEPS	1
+invented	15	Hazel Spire		results.tsv #48	with host BREAKS — Host uses early/late samples to accept widths (56,69–70).	0
+invented	16	Juniper		results.tsv #26	with host KEEPS	1
+invented	17	Kestrel		results.tsv #05	alone KEEPS	1
+invented	18	Lime Kite		results.tsv #03	alone KEEPS	1
+invented	19	Marble Estuary		results.tsv #43	with host BREAKS — Processor joins variable pieces and decodes the runs (55).	0
+invented	20	Mosslight		results.tsv #09	alone KEEPS	1
+invented	21	Nighthawk	yes	results.tsv #16	with host KEEPS IRQ setup fails	0
+invented	22	Ochre Bell		results.tsv #08	alone KEEPS	1
+invented	23	Orchid Sound		results.tsv #50	with host BREAKS — Host decodes four mask/width pairs (55,69–70).	0
+invented	24	Osprey		results.tsv #47	with host UNCLEAR — Tail correction and previous-byte inversion complete the byte (55,63).	0
+invented	25	Painted Fin		results.tsv #22	with host KEEPS	1
+invented	26	Pine Comet		results.tsv #54	with host BREAKS — Delimiter counter keeps reporting duration beyond legal categories (56,69–70).	0
+invented	27	Porcelain		results.tsv #25	with host KEEPS	1
+invented	28	Puffin		results.tsv #06	alone KEEPS	1
+invented	29	Quince		results.tsv #19	with host UNCLEAR — Aligned byte, inversion selected by previous data (55,63).	0
+invented	30	Rain Barrel		results.tsv #20	with host KEEPS	1
+invented	31	Rust Finch	yes	results.tsv #24	with host KEEPS	1
+invented	32	Saffron Gull		results.tsv #42	with host BREAKS — Processor combines two triple indices to form a byte (55).	0
+invented	33	Sandglass		results.tsv #02	alone KEEPS	1
+invented	34	Silver Loom		results.tsv #21	with host BREAKS — An ignored marker carries an independent B sample (69–70).	0
+invented	35	Slate Minnow		results.tsv #51	with host BREAKS — Host matches run list, computes heights and assembles byte (55,69–70).	0
+invented	36	Snowcap		results.tsv #13	with host KEEPS	1
+invented	37	Starling		results.tsv #07	alone KEEPS	1
+invented	38	Tawny Owl		results.tsv #53	with host KEEPS	1
+invented	39	Wicker		results.tsv #17	with host KEEPS	1
+invented	40	Willow Fen		results.tsv #41	with host UNCLEAR — Complete rank, inversion depends on preceding data (55,63).	0
