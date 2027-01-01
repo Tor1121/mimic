@@ -1,0 +1,24 @@
+group	rank	name	test or command argument	result	scope
+wire	1	1-Wire	sw/tests/test_onewire_device.py::test_reset_presence_and_read_rom and test_read_by_sigrok	4 passed	Two compatibility settings
+wire	11	Differential Manchester	sw/tests/test_official_examples.py::test_differential_manchester_tx_to_rx	2 passed	TX to RX
+wire	21	HD44780	sw/tests/test_hd44780.py::test_lcd and test_display_status	4 passed	Writes and status
+wire	31	InterAct digital	sw/tests/test_wire_links.py::test_interact	1 passed	Controller report
+wire	41	NEC	sw/tests/test_official_examples_more.py::test_nec_infrared_remote_through_a_demodulating_receiver	2 passed	Modelled IR module
+wire	51	SENT	sw/tests/test_chosen_pulses.py::test_sent	3 passed	Header, data byte and checksum
+wire	61	USB, full speed	sw/tests/test_usb_full_speed.py::test_full_speed_enumeration	6 passed	Simulated device enumeration
+device	1	AD5626	sw/tests/test_peripheral_trials.py::test_peripheral_{pins,sigrok}[AD5626]	2 passed	Pins and decoder
+device	11	DS1307	sw/tests/test_device_protocols.py::test_device_{pins,sigrok}[DS1307] and test_register_targets.py::test_target_{pins,sigrok}[DS1307]	4 passed	Pins and decoder, both roles
+device	21	MAX7219	sw/tests/test_device_protocols.py::test_device_{pins,sigrok}[MAX7219]	2 passed	Pins and decoder
+device	31	PCF8563	sw/tests/test_register_targets.py::test_target_{pins,sigrok}[PCF8563]	2 passed	Pins and decoder
+early	1	7-segment	verif/heldout/second/seven_segment/test_second_seven_segment.py	9 passed	9 instances, 46,428 clocks. Closed 9 only
+early	11	FlexRay	verif/heldout/runs2/flexray/test_flexray.py	42 passed	66 instances, 374,207 clocks. Frame TX
+early	21	Morse	verif/heldout/runs3/morse/test_morse.py	4 passed	9 instances, 457,613 clocks
+early	31	STM8 SWIM	verif/heldout/runs3/swim/test_swim.py	8 passed	10 instances, 946,317 clocks
+last	1	Acurite	verif/heldout/second5/judge5_second.py acurite_th	3/3 TX and 3/3 RX	All six controls rejected, corrected converter
+last	11	GT-WT-02	verif/heldout/second5/judge5_second.py gt_wt_02	3/3 TX and 3/3 RX	All six controls rejected, corrected converter
+last	21	Regency	verif/heldout/second5/judge5_second.py regency_fan	3/3 TX and 3/3 RX	All six controls rejected, revised program
+last	31	WT450	verif/heldout/second5/judge5_second.py wt450	3/3 TX and 3/3 RX	All six controls rejected, revised program
+invented	1	Amber Stair	verif/invented/invented.py score #15	5/5 runs, 200 replies	Host assisted
+invented	11	Dusky Aster	verif/invented/invented.py score #44	5/5 runs, 200 replies	Host assisted
+invented	21	Nighthawk	verif/invented/invented.py score #16	5/5 runs, 200 replies	Host assisted, separate interrupt pin test fails as delivered
+invented	31	Rust Finch	verif/invented/invented.py score #24	5/5 runs, 200 replies	Host assisted
