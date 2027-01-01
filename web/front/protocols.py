@@ -265,7 +265,7 @@ def page(items):
            "A row says what it is, who checked it and where the proof is. Many work on one end only, or with the operations that the",
            "proof names. What works only in part is not on this list, and [the blind rounds](blind-trials.md) show it.",
            "The caliper and the 7-segment display do something else than their blind round had asked for, and their rows say what.",
-           "An independent AI review [counted again by narrower rules](../verif/review-submission/REPORT.md) and would defend 194 of them.",
+           "A fresh AI review [counted again by narrower rules](../verif/review-submission/REPORT.md) and would defend 194 of them.",
            "This page is written by [a script](../web/front/protocols.py) from the tables of the other pages.", ""]
     for g, title, words, link in GROUPS:
         out += [f"## {title}: {count[g]}", "", f"{words} [More]({link})", "", "| Name | What it is | How it was checked |", "| --- | --- | --- |"]
