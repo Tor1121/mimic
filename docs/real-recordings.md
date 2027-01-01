@@ -1,5 +1,8 @@
 # How much did Mimic read from real wires?
 
+**Mimic reads 372 of 556 in full, after we corrected our receiving programs.** [What we corrected](receiver-fixes.md).
+This page is about the first attempt.
+
 **296 of 556 hardware recordings were read in full on the first attempt.**
 Another 19 were partial, 86 were wrong and 155 were not read. The last
 group includes 133 without a usable comparison. Of the 423 hardware files

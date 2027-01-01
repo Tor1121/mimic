@@ -849,7 +849,7 @@ A missing tool or a wiring error leaves a check open. Keep dated records intact.
 
 | Run | What to revisit after a confirmed failure |
 | --- | --- |
-| 1 | [Verification](verification.md) and [status](../STATUS.md) give 58 RTL pin passes. Identify the failing group. Gate and routed results are separate. |
+| 1 | [Verification](verification.md) gave 58 RTL pin passes that day. Identify the failing group. Gate and routed results are separate. |
 | 2–3 | Record a 48 MHz miss or failed load in the [FPGA guide](../flow/fpga/de10_standard/README.md#48-mhz-bench-revision). No existing 48 MHz FPGA timing pass to retract. |
 | 2a, 4a, 5a | **New.** Report fit, monitor lock or debugger failure against the recorded commit. Qualify the instructions if reproducible. A hardware miss alone leaves the simulation results intact. |
 | 4–7, 8 loopback, 12 | Recheck the [first-day](first-day.md) ID, execution, store, loopback or waveform expectation and [48 MHz example](info.md#how-to-test). Qualify the specific function. Connector delays are new measurements. |

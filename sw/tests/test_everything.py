@@ -51,3 +51,17 @@ def test_the_front_pages_give_these_numbers():
     site = (ROOT / "web/front/index.html").read_text()
     assert f"{len(ITEMS)} protocols and devices" in site
     assert len(json.loads((ROOT / "web/front/protocols.json").read_text())["items"]) == len(ITEMS)
+
+
+def test_the_earlier_programs_ran_again_on_the_final_chip():
+    """verif/heldout/final: a row for every protocol counted, and the Verilog the same as the model."""
+    folder = ROOT / "verif/heldout/final"
+    rows = [line.split("\t") for line in (folder / "replay.tsv").read_text().splitlines()]
+    assert all(r[3] == "identical" for r in rows)
+    page = (folder / "README.md").read_text()
+    chips, clocks = sum(int(r[1]) for r in rows), sum(int(r[2]) for r in rows)
+    assert f"{len(rows)} tests, on {chips:,} simulated chips for {clocks:,} clocks" in page
+    ran = {part.lower() for r in rows if int(r[1]) for part in r[0].partition("::")[0].split("/")}
+    counted = listed.earlier_rounds()
+    assert f"All {len(counted)} protocols" in page
+    assert {n.lower().replace(" ", "_") for n in counted} <= ran

@@ -17,7 +17,7 @@ git clone https://github.com/Tor1121/mimic && cd mimic/sw
 Run from `sw/`.
 
 ```sh
-python3 examples/demos.py                 # all six, about fifteen seconds
+python3 examples/demos.py                 # all six, under half a minute
 python3 examples/demos.py usb can         # or some of them
 python3 examples/demos.py --vcd out       # also write out/<name>.vcd for a waveform viewer
 ```

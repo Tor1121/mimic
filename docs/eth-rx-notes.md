@@ -1,5 +1,8 @@
 # Ethernet reception and host-composed ping replies
 
+**A Windows laptop sent 300 pings over a cable and got 300 answers.** That was on an FPGA board at 48 MHz, with
+a trial version that had the receiver of this chip ([the board page](../flow/fpga/de10_standard/README.md)).
+
 **In `main` since December 7**, after the complete build below passed. The
 project owner asked for it on December 6: the chip already sends 10 Mbit Ethernet, and "both ways" is a
 stronger claim than "it can talk". This page says what was built, what the

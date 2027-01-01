@@ -1,5 +1,9 @@
 # Mimic architecture
 
+**The chip runs a Pico's PIO programs and answers in time without a processor beside it.** Around the four
+machines are the parts that make this possible: 4 KB of memory, two checksum units, a line coder, an Ethernet receiver
+and a watchdog.
+
 Mimic is a protocol emulator: four small processors whose only job is to read
 pins, write pins and count clock cycles exactly. A protocol (UART, SPI, I2C,
 ...) is a short program, loaded after fabrication over SPI.

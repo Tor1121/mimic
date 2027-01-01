@@ -40,12 +40,12 @@ def test_roles_and_current_totals():
         judge = TARGETS.get(name, DECODERS.get(name)).split(":")[0]
         assert decoder == f"`{judge}`" and inputs[judge] == bus.lower()
 
-    for name, copies in (("docs/in-depth.md", 2), ("STATUS.md", 1), ("docs/protocols.md", 1),
+    for name, copies in (("docs/in-depth.md", 2), ("docs/status-in-detail.md", 1), ("docs/protocols.md", 1),
                          ("docs/check-it-yourself.md", 1), ("docs/tour.md", 0), ("docs/verification.md", 0)):
         page = (ROOT / name).read_text()
         assert re.findall(r"Wire protocols span \*\*(\d+) protocol families", page) == [str(len(wire))] * copies
         assert re.findall(r"\*\*(\d+) distinct device protocols", page) == [str(len(devices))] * copies
-        links = int(name in ("docs/in-depth.md", "STATUS.md", "docs/tour.md", "docs/verification.md"))
+        links = int(name in ("docs/in-depth.md", "docs/status-in-detail.md", "docs/tour.md", "docs/verification.md"))
         assert re.findall(r"\[(\d+) distinct device protocols\]", page) == [str(len(devices))] * links
 
 

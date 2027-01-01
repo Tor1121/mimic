@@ -8,7 +8,7 @@ sets we run contains: DMX512, the bus that stage lights listen to. It goes
 from the timing diagram to a frame on the pins of the gate-level netlist, and
 every step can be repeated from the repository.
 
-What it took: an 8-instruction program, a driver of some thirty lines, and one mistake that
+**What it took:** an 8-instruction program, a driver of some thirty lines, and one mistake that
 the test caught (section 4).
 
 ## 1. What the protocol asks for

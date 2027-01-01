@@ -1,5 +1,8 @@
 # What each addition buys
 
+**The biggest gain is the store: one machine sends a full Ethernet frame alone, instead of four machines and 343
+writes by the host.**
+
 | Addition | Same job on Mimic | With it | Without it |
 | --- | --- | --- | --- |
 | FIFO links | Send 144 Ethernet bytes without the store | 0 host writes after launch | 30 host writes after launch |

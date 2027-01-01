@@ -1,5 +1,8 @@
 # Receiver fixes on a file split
 
+**76 more recordings are read in full, 372 of 556 instead of 296, and none was lost.** Half of the files were kept
+apart to check the changes, and 36 of the 76 come from that half.
+
 See the [original replay](real-recordings.md) for the input rules and
 the sensor waveform. The comparison here starts from the
 [unchanged first attempt](../verif/real/results.tsv). We call the new
