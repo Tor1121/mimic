@@ -40,7 +40,7 @@ page is [../README.md](../README.md); where the project stands today is in
 | [program-limits.md](program-limits.md) | 25 program and driver changes, timing measurements, the [latest ten](program-limits.md#third-batch-in-priority-order) and the remaining limits |
 | [external-parts.md](external-parts.md) | What to wire between the demo board and each bus |
 | [bench-48mhz.md](bench-48mhz.md) | The three board tests that come first in January: 300 pings, the USB keyboard, and both at once |
-| [parts-evening.md](parts-evening.md) | The third evening in January: a sensor, a display, a remote, CAN and RS-485, with recordings that sigrok judges |
+| [parts-evening.md](parts-evening.md) | The second evening in January: a sensor, a display, a remote, CAN and RS-485, with recordings that sigrok judges |
 | [january-evening.md](january-evening.md) | Twelve saved logic captures and an optional network keyboard |
 | [parts-tests.md](parts-tests.md) | Wire an ordinary sensor, display or bus, run one command, read PASS or FAIL. Simulated so far |
 | [parts-checklist.md](parts-checklist.md) | Afternoon wiring order, commands and photographs |

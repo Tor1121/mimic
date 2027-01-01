@@ -4,8 +4,8 @@
 parts that other people made. For four of them, sigrok reads a recording of the wires as a
 second judge.
 
-This is the third evening, after [the three tests at 48 MHz](bench-48mhz.md) and
-[the invented protocols](../verif/invented/board/README.md). About three hours. If time is
+This is the second evening, after [the three tests at 48 MHz](bench-48mhz.md).
+[The invented protocols](../verif/invented/board/README.md) come after it. About three hours. If time is
 short, stop after any part.
 
 | Part | What it shows | Who judges |
