@@ -37,6 +37,15 @@ def test_only_what_works_in_full_is_on_the_list():
 def test_every_proof_is_there():
     for item in ITEMS:
         assert (ROOT / item["link"].partition("#")[0]).exists(), item
+        if item["group"] in ("wire", "part"):
+            assert item["link"] == listed.section(item["name"])
+
+
+def test_what_did_less_than_its_blind_round_asked_for_says_so():
+    assert set(listed.LESS) <= set(listed.picture().LATER)
+    names = listed.picture().NAMES
+    for name, words in listed.LESS.items():
+        assert next(i for i in ITEMS if i["name"] == names[name])["how"].startswith(words)
 
 
 def test_the_front_pages_give_these_numbers():

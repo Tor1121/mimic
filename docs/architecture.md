@@ -494,7 +494,7 @@ reset, so older programs run as before.
 | [Second CRC unit](registers.md#two-crc-units) | Two protocols check their packets at the same time, for example CAN and Modbus |
 | [Second half of the store](registers.md#two-halves) | 4 KB instead of 2 KB |
 | [Second pad comparison](registers.md#a-combination-of-pads), pin 30 | Wait for two different pad patterns |
-| [Pico timing](registers.md#pio_compat) | The chip keeps a real Pico's timing, clock for clock |
+| [Pico timing](registers.md#pio_compat) | The chip keeps a Pico's timing in every case that we could score on a real one |
 | [48 MHz Ethernet receiver](registers.md#line-coder) | Ethernet and full-speed USB on one clock |
 | [Fair page order](registers.md#the-store) | Machines that ask for pages at once take turns |
 

@@ -35,7 +35,7 @@ nav{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline;padding:16px m
 #bits button{border:0;border-radius:4px;background:var(--cell);padding:0;min-height:44px;font-size:15px;font-weight:600}
 #bits button:nth-child(16n+9),#bits button:nth-child(16n+10),#bits button:nth-child(16n+11),#bits button:nth-child(16n+12),#bits button:nth-child(16n+13),#bits button:nth-child(16n+14),#bits button:nth-child(16n+15),#bits button:nth-child(16n+16){background:color-mix(in srgb,var(--cell),var(--line) 60%)}
 #bits button:hover{outline:2px solid var(--ink)}#bits button.bad{background:var(--red)!important;color:var(--bg)}
-@media(max-width:820px){#bits{grid-template-columns:repeat(16,minmax(0,1fr));gap:2px}}
+@media(max-width:820px){#bits{grid-template-columns:repeat(16,minmax(0,1fr));gap:2px}}@media(max-width:560px){#bits{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}}
 </style>
 <nav><b>Mimic</b><a href="#list">Protocols</a><a href="#chip">The chip</a><a href="https://tor1121.github.io/mimic/play/">Playground</a><a href="https://tor1121.github.io/mimic/layout/">Layout in 3D</a><a href="https://github.com/Tor1121/mimic">Source</a></nav>
 <main>
@@ -48,14 +48,14 @@ nav{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline;padding:16px m
 @media(max-width:900px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.facts{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band" id="top">
-  <h1>One chip. 212 protocols.</h1>
+  <h1>One chip. 212 protocols and devices.</h1>
   <p><span>Mimic learns a protocol after it is made. Load a short program and it is a USB keyboard, an Ethernet port or a
-  car's data bus. In simulation it speaks 212 protocols and devices, and four at a time. Here are a serial port, an SPI device, stage lights and a keyboard, in the same moment.</span></p>
-  <svg id="lanes" height="330" role="img" aria-label="Seven pins in simulation: UART, SPI, DMX and PS/2 at the same time"></svg>
+  car's data bus. In simulation it speaks all 212, and up to four at the same time. Here are a serial port, an SPI device, stage lights and a keyboard, in the same moment.</span></p>
+  <svg id="lanes" height="330" role="img" aria-label="Six wires in simulation: UART, SPI, DMX and PS/2 at the same time"></svg>
   <p class="small" style="font-size:14px;margin-top:8px"><span>From the chip's model at 48 MHz.
   <a href="https://github.com/Tor1121/mimic/blob/main/sw/tests/test_together.py">The test that checks all four</a></span></p>
   <ul class="facts">
-    <li style="--c:var(--red)"><b>40 of 40 invented protocols work</b>Another AI tool made them up. The chip was final before the first program was written, and no writer saw the tests.</li>
+    <li style="--c:var(--red)"><b>40 of 40 invented protocols work</b>Another AI tool made them up. The chip was final before the first program was written, and no writer saw the tests. 26 count by our strict rule for the processor beside it.</li>
     <li style="--c:var(--blue)"><b>56 Pico programs run unchanged</b>All 34 official examples for the Raspberry Pi Pico's PIO are among them.</li>
     <li style="--c:var(--amber)"><b>A USB keyboard for a real laptop</b>On an FPGA board, at 12 Mbit/s. It typed on a Windows laptop.</li>
     <li style="--c:var(--green)"><b>300 of 300 pings answered</b>Over a real Ethernet cable, by a trial version at 48 MHz.</li>
@@ -97,7 +97,7 @@ nav{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline;padding:16px m
 </style>
 <section class="band" id="chip">
   <h2>What is inside</h2>
-  <p><span>Pick a protocol to see which parts work for it, or click a part. Four machines run the programs. The parts below them do what a Pico leaves to its processor.</span></p>
+  <p><span>Pick a protocol to see which parts work for it, or click a part. Four machines run the programs. The parts below them do work that a Pico usually leaves to its processor.</span></p>
   <div class="row" id="uses" role="group" aria-label="Protocols to show on the chip"></div>
   <div class="die"><div id="blocks" role="group" aria-label="The parts of the chip"></div><div id="about" role="status"></div></div>
   <p style="margin-top:18px"><a href="https://tor1121.github.io/mimic/layout/">Open the real layout in 3D</a></p>
@@ -108,7 +108,7 @@ nav{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline;padding:16px m
   <p><span>Here the chip is a USB device, and a computer has just asked it: “Send me up to 64 bytes of your device description.” <b>Click a bit to disturb
   the wires while it is sent, and see what the chip would have been asked instead.</b></span></p>
   <p class="small"><span>Two bits turn red because USB does not send a 1 or a 0 directly. A 0 is a change on the wires and a 1 is no change,
-  so each bit is compared with the one before it. One disturbed moment spoils its own bit and the next.</span></p>
+  so each bit is compared with the one before it. One disturbed moment spoils its own bit and the next. The last bit has no next one.</span></p>
   <div id="bits" role="group" aria-label="The 80 bits of the request and its checksum"></div>
   <svg id="wire" height="232" role="img" aria-label="The two USB wires at the end of the request, and the chip's answer"></svg>
   <div id="verdict" role="status">Loading the recorded wires.</div>
@@ -135,7 +135,7 @@ nav{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline;padding:16px m
   <p class="small" id="which" style="margin-top:10px"></p>
   <div class="nums">
     <div><b>56</b><span>PIO programs written for the Pico run unchanged, including all 34 official examples</span></div>
-    <div><b>14,414</b><span>test programs and cases run on a real Pico. With one setting on, the model printed the same every time</span></div>
+    <div><b>14,414</b><span>test programs and cases run on a real Pico. With one setting on, the model gave every result that we scored</span></div>
   </div>
   <p><a href="https://github.com/Tor1121/mimic/blob/main/docs/tour.md#do-existing-pio-programs-run-unchanged">What was compared, and how</a></p>
 </section>
@@ -166,7 +166,7 @@ nav{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline;padding:16px m
   recordings, and now all of them work on the same chip, in simulation.</span></p>
   <div id="rounds"></div>
   <p class="small"><span>A full dot worked on the first, blind try. A half dot worked on a later try, which was not blind
-  because the first result was known. A grey ring does not work in full. The scores of the first tries stay as they
+  because the first result was known. Two of them, the caliper and the 7-segment display, work in another form than we had asked for. A grey ring does not work in full. The scores of the first tries stay as they
   were. The two later tries in rounds 1 to 3 ran on a later version of the chip. <a href="https://github.com/Tor1121/mimic/blob/main/docs/blind-trials.md">Every attempt, misses included</a></span></p>
 </section>
 
@@ -179,12 +179,12 @@ nav{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline;padding:16px m
   <div><h2>Against the real world</h2><ul>
     <li><b>A USB keyboard</b>Built into an FPGA board, it typed on a Windows laptop at 12 Mbit/s.</li>
     <li><b>300 of 300 pings</b>A trial version answered them over an Ethernet cable at 48 MHz. The controller had prepared the replies.</li>
-    <li><b>372 of 556 recordings</b>Other people's recordings of real devices, played into the simulated chip and read in full. Every miss is listed.</li></ul>
+    <li><b>372 of 556 recordings</b>Other people's recordings of real devices, played into the simulated chip and read in full. <a href="https://github.com/Tor1121/mimic/blob/main/docs/real-recordings.md">Every miss is listed</a>.</li></ul>
     <p style="margin-top:14px"><a href="https://github.com/Tor1121/mimic/blob/main/flow/fpga/de10_standard/README.md#december-21-2026">The bench record</a></p></div>
   <div><h2>Not shown yet</h2><ul>
-    <li><b>No chip has been made</b>Everything here is simulation or an FPGA board. The layout passes the complete build at 48 MHz, with <a href="https://github.com/Tor1121/mimic/blob/main/docs/memory-waiver.md">one check of the memory replaced</a>.</li>
+    <li><b>No chip has been made</b>Mimic has run in simulation and on an FPGA board only. The layout passes the complete build at 48 MHz, with <a href="https://github.com/Tor1121/mimic/blob/main/docs/memory-waiver.md">one check of the memory replaced</a>.</li>
     <li><b>One board, one laptop, one short cable</b>Those runs used versions before the current one.</li>
-    <li><b>USB and Ethernet together</b>Both fit the same 48 MHz clock. A board has not yet run them at the same time.</li></ul>
+    <li><b>USB and Ethernet together</b>In simulation packets come in while keystrokes go out. A board has not yet run them at the same time.</li></ul>
     <p style="margin-top:14px"><a href="https://github.com/Tor1121/mimic/blob/main/STATUS.md">All known gaps</a></p></div>
 </div></section>
 
@@ -277,7 +277,7 @@ function usb(u) {
   const meant = packet(u);
   [...$("bits").children].forEach((c, k) => {
     const bad = hurt !== null && (k === hurt || k === hurt + 1);
-    c.classList.toggle("bad", bad); c.setAttribute("aria-pressed", k === hurt); c.textContent = meant[k] ^ bad;
+    c.classList.toggle("bad", bad); c.setAttribute("aria-pressed", k === hurt); c.textContent = meant[k] ^ bad; c.ariaLabel = `Bit ${k + 1}, a ${meant[k] ^ bad}${bad ? ", damaged" : ""}`;
   });
 }
 
@@ -315,12 +315,13 @@ function four(f) {
 function wall({ groups, items }) {
   let group = "", chosen = items.findIndex((i) => i.name === "CAN");
   const titles = Object.fromEntries(groups.map(([g, t]) => [g, t])), show = () => {
-    const word = $("find").value.trim().toLowerCase();
+    const word = $("find").value.normalize("NFKC").trim().toLowerCase();
     const kept = items.map((i, k) => [i, k]).filter(([i]) => (!group || i.group === group) && (!word || ` ${i.name} ${i.what}`.toLowerCase().replace(/[^a-z0-9]+/g, " ").includes(" " + word.replace(/[^a-z0-9]+/g, " "))));
     if (kept.length && !kept.some(([, k]) => k === chosen)) chosen = kept[0][1];
     $("wall").innerHTML = kept.map(([i, k]) => `<li><button class="${i.group}" data-k="${k}" aria-pressed="${k === chosen}">${i.name}</button></li>`).join("");
     $("found").textContent = kept.length ? `${kept.length} of ${items.length}` : "None has this word. Try a shorter one.";
     [...$("kinds").children].forEach((c) => c.setAttribute("aria-pressed", c.dataset.g === group));
+    $("pick").hidden = !kept.length;
     detail();
   };
   const detail = () => {
@@ -342,8 +343,8 @@ const DOCS = "https://github.com/Tor1121/mimic/blob/main/";
 const PARTS = {
   spi: ["SPI port", "tall", "Any small controller loads the programs here and exchanges data. The deadlines on the wire do not wait for it.", "docs/registers.md"],
   m0: ["Machine 0", "m", "", ""], m1: ["Machine 1", "m", "", ""], m2: ["Machine 2", "m", "", ""], m3: ["Machine 3", "m", "", ""],
-  pins: ["Pins", "tall", "16 pins, and any machine can use any of them. A machine can also wait for a pattern on several pins.", "docs/registers.md"],
-  store: ["4 KB of memory", "wide", "Data streams in and out without the controller. It also holds up to 64 more pages of program, and a machine can load one by itself.", "docs/registers.md#the-store"],
+  pins: ["Pins", "tall", "8 pins that go both ways, 5 more inputs and 7 more outputs. Any machine can use any of them. A machine can also wait for a pattern on several pins.", "docs/registers.md"],
+  store: ["4 KB of memory", "wide", "Data streams in and out without the controller. The same memory can hold up to 64 more pages of program, and a machine can load one by itself.", "docs/registers.md#the-store"],
   crc: ["Two CRC units", "", "They work out checksums as the bits pass, for example one for each direction. So the chip knows by itself whether a packet is whole.", "docs/registers.md"],
   coder: ["Line coder", "", "Puts in and takes out the extra bits that USB, CAN and HDLC need, and makes the codes of USB and Ethernet.", "docs/registers.md#line-coder"],
   mrx: ["Ethernet receiver", "", "Finds the bits in a 10 Mbit/s Ethernet signal, where a program alone would look at the wire too rarely.", "docs/eth-rx-notes.md"],
@@ -352,9 +353,9 @@ const PARTS = {
 const MACHINE = "Runs a program of up to 32 instructions, the same nine that a Pico's PIO has. It has its own queues in both directions and can hand its data to the next machine.";
 const USES = {
   "Serial port": [["m0"], "One machine and four instructions are enough. The other three machines are free for something else.", "docs/protocols.md"],
-  "USB keyboard": [["spi", "m0", "m1", "m2", "m3", "coder", "crc", "pins"], "All four machines share the work. The checksum units judge each packet, so the answer starts on time. The controller prepares the data.", "docs/usb-notes.md"],
-  "Ethernet": [["spi", "m0", "m1", "m2", "m3", "store", "coder", "crc", "mrx", "pins"], "Machine 0 takes the arriving frame into the memory while a checksum unit checks it. Machines 1 and 2 are the queue, and machine 3 sends the reply.", "docs/eth-rx-notes.md"],
-  "CAN, a car's bus": [["spi", "m0", "m1", "m2", "coder", "crc", "pins"], "One machine sends, one watches whether another node wins the bus, and one receives and confirms. The line coder takes out the extra bits, and the checksum units judge each frame. Long identifiers need the fourth machine too.", "docs/can-notes.md"],
+  "USB keyboard": [["spi", "m0", "m1", "m2", "m3", "store", "coder", "crc", "dog", "pins"], "All four machines share the work. A checksum unit judges each data packet, so the answer starts on time. The memory holds the short answers ready-made, and the controller prepares the data.", "docs/usb-notes.md"],
+  "Ethernet": [["spi", "m0", "m1", "m2", "m3", "store", "coder", "crc", "mrx", "dog", "pins"], "Machine 0 takes the arriving frame into the memory while a checksum unit checks it. Machines 1 and 2 are the queue, and machine 3 sends the reply.", "docs/eth-rx-notes.md"],
+  "CAN, a car's bus": [["spi", "m0", "m1", "m2", "coder", "crc", "dog", "pins"], "One machine sends, one watches whether another node wins the bus, and one receives and confirms. The line coder takes out the extra bits, and the checksum units judge each frame. Long identifiers need the fourth machine too.", "docs/can-notes.md"],
 };
 USES["Serial port"][0].push("spi", "pins");
 function chip() {

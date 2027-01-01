@@ -18,6 +18,7 @@ December 27. The longer entries are in the git history.
 | [December 21 to 23](#december-21-to-23-the-usb-keyboard) | The USB keyboard, and recordings from real devices |
 | [December 24 to 27](#december-24-to-27-the-chip-with-two-crc-units) | Two CRC units, a larger memory, a Pico's timing and the checks on them |
 | [December 28 to 30](#december-28-to-30-the-final-chip-and-the-largest-tests) | The final chip, 31 real devices, 40 invented protocols and every planted fault |
+| [January 1](#january-1-the-pages-are-checked) | A fresh AI session checks every claim on the main pages |
 
 ## December 1 to 3: the first design
 
@@ -279,3 +280,13 @@ beside its evidence, sigrok as an outside decoder, blind trials on protocols
 drawn at random, a model that runs in the browser, a proof that the layout
 equals the Verilog, limits on reply time worked out from the program, bench
 records that a test reads, and a trimmed copy of the memory's outline file.
+
+## January 1: the pages are checked
+
+**The owner** asked for a check of the whole submission by a session that had not written it, and that the pages
+lead with what works. **Codex** ran the tests again and judged 495 claims ([the review](../verif/review-submission/README.md)).
+**Claude** compared its main findings with the files and corrected the pages.
+
+**What went wrong:** several sentences that AI had written said more than the tests show. The model was said to match a Pico "clock
+for clock" in every case, but 38 of those cases give two different readings on the Pico itself. Calculated wire
+delays were called real ones.

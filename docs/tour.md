@@ -174,7 +174,7 @@ A writable register image is optional.
 | 22 other existing programs, including an SWD debug probe and a full-speed USB transceiver | [Protocol tests for selected programs](../sw/tests/test_third_party.py), [emulator comparison](../verif/oracle/differential.py) for all 22 and [separate encoding check](check-it-yourself.md#pico-programs) |
 | The model and an RP2040 emulator ran 100,000 random programs (11.8 million instructions) with no unexplained difference in compared steps. About 42% stopped early at a known difference | [Recorded run](verification-log.md#instruction-comparisons-on-december-20) and [comparison](../verif/oracle/differential.py) |
 | A real RP2040 answered six questions the datasheet leaves open. Five answers agreed with the model. The sixth exposed the same mistake in the model and emulator. Mimic changed to match the silicon. | [Model regression](../sw/tests/test_silicon.py), [hardware probes](../verif/silicon/pio_corner_cases.py) and [recorded runs](verification-log.md) |
-| With one setting on, the model prints what a real Pico W printed in all 14,414 test programs and cases, clock for clock | [The setting](registers.md#pio_compat) and [the last sets](../verif/silicon/changed/README.md) |
+| With one setting on, the model gives every result that we scored in 14,414 test programs and cases on a real Pico W | [The setting](registers.md#pio_compat) and [the last sets](../verif/silicon/changed/README.md) |
 
 [The catalogue](protocols.md) separates protocol tests from instruction comparisons.
 
@@ -267,7 +267,7 @@ proofs and planted faults check the work.
 - **Silicon.** The chip has not been manufactured.
 - **Hardware coverage.** Most results come from simulation. A real
   RP2040 settled one rule and then matched the model on all 300 random
-  programs. With one setting on it matched in 14,414 more programs and cases, clock for clock. On an [FPGA board](../flow/fpga/de10_standard/README.md),
+  programs. With one setting on it gave every scored result of 14,414 more programs and cases. On an [FPGA board](../flow/fpga/de10_standard/README.md),
   Mimic passed its self-test, recorded its own pin and played both ends of
   SPI, DMX512 and DALI. One laptop through one hub found the USB device,
   read the board's switches and set its lights. Over one short cable to
