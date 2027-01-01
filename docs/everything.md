@@ -1,9 +1,11 @@
 # Everything the chip has spoken: 212 protocols and devices
 
-**212 in simulation, on one chip.** They are 64 wire protocols, 39 chips and devices that use them, 38 from the earlier blind rounds, 31 from the last one and 40 that were invented to test the chip. Each is counted once.
+**212 in simulation, on one chip.** They are 64 wire protocols, 39 chips and devices that use them, 38 from the earlier blind rounds, 31 from the last one and 40 that were invented to test the chip. Each name is counted once, and low-speed and full-speed USB are two of them.
 
 A row says what it is, who checked it and where the proof is. Many work on one end only, or with the operations that the
-proof names. What works only in part is not on this list. [The blind rounds](blind-trials.md) show those too.
+proof names. What works only in part is not on this list, and [the blind rounds](blind-trials.md) show it.
+The caliper and the 7-segment display do something else than their blind round had asked for, and their rows say what.
+An independent AI review [counted again by narrower rules](../verif/review-submission/REPORT.md) and would defend 194 of them.
 This page is written by [a script](../web/front/protocols.py) from the tables of the other pages.
 
 ## Wire protocols: 64
@@ -12,70 +14,70 @@ Chosen by us. Each has a test that checks the protocol at the pins. [More](proto
 
 | Name | What it is | How it was checked |
 | --- | --- | --- |
-| [1-Wire](protocols.md) | One wire for data and power, for sensors and keys. As the controller and as a device. | sigrok, a public decoder, reads it. |
-| [64 kbit/s codirectional](protocols.md) | A telephone network link with three voltage levels. | Our own test checks it at the pins. |
-| [ADB](protocols.md) | The keyboard and mouse bus of older Apple computers, both ends. | Our own test checks it at the pins. |
-| [APA102](protocols.md) | LED strips with a clock wire. | sigrok, a public decoder, reads it. |
-| [Asynchronous parallel FIFO](protocols.md) | Fills a four-bit queue chip and waits when it is full. | Our own test checks it at the pins. |
-| [BiSS C](protocols.md) | Position encoders in motors. The chip is the encoder. | Our own test checks it at the pins. |
-| [CAN](protocols.md) | The bus in cars: both kinds of identifier, arbitration and error signals. | sigrok, a public decoder, reads it. |
-| [CC25xx debug](protocols.md) | The debug port of a Texas Instruments radio chip. | Our own test checks it at the pins. |
-| [DALI](protocols.md) | Building lighting, as the controller and as a lamp. | sigrok, a public decoder, reads it. It ran on an FPGA board, against the chip's own other end. |
-| [DHT sensors](protocols.md) | Humidity sensors DHT11 and DHT22, on both ends of the wire. | sigrok, a public decoder, reads it. |
-| [Differential Manchester](protocols.md) | A line code in which every bit has an edge. | Our own test checks it at the pins. |
-| [DMX512](protocols.md) | Stage lights, sending and receiving. | sigrok, a public decoder, reads it. It ran on an FPGA board, against the chip's own other end. |
-| [DShot](protocols.md) | Tells the motors of a drone how fast to turn. | Our own test checks it at the pins. |
-| [EasyScale](protocols.md) | Sets the brightness of an LED driver over one wire. | Our own test checks it at the pins. |
-| [EasySet](protocols.md) | Sets the currents of an LED driver over one wire. | Our own test checks it at the pins. |
-| [EM4100](protocols.md) | An identity card, 125 kHz. | sigrok, a public decoder, reads it. |
-| [Ethernet](protocols.md) | 10 Mbit/s, sending and receiving, checksum made by the chip. | Our own test checks it at the pins. On an FPGA board it answered a Windows laptop over a cable. |
-| [GamePad Cobra](protocols.md) | A game controller that changes one of two wires for each bit. | Our own test checks it at the pins. |
-| [Genesis pad](protocols.md) | A Sega game controller. | Our own test checks it at the pins. |
-| [Gravis GrIP](protocols.md) | A PC game controller. | Our own test checks it at the pins. |
-| [HD44780](protocols.md) | The common text display with two lines. | Our own test checks it at the pins. |
-| [HDB3](protocols.md) | A telephone network code at 2,048 kbit/s. | Our own test checks it at the pins. |
-| [HDLC](protocols.md) | Frames on the serial ports of routers. | Our own test checks it at the pins. |
-| [HDQ](protocols.md) | Reads the battery gauge of a device over one wire. | Our own test checks it at the pins. |
-| [HUB75](protocols.md) | Large LED panels. | Our own test checks it at the pins. |
-| [HX711](protocols.md) | A scale's load cell converter. | Our own test checks it at the pins. |
-| [I2C](protocols.md) | The two-wire bus of most sensors, as controller and as target. | sigrok, a public decoder, reads it. On an FPGA board it met a real Pico. |
-| [I2S](protocols.md) | Digital audio between chips. | sigrok, a public decoder, reads it. |
-| [I3C SDR](protocols.md) | The successor of I2C, as the controller. | Our own test checks it at the pins. |
-| [IEEE 1284 compatibility](protocols.md) | The parallel port of old printers. | Our own test checks it at the pins. |
-| [InterAct digital](protocols.md) | A game controller with three data wires. | Our own test checks it at the pins. |
-| [ISO 7816 T=0](protocols.md) | Chip cards, as the card and as the terminal. | Our own test checks it at the pins. |
-| [JTAG](protocols.md) | The test port of chips, on both ends. | sigrok, a public decoder, reads it. |
-| [LIN](protocols.md) | The small bus in cars, as master and as node. | sigrok, a public decoder, reads it. |
-| [Manchester](protocols.md) | The line code of Ethernet and many radios. | Our own test checks it at the pins. |
-| [MDIO](protocols.md) | Settings of network chips. | sigrok, a public decoder, reads it. |
-| [MIDI](protocols.md) | Music keyboards and synthesizers. | sigrok, a public decoder, reads it. |
-| [Modbus](protocols.md) | Industrial controllers, on both ends, checksum on the chip. | sigrok, a public decoder, reads it. |
-| [Multiplexed parallel ADC](protocols.md) | Reads a parallel analogue converter with eight inputs. | Our own test checks it at the pins. |
-| [N64 Joybus](protocols.md) | The Nintendo 64 controller, both ends. | Our own test checks it at the pins. |
-| [NEC](protocols.md) | The most common infrared remote control. | sigrok, a public decoder, reads it. |
-| [NMRA DCC](protocols.md) | Digital model railways. | Our own test checks it at the pins. |
-| [Parallel load shift chain](protocols.md) | Reads many switches through shift registers. | Our own test checks it at the pins. |
-| [PDM microphone](protocols.md) | The tiny microphones of phones. | Our own test checks it at the pins. |
-| [PS/2](protocols.md) | Older keyboards and mice, on both ends. | Our own test checks it at the pins. |
-| [PWM](protocols.md) | Brightness and speed by pulse width. | sigrok, a public decoder, reads it. |
-| [Quadrature](protocols.md) | Turning knobs and motor encoders. | Our own test checks it at the pins. |
-| [RC5](protocols.md) | Philips remote controls, sending and receiving. | sigrok, a public decoder, reads it. |
-| [S.BUS](protocols.md) | The link in a model aircraft's receiver. | Our own test checks it at the pins. |
-| [S/PDIF](protocols.md) | Digital audio between hi-fi devices. | sigrok, a public decoder, reads it. |
-| [SENT](protocols.md) | Sensors in cars. | Our own test checks it at the pins. |
-| [Servo PPM sum](protocols.md) | Eight servo positions on one wire. | Our own test checks it at the pins. |
-| [SPI](protocols.md) | The most common fast bus, as controller and as target. | sigrok, a public decoder, reads it. It ran on an FPGA board, against the chip's own other end. |
-| [ST7789](protocols.md) | Small colour displays. | Our own test checks it at the pins. |
-| [ST7920](protocols.md) | A graphics display with four data wires. | Our own test checks it at the pins. |
-| [SWD](protocols.md) | The debug port of ARM processors. | sigrok, a public decoder, reads it. |
-| [TI-8x link](protocols.md) | The link cable of Texas Instruments calculators. | Our own test checks it at the pins. |
-| [TLC5940](protocols.md) | A driver for 16 LEDs. | Our own test checks it at the pins. |
-| [UART](protocols.md) | The serial port. | sigrok, a public decoder, reads it. On an FPGA board it met a real Pico. |
-| [Ultrasonic trigger and echo](protocols.md) | Measures distance with an HC-SR04. | Our own test checks it at the pins. |
-| [USB, full speed](protocols.md) | 12 Mbit/s, the speed of most USB devices. | Our own test checks it at the pins. On an FPGA board it was a keyboard for a Windows laptop. |
-| [USB, low speed](protocols.md) | 1.5 Mbit/s, for keyboards and mice. | sigrok, a public decoder, reads it. On an FPGA board a Windows laptop used it. |
-| [Wiegand](protocols.md) | Door card readers, on both ends. | sigrok, a public decoder, reads it. |
-| [WS2812](protocols.md) | LED strips with one wire. | sigrok, a public decoder, reads it. |
+| [1-Wire](protocols.md#written-for-this-project) | One wire for data and power, for sensors and keys. As the controller and as a device. | sigrok, a public decoder, reads it. |
+| [64 kbit/s codirectional](protocols.md#wire-trials-on-december-19) | A telephone network link with three voltage levels. | Our own test checks it at the pins. |
+| [ADB](protocols.md#seven-families-added-on-december-15) | The keyboard and mouse bus of older Apple computers, both ends. | Our own test checks it at the pins. |
+| [APA102](protocols.md#raspberry-pis-own-examples-unchanged) | LED strips with a clock wire. | sigrok, a public decoder, reads it. |
+| [Asynchronous parallel FIFO](protocols.md#wire-trials-on-december-19) | Fills a four-bit queue chip and waits when it is full. | Our own test checks it at the pins. |
+| [BiSS C](protocols.md#wire-trials-on-december-17) | Position encoders in motors. The chip is the encoder. | Our own test checks it at the pins. |
+| [CAN](protocols.md#written-for-this-project) | The bus in cars: both kinds of identifier, arbitration and error signals. | sigrok, a public decoder, reads it. |
+| [CC25xx debug](protocols.md#wire-trials-on-december-19) | The debug port of a Texas Instruments radio chip. | Our own test checks it at the pins. |
+| [DALI](protocols.md#written-for-this-project) | Building lighting, as the controller and as a lamp. | sigrok, a public decoder, reads it. It ran on an FPGA board, against the chip's own other end. |
+| [DHT sensors](protocols.md#written-for-this-project) | Humidity sensors DHT11 and DHT22, on both ends of the wire. | sigrok, a public decoder, reads it. |
+| [Differential Manchester](protocols.md#raspberry-pis-own-examples-unchanged) | A line code in which every bit has an edge. | Our own test checks it at the pins. |
+| [DMX512](protocols.md#written-for-this-project) | Stage lights, sending and receiving. | sigrok, a public decoder, reads it. It ran on an FPGA board, against the chip's own other end. |
+| [DShot](protocols.md#wire-trials-on-december-17) | Tells the motors of a drone how fast to turn. | Our own test checks it at the pins. |
+| [EasyScale](protocols.md#wire-trials-on-december-19) | Sets the brightness of an LED driver over one wire. | Our own test checks it at the pins. |
+| [EasySet](protocols.md#wire-trials-on-december-19) | Sets the currents of an LED driver over one wire. | Our own test checks it at the pins. |
+| [EM4100](protocols.md#written-for-this-project) | An identity card, 125 kHz. | sigrok, a public decoder, reads it. |
+| [Ethernet](protocols.md#written-for-this-project) | 10 Mbit/s, sending and receiving, checksum made by the chip. | Our own test checks it at the pins. On an FPGA board it answered a Windows laptop over a cable. |
+| [GamePad Cobra](protocols.md#wire-trials-on-december-19) | A game controller that changes one of two wires for each bit. | Our own test checks it at the pins. |
+| [Genesis pad](protocols.md#wire-trials-on-december-19) | A Sega game controller. | Our own test checks it at the pins. |
+| [Gravis GrIP](protocols.md#wire-trials-on-december-19) | A PC game controller. | Our own test checks it at the pins. |
+| [HD44780](protocols.md#seven-families-added-on-december-15) | The common text display with two lines. | Our own test checks it at the pins. |
+| [HDB3](protocols.md#wire-trials-on-december-19) | A telephone network code at 2,048 kbit/s. | Our own test checks it at the pins. |
+| [HDLC](protocols.md#written-for-this-project) | Frames on the serial ports of routers. | Our own test checks it at the pins. |
+| [HDQ](protocols.md#wire-trials-on-december-19) | Sets a register of a battery gauge over one wire. | Our own test checks it at the pins. |
+| [HUB75](protocols.md#raspberry-pis-own-examples-unchanged) | Large LED panels. | Our own test checks it at the pins. |
+| [HX711](protocols.md#written-for-this-project) | A scale's load cell converter. | Our own test checks it at the pins. |
+| [I2C](protocols.md#written-for-this-project) | The two-wire bus of most sensors, as controller and as target. | sigrok, a public decoder, reads it. On an FPGA board it met a real Pico. |
+| [I2S](protocols.md#programs-by-other-people) | Digital audio between chips. | sigrok, a public decoder, reads it. |
+| [I3C SDR](protocols.md#wire-trials-on-december-17) | The successor of I2C, as the controller. | Our own test checks it at the pins. |
+| [IEEE 1284 compatibility](protocols.md#wire-trials-on-december-19) | The parallel port of old printers. | Our own test checks it at the pins. |
+| [InterAct digital](protocols.md#wire-trials-on-december-19) | A game controller with three data wires. | Our own test checks it at the pins. |
+| [ISO 7816 T=0](protocols.md#seven-families-added-on-december-15) | Chip cards, as the card and as the terminal. | Our own test checks it at the pins. |
+| [JTAG](protocols.md#written-for-this-project) | The test port of chips, on both ends. | sigrok, a public decoder, reads it. |
+| [LIN](protocols.md#written-for-this-project) | The small bus in cars, as master and as node. | sigrok, a public decoder, reads it. |
+| [Manchester](protocols.md#raspberry-pis-own-examples-unchanged) | The line code of Ethernet and many radios. | Our own test checks it at the pins. |
+| [MDIO](protocols.md#written-for-this-project) | Settings of network chips. | sigrok, a public decoder, reads it. |
+| [MIDI](protocols.md#written-for-this-project) | Music keyboards and synthesizers. | sigrok, a public decoder, reads it. |
+| [Modbus](protocols.md#written-for-this-project) | Industrial controllers, on both ends, checksum on the chip. | sigrok, a public decoder, reads it. |
+| [Multiplexed parallel ADC](protocols.md#wire-trials-on-december-19) | Reads a parallel analogue converter with eight inputs. | Our own test checks it at the pins. |
+| [N64 Joybus](protocols.md#seven-families-added-on-december-15) | The Nintendo 64 controller, both ends. | Our own test checks it at the pins. |
+| [NEC](protocols.md#raspberry-pis-own-examples-unchanged) | The most common infrared remote control. | sigrok, a public decoder, reads it. |
+| [NMRA DCC](protocols.md#wire-trials-on-december-17) | Digital model railways. | Our own test checks it at the pins. |
+| [Parallel load shift chain](protocols.md#wire-trials-on-december-17) | Reads many switches through shift registers. | Our own test checks it at the pins. |
+| [PDM microphone](protocols.md#wire-trials-on-december-17) | The tiny microphones of phones. | Our own test checks it at the pins. |
+| [PS/2](protocols.md#written-for-this-project) | Older keyboards and mice, on both ends. | Our own test checks it at the pins. |
+| [PWM](protocols.md#raspberry-pis-own-examples-unchanged) | Brightness and speed by pulse width. | sigrok, a public decoder, reads it. |
+| [Quadrature](protocols.md#raspberry-pis-own-examples-unchanged) | Turning knobs and motor encoders. | Our own test checks it at the pins. |
+| [RC5](protocols.md#written-for-this-project) | Philips remote controls, sending and receiving. | sigrok, a public decoder, reads it. |
+| [S.BUS](protocols.md#seven-families-added-on-december-15) | The link in a model aircraft's receiver. | Our own test checks it at the pins. |
+| [S/PDIF](protocols.md#programs-by-other-people) | Digital audio between hi-fi devices. | sigrok, a public decoder, reads it. |
+| [SENT](protocols.md#seven-families-added-on-december-15) | Sensors in cars. | Our own test checks it at the pins. |
+| [Servo PPM sum](protocols.md#seven-families-added-on-december-15) | Eight servo positions on one wire. | Our own test checks it at the pins. |
+| [SPI](protocols.md#written-for-this-project) | The most common fast bus, as controller and as target. | sigrok, a public decoder, reads it. It ran on an FPGA board, against the chip's own other end. |
+| [ST7789](protocols.md#raspberry-pis-own-examples-unchanged) | Small colour displays. | Our own test checks it at the pins. |
+| [ST7920](protocols.md#written-for-this-project) | A graphics display with four data wires. | Our own test checks it at the pins. |
+| [SWD](protocols.md#programs-by-other-people) | The debug port of ARM processors. | sigrok, a public decoder, reads it. |
+| [TI-8x link](protocols.md#wire-trials-on-december-19) | The link cable of Texas Instruments calculators. | Our own test checks it at the pins. |
+| [TLC5940](protocols.md#wire-trials-on-december-17) | A driver for 16 LEDs. | Our own test checks it at the pins. |
+| [UART](protocols.md#written-for-this-project) | The serial port. | sigrok, a public decoder, reads it. On an FPGA board it met a real Pico. |
+| [Ultrasonic trigger and echo](protocols.md#wire-trials-on-december-19) | Measures distance with an HC-SR04. | Our own test checks it at the pins. |
+| [USB, full speed](protocols.md#programs-by-other-people) | 12 Mbit/s, the speed of most USB devices. | Our own test checks it at the pins. On an FPGA board it was a keyboard for a Windows laptop. |
+| [USB, low speed](protocols.md#written-for-this-project) | 1.5 Mbit/s, for keyboards and mice. | sigrok, a public decoder, reads it. On an FPGA board a Windows laptop used it. |
+| [Wiegand](protocols.md#written-for-this-project) | Door card readers, on both ends. | sigrok, a public decoder, reads it. |
+| [WS2812](protocols.md#raspberry-pis-own-examples-unchanged) | LED strips with one wire. | sigrok, a public decoder, reads it. |
 
 ## Chips and devices: 39
 
@@ -83,44 +85,44 @@ Chosen by us. They use a wire of the first list, and sigrok, a public decoder, r
 
 | Name | What it is | How it was checked |
 | --- | --- | --- |
-| [AD5626](protocols.md#device-trials-on-december-18) | 12-bit digital-to-analogue converter. | sigrok, a public decoder, reads it. |
-| [ADE7758](protocols.md#device-trials-on-december-18) | Energy meter chip. | sigrok, a public decoder, reads it. |
-| [ADF4351](protocols.md#device-trials-on-december-18) | Radio synthesizer. | sigrok, a public decoder, reads it. |
-| [ADNS-5020](protocols.md#device-trials-on-december-18) | The sensor of an optical mouse. | sigrok, a public decoder, reads it. |
-| [ADXL345](protocols.md#device-trials-on-december-18) | Acceleration sensor. | sigrok, a public decoder, reads it. |
+| [AD5626](protocols.md#further-device-trials) | 12-bit digital-to-analogue converter. | sigrok, a public decoder, reads it. |
+| [ADE7758](protocols.md#further-device-trials) | Energy meter chip. | sigrok, a public decoder, reads it. |
+| [ADF4351](protocols.md#further-device-trials) | Radio synthesizer. | sigrok, a public decoder, reads it. |
+| [ADNS-5020](protocols.md#further-device-trials) | The sensor of an optical mouse. | sigrok, a public decoder, reads it. |
+| [ADXL345](protocols.md#through-the-second-batch) | Acceleration sensor. | sigrok, a public decoder, reads it. |
 | [Amulet ASCII](protocols.md#device-trials-on-december-18) | Touch display. | sigrok, a public decoder, reads it. |
-| [ATSHA204A](protocols.md#device-trials-on-december-18) | Authentication chip. | sigrok, a public decoder, reads it. |
-| [AVR ISP](protocols.md#device-trials-on-december-18) | Programs AVR microcontrollers. | sigrok, a public decoder, reads it. |
-| [CC1101](protocols.md#device-trials-on-december-18) | Radio below 1 GHz. | sigrok, a public decoder, reads it. |
+| [ATSHA204A](protocols.md#further-device-trials) | Authentication chip. | sigrok, a public decoder, reads it. |
+| [AVR ISP](protocols.md#through-the-second-batch) | Programs AVR microcontrollers. | sigrok, a public decoder, reads it. |
+| [CC1101](protocols.md#through-the-second-batch) | Radio below 1 GHz. | sigrok, a public decoder, reads it. |
 | [CFP](protocols.md#device-trials-on-december-18) | Optical module for 100 Gbit/s networks. | sigrok, a public decoder, reads it. |
-| [DS1307](protocols.md#device-trials-on-december-18) | Clock and calendar. | sigrok, a public decoder, reads it. |
-| [DS2408](protocols.md#device-trials-on-december-18) | Eight switches on one wire. | sigrok, a public decoder, reads it. |
-| [DS2433](protocols.md#device-trials-on-december-18) | Memory on one wire. | sigrok, a public decoder, reads it. |
-| [DS28EA00](protocols.md#device-trials-on-december-18) | Temperature sensor on one wire. | sigrok, a public decoder, reads it. |
-| [EDID](protocols.md#device-trials-on-december-18) | How a monitor says what it can show. | sigrok, a public decoder, reads it. |
-| [EJTAG](protocols.md#device-trials-on-december-18) | Debugging of MIPS processors. | sigrok, a public decoder, reads it. |
-| [ENC28J60](protocols.md#device-trials-on-december-18) | Ethernet controller. | sigrok, a public decoder, reads it. |
-| [LM75A](protocols.md#device-trials-on-december-18) | Temperature sensor. | sigrok, a public decoder, reads it. |
-| [LTC2607](protocols.md#device-trials-on-december-18) | Two digital-to-analogue converters. | sigrok, a public decoder, reads it. |
-| [M24C02](protocols.md#device-trials-on-december-18) | Small memory. | sigrok, a public decoder, reads it. |
-| [MAX7219](protocols.md#device-trials-on-december-18) | Display driver for eight digits. | sigrok, a public decoder, reads it. |
-| [MCP23017](protocols.md#device-trials-on-december-18) | Sixteen more pins. | sigrok, a public decoder, reads it. |
-| [MRF24J40](protocols.md#device-trials-on-december-18) | Radio for ZigBee networks. | sigrok, a public decoder, reads it. |
+| [DS1307](protocols.md#through-the-second-batch) | Clock and calendar. | sigrok, a public decoder, reads it. |
+| [DS2408](protocols.md#further-device-trials) | Eight switches on one wire. | sigrok, a public decoder, reads it. |
+| [DS2433](protocols.md#further-device-trials) | Memory on one wire. | sigrok, a public decoder, reads it. |
+| [DS28EA00](protocols.md#further-device-trials) | Temperature sensor on one wire. | sigrok, a public decoder, reads it. |
+| [EDID](protocols.md#through-the-second-batch) | How a monitor says what it can show. | sigrok, a public decoder, reads it. |
+| [EJTAG](protocols.md#further-device-trials) | Debugging of MIPS processors. | sigrok, a public decoder, reads it. |
+| [ENC28J60](protocols.md#through-the-second-batch) | Ethernet controller. | sigrok, a public decoder, reads it. |
+| [LM75A](protocols.md#through-the-second-batch) | Temperature sensor. | sigrok, a public decoder, reads it. |
+| [LTC2607](protocols.md#further-device-trials) | Two digital-to-analogue converters. | sigrok, a public decoder, reads it. |
+| [M24C02](protocols.md#through-the-second-batch) | Small memory. | sigrok, a public decoder, reads it. |
+| [MAX7219](protocols.md#through-the-second-batch) | Display driver for eight digits. | sigrok, a public decoder, reads it. |
+| [MCP23017](protocols.md#through-the-second-batch) | Sixteen more pins. | sigrok, a public decoder, reads it. |
+| [MRF24J40](protocols.md#through-the-second-batch) | Radio for ZigBee networks. | sigrok, a public decoder, reads it. |
 | [MXC6225XU](protocols.md#device-trials-on-december-18) | Tilt sensor. | sigrok, a public decoder, reads it. |
-| [NES pad](protocols.md#device-trials-on-december-18) | The controller of the Nintendo Entertainment System. | sigrok, a public decoder, reads it. |
-| [nRF24L01+](protocols.md#device-trials-on-december-18) | 2.4 GHz radio. | sigrok, a public decoder, reads it. |
-| [nRF905](protocols.md#device-trials-on-december-18) | Radio below 1 GHz. | sigrok, a public decoder, reads it. |
-| [Nunchuk](protocols.md#device-trials-on-december-18) | The Wii's second controller. | sigrok, a public decoder, reads it. |
+| [NES pad](protocols.md#further-device-trials) | The controller of the Nintendo Entertainment System. | sigrok, a public decoder, reads it. |
+| [nRF24L01+](protocols.md#through-the-second-batch) | 2.4 GHz radio. | sigrok, a public decoder, reads it. |
+| [nRF905](protocols.md#through-the-second-batch) | Radio below 1 GHz. | sigrok, a public decoder, reads it. |
+| [Nunchuk](protocols.md#further-device-trials) | The Wii's second controller. | sigrok, a public decoder, reads it. |
 | [PAN1321](protocols.md#device-trials-on-december-18) | Bluetooth module. | sigrok, a public decoder, reads it. |
-| [PCA9571](protocols.md#device-trials-on-december-18) | Eight more outputs. | sigrok, a public decoder, reads it. |
-| [PCF8563](protocols.md#device-trials-on-december-18) | Clock and calendar. | sigrok, a public decoder, reads it. |
-| [RFM12](protocols.md#device-trials-on-december-18) | Radio module. | sigrok, a public decoder, reads it. |
-| [ST25R3916](protocols.md#device-trials-on-december-18) | Reader for contactless cards. | sigrok, a public decoder, reads it. |
-| [STM32 JTAG-DP](protocols.md#device-trials-on-december-18) | Debugging of STM32 processors. | sigrok, a public decoder, reads it. |
-| [TCA6408A](protocols.md#device-trials-on-december-18) | Eight more pins. | sigrok, a public decoder, reads it. |
-| [W25Q80DV](protocols.md#device-trials-on-december-18) | Flash memory. | sigrok, a public decoder, reads it. |
-| [WS2801](protocols.md#device-trials-on-december-18) | LED strips with a clock wire. | sigrok, a public decoder, reads it. |
-| [X2444](protocols.md#device-trials-on-december-18) | Memory that keeps its content without power. | sigrok, a public decoder, reads it. |
+| [PCA9571](protocols.md#through-the-second-batch) | Eight more outputs. | sigrok, a public decoder, reads it. |
+| [PCF8563](protocols.md#through-the-second-batch) | Clock and calendar. | sigrok, a public decoder, reads it. |
+| [RFM12](protocols.md#further-device-trials) | Radio module. | sigrok, a public decoder, reads it. |
+| [ST25R3916](protocols.md#through-the-second-batch) | Reader for contactless cards. | sigrok, a public decoder, reads it. |
+| [STM32 JTAG-DP](protocols.md#further-device-trials) | Debugging of STM32 processors. | sigrok, a public decoder, reads it. |
+| [TCA6408A](protocols.md#through-the-second-batch) | Eight more pins. | sigrok, a public decoder, reads it. |
+| [W25Q80DV](protocols.md#through-the-second-batch) | Flash memory. | sigrok, a public decoder, reads it. |
+| [WS2801](protocols.md#through-the-second-batch) | LED strips with a clock wire. | sigrok, a public decoder, reads it. |
+| [X2444](protocols.md#further-device-trials) | Memory that keeps its content without power. | sigrok, a public decoder, reads it. |
 | [XFP](protocols.md#device-trials-on-december-18) | Optical module for 10 Gbit/s networks. | sigrok, a public decoder, reads it. |
 
 ## Earlier blind rounds: 38
@@ -139,7 +141,7 @@ From the lists of public decoders, by our rules and by lot. Only those that work
 | [DCF77 time](held-out-2.md#results) | The German time signal. | sigrok, a public decoder, reads it. It worked on the blind try. |
 | [AVR PDI](held-out-2.md#results) | Programs newer AVR microcontrollers. | sigrok, a public decoder, reads it. It worked on the blind try. |
 | [AC’97 audio](held-out-3.md#results) | The audio link inside PCs, both ends. | sigrok, a public decoder, reads it. It worked on the blind try. |
-| [Caliper](held-out-3.md#results) | The data output of cheap digital calipers. | sigrok, a public decoder, reads it. It worked on a later try, not on the blind one. |
+| [Caliper](held-out-3.md#results) | The data output of cheap digital calipers. | The chip sends the distances in the form that sigrok, a public decoder, reads. The other form, which the blind round had asked for, is not read right. It was a later try, not the blind one. |
 | [HDMI CEC](held-out-3.md#results) | Remote control between television and player, on the HDMI cable. | sigrok, a public decoder, reads it. It worked on the blind try. |
 | [DSI lighting](held-out-3.md#results) | Dims lamps, an ancestor of DALI. | sigrok, a public decoder, reads it. It worked on the blind try. |
 | [EM4305 radio tag](held-out-3.md#results) | Writes a 125 kHz tag. | sigrok, a public decoder, reads it. It worked on the blind try. |
@@ -153,7 +155,7 @@ From the lists of public decoders, by our rules and by lot. Only those that work
 | [PT2262 remote](held-out-3.md#results) | Remote controls of garage doors and sockets. | sigrok, a public decoder, reads it. It worked on the blind try. |
 | [J1850 VPW](held-out-3.md#results) | A bus of older American cars. | sigrok, a public decoder, reads it. It worked on the blind try. |
 | [TI SDQ](held-out-3.md#results) | Texas Instruments' battery memories, both ends. | sigrok, a public decoder, reads it. It worked on the blind try. |
-| [7-segment](held-out-3.md#results) | Shows digits. | sigrok, a public decoder, reads it. It worked on a later try, not on the blind one. |
+| [7-segment](held-out-3.md#results) | Shows the ten digits. | sigrok, a public decoder, reads all ten digits when the 9 has its bottom bar. The blind round had asked for a 9 without it, and that one is read as q. It was a later try, not the blind one. |
 | [Chip card](held-out-3.md#results) | Older chip cards, from the reader's side. | sigrok, a public decoder, reads it. It worked on the blind try. |
 | [Stepper motor](held-out-3.md#results) | Step, direction and step size for a motor driver. | sigrok, a public decoder, reads it. It worked on the blind try. |
 | [STM8 SWIM](held-out-3.md#results) | The debug wire of STM8 microcontrollers. | sigrok, a public decoder, reads it. It worked on the blind try. |

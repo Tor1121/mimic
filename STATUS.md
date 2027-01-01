@@ -1,7 +1,8 @@
 # Status
 
 **The hardware is final, and its complete build passed at 48 MHz on December 29.** In simulation this chip speaks
-[212 protocols and devices](docs/everything.md), all [40 invented ones](docs/invented.md) included. No chip has been
+[212 protocols and devices](docs/everything.md), all [40 invented ones](docs/invented.md) included. By our strict rule for
+the processor beside the chip, 26 of the 40 count. No chip has been
 made yet, and the FPGA board has not run this exact version.
 
 Last updated: 2026-12-31. Every figure and every known gap is in [the detailed version](docs/status-in-detail.md).
@@ -13,7 +14,7 @@ Last updated: 2026-12-31. Every figure and every known gap is in [the detailed v
 | Can it be made? | Yes, by every check we have: the complete build of this source passed (`gds` run 52417529541, commit `f891c23`), with Tiny Tapeout's precheck. [One check of the memory was replaced](docs/memory-waiver.md), and [three checks read a corrected outline of it](docs/two-step-check.md) |
 | Speed | 48 MHz in the worst case, with 0.979 ns to spare for setup and 0.225 ns for hold. We chose 48 MHz because our full-speed USB uses four clock cycles per bit at 12 Mbit/s. The competition sets no clock target. [Timing](docs/timing-margins.md) |
 | Size | 8×4 tiles. Cells fill 55.41% of the core (54.64% of the die), and the memory another 11.60% of the core. [Area report](https://github.com/Tor1121/mimic/actions/runs/52523781171/job/162499549469) |
-| On the finished layout | All 68 pin tests pass. With the real wire delays 67 do, and the other one has a 1 ns limit that no real wire can keep. [The report](flow/reports/final-chip-52417529541.md) |
+| On the finished layout | All 68 pin tests pass. With the calculated wire delays 67 do. The other one looks 1 ns after a reset, and the chip needs up to 9.465 ns to let go of its pins. [The report](flow/reports/final-chip-52417529541.md) |
 | Power | 6.54 mW with no program running and 7.91 mW in a full-speed USB transfer, by simulation |
 | Existing Pico programs | 34 official examples and 22 by other people run unchanged |
 | Blind tests | All 31 devices of the [last round](docs/held-out-5.md) work after a second try, 26 for sending and 15 for reading on the blind one. [Every round](docs/blind-trials.md) |

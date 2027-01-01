@@ -32,483 +32,483 @@
 "name": "1-Wire",
 "what": "One wire for data and power, for sensors and keys. As the controller and as a device.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#written-for-this-project"
 },
 {
 "group": "wire",
 "name": "64 kbit/s codirectional",
 "what": "A telephone network link with three voltage levels.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#wire-trials-on-december-19"
 },
 {
 "group": "wire",
 "name": "ADB",
 "what": "The keyboard and mouse bus of older Apple computers, both ends.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#seven-families-added-on-december-15"
 },
 {
 "group": "wire",
 "name": "APA102",
 "what": "LED strips with a clock wire.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#raspberry-pis-own-examples-unchanged"
 },
 {
 "group": "wire",
 "name": "Asynchronous parallel FIFO",
 "what": "Fills a four-bit queue chip and waits when it is full.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#wire-trials-on-december-19"
 },
 {
 "group": "wire",
 "name": "BiSS C",
 "what": "Position encoders in motors. The chip is the encoder.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#wire-trials-on-december-17"
 },
 {
 "group": "wire",
 "name": "CAN",
 "what": "The bus in cars: both kinds of identifier, arbitration and error signals.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#written-for-this-project"
 },
 {
 "group": "wire",
 "name": "CC25xx debug",
 "what": "The debug port of a Texas Instruments radio chip.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#wire-trials-on-december-19"
 },
 {
 "group": "wire",
 "name": "DALI",
 "what": "Building lighting, as the controller and as a lamp.",
 "how": "sigrok, a public decoder, reads it. It ran on an FPGA board, against the chip's own other end.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#written-for-this-project"
 },
 {
 "group": "wire",
 "name": "DHT sensors",
 "what": "Humidity sensors DHT11 and DHT22, on both ends of the wire.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#written-for-this-project"
 },
 {
 "group": "wire",
 "name": "Differential Manchester",
 "what": "A line code in which every bit has an edge.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#raspberry-pis-own-examples-unchanged"
 },
 {
 "group": "wire",
 "name": "DMX512",
 "what": "Stage lights, sending and receiving.",
 "how": "sigrok, a public decoder, reads it. It ran on an FPGA board, against the chip's own other end.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#written-for-this-project"
 },
 {
 "group": "wire",
 "name": "DShot",
 "what": "Tells the motors of a drone how fast to turn.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#wire-trials-on-december-17"
 },
 {
 "group": "wire",
 "name": "EasyScale",
 "what": "Sets the brightness of an LED driver over one wire.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#wire-trials-on-december-19"
 },
 {
 "group": "wire",
 "name": "EasySet",
 "what": "Sets the currents of an LED driver over one wire.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#wire-trials-on-december-19"
 },
 {
 "group": "wire",
 "name": "EM4100",
 "what": "An identity card, 125 kHz.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#written-for-this-project"
 },
 {
 "group": "wire",
 "name": "Ethernet",
 "what": "10 Mbit/s, sending and receiving, checksum made by the chip.",
 "how": "Our own test checks it at the pins. On an FPGA board it answered a Windows laptop over a cable.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#written-for-this-project"
 },
 {
 "group": "wire",
 "name": "GamePad Cobra",
 "what": "A game controller that changes one of two wires for each bit.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#wire-trials-on-december-19"
 },
 {
 "group": "wire",
 "name": "Genesis pad",
 "what": "A Sega game controller.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#wire-trials-on-december-19"
 },
 {
 "group": "wire",
 "name": "Gravis GrIP",
 "what": "A PC game controller.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#wire-trials-on-december-19"
 },
 {
 "group": "wire",
 "name": "HD44780",
 "what": "The common text display with two lines.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#seven-families-added-on-december-15"
 },
 {
 "group": "wire",
 "name": "HDB3",
 "what": "A telephone network code at 2,048 kbit/s.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#wire-trials-on-december-19"
 },
 {
 "group": "wire",
 "name": "HDLC",
 "what": "Frames on the serial ports of routers.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#written-for-this-project"
 },
 {
 "group": "wire",
 "name": "HDQ",
-"what": "Reads the battery gauge of a device over one wire.",
+"what": "Sets a register of a battery gauge over one wire.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#wire-trials-on-december-19"
 },
 {
 "group": "wire",
 "name": "HUB75",
 "what": "Large LED panels.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#raspberry-pis-own-examples-unchanged"
 },
 {
 "group": "wire",
 "name": "HX711",
 "what": "A scale's load cell converter.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#written-for-this-project"
 },
 {
 "group": "wire",
 "name": "I2C",
 "what": "The two-wire bus of most sensors, as controller and as target.",
 "how": "sigrok, a public decoder, reads it. On an FPGA board it met a real Pico.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#written-for-this-project"
 },
 {
 "group": "wire",
 "name": "I2S",
 "what": "Digital audio between chips.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#programs-by-other-people"
 },
 {
 "group": "wire",
 "name": "I3C SDR",
 "what": "The successor of I2C, as the controller.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#wire-trials-on-december-17"
 },
 {
 "group": "wire",
 "name": "IEEE 1284 compatibility",
 "what": "The parallel port of old printers.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#wire-trials-on-december-19"
 },
 {
 "group": "wire",
 "name": "InterAct digital",
 "what": "A game controller with three data wires.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#wire-trials-on-december-19"
 },
 {
 "group": "wire",
 "name": "ISO 7816 T=0",
 "what": "Chip cards, as the card and as the terminal.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#seven-families-added-on-december-15"
 },
 {
 "group": "wire",
 "name": "JTAG",
 "what": "The test port of chips, on both ends.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#written-for-this-project"
 },
 {
 "group": "wire",
 "name": "LIN",
 "what": "The small bus in cars, as master and as node.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#written-for-this-project"
 },
 {
 "group": "wire",
 "name": "Manchester",
 "what": "The line code of Ethernet and many radios.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#raspberry-pis-own-examples-unchanged"
 },
 {
 "group": "wire",
 "name": "MDIO",
 "what": "Settings of network chips.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#written-for-this-project"
 },
 {
 "group": "wire",
 "name": "MIDI",
 "what": "Music keyboards and synthesizers.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#written-for-this-project"
 },
 {
 "group": "wire",
 "name": "Modbus",
 "what": "Industrial controllers, on both ends, checksum on the chip.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#written-for-this-project"
 },
 {
 "group": "wire",
 "name": "Multiplexed parallel ADC",
 "what": "Reads a parallel analogue converter with eight inputs.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#wire-trials-on-december-19"
 },
 {
 "group": "wire",
 "name": "N64 Joybus",
 "what": "The Nintendo 64 controller, both ends.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#seven-families-added-on-december-15"
 },
 {
 "group": "wire",
 "name": "NEC",
 "what": "The most common infrared remote control.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#raspberry-pis-own-examples-unchanged"
 },
 {
 "group": "wire",
 "name": "NMRA DCC",
 "what": "Digital model railways.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#wire-trials-on-december-17"
 },
 {
 "group": "wire",
 "name": "Parallel load shift chain",
 "what": "Reads many switches through shift registers.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#wire-trials-on-december-17"
 },
 {
 "group": "wire",
 "name": "PDM microphone",
 "what": "The tiny microphones of phones.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#wire-trials-on-december-17"
 },
 {
 "group": "wire",
 "name": "PS/2",
 "what": "Older keyboards and mice, on both ends.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#written-for-this-project"
 },
 {
 "group": "wire",
 "name": "PWM",
 "what": "Brightness and speed by pulse width.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#raspberry-pis-own-examples-unchanged"
 },
 {
 "group": "wire",
 "name": "Quadrature",
 "what": "Turning knobs and motor encoders.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#raspberry-pis-own-examples-unchanged"
 },
 {
 "group": "wire",
 "name": "RC5",
 "what": "Philips remote controls, sending and receiving.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#written-for-this-project"
 },
 {
 "group": "wire",
 "name": "S.BUS",
 "what": "The link in a model aircraft's receiver.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#seven-families-added-on-december-15"
 },
 {
 "group": "wire",
 "name": "S/PDIF",
 "what": "Digital audio between hi-fi devices.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#programs-by-other-people"
 },
 {
 "group": "wire",
 "name": "SENT",
 "what": "Sensors in cars.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#seven-families-added-on-december-15"
 },
 {
 "group": "wire",
 "name": "Servo PPM sum",
 "what": "Eight servo positions on one wire.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#seven-families-added-on-december-15"
 },
 {
 "group": "wire",
 "name": "SPI",
 "what": "The most common fast bus, as controller and as target.",
 "how": "sigrok, a public decoder, reads it. It ran on an FPGA board, against the chip's own other end.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#written-for-this-project"
 },
 {
 "group": "wire",
 "name": "ST7789",
 "what": "Small colour displays.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#raspberry-pis-own-examples-unchanged"
 },
 {
 "group": "wire",
 "name": "ST7920",
 "what": "A graphics display with four data wires.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#written-for-this-project"
 },
 {
 "group": "wire",
 "name": "SWD",
 "what": "The debug port of ARM processors.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#programs-by-other-people"
 },
 {
 "group": "wire",
 "name": "TI-8x link",
 "what": "The link cable of Texas Instruments calculators.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#wire-trials-on-december-19"
 },
 {
 "group": "wire",
 "name": "TLC5940",
 "what": "A driver for 16 LEDs.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#wire-trials-on-december-17"
 },
 {
 "group": "wire",
 "name": "UART",
 "what": "The serial port.",
 "how": "sigrok, a public decoder, reads it. On an FPGA board it met a real Pico.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#written-for-this-project"
 },
 {
 "group": "wire",
 "name": "Ultrasonic trigger and echo",
 "what": "Measures distance with an HC-SR04.",
 "how": "Our own test checks it at the pins.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#wire-trials-on-december-19"
 },
 {
 "group": "wire",
 "name": "USB, full speed",
 "what": "12 Mbit/s, the speed of most USB devices.",
 "how": "Our own test checks it at the pins. On an FPGA board it was a keyboard for a Windows laptop.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#programs-by-other-people"
 },
 {
 "group": "wire",
 "name": "USB, low speed",
 "what": "1.5 Mbit/s, for keyboards and mice.",
 "how": "sigrok, a public decoder, reads it. On an FPGA board a Windows laptop used it.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#written-for-this-project"
 },
 {
 "group": "wire",
 "name": "Wiegand",
 "what": "Door card readers, on both ends.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#written-for-this-project"
 },
 {
 "group": "wire",
 "name": "WS2812",
 "what": "LED strips with one wire.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md"
+"link": "docs/protocols.md#raspberry-pis-own-examples-unchanged"
 },
 {
 "group": "part",
 "name": "AD5626",
 "what": "12-bit digital-to-analogue converter.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#further-device-trials"
 },
 {
 "group": "part",
 "name": "ADE7758",
 "what": "Energy meter chip.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#further-device-trials"
 },
 {
 "group": "part",
 "name": "ADF4351",
 "what": "Radio synthesizer.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#further-device-trials"
 },
 {
 "group": "part",
 "name": "ADNS-5020",
 "what": "The sensor of an optical mouse.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#further-device-trials"
 },
 {
 "group": "part",
 "name": "ADXL345",
 "what": "Acceleration sensor.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#through-the-second-batch"
 },
 {
 "group": "part",
@@ -522,21 +522,21 @@
 "name": "ATSHA204A",
 "what": "Authentication chip.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#further-device-trials"
 },
 {
 "group": "part",
 "name": "AVR ISP",
 "what": "Programs AVR microcontrollers.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#through-the-second-batch"
 },
 {
 "group": "part",
 "name": "CC1101",
 "what": "Radio below 1 GHz.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#through-the-second-batch"
 },
 {
 "group": "part",
@@ -550,91 +550,91 @@
 "name": "DS1307",
 "what": "Clock and calendar.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#through-the-second-batch"
 },
 {
 "group": "part",
 "name": "DS2408",
 "what": "Eight switches on one wire.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#further-device-trials"
 },
 {
 "group": "part",
 "name": "DS2433",
 "what": "Memory on one wire.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#further-device-trials"
 },
 {
 "group": "part",
 "name": "DS28EA00",
 "what": "Temperature sensor on one wire.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#further-device-trials"
 },
 {
 "group": "part",
 "name": "EDID",
 "what": "How a monitor says what it can show.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#through-the-second-batch"
 },
 {
 "group": "part",
 "name": "EJTAG",
 "what": "Debugging of MIPS processors.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#further-device-trials"
 },
 {
 "group": "part",
 "name": "ENC28J60",
 "what": "Ethernet controller.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#through-the-second-batch"
 },
 {
 "group": "part",
 "name": "LM75A",
 "what": "Temperature sensor.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#through-the-second-batch"
 },
 {
 "group": "part",
 "name": "LTC2607",
 "what": "Two digital-to-analogue converters.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#further-device-trials"
 },
 {
 "group": "part",
 "name": "M24C02",
 "what": "Small memory.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#through-the-second-batch"
 },
 {
 "group": "part",
 "name": "MAX7219",
 "what": "Display driver for eight digits.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#through-the-second-batch"
 },
 {
 "group": "part",
 "name": "MCP23017",
 "what": "Sixteen more pins.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#through-the-second-batch"
 },
 {
 "group": "part",
 "name": "MRF24J40",
 "what": "Radio for ZigBee networks.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#through-the-second-batch"
 },
 {
 "group": "part",
@@ -648,28 +648,28 @@
 "name": "NES pad",
 "what": "The controller of the Nintendo Entertainment System.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#further-device-trials"
 },
 {
 "group": "part",
 "name": "nRF24L01+",
 "what": "2.4 GHz radio.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#through-the-second-batch"
 },
 {
 "group": "part",
 "name": "nRF905",
 "what": "Radio below 1 GHz.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#through-the-second-batch"
 },
 {
 "group": "part",
 "name": "Nunchuk",
 "what": "The Wii's second controller.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#further-device-trials"
 },
 {
 "group": "part",
@@ -683,63 +683,63 @@
 "name": "PCA9571",
 "what": "Eight more outputs.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#through-the-second-batch"
 },
 {
 "group": "part",
 "name": "PCF8563",
 "what": "Clock and calendar.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#through-the-second-batch"
 },
 {
 "group": "part",
 "name": "RFM12",
 "what": "Radio module.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#further-device-trials"
 },
 {
 "group": "part",
 "name": "ST25R3916",
 "what": "Reader for contactless cards.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#through-the-second-batch"
 },
 {
 "group": "part",
 "name": "STM32 JTAG-DP",
 "what": "Debugging of STM32 processors.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#further-device-trials"
 },
 {
 "group": "part",
 "name": "TCA6408A",
 "what": "Eight more pins.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#through-the-second-batch"
 },
 {
 "group": "part",
 "name": "W25Q80DV",
 "what": "Flash memory.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#through-the-second-batch"
 },
 {
 "group": "part",
 "name": "WS2801",
 "what": "LED strips with a clock wire.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#through-the-second-batch"
 },
 {
 "group": "part",
 "name": "X2444",
 "what": "Memory that keeps its content without power.",
 "how": "sigrok, a public decoder, reads it.",
-"link": "docs/protocols.md#device-trials-on-december-18"
+"link": "docs/protocols.md#further-device-trials"
 },
 {
 "group": "part",
@@ -822,7 +822,7 @@
 "group": "earlier",
 "name": "Caliper",
 "what": "The data output of cheap digital calipers.",
-"how": "sigrok, a public decoder, reads it. It worked on a later try, not on the blind one.",
+"how": "The chip sends the distances in the form that sigrok, a public decoder, reads. The other form, which the blind round had asked for, is not read right. It was a later try, not the blind one.",
 "link": "docs/held-out-3.md#results"
 },
 {
@@ -919,8 +919,8 @@
 {
 "group": "earlier",
 "name": "7-segment",
-"what": "Shows digits.",
-"how": "sigrok, a public decoder, reads it. It worked on a later try, not on the blind one.",
+"what": "Shows the ten digits.",
+"how": "sigrok, a public decoder, reads all ten digits when the 9 has its bottom bar. The blind round had asked for a 9 without it, and that one is read as q. It was a later try, not the blind one.",
 "link": "docs/held-out-3.md#results"
 },
 {

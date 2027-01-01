@@ -13,7 +13,7 @@ on Tiny Tapeout: IHP 130 nm, 8×4 tiles, 48 MHz.
 [![test](https://github.com/Tor1121/mimic/actions/workflows/test.yaml/badge.svg)](https://github.com/Tor1121/mimic/actions/workflows/test.yaml)
 [![verify](https://github.com/Tor1121/mimic/actions/workflows/verify.yaml/badge.svg)](https://github.com/Tor1121/mimic/actions/workflows/verify.yaml)
 
-![Seven wires of one chip that sends a serial character, talks SPI, sets stage lights and plays a keyboard at the same moment](docs/img/hero.svg)
+![Simulated wires of one chip that sends a serial character, talks SPI, sets stage lights and plays a keyboard at the same moment](docs/img/hero.svg)
 
 ## What it has done
 
@@ -25,10 +25,10 @@ on Tiny Tapeout: IHP 130 nm, 8×4 tiles, 48 MHz.
 | **31 of 31 in the last blind round** | Weather sensors, remote controls and others from a public list. The chip sends their signals and reads recordings of the real ones. [The round](docs/held-out-5.md) |
 | **A full-speed USB keyboard** | On an FPGA board it typed on a Windows laptop, at 12 Mbit/s. [The bench record](flow/fpga/de10_standard/README.md#december-21-2026) |
 | **300 of 300 pings answered** | Over a real Ethernet cable, with the same laptop, at 48 MHz. [The same record](flow/fpga/de10_standard/README.md#december-21-2026) |
-| **14,414 of 14,414 cases match a real Pico** | With one setting on, the chip's model keeps the timing of a Pico, clock for clock. [The setting](docs/registers.md#pio_compat) |
+| **14,414 of 14,414 cases match a real Pico** | With one setting on, the chip's model gives every result that we scored on a Pico W. [How it was scored](docs/verification.md#on-real-hardware) |
 
-**What to know about these:** the 212 are simulation, and many work on one end of the wire only. The hardware did not change for the 40 and the 31. In 11 of the 40 the chip does everything alone, and
-in the others a small processor calculates. Some of the 31 needed a second try: blind, 26 worked for sending and 15 for
+**What to know about these:** the 212 are simulation. Many show one end of the wire or a few operations. The hardware did not change for the 40 and the 31. In 11 of the 40 the chip does everything alone. In
+the others a small processor calculates, and by our strict rule for it 26 of the 40 count. Some of the 31 needed a second try: blind, 26 worked for sending and 15 for
 reading. USB and Ethernet ran on earlier versions of this design, and the controller prepared the ping replies. Some of the 22 Pico
 programs were compared instruction by instruction, not as a protocol.
 [Every blind result, misses included](docs/blind-trials.md).
@@ -37,11 +37,11 @@ programs were compared instruction by instruction, not as a protocol.
 
 - **It starts with a library that exists.** A new instruction set starts with no programs. Mimic runs those of the Pico, and
   Raspberry Pi's own assembler works for it.
-- **It meets deadlines without its controller.** A Pico's processor checks the packets and decides. Here that
+- **It meets deadlines without its controller.** In our USB comparison a Pico's processor checks the packets. Here that
   work is on the chip: two checksum units, a line coder, an Ethernet receiver and a watchdog. It starts a low-speed USB answer after 2.9 to
   4.2 bit times. The limit is 6.5, and its controller looks only every 40.
 - **It does several things at once.** Four machines run four programs and share 4 KB of memory for data and
-  longer programs. Ethernet and full-speed USB work at the same 48 MHz clock.
+  longer programs. Ethernet coming in and USB keystrokes going out work at the same 48 MHz clock.
 
 ![The chip in blocks: an SPI port, four state machines with a program memory each, pin logic, a shared 4 KB store, two CRC units, a line coder, an Ethernet receiver and a watchdog](docs/img/architecture.svg)
 
@@ -66,8 +66,8 @@ bitloop:
 - **By judges we did not write:** Raspberry Pi's assembler, a real Pico, sigrok's decoders, the Linux kernel and a mathematical solver.
 - **By breaking it.** We planted all 2,327 small faults that our tool can make in the chip. The checks caught 2,232, 80 are proven to
   change nothing, and 15 do not build. [Every fault](verif/mutation/final/README.md)
-- **Down to the layout.** The routed circuit is proven equal to the Verilog. It passes all 68 pin tests, and 67 of them with the real wire
-  delays. The other one has a 1 ns limit, made for simulation without delays. [The report](flow/reports/final-chip-52417529541.md)
+- **Down to the layout.** The logic of the routed circuit is proven equal to the Verilog, the memory block aside. It passes all 68 pin tests, and 67 of them with calculated wire
+  delays. The other looks 1 ns after a reset, too early for real delays. [The report](flow/reports/final-chip-52417529541.md)
 
 [How each check works](docs/verification.md)
 
@@ -78,7 +78,7 @@ bitloop:
 | | |
 | --- | --- |
 | Machines | 4, each with 32 instructions and queues in both directions |
-| Shared memory | 4 KB for data and 64 more pages of program |
+| Shared memory | 4 KB, shared by data and up to 64 more pages of program |
 | Clock | 48 MHz in the worst case, because our full-speed USB uses four clocks for a bit at 12 Mbit/s. The competition sets no clock target. |
 | Size | 8×4 tiles. Cells fill 55.41% of the core (54.64% of the die) and the memory another 11.60% of the core. [Area report](https://github.com/Tor1121/mimic/actions/runs/52523781171/job/162499549469) |
 | Status | The complete build of this source passed on December 29 (`gds` run 52417529541, commit `f891c23`), Tiny Tapeout's precheck included. [One check of the memory was replaced](docs/memory-waiver.md) |
@@ -102,9 +102,9 @@ This table summarizes the [announcement and FAQ](https://blog.janestreet.com/pro
 
 ## Not shown yet
 
-- **No chip has been made.** Everything here is simulation or an FPGA board.
+- **No chip has been made.** Mimic ran in simulation and on an FPGA board.
 - **The board has not run this exact version.** The USB and Ethernet runs were made before the last changes, with one laptop and one short cable.
-- **Ethernet and USB at the same time** work in simulation. The board test is [prepared](docs/bench-48mhz.md).
+- **Ethernet and USB at the same time** have worked in simulation only. The board test is [prepared](docs/bench-48mhz.md).
 
 ## Try it
 
@@ -113,7 +113,7 @@ You need Python 3.9 or later.
 ```sh
 git clone https://github.com/Tor1121/mimic && cd mimic/sw
 python3 examples/demos.py        # six demonstrations, under half a minute
-cd .. && python3 check.py quick  # our quick checks, 1 to 3 minutes
+cd .. && python3 check.py quick  # half a minute; it names the checks that need more than Python
 ```
 
 ## Read more

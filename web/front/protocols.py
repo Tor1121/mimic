@@ -46,7 +46,7 @@ WIRES = {
     "HD44780": "The common text display with two lines.",
     "HDB3": "A telephone network code at 2,048 kbit/s.",
     "HDLC": "Frames on the serial ports of routers.",
-    "HDQ": "Reads the battery gauge of a device over one wire.",
+    "HDQ": "Sets a register of a battery gauge over one wire.",
     "HUB75": "Large LED panels.",
     "HX711": "A scale's load cell converter.",
     "I2C": "The two-wire bus of most sensors, as controller and as target.",
@@ -130,13 +130,18 @@ EARLIER = {
     "morse": "Morse code from a list of words.", "pjdl": "A network on one wire, both ends.",
     "qi": "What a phone tells its wireless charger.", "rc_encode": "Remote controls of garage doors and sockets.",
     "sae_j1850_vpw": "A bus of older American cars.", "sdq": "Texas Instruments' battery memories, both ends.",
-    "seven_segment": "Shows digits.", "sle44xx": "Older chip cards, from the reader's side.",
+    "seven_segment": "Shows the ten digits.", "sle44xx": "Older chip cards, from the reader's side.",
     "stepper_motor": "Step, direction and step size for a motor driver.", "swim": "The debug wire of STM8 microcontrollers.",
     "tlc5620": "Four digital-to-analogue converters.", "usb_power_delivery": "How USB-C devices agree on power.",
     "Epson": "Epson's remote controls.", "Xiaomi": "Xiaomi's remote controls.", "XMP": "Remote controls of some cable boxes.",
     "Humax 4Phase": "Humax's remote controls.", "iec": "The disk drives of the Commodore 64.",
     "mipi_rffe": "Controls the radio parts of a phone.", "fsi": "Service bus of IBM POWER processors.",
     "pxx1": "The link of FrSky model aircraft radios.",
+}
+# A later try that did less than the blind round had asked for.
+LESS = {
+    "caliper": "The chip sends the distances in the form that sigrok, a public decoder, reads. The other form, which the blind round had asked for, is not read right.",
+    "seven_segment": "sigrok, a public decoder, reads all ten digits when the 9 has its bottom bar. The blind round had asked for a 9 without it, and that one is read as q.",
 }
 SAME = {"am230x": "DHT sensors", "em4100": "EM4100"}     # also in the wire table, counted there
 FIFTH = {
@@ -214,6 +219,17 @@ def invented():
     return [(r[0], r[1], r[2], r[4] == "alone", sheets[r[0]]) for r in rows if r[3] == "PASS"]
 
 
+def section(name):
+    """The link to the heading of docs/protocols.md under which this name has its row."""
+    slug, other = "", {row for table in (wires.OURS, wires.RASPBERRY_PI, wires.OTHERS) for row, family in table.items() if family == name}
+    for line in (ROOT / "docs/protocols.md").read_text().splitlines():
+        if line.startswith("#"):
+            slug = re.sub(r"[^\w\- ]", "", line.lstrip("# ").lower()).replace(" ", "-")
+        elif line.startswith("|") and re.sub(r"\[([^]]*)\]\([^)]*\)", r"\1", line.split("|")[1]).strip() in other | {name}:
+            return f"docs/protocols.md#{slug}"
+    raise LookupError(name)
+
+
 def everything():
     items = []
 
@@ -222,14 +238,14 @@ def everything():
 
     for name in sorted(wire_families(), key=str.lower):
         reads = "sigrok, a public decoder, reads it" if name in SIGROK else "Our own test checks it at the pins"
-        add("wire", name, WIRES[name], reads + "." + (" " + BOARD[name] if name in BOARD else ""), "docs/protocols.md")
+        add("wire", name, WIRES[name], reads + "." + (" " + BOARD[name] if name in BOARD else ""), section(name))
     for name in sorted(device_protocols(), key=str.lower):
-        add("part", name, PARTS[name], "sigrok, a public decoder, reads it.", "docs/protocols.md#device-trials-on-december-18")
+        add("part", name, PARTS[name], "sigrok, a public decoder, reads it.", section(name))
     names = picture().NAMES
     for name, (page, later) in earlier_rounds().items():
         if name not in SAME:
             judge = {"held-out-4.md": "IrpTransmogrifier", "held-out-4b.md": "DSView"}.get(page, "sigrok")
-            add("earlier", names[name], EARLIER[name], f"{judge}, a public decoder, reads it. "
+            add("earlier", names[name], EARLIER[name], LESS[name] + " It was a later try, not the blind one." if name in LESS else f"{judge}, a public decoder, reads it. "
                 + ("It worked on a later try, not on the blind one." if later else "It worked on the blind try."), f"docs/{page}#results")
     for name in fifth_round():
         add("fifth", *FIFTH[name], "rtl_433, a public decoder, reads what the chip sends. The chip reads three recordings of the device.",
@@ -245,9 +261,11 @@ def page(items):
     out = [f"# Everything the chip has spoken: {len(items)} protocols and devices", "",
            f"**{len(items)} in simulation, on one chip.** They are {count['wire']} wire protocols, {count['part']} chips and devices that use them, "
            f"{count['earlier']} from the earlier blind rounds, {count['fifth']} from the last one and {count['invented']} that were invented to test the chip. "
-           "Each is counted once.", "",
+           "Each name is counted once, and low-speed and full-speed USB are two of them.", "",
            "A row says what it is, who checked it and where the proof is. Many work on one end only, or with the operations that the",
-           "proof names. What works only in part is not on this list. [The blind rounds](blind-trials.md) show those too.",
+           "proof names. What works only in part is not on this list, and [the blind rounds](blind-trials.md) show it.",
+           "The caliper and the 7-segment display do something else than their blind round had asked for, and their rows say what.",
+           "An independent AI review [counted again by narrower rules](../verif/review-submission/REPORT.md) and would defend 194 of them.",
            "This page is written by [a script](../web/front/protocols.py) from the tables of the other pages.", ""]
     for g, title, words, link in GROUPS:
         out += [f"## {title}: {count[g]}", "", f"{words} [More]({link})", "", "| Name | What it is | How it was checked |", "| --- | --- | --- |"]

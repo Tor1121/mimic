@@ -2,8 +2,8 @@
 
 **The chip is chosen: [build 52417529541](https://github.com/Tor1121/mimic/actions/runs/52417529541) of December 29.**
 Its figures are in [STATUS](../STATUS.md) and in [the timing table](timing-margins.md), and the pages here name
-it. **With the delays of its own wires it passes 67 of 68 pin tests at each of the three corners.** The one that fails
-asks reset to act within 1 ns, which no real wire can. All outputs are off after 9.465 ns at the latest, less
+it. **With the calculated delays of its own wires it passes 67 of 68 pin tests at each of the three corners.** The one that fails
+looks 1 ns after a reset, which is too early for this layout. All outputs are off after 9.465 ns at the latest, less
 than half a clock. [The report](../flow/reports/final-chip-52417529541.md) of December 30 also has the power, 6.5 to 7.9 mW.
 
 The rest of this page is for whoever has to repeat that for another build. Keep both results of the reset test with
