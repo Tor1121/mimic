@@ -127,4 +127,4 @@ cd .. && python3 check.py quick  # half a minute; it names the checks that need 
 | Every decision and its cost | [Architecture](docs/architecture.md) | 1 h |
 | Every claim, number and proof on one page | [The long version](docs/in-depth.md) | 30 min |
 
-[All pages](docs/README.md). [New words explained](docs/glossary.md). License: Apache-2.0. [A few files come from elsewhere](docs/in-depth.md#license).
+[All pages](docs/README.md). [Glossary](docs/glossary.md). License: Apache-2.0. [A few files come from elsewhere](docs/in-depth.md#license).
