@@ -1,6 +1,7 @@
 # A fifteen-minute tour
 
 **The claims that matter most, each with its evidence.** Open a folded part for the details behind it.
+A word is new? Look in the [glossary](glossary.md).
 
 ![Simulated CAN bus. The bottom trace shows Mimic pulling the line low in the acknowledgement slot.](img/wave_can.svg)
 

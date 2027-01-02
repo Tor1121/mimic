@@ -1,8 +1,8 @@
 # Three tests at 48 MHz, with one wiring
 
 **At the end, the chip as we submit it has answered 300 pings, been a USB
-keyboard, and done both at once.** About two hours. Do these first. The eleven
-[invented protocols](invented.md) come on a second evening, [five real parts](parts-evening.md)
+keyboard, and done both at once.** About two hours. Do these first. [Five real
+parts](parts-evening.md) come on a second evening, the eleven [invented protocols](../verif/invented/board/README.md)
 on a third, and the [long January list](january-evening.md) after that.
 
 | Test | What it shows | So far |

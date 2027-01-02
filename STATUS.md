@@ -28,9 +28,10 @@ January 18.
 
 1. **[Three tests on the FPGA board](docs/bench-48mhz.md) with the chip as we submit it:** 300 pings at 48 MHz, a USB
    keyboard, and both at once.
-2. **[Eleven of the invented protocols](docs/invented.md) on real wires,** the ones in which the chip works alone.
-3. **[Newcomers write a program](docs/your-turn.md).** People who have never seen Mimic try the three challenges.
-4. **The write-up and a video,** then the entry.
+2. **[Five real parts](docs/parts-evening.md):** a temperature sensor, a display, a remote control, CAN and RS-485.
+3. **[Eleven of the invented protocols](docs/invented.md) on real wires,** the ones in which the chip works alone.
+4. **[Newcomers write a program](docs/your-turn.md).** People who have never seen Mimic try the three challenges.
+5. **The write-up and a video,** then the entry.
 
 ## What is done
 

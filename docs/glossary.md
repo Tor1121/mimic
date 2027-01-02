@@ -69,6 +69,7 @@ Words used in this repository, in plain language. If you are new, read
 | **NRZI** | A way of putting bits on a wire used by USB: a 0 is a change of level, a 1 is no change. |
 | **Bit stuffing** | Inserting an extra bit so that the line never stays still for long: USB puts a 0 after six 1s, CAN the opposite level after five equal bits. The receiver removes it again. |
 | **Line coder** | Mimic's hardware that does NRZI, bit stuffing and Manchester coding as bits pass through a machine's shift instructions. |
+| **Arbitration** | CAN: how nodes that start at the same moment decide who goes on. Each one reads the wire while it sends, and the one that sends a 1 but reads a 0 stops. |
 | **Manchester code** | A way of putting bits on a wire in which every bit has a change of level in its middle: low then high for a 1, high then low for a 0 (Ethernet's convention). The receiver finds its timing from those changes. |
 | **Manchester receiver** | Mimic's small fixed block that finds the bits of an arriving 10 Mbit Ethernet frame, which is too fast for a program, and hands them to one. |
 | **EDGESYNC** | An external edge on the first IN pin realigns the clock divider to track a sender. Self-driven edges are ignored. A simultaneous host divider restart wins. |
